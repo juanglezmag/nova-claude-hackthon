@@ -116,6 +116,21 @@ def seed() -> None:
         seed_state.update(status="done", people=len(store.people))
 
 
+VERDICT_PUBLIC = runlog.VERDICT_PUBLIC
+
+
+def _public_verdict(v) -> dict:
+    """What the live stream may carry of a verdict (Part 3 decision, #47 and PR #60). Never `evidence` (quotes) or
+    `dealbreaker_hit`. `outcome` is included once the contract has it."""
+    d = v.model_dump()
+    return {k: d[k] for k in VERDICT_PUBLIC if k in d}
+
+
+def _public_result(r) -> dict:
+    return {"a_id": r.a_id, "b_id": r.b_id, "is_match": r.is_match, "score": r.score,
+            "conversation_id": r.conversation_id, "verdict": _public_verdict(r.verdict)}
+
+
 NOVA_OUTSIDE = 3                                 # people from Nova shown outside the room, per run
 
 
@@ -302,7 +317,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             if stop():
                 return
             log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
-            safe_emit(RunEvent(type="verdict", data={**v.model_dump(), "with": cid}))
+            safe_emit(RunEvent(type="verdict", data={**_public_verdict(v), "with": cid}))
             stage = stage_of[cid] = "decide"
             t0 = time.perf_counter()
             try:
@@ -313,7 +328,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             if stop():
                 return
             log(runlog.stage, "decide", _ms(t0), cid)
-            settle(cid, "result", RunEvent(type="result", data={**r.model_dump(), "with": cid}), r)
+            settle(cid, "result", RunEvent(type="result", data={**_public_result(r), "with": cid}), r)
         except ConversationCancelled:
             return
         except Exception as e:

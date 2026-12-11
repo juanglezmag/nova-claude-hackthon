@@ -23,11 +23,14 @@ def _sha(*chunks: str) -> str:
 
 
 @lru_cache(maxsize=None)
-def code_fingerprint(*folders: str) -> str:
-    """Hash of the code and prompt files of the given part folders: a change there invalidates the cache."""
+def code_fingerprint(*paths: str) -> str:
+    """Hash of the code and prompt files under the given folders or files (relative to app/): a change there
+    invalidates the cache. A path that does not exist yet adds nothing, so it can be listed before it lands."""
     h = hashlib.sha256()
-    for folder in folders:
-        for f in sorted((APP_DIR / folder).rglob("*")):
+    for rel in paths:
+        root = APP_DIR / rel
+        files = [root] if root.is_file() else sorted(root.rglob("*")) if root.is_dir() else []
+        for f in files:
             if f.is_file() and f.suffix in (".py", ".md", ".txt", ".json") and "__pycache__" not in f.parts:
                 h.update(str(f.relative_to(APP_DIR)).encode())
                 h.update(f.read_bytes())
@@ -42,12 +45,16 @@ def _own_fingerprint() -> str:
     return h.hexdigest()[:16]
 
 
+# Code that writes a card: Part 2's agents/ and, since #74, Part 1's card builder and its prompts (ask #88).
+CARD_CODE = ("agents", "people/agent_card.py", "people/prompts")
+
+
 def person_hash(p: Person) -> str:
     """Hash of the Person without its id, plus the agents code and whether cards are mocked."""
     canon = json.dumps(p.model_dump(mode="json", exclude={"id"}), sort_keys=True, ensure_ascii=False)
     mode = "mock" if "cards" in settings.mock_parts() else "real"
     models = ",".join(f"{k}={v}" for k, v in sorted(os.environ.items()) if k.startswith(("ANTHROPIC_MODEL", "MODEL_")))
-    return _sha(canon, code_fingerprint("agents"), _own_fingerprint(), models, mode)
+    return _sha(canon, code_fingerprint(*CARD_CODE), _own_fingerprint(), models, mode)
 
 
 def cached_card(p: Person) -> AgentCard | None:
