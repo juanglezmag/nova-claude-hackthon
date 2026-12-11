@@ -12,12 +12,12 @@ The skeleton already runs end to end with stubs. Each part replaces only its own
 
 ## The four parts
 
-| Part | Folder | Owns | Public functions (do not change the signatures) |
-|---|---|---|---|
-| 1. People data | `app/people/` | CV parsing, interests, dataset seed, **Nova MCP** | `parse_cv`, `person_from_upload`, `load_event_attendees`, `search_nova` |
-| 2. Agents | `app/agents/` | Agent card from a person, agent-to-agent conversation | `build_card`, `converse` |
-| 3. Matching | `app/matching/` | Pre-filter, judge, match rule, eval set | `shortlist`, `judge`, `decide` |
-| 4. Platform | `app/main.py`, `app/platform/` | API, store, pipeline, streaming, deploy, CI | endpoints, `pipeline.run` |
+| Part | Owner | Folder | Owns | Public functions (do not change the signatures) |
+|---|---|---|---|---|
+| 1. People data | @juanglezmag | `app/people/` | CV parsing, interests, dataset seed, **Nova MCP** | `parse_cv`, `person_from_upload`, `load_event_attendees`, `search_nova` |
+| 2. Agents | @alvarotorro | `app/agents/` | Agent card from a person, agent-to-agent conversation | `build_card`, `converse` |
+| 3. Matching | @ZhengJinFa168 | `app/matching/` | Pre-filter, judge, match rule, eval set | `shortlist`, `judge`, `decide` |
+| 4. Platform | @emiliomolinaroman | `app/main.py`, `app/platform/` | API, store, pipeline, streaming, deploy, CI | endpoints, `pipeline.run` |
 
 Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentCard` and `Conversation` → **Part 3** produces `Candidate`, `Verdict` and `MatchResult` → **Part 4** stores, orchestrates and streams.
 
