@@ -26,14 +26,17 @@ def _make_client():
     return anthropic.Anthropic(timeout=20.0, max_retries=1)
 
 
-def ask(model: str, system: str, user: str, schema: type[T], max_tokens: int = 8000) -> T:
-    """Call Claude and return a parsed `schema` instance. PART3_MODEL, if set, overrides `model`."""
+def ask(model: str, system: str, user: str, schema: type[T], max_tokens: int = 8000,
+        timeout: float | None = None) -> T:
+    """Call Claude and return a parsed `schema` instance. PART3_MODEL, if set, overrides `model`.
+    `timeout` (seconds) overrides the client default for this call only; None keeps the default."""
     global _client
     model = os.environ.get("PART3_MODEL") or model
     start = time.monotonic()
     try:
         if _client is None:
             _client = _make_client()
+        extra = {} if timeout is None else {"timeout": timeout}
         resp = _client.messages.parse(
             model=model,
             max_tokens=max_tokens,
@@ -41,6 +44,7 @@ def ask(model: str, system: str, user: str, schema: type[T], max_tokens: int = 8
             messages=[{"role": "user", "content": user}],
             output_format=schema,
             output_config={"effort": "low"},
+            **extra,
         )
     except Exception as exc:  # SDK, network, auth, missing key: never crash the caller
         # Type name only: prompts can hold secrets and pydantic errors echo the input.

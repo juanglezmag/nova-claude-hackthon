@@ -147,3 +147,11 @@ def test_error_message_has_type_name_only(monkeypatch):
         cc.ask(cc.HAIKU, "s", "u", Out)
     assert "ValueError" in str(ei.value) and "secret-prompt-text" not in str(ei.value)
     assert isinstance(ei.value.__cause__, ValueError)
+
+
+def test_timeout_is_passed_per_call_only_when_given(monkeypatch):
+    m = _install(monkeypatch, FakeMessages(_reply(Out(a=1, b="x"))))
+    cc.ask(cc.SONNET, "s", "u", Out, timeout=60)
+    cc.ask(cc.SONNET, "s", "u", Out)
+    assert m.calls[0]["timeout"] == 60
+    assert "timeout" not in m.calls[1]
