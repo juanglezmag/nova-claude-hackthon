@@ -119,6 +119,12 @@ def seed() -> None:
 VERDICT_PUBLIC = runlog.VERDICT_PUBLIC
 
 
+def _is_live(card) -> bool:
+    """A profile someone signed up with: its pair never comes back (its card is new), so its text is not kept."""
+    person = store.people.get(card.person_id)
+    return person is not None and person.source == "live"
+
+
 def _public_verdict(v) -> dict:
     """What the live stream may carry of a verdict (Part 3 decision, #47 and PR #60). Never `evidence` (quotes) or
     `dealbreaker_hit`. `outcome` is included once the contract has it."""
@@ -297,26 +303,53 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                 if not cancelled():
                     safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
 
-            try:
-                conv, u = _call_part(agents.converse, part_t(), me, other, on_turn=on_turn)
-            except PartTimeout:
-                stale.set()
-                raise
-            if stop():
-                return
-            log(runlog.stage, "converse", _ms(t0), cid, model=conv.model or u.model,
-                input_tokens=u.input_tokens or conv.input_tokens, output_tokens=u.output_tokens or conv.output_tokens)
-            store.conversations[conv.id] = conv
-            stage = stage_of[cid] = "judge"
-            t0 = time.perf_counter()
-            try:
-                v, u = _call_part(matching.judge, part_t(), conv, me, other)
-            except PartTimeout:
-                stale.set()
-                raise
-            if stop():
-                return
-            log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
+            key, hit = None, None
+            try:                                 # reading the cache never takes the candidate down: a miss goes live
+                key = cache.pair_key(me, other, settings.max_turns())
+                hit = cache.get_pair(key)
+            except Exception:
+                logger.exception("pair cache read failed (run=%s, with=%s)", run_id, cid)
+            if hit:                              # pair cache: replay the saved turns, no call to converse or judge
+                conv, v = hit
+                conv = conv.model_copy(update={"id": "conv_" + uuid.uuid4().hex})   # own id: no clash between runs
+                delay = settings.replay_turn_delay_s()
+                for t in conv.turns:
+                    if stop():
+                        return
+                    on_turn(t)
+                    if delay:
+                        abandoned.wait(delay)
+                if stop():
+                    return
+                log(runlog.stage, "converse", _ms(t0), cid, model=runlog.CACHED)
+                store.conversations[conv.id] = conv
+                log(runlog.stage, "judge", 0, cid, model=runlog.CACHED)
+            else:
+                try:
+                    conv, u = _call_part(agents.converse, part_t(), me, other, max_turns=settings.max_turns(), on_turn=on_turn)
+                except PartTimeout:
+                    stale.set()
+                    raise
+                if stop():
+                    return
+                log(runlog.stage, "converse", _ms(t0), cid, model=conv.model or u.model,
+                    input_tokens=u.input_tokens or conv.input_tokens, output_tokens=u.output_tokens or conv.output_tokens)
+                store.conversations[conv.id] = conv
+                stage = stage_of[cid] = "judge"
+                t0 = time.perf_counter()
+                try:
+                    v, u = _call_part(matching.judge, part_t(), conv, me, other)
+                except PartTimeout:
+                    stale.set()
+                    raise
+                if stop():
+                    return
+                log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
+                try:
+                    if key is not None and not _is_live(me) and not _is_live(other):
+                        cache.put_pair(key, conv, v)     # only a conversation that finished and was judged in time
+                except Exception:
+                    logger.exception("pair cache write failed (run=%s)", run_id)
             safe_emit(RunEvent(type="verdict", data={**_public_verdict(v), "with": cid}))
             stage = stage_of[cid] = "decide"
             t0 = time.perf_counter()
