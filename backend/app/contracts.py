@@ -9,12 +9,15 @@ Owners:
 """
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone
 from typing import Callable, Literal
 
 from pydantic import BaseModel, Field
 
 Source = Literal["dataset", "nova", "live"]
+MatchStatus = Literal["proposed", "requested", "accepted", "declined"]
+Outcome = Literal["yes", "yes_if", "no"]     # how a conversation ends: yes / yes, if... / no
 
 
 def now() -> datetime:
@@ -54,6 +57,8 @@ class Person(BaseModel):
     extra: dict = {}                # anything source-specific (seniority, dataset answers...)
     intro_transcript: str = ""      # from the video or audio interview (interview/)
     intro_style: str = ""           # how they talk, from the interview
+    consent_at: datetime | None = None  # set when a live attendee accepts the terms on sign-up
+    email: str = ""                 # live attendees only; the brief is sent here. Private: never log or expose it
 
 
 class AgentCard(BaseModel):
@@ -106,21 +111,52 @@ class Verdict(BaseModel):
     evidence: list[str]             # quotes from the conversation
     first_question: str             # what A should ask B when they meet
     reasons: list[str]
+    outcome: Outcome = "no"         # negotiated result of the conversation
 
 
 class MatchResult(BaseModel):
-    """Final decision, made in code by Part 3 from a Verdict."""
+    """Final decision, made in code by Part 3 from a Verdict. Also the unit of the double yes."""
+    id: str = Field(default_factory=lambda: uuid.uuid4().hex)
     a_id: str
     b_id: str
     is_match: bool
     score: int = Field(ge=0, le=100)
     verdict: Verdict
     conversation_id: str
+    status: MatchStatus = "proposed"
+
+
+class BriefItem(BaseModel):
+    """One person worth meeting, as shown on the phone."""
+    person_id: str
+    display_name: str
+    headline: str = ""
+    score: int = Field(ge=0, le=100)
+    why: list[str]
+    first_question: str
+    conversation_id: str
+    is_match: bool
+
+
+class OutsideItem(BaseModel):
+    """Someone outside the room worth inviting (from Nova Recruiter). No agent, conversation or score."""
+    person_id: str
+    display_name: str
+    headline: str = ""
+    why: str = ""
+    source: Literal["nova"] = "nova"
+
+
+class Brief(BaseModel):
+    """Top 3 to 5 by score for one person. Low scores are included too (not filtered by is_match)."""
+    person_id: str
+    items: list[BriefItem]
+    outside: list[OutsideItem] = []
 
 
 class RunEvent(BaseModel):
     """What the pipeline streams to the front (Part 4)."""
-    type: Literal["shortlist", "turn", "verdict", "result", "done", "error"]
+    type: Literal["shortlist", "turn", "verdict", "result", "brief", "done", "error"]
     data: dict
     at: datetime = Field(default_factory=now)
 
