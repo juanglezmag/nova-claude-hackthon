@@ -136,3 +136,10 @@ def test_post_turn_fatal_on_401_404_without_retry(code, caplog):
 def test_state_marks_failed_on_fatal_error():
     state = worker.InterviewState("i1", "es", api_with(lambda r: httpx.Response(401)), started_at=0)
     assert state.record("user", "hola") is False and state.failed is True
+
+
+def test_should_leave_on_disconnect_only_for_the_interviewed_person():
+    assert worker.should_leave_on_disconnect("person-P1", "person-P1") is True
+    assert worker.should_leave_on_disconnect("observer", "person-P1") is False
+    assert worker.should_leave_on_disconnect(None, "person-P1") is False
+    assert worker.should_leave_on_disconnect("", "") is False

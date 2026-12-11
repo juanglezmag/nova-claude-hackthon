@@ -90,6 +90,11 @@ def end_interview_reply(started_at: float, now: float, user_turns: int, language
     return False, NOT_YET
 
 
+def should_leave_on_disconnect(identity: str | None, bound_identity: str | None) -> bool:
+    """True when the interviewed participant (and nobody else) disconnected: the session is abandoned."""
+    return bool(identity) and identity == bound_identity
+
+
 def require_worker_token() -> str:
     token = os.getenv("WORKER_TOKEN", "")
     if not token:
@@ -260,6 +265,11 @@ async def run_session(ctx) -> None:
         text = getattr(ev.item, "text_content", "") or ""
         if role and text.strip():
             queue.put_nowait((role, text))
+
+    @ctx.room.on("participant_disconnected")  # [UNVERIFIED] event name and handler signature (rtc.Room)
+    def _on_disconnect(p) -> None:
+        if should_leave_on_disconnect(getattr(p, "identity", None), participant.identity):
+            spawn(leave(card_ready=False))  # abandoned: no closing line, stop burning minutes
 
     await session.start(room=ctx.room, agent=Interviewer(instructions=build_instructions(language)),
                         room_input_options=RoomInputOptions(participant_identity=participant.identity))  # [UNVERIFIED]
