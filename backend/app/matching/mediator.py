@@ -56,9 +56,20 @@ def public_card(card: AgentCard, ask: list[str]) -> str:
 
 def transcript_text(conv: Conversation) -> str:
     lines = [f"[{t.speaker}] {t.text}" for t in conv.turns]
-    debrief = conv.model_dump().get("debrief")  # extra public text if Part 2 adds it
-    if debrief:
-        lines.append(f"[debrief] {debrief}")
+    return defang("\n".join(lines))
+
+
+def debrief_text(conv: Conversation) -> str:
+    """Each agent's post-call answers as `person_id: key=value` lines. Scorer only: it is private to each side."""
+    debrief = getattr(conv, "debrief", None)  # Part 2 may add it: person_id -> {key: value}
+    if not isinstance(debrief, dict):
+        return ""
+    lines = []
+    for pid, answers in debrief.items():
+        if isinstance(answers, dict):
+            lines.extend(f"{pid}: {k}={' '.join(str(v).split())}" for k, v in answers.items())
+        else:
+            lines.append(f"{pid}: {' '.join(str(answers).split())}")
     return defang("\n".join(lines))
 
 
@@ -87,12 +98,14 @@ def scorer_input(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool
     ask_b = _ask_texts(b.person_id) if use_vault else []
     out = f"<card_a>\n{public_card(a, ask_a)}\n</card_a>\n<card_b>\n{public_card(b, ask_b)}\n</card_b>\n"
     out += f"<private_a>\n{_private_notes(a, ea)}\n</private_a>\n<private_b>\n{_private_notes(b, eb)}\n</private_b>\n"
-    return out + f"<transcript>\n{transcript_text(conv)}\n</transcript>"
+    out += f"<transcript>\n{transcript_text(conv)}\n</transcript>"
+    debrief = debrief_text(conv)
+    return out + (f"\n<debrief>\n{debrief}\n</debrief>" if debrief else "")
 
 
 def score_pair(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool = True) -> Score:
     """Sonnet. Reads both cards, private notes and secrets (if use_vault) and the transcript. Numbers only."""
-    return claude_client.ask(claude_client.SONNET, _prompt("score.v1.md"), scorer_input(conv, a, b, use_vault), Score)
+    return claude_client.ask(claude_client.SONNET, _prompt("score.v2.md"), scorer_input(conv, a, b, use_vault), Score)
 
 
 def write_pair(conv: Conversation, a: AgentCard, b: AgentCard) -> Words:

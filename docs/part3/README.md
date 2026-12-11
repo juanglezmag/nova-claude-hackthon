@@ -51,6 +51,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: hard negatives are same-`area` pairs with no private fit: no `p11`/`p22` word overlap (6-letter stems), no quiet job change facing a hiring side, no target company that is the other's current employer (read from the vault seeded from the kit); random negatives are a seeded sample of the remaining pairs; both come from `eval/make_pairs.py`, which writes ids only. Why: public repo, no kit text, and the file must be reproducible.
 - 2026-12-12: the mediator methods run on an empty conversation (the scorer reads cards and private notes only), so `mediator_vault` minus `mediator_no_vault` isolates what the vault adds; `full` adds the Part 2 conversation. A failed model call counts as "no" in the eval and shows in an `errors` column.
 - 2026-12-12: the empty `first_question` for outcome "no" mirrors the conservative verdict. Reasons are capped at 3 and evidence at 3 in code; the topic is scrubbed on its own, so `reasons[0]` is the topic only if it survived. With `use_vault=False` the scorer also gets no `ask` items (clean ablation for the eval). Prompt data has `<` and `>` replaced so a card or transcript cannot fake a tag.
+- 2026-12-12: `Conversation.debrief` (Part 2, PR #78) goes to the scorer only and never to the writer. Why: it is each agent's private post-call opinion (`concern` can be about the other person), so it must not surface in reasons or the first question shown to the other side. Absent field is fine.
 
 ## Open asks to other parts
 
@@ -117,10 +118,10 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 `judge` is a two-call mediator (code in `backend/app/matching/mediator.py`, entry point `app.matching.judge`).
 
-- Scorer call (`score_pair`, Sonnet, `prompts/score.v1.md`): reads both cards (public fields plus the `ask` items), both people's private notes (`private_goal`, `dealbreakers`, vault secrets, `do_not_tell`) and the transcript. Returns numbers and flags only (`Score`).
+- Scorer call (`score_pair`, Sonnet, `prompts/score.v2.md` (v1 kept)): reads both cards (public fields plus the `ask` items), both people's private notes (`private_goal`, `dealbreakers`, vault secrets, `do_not_tell`) and the transcript. Returns numbers and flags only (`Score`).
 - Writer call (`write_pair`, Sonnet, `prompts/write.v1.md`): only runs if `has_public_topic` and `outcome != "no"`. Its input is built by `writer_input(public_a, public_b, transcript)`, which takes strings only, so no vault object, secret, `private_goal` or dealbreaker can reach it. A test captures the prompt and checks this.
 - After the writer: `reasons = scrub([topic] + reasons)`, `evidence` keeps only quotes found verbatim in a turn (normalized, word boundaries) and then scrubbed, `first_question` is scrubbed, with `"What are you focusing on this quarter?"` as fallback. Scrub uses the vault entries of both people that exist. A pair with no vault entry runs on public data.
-- `outcome` is set on `Verdict` only if the field exists. If the conversation has a `debrief` field it is added to the transcript as public text.
+- `outcome` is set on `Verdict` only if the field exists. If the conversation has a `debrief` field (`person_id` to answers), it goes to the scorer only, as `person_id: key=value` lines in its own tag.
 - Cards and transcript are fenced in tags and the prompts say they are data, not instructions.
 - Run (needs a key, not run yet): `PART3_MODEL=claude-haiku-5-5 python -m app.matching.cli judge R151 R153` prints the verdict, call count, tokens and seconds from `usage_log`. `python -m app.matching.cli brief R153` runs shortlist, Part 2's `converse`, `judge` and `decide` over the demo cluster and prints name | topic | first question for each match. Cards come from `people.load_event_attendees` plus `agents.build_card`; a person not found there gets a card from the vault's `public_text`. `cli.py` uses argparse subcommands; the `shortlist` subcommand comes from another branch and must be merged in.
 - Measured cost and latency per pair: not measured yet (see Pending).
