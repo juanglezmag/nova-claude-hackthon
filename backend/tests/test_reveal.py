@@ -95,3 +95,49 @@ def test_sending_again_replaces_the_choice():
     client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1", "a2"]}, headers=h("A"))
     client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": []}, headers=h("A"))
     assert _row("B", iid)["revealed_by_them"] == []
+
+
+def test_every_reveal_is_logged_without_the_text(caplog):
+    iid = _intro()
+    with caplog.at_level("INFO", logger="app.reveal"):
+        client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A"))
+        client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": []}, headers=h("A"))
+    lines = [r.getMessage() for r in caplog.records if r.name == "app.reveal"]
+    assert len(lines) == 2 and "items=a1" in lines[0] and "items=-" in lines[1]
+    assert "Leaving" not in " ".join(lines)
+
+
+def test_no_reveal_to_an_attendee_nobody_answers_for(monkeypatch):
+    store.edit_tokens.pop("B")                                   # B is seeded: its agent accepts at once
+    iid = client.post("/matches/m1/request", json={"by": "A"}, headers=h("A")).json()["id"]
+    assert store.intros[iid].status == "accepted"
+    r = client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A"))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "no_person"
+
+
+def test_declined_and_pending_are_409_for_both_sides():
+    iid = _intro(accept=False)
+    assert client.post(f"/intros/{iid}/reveal", json={"by": "B", "revealed_item_ids": ["b1"]}, headers=h("B")).status_code == 409
+    client.post(f"/intros/{iid}/decline", json={"by": "B"}, headers=h("B"))
+    assert client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A")).status_code == 409
+
+
+def test_limits_duplicates_and_no_vault_entry():
+    iid = _intro()
+    too_many = {"by": "A", "revealed_item_ids": [f"x{n}" for n in range(21)]}
+    assert client.post(f"/intros/{iid}/reveal", json=too_many, headers=h("A")).status_code == 422
+    r = client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1", "a1"]}, headers=h("A"))
+    assert [x["id"] for x in r.json()["revealed_by_you"]] == ["a1"]
+    vault.delete("B")
+    assert client.post(f"/intros/{iid}/reveal", json={"by": "B", "revealed_item_ids": []}, headers=h("B")).status_code == 200
+    assert client.post(f"/intros/{iid}/reveal", json={"by": "B", "revealed_item_ids": ["b1"]}, headers=h("B")).status_code == 422
+
+
+def test_reveals_survive_a_restart(tmp_path, monkeypatch):
+    monkeypatch.setenv("PART3_STATE", str(tmp_path / "part3.json"))
+    vault._reset()
+    vault.put_card(InterviewCard(person_id="A", items=[CardItem(id="a1", tier="secret", category="goal", text="Leaving my job in March")]), "", None)
+    iid = _intro()
+    client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A"))
+    vault._reset()
+    assert [x["id"] for x in _row("B", iid)["revealed_by_them"]] == ["a1"]

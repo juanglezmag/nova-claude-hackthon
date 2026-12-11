@@ -20,6 +20,10 @@ from app.platform.runs import RunBusy, runs
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
+# Part 3's vault and interviews snapshot (PART3_STATE) lives next to the SQLite file unless set: one volume keeps both.
+if not os.getenv("PART3_STATE") and os.getenv("DB_PATH", "").strip() not in ("", ":memory:"):
+    os.environ["PART3_STATE"] = os.path.join(os.path.dirname(os.path.abspath(os.environ["DB_PATH"])), "part3.json")
+
 app = FastAPI(title="Agent networking API")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Run-Id"])
@@ -307,6 +311,9 @@ def decline_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None
     return _intro_call(intros.decline, iid, body, x_edit_token)
 
 
+reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)
+
+
 class RevealBody(BaseModel):
     by: str
     revealed_item_ids: list[str] = Field(default_factory=list, max_length=20)
@@ -330,6 +337,9 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
         raise HTTPException(404, detail={"code": "not_found", "message": "No such intro for this person."})
     if i.status != "accepted":
         raise HTTPException(409, detail={"code": "not_accepted", "message": "Reveal only after both said yes."})
+    other = i.to_id if body.by == i.from_id else i.from_id
+    if not auth.has_owner(other):                       # seeded or simulated: accepted by its agent, no person said yes
+        raise HTTPException(409, detail={"code": "no_person", "message": "Nobody can read a reveal to this attendee."})
     from app.matching import vault
     ids = list(dict.fromkeys(body.revealed_item_ids))
     if not ids and vault.get(body.by) is None:
@@ -338,6 +348,7 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
         vault.record_reveal(body.by, iid, ids)
     except ValueError as e:
         raise HTTPException(422, detail={"code": "not_your_item", "message": str(e)})
+    reveal_log.info("reveal intro=%s by=%s to=%s items=%s", iid, body.by, other, ",".join(ids) or "-")
     return _row(i, body.by)
 
 
