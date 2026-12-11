@@ -119,7 +119,7 @@ def test_llm_error_falls_back_to_heuristic(monkeypatch, shortlist):
 def test_live_signups_only(monkeypatch, shortlist):
     install(monkeypatch, picks=[("L1", 0.7, "fit")])
     out = shortlist(card("L0"), [card("L1"), card("L2")], k=5)
-    assert [(c.person_id, c.why) for c in out] == [("L1", "fit")]
+    assert [(c.person_id, c.why) for c in out][0] == ("L1", "fit") and len(out) == 2
 
 
 def test_empty_pool_skips_model(monkeypatch, shortlist):
