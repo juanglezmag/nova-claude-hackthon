@@ -252,7 +252,8 @@ def matches(pid: str):
 def conversation(cid: str):
     if cid not in store.conversations:
         raise HTTPException(404)
-    return store.conversations[cid]
+    # debrief (#78): each agent's post-call notes, which may hold a concern about the other person. Never served (ask #88).
+    return store.conversations[cid].model_dump(mode="json", exclude={"debrief"})
 
 
 class ByBody(BaseModel):
