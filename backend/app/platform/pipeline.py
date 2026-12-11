@@ -96,6 +96,8 @@ def seed() -> None:
 
         def build(p: Person):
             try:
+                if p.source == "nova":             # build plan section 0: never an agent for a real Nova person
+                    raise ValueError("real Nova profile in the event seed")
                 return (p, *card_for(p))       # always the card cached for THIS data, never whatever store.cards holds
             except Exception as e:
                 logger.exception("seed: build_card failed for %s", p.id)
@@ -112,6 +114,50 @@ def seed() -> None:
             store.cards[p.id] = card
             seed_state["cards_reused" if reused is True else "cards_built"] += 1
         seed_state.update(status="done", people=len(store.people))
+
+
+NOVA_OUTSIDE = 3                                 # people from Nova shown outside the room, per run
+
+
+def _has_agent(pid: str) -> bool:
+    """Build plan section 0: real Nova profiles never get an agent. Cards saved for them by older versions are skipped."""
+    p = store.people.get(pid)
+    return not (p and p.source == "nova")
+
+
+OUTSIDE_MAX_CHARS = 200
+
+
+def _clip(v) -> str:
+    return v.strip()[:OUTSIDE_MAX_CHARS] if isinstance(v, str) else ""
+
+
+def _outside_item(p) -> dict:
+    """Public fields only, shaped like contracts.OutsideItem (#63) so it moves to Brief.outside unchanged.
+    Text from an outside service: plain strings, clipped; anything odd is dropped. The front shows it as text."""
+    why = (p.extra or {}).get("why")
+    why = [why] if isinstance(why, str) else why if isinstance(why, list) else []
+    why = [w for w in (_clip(x) for x in why) if w][:3]
+    return {"person_id": _clip(p.id), "display_name": _clip(p.display_name) or "Nova profile",
+            "headline": _clip(p.headline), "why": why}
+
+
+def _nova_outside(query: str) -> list[dict]:
+    """Runs in a part thread. Builds its own list and returns it, so a late return can never change an emitted event."""
+    items: list[dict] = []
+    seen: set[str] = set()
+    for p in people.search_nova(query, limit=NOVA_OUTSIDE):
+        if getattr(p, "source", None) != "nova":
+            logger.warning("search_nova returned a %r person (%s); skipped", getattr(p, "source", None), getattr(p, "id", "?"))
+            continue
+        if p.id in seen or p.id in store.people:            # duplicate, or someone already at the event
+            continue
+        try:
+            items.append(_outside_item(p))
+            seen.add(p.id)
+        except Exception:
+            logger.exception("skipping one Nova profile")
+    return items
 
 
 def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool = True,
@@ -196,20 +242,16 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     except Exception as e:
         error(None, "shortlist", e)
         return finish(1)
+    outside: list[dict] = []                    # real Nova people: never an agent, a card or a conversation
     if with_nova and " ".join(me.wants).strip():
-        def nova_step() -> None:
-            for p in people.search_nova(" ".join(me.wants), limit=2):
-                store.people[p.id] = p
-                store.cards[p.id] = card_for(p)[0]
-
-        try:
-            _call_part(nova_step, min(part_t(), remaining() * settings.nova_share()))   # Nova never eats the whole budget
+        try:   # Nova never eats the whole budget; only a finished search is used
+            outside, _ = _call_part(_nova_outside, min(part_t(), remaining() * settings.nova_share()), " ".join(me.wants))
         except Exception as e:
             errors += 1
             error(None, "nova", e)
     t0 = time.perf_counter()
     try:
-        pool = [c for pid, c in list(store.cards.items()) if pid != person_id]
+        pool = [c for pid, c in list(store.cards.items()) if pid != person_id and _has_agent(pid)]
         cands, u = _call_part(matching.shortlist, part_t(), me, pool, k=k)
         log(runlog.stage, "shortlist", _ms(t0), model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
     except Exception as e:
@@ -217,7 +259,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         error(None, "shortlist", e)
         return finish(errors + 1)
     log(runlog.candidates, len(cands))
-    safe_emit(RunEvent(type="shortlist", data={"candidates": [c.model_dump() for c in cands]}))
+    safe_emit(RunEvent(type="shortlist", data={"candidates": [c.model_dump() for c in cands], "outside": outside}))
 
     def task(c) -> None:
         """Ends with one result or one error for the candidate, or with nothing if the run was cancelled or abandoned."""

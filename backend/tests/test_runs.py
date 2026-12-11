@@ -162,7 +162,7 @@ def test_part_timeout_on_judge_and_decide(world, monkeypatch):
     assert events[-1].type == "done"
 
 
-@pytest.mark.parametrize("point", ["search_nova", "build_card", "shortlist", "converse"])
+@pytest.mark.parametrize("point", ["search_nova", "shortlist", "converse"])   # Nova people get no card (#19)
 def test_run_timeout_covers_every_step_and_ends_with_a_run_error_then_done(world, monkeypatch, point):
     """RUN_TIMEOUT_S is one budget for search_nova, the Nova card, the shortlist and the candidates."""
     monkeypatch.setenv("RUN_TIMEOUT_S", "0.2")
@@ -173,16 +173,6 @@ def test_run_timeout_covers_every_step_and_ends_with_a_run_error_then_done(world
             with hold:
                 return []
         monkeypatch.setattr(people, "search_nova", search)
-    elif point == "build_card":
-        n1 = Person(id="n1", source="nova", display_name="Nova Uno")
-        monkeypatch.setattr(people, "search_nova", lambda query, limit=5: [n1])
-
-        def build(p):
-            if p.id == "n1":
-                with hold:
-                    return ORIG_BUILD(p)
-            return ORIG_BUILD(p)
-        monkeypatch.setattr(agents, "build_card", build)
     elif point == "shortlist":
         def shortlist(me, pool, k=5):
             with hold:
