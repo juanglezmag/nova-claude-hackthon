@@ -158,6 +158,30 @@ def test_debrief_reaches_scorer_only(monkeypatch, judge):
     assert "evasive" not in writer[1] + writer[2] and "interest=4" not in writer[2]
 
 
+def test_debrief_quote_is_not_evidence(monkeypatch, judge):
+    class C(Conversation):
+        debrief: dict = {"A1": {"concern": "secretly unhappy\nwith pricing"}}
+    use(monkeypatch, Fake(wd=words(evidence=["secretly unhappy with pricing"])))
+    assert judge(C(id="c", a_id="A1", b_id="B1", turns=conv().turns), card("A1"), card("B1")).evidence == []
+
+
+def test_debrief_text_empty_cases():
+    from app.matching.mediator import debrief_text
+    assert debrief_text(conv()) == ""
+
+    class C(Conversation):
+        debrief: object = {}
+    assert debrief_text(C(id="c", a_id="A1", b_id="B1", turns=[])) == ""
+    assert debrief_text(C(id="c", a_id="A1", b_id="B1", turns=[], debrief="text")) == ""
+    assert debrief_text(C(id="c", a_id="A1", b_id="B1", turns=[], debrief={"A1": {"k": "a\n b"}})) == "A1: k=a b"
+
+
+def test_scorer_uses_v2_prompt(monkeypatch, judge):
+    fake = use(monkeypatch, Fake())
+    judge(conv(), card("A1"), card("B1"))
+    assert "<debrief>" in next(c for c in fake.calls if c[0] is Score)[1]
+
+
 def test_no_debrief_field_still_works(monkeypatch, judge):
     fake = use(monkeypatch, Fake())
     judge(conv(), card("A1"), card("B1"))

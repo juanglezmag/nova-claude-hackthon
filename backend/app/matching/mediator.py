@@ -61,15 +61,15 @@ def transcript_text(conv: Conversation) -> str:
 
 def debrief_text(conv: Conversation) -> str:
     """Each agent's post-call answers as `person_id: key=value` lines. Scorer only: it is private to each side."""
-    debrief = conv.model_dump().get("debrief")  # Part 2 may add it: person_id -> {key: value}
+    debrief = getattr(conv, "debrief", None)  # Part 2 may add it: person_id -> {key: value}
     if not isinstance(debrief, dict):
         return ""
     lines = []
     for pid, answers in debrief.items():
         if isinstance(answers, dict):
-            lines.extend(f"{pid}: {k}={v}" for k, v in answers.items())
+            lines.extend(f"{pid}: {k}={' '.join(str(v).split())}" for k, v in answers.items())
         else:
-            lines.append(f"{pid}: {answers}")
+            lines.append(f"{pid}: {' '.join(str(answers).split())}")
     return defang("\n".join(lines))
 
 
@@ -105,7 +105,7 @@ def scorer_input(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool
 
 def score_pair(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool = True) -> Score:
     """Sonnet. Reads both cards, private notes and secrets (if use_vault) and the transcript. Numbers only."""
-    return claude_client.ask(claude_client.SONNET, _prompt("score.v1.md"), scorer_input(conv, a, b, use_vault), Score)
+    return claude_client.ask(claude_client.SONNET, _prompt("score.v2.md"), scorer_input(conv, a, b, use_vault), Score)
 
 
 def write_pair(conv: Conversation, a: AgentCard, b: AgentCard) -> Words:

@@ -115,7 +115,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 `judge` is a two-call mediator (code in `backend/app/matching/mediator.py`, entry point `app.matching.judge`).
 
-- Scorer call (`score_pair`, Sonnet, `prompts/score.v1.md`): reads both cards (public fields plus the `ask` items), both people's private notes (`private_goal`, `dealbreakers`, vault secrets, `do_not_tell`) and the transcript. Returns numbers and flags only (`Score`).
+- Scorer call (`score_pair`, Sonnet, `prompts/score.v2.md` (v1 kept)): reads both cards (public fields plus the `ask` items), both people's private notes (`private_goal`, `dealbreakers`, vault secrets, `do_not_tell`) and the transcript. Returns numbers and flags only (`Score`).
 - Writer call (`write_pair`, Sonnet, `prompts/write.v1.md`): only runs if `has_public_topic` and `outcome != "no"`. Its input is built by `writer_input(public_a, public_b, transcript)`, which takes strings only, so no vault object, secret, `private_goal` or dealbreaker can reach it. A test captures the prompt and checks this.
 - After the writer: `reasons = scrub([topic] + reasons)`, `evidence` keeps only quotes found verbatim in a turn (normalized, word boundaries) and then scrubbed, `first_question` is scrubbed, with `"What are you focusing on this quarter?"` as fallback. Scrub uses the vault entries of both people that exist. A pair with no vault entry runs on public data.
 - `outcome` is set on `Verdict` only if the field exists. If the conversation has a `debrief` field (`person_id` to answers), it goes to the scorer only, as `person_id: key=value` lines in its own tag.
