@@ -1,0 +1,8 @@
+# Railway: keep the service's Root Directory EMPTY (repo root) so the build can see kit_hackathon_networking/.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "backend/Dockerfile"
+
+[deploy]
+healthcheckPath = "/health"
+restartPolicyType = "ON_FAILURE"
