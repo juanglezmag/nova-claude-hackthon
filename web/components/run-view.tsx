@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useReducer, useState } from "react";
-import { ApiError, getCard, streamRun, type Candidate, type MatchResult, type RunEvent, type Turn } from "@/lib/api";
+import {
+  ApiError,
+  getCard,
+  streamRun,
+  type Candidate,
+  type MatchResult,
+  type RunEvent,
+  type Turn,
+} from "@/lib/api";
 import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox } from "@/components/states";
@@ -23,14 +31,28 @@ interface State {
   summary: { matches: number; errors: number } | null;
 }
 
-const initial: State = { phase: "connecting", order: [], threads: {}, runErrors: [], summary: null };
+const initial: State = {
+  phase: "connecting",
+  order: [],
+  threads: {},
+  runErrors: [],
+  summary: null,
+};
 
-type Action = RunEvent | { type: "lost" } | { type: "missing" } | { type: "reset" };
+type Action =
+  RunEvent | { type: "lost" } | { type: "missing" } | { type: "reset" };
 
 function ensure(s: State, id: string): State {
   if (s.threads[id]) return s;
   const candidate = { person_id: id, prefilter_score: 0, why: "" };
-  return { ...s, order: [...s.order, id], threads: { ...s.threads, [id]: { candidate, turns: [], judging: false, result: null, error: null } } };
+  return {
+    ...s,
+    order: [...s.order, id],
+    threads: {
+      ...s.threads,
+      [id]: { candidate, turns: [], judging: false, result: null, error: null },
+    },
+  };
 }
 
 function patch(s: State, id: string, p: Partial<Thread>): State {
@@ -63,10 +85,15 @@ function reducer(s: State, a: Action): State {
     case "result":
       return patch(s, a.with, { judging: false, result: a.result });
     case "error":
-      if (a.with) return patch(s, a.with, { judging: false, error: `${a.stage} failed` });
+      if (a.with)
+        return patch(s, a.with, { judging: false, error: `${a.stage} failed` });
       return { ...s, runErrors: [...s.runErrors, a.message] };
     case "done":
-      return { ...s, phase: "done", summary: { matches: a.matches, errors: a.errors } };
+      return {
+        ...s,
+        phase: "done",
+        summary: { matches: a.matches, errors: a.errors },
+      };
   }
 }
 
@@ -80,12 +107,15 @@ function stageOf(t: Thread): Stage {
   return "waiting";
 }
 
-const STAGE_CHIP: Record<Stage, { label: string; tone: "neutral" | "good" | "busy" | "muted" }> = {
+const STAGE_CHIP: Record<
+  Stage,
+  { label: string; tone: "neutral" | "good" | "busy" | "muted" }
+> = {
   waiting: { label: "Waiting", tone: "muted" },
   talking: { label: "Talking", tone: "busy" },
   judging: { label: "Deciding", tone: "busy" },
-  match: { label: "Match", tone: "good" },
-  nomatch: { label: "No match", tone: "muted" },
+  match: { label: "Worth meeting", tone: "good" },
+  nomatch: { label: "Said no for you", tone: "muted" },
   failed: { label: "Failed", tone: "muted" },
 };
 
@@ -137,8 +167,11 @@ export function RunView({ pid }: { pid: string }) {
   if (state.phase === "missing") return <MissingProfile />;
 
   const stages = state.order.map((id) => stageOf(state.threads[id]));
-  const finished = stages.filter((st) => st === "match" || st === "nomatch" || st === "failed").length;
-  const matches = state.summary?.matches ?? stages.filter((st) => st === "match").length;
+  const finished = stages.filter(
+    (st) => st === "match" || st === "nomatch" || st === "failed",
+  ).length;
+  const matches =
+    state.summary?.matches ?? stages.filter((st) => st === "match").length;
   const total = state.order.length;
 
   const title =
@@ -157,9 +190,12 @@ export function RunView({ pid }: { pid: string }) {
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <PageTitle title={title}>
           <p aria-live="polite">
-            {state.phase === "connecting" && "Searching the attendees and Nova members for the people most worth your time."}
-            {state.phase === "running" && `${finished} of ${total} conversations finished.`}
-            {state.phase === "done" && `From ${total} ${total === 1 ? "conversation" : "conversations"}. Your agent said no to the rest for you.`}
+            {state.phase === "connecting" &&
+              "Searching the attendees and Nova members for the people most worth your time."}
+            {state.phase === "running" &&
+              `${finished} of ${total} conversations finished.`}
+            {state.phase === "done" &&
+              `From ${total} ${total === 1 ? "conversation" : "conversations"}. Your agent said no to the rest for you.`}
             {state.phase === "lost" && "Results so far may be incomplete."}
           </p>
         </PageTitle>
@@ -175,54 +211,102 @@ export function RunView({ pid }: { pid: string }) {
         {total === 0 ? (
           <span className="flex-1 animate-pulse rounded-full bg-neutral-100" />
         ) : (
-          stages.map((st, i) => <span key={state.order[i]} className={`flex-1 rounded-full transition-colors ${SEGMENT[st]}`} />)
+          stages.map((st, i) => (
+            <span
+              key={state.order[i]}
+              className={`flex-1 rounded-full transition-colors ${SEGMENT[st]}`}
+            />
+          ))
         )}
       </div>
 
       {state.phase === "lost" && (
-        <ErrorBox message="The live connection dropped before the run finished." onRetry={() => setAttempt((n) => n + 1)} />
+        <ErrorBox
+          message="The live connection dropped before the run finished."
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       )}
       {state.runErrors.map((m, i) => (
         <ErrorBox key={i} message={`Part of the run failed: ${m}.`} />
       ))}
 
-      {state.phase === "done" && total === 0 && <Empty title="Nobody to meet yet">Your agent found no one to talk to. Try again once more people have joined.</Empty>}
+      {state.phase === "done" && total === 0 && (
+        <Empty title="Nobody to meet yet">
+          Your agent found no one to talk to. Try again once more people have
+          joined.
+        </Empty>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         {state.order.map((id) => (
-          <ConversationCard key={id} pid={pid} t={state.threads[id]} name={nameOf(byId, id)} headline={byId[id]?.headline} />
+          <ConversationCard
+            key={id}
+            pid={pid}
+            t={state.threads[id]}
+            name={nameOf(byId, id)}
+            headline={byId[id]?.headline}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-function ConversationCard({ pid, t, name, headline }: { pid: string; t: Thread; name: string; headline?: string }) {
+function ConversationCard({
+  pid,
+  t,
+  name,
+  headline,
+}: {
+  pid: string;
+  t: Thread;
+  name: string;
+  headline?: string;
+}) {
   const st = stageOf(t);
   const chip = STAGE_CHIP[st];
   const reason = t.result?.verdict.reasons[0];
   return (
-    <section aria-label={`Conversation with ${name}`} className={`rise flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-ink" : "border-ink/15"}`}>
+    <section
+      aria-label={`Conversation with ${name}`}
+      className={`rise flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-ink" : "border-ink/15"}`}
+    >
       <header className="flex items-center gap-3 px-4 pb-3 pt-4">
         <Avatar name={name} lit={st === "match"} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium leading-tight">{name}</p>
-          <p className="truncate text-sm text-neutral-500">{headline || (t.candidate.why ? `Shortlisted: ${t.candidate.why}` : " ")}</p>
+          <p className="truncate text-sm text-neutral-500">
+            {headline ||
+              (t.candidate.why ? `Shortlisted: ${t.candidate.why}` : " ")}
+          </p>
         </div>
         <Chip tone={chip.tone}>{chip.label}</Chip>
       </header>
 
       <ol className="flex-1 space-y-3 border-t border-line px-4 py-4 text-[15px] leading-relaxed">
-        {t.turns.length === 0 && !t.error && <li className="text-neutral-500">Waiting for the first message…</li>}
+        {t.turns.length === 0 && !t.error && (
+          <li className="text-neutral-500">Waiting for the first message…</li>
+        )}
         {t.turns.map((turn, i) => {
+          // A negotiation between two agents: yours on the right, theirs on the left.
           const mine = turn.speaker === pid;
           return (
-            <li key={i} className="rise">
-              <p className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-500">
-                <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${mine ? "bg-ink" : "border border-ink/40"}`} />
+            <li
+              key={i}
+              className={`rise flex min-w-0 flex-col ${mine ? "items-end" : "items-start"}`}
+            >
+              <p className="mb-1 text-[13px] font-medium text-neutral-500">
                 {mine ? "Your agent" : `${name}'s agent`}
               </p>
-              <p className="whitespace-pre-wrap break-words">{turn.text}</p>
+              <p
+                className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 ${
+                  mine
+                    ? "rounded-br-md bg-ink text-white"
+                    : "rounded-bl-md bg-neutral-100"
+                }`}
+              >
+                {turn.text}
+              </p>
             </li>
           );
         })}
@@ -233,17 +317,32 @@ function ConversationCard({ pid, t, name, headline }: { pid: string; t: Thread; 
             <span className="h-1.5 w-1.5 rounded-full bg-ink" />
           </li>
         )}
-        {st === "judging" && <li className="text-neutral-500">Reading the conversation to decide…</li>}
-        {t.error && <li className="text-red-800">This conversation could not finish ({t.error}).</li>}
+        {st === "judging" && (
+          <li className="text-neutral-500">
+            Reading the conversation to decide…
+          </li>
+        )}
+        {t.error && (
+          <li className="text-red-800">
+            This conversation could not finish ({t.error}).
+          </li>
+        )}
       </ol>
 
       {t.result && (
-        <footer className={`flex items-start gap-3 px-4 py-3 text-[15px] ${t.result.is_match ? "bg-mint" : "bg-neutral-50"}`}>
-          <span className="font-display text-xl font-bold tabular-nums leading-tight">{t.result.score}</span>
+        <footer
+          className={`flex items-start gap-3 px-4 py-3 text-[15px] ${t.result.is_match ? "bg-mint" : "bg-neutral-50"}`}
+        >
           <p className="min-w-0 flex-1 leading-snug">
-            <span className="font-medium">{t.result.is_match ? "Match" : "No match"}</span>
+            <span className="font-medium">
+              {t.result.is_match ? "Worth meeting" : "Your agent said no"}
+            </span>
             {reason && <span className="text-ink/70">. {reason}</span>}
           </p>
+          <span className="shrink-0 text-sm tabular-nums text-ink/60">
+            {t.result.score}
+            <span className="sr-only"> out of 100</span>
+          </span>
         </footer>
       )}
     </section>
@@ -254,7 +353,10 @@ export function MissingProfile() {
   return (
     <div className="mx-auto max-w-lg space-y-6">
       <PageTitle title="Profile not found">
-        <p>This profile is no longer on the server. Join again to create a new agent.</p>
+        <p>
+          This profile is no longer on the server. Join again to create a new
+          agent.
+        </p>
       </PageTitle>
       <ButtonLink href="/join">Join again</ButtonLink>
     </div>
