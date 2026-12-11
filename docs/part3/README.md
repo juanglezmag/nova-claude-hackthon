@@ -46,6 +46,8 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: the people seed (Part 1) does not exist on `main` (`people/__init__.py` has 3 stub fixtures), so the vault's default seed ids are the demo cluster plus `R023`, a fallback. Revisit when Part 1 lands a seed list. Why: the brief says "every id in the people seed" and there is none to read.
 - 2026-12-12: if the scorer fails (`LLMError`) the verdict is the conservative one (zeros, outcome `no`). If only the writer fails after a positive score, the score is kept, `reasons` and `evidence` are empty and `first_question` is the default. Why: a real score is more useful to `decide` than a zeroed pair, and empty text cannot leak.
 - 2026-12-12: when `outcome == "no"` the writer is skipped and `first_question` is empty; when the outcome is positive but there is no public topic, `reasons` is empty and the default question is used.
+- 2026-12-12: while `Verdict` has no `outcome` field, a scorer "no" caps both values at 2 (below decide's minimum side value of 3) so `decide` cannot match a rejected pair. Remove the cap once #48 lands.
+- 2026-12-12: the empty `first_question` for outcome "no" mirrors the conservative verdict. Reasons are capped at 3 and evidence at 3 in code; the topic is scrubbed on its own, so `reasons[0]` is the topic only if it survived. With `use_vault=False` the scorer also gets no `ask` items (clean ablation for the eval). Prompt data has `<` and `>` replaced so a card or transcript cannot fake a tag.
 
 ## Open asks to other parts
 
@@ -54,6 +56,8 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 | Part 4 | Fake judge must set `outcome="yes"` once #48 lands, or `decide` rejects every fake pair | #40 |
 | Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
 | Part 4 | Pin `livekit-agents`, `livekit-plugins-google`, `livekit-api` in requirements | Part 4 issue |
+| Part 2 | Agents never verbalise `private_goal` or `dealbreakers` (the leak filter only covers vault markers) | Part 2 issue |
+| Front / Part 4 | Tolerate empty `Verdict.reasons` | Part 4 issue |
 | Part 4 | Point `PART3_STATE` at the Railway volume | persistence across redeploys |
 
 ## Task 1: Claude helper

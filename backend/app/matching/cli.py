@@ -38,9 +38,9 @@ def _shortlist(args: argparse.Namespace) -> int:
     return 0
 
 
-def _card(pid: str) -> tuple[str, AgentCard]:
+def _card(pid: str, attendees: list | None = None) -> tuple[str, AgentCard]:
     """(display name, card) for a person id."""
-    for p in people.load_event_attendees("nova-claude-hackathon"):
+    for p in attendees if attendees is not None else people.load_event_attendees("nova-claude-hackathon"):
         if p.id == pid:
             return p.display_name, agents.build_card(p)
     entry = vault.get(pid)
@@ -48,7 +48,8 @@ def _card(pid: str) -> tuple[str, AgentCard]:
 
 
 def _judge(a_id: str, b_id: str):
-    (_, a), (_, b) = _card(a_id), _card(b_id)
+    attendees = people.load_event_attendees("nova-claude-hackathon")
+    (_, a), (_, b) = _card(a_id, attendees), _card(b_id, attendees)
     return matching.judge(agents.converse(a, b), a, b)
 
 
@@ -63,9 +64,11 @@ def cmd_judge(args) -> int:
 
 
 def cmd_brief(args) -> int:
-    name, me = _card(args.person)
-    pool = [c for _, c in (_card(pid) for pid in vault.DEMO_IDS if pid != args.person)]
-    names = {pid: _card(pid)[0] for pid in [c.person_id for c in pool]}
+    attendees = people.load_event_attendees("nova-claude-hackathon")
+    name, me = _card(args.person, attendees)
+    cards = [_card(pid, attendees) for pid in vault.DEMO_IDS if pid != args.person]
+    pool = [c for _, c in cards]
+    names = {c.person_id: n for n, c in cards}
     shown = 0
     for cand in matching.shortlist(me, pool):
         other = next((c for c in pool if c.person_id == cand.person_id), None)

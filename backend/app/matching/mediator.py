@@ -12,7 +12,17 @@ from app.matching import claude_client, vault
 
 PROMPTS = Path(__file__).parent / "prompts"
 DEFAULT_QUESTION = "What are you focusing on this quarter?"
-CONSERVATIVE = dict(value_for_a=0, value_for_b=0, dealbreaker_hit=False, outcome="no", evidence=[], first_question="", reasons=[])
+MAX_ITEMS = 3
+
+
+def conservative() -> dict:
+    """Fresh fields for the verdict returned when the scorer fails."""
+    return dict(value_for_a=0, value_for_b=0, dealbreaker_hit=False, outcome="no", evidence=[], first_question="", reasons=[])
+
+
+def defang(text: str) -> str:
+    """Data goes between tags in the prompt: neutralize angle brackets so it cannot close or open a tag."""
+    return text.replace("<", "\u2039").replace(">", "\u203a")
 
 
 class Score(BaseModel):
@@ -40,8 +50,8 @@ def _bullets(items: list[str]) -> str:
 
 def public_card(card: AgentCard, ask: list[str]) -> str:
     """Public fields plus the ask items' text. Never private_goal or dealbreakers."""
-    return (f"person: {card.person_id}\nsummary: {card.summary}\nwants:\n{_bullets(card.wants)}\n"
-            f"offers:\n{_bullets(card.offers)}\nstyle: {card.style or '(none)'}\nshared when asked:\n{_bullets(ask)}")
+    return defang(f"person: {card.person_id}\nsummary: {card.summary}\nwants:\n{_bullets(card.wants)}\n"
+                  f"offers:\n{_bullets(card.offers)}\nstyle: {card.style or '(none)'}\nshared when asked:\n{_bullets(ask)}")
 
 
 def transcript_text(conv: Conversation) -> str:
@@ -49,7 +59,7 @@ def transcript_text(conv: Conversation) -> str:
     debrief = conv.model_dump().get("debrief")  # extra public text if Part 2 adds it
     if debrief:
         lines.append(f"[debrief] {debrief}")
-    return "\n".join(lines)
+    return defang("\n".join(lines))
 
 
 def _ask_texts(person_id: str) -> list[str]:
@@ -59,21 +69,23 @@ def _ask_texts(person_id: str) -> list[str]:
 
 def writer_input(public_a: str, public_b: str, transcript: str) -> str:
     """Built from public strings only: no vault object can reach the writer."""
+    public_a, public_b, transcript = defang(public_a), defang(public_b), defang(transcript)
     return f"<card_a>\n{public_a}\n</card_a>\n<card_b>\n{public_b}\n</card_b>\n<transcript>\n{transcript}\n</transcript>"
 
 
 def _private_notes(card: AgentCard, entry: "vault.VaultEntry | None") -> str:
     secrets = [i.text for i in entry.secrets] if entry else []
     avoid = list(entry.do_not_tell) if entry else []
-    return (f"private goal: {card.private_goal or '(none)'}\ndealbreakers:\n{_bullets(card.dealbreakers)}\n"
-            f"secrets:\n{_bullets(secrets)}\ndo not tell:\n{_bullets(avoid)}")
+    return defang(f"private goal: {card.private_goal or '(none)'}\ndealbreakers:\n{_bullets(card.dealbreakers)}\n"
+                  f"secrets:\n{_bullets(secrets)}\ndo not tell:\n{_bullets(avoid)}")
 
 
 def scorer_input(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool = True) -> str:
     ea = vault.get(a.person_id) if use_vault else None
     eb = vault.get(b.person_id) if use_vault else None
-    out = (f"<card_a>\n{public_card(a, _ask_texts(a.person_id))}\n</card_a>\n"
-           f"<card_b>\n{public_card(b, _ask_texts(b.person_id))}\n</card_b>\n")
+    ask_a = _ask_texts(a.person_id) if use_vault else []
+    ask_b = _ask_texts(b.person_id) if use_vault else []
+    out = f"<card_a>\n{public_card(a, ask_a)}\n</card_a>\n<card_b>\n{public_card(b, ask_b)}\n</card_b>\n"
     out += f"<private_a>\n{_private_notes(a, ea)}\n</private_a>\n<private_b>\n{_private_notes(b, eb)}\n</private_b>\n"
     return out + f"<transcript>\n{transcript_text(conv)}\n</transcript>"
 

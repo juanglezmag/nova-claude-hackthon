@@ -1,3 +1,5 @@
+from app import agents, people
+from app.contracts import AgentCard, Conversation, Person, Turn
 from app.matching import claude_client
 from app.matching.cli import main
 from app.matching.mediator import Score, Words
@@ -11,6 +13,11 @@ def fake_ask(model, system, user, schema, max_tokens=8000):
 
 def test_judge_and_brief(real_parts, monkeypatch, capsys):
     monkeypatch.setattr(claude_client, "ask", fake_ask)
+    monkeypatch.setattr(people, "load_event_attendees", lambda eid: [
+        Person(id=i, source="dataset", display_name=i) for i in ("R001", "R002")])
+    monkeypatch.setattr(agents, "build_card", lambda p: AgentCard(person_id=p.id, summary=p.id, wants=[], offers=[]))
+    monkeypatch.setattr(agents, "converse", lambda a, b, **kw: Conversation(
+        id="c", a_id=a.person_id, b_id=b.person_id, turns=[Turn(speaker=a.person_id, text="hello")]))
     assert main(["judge", "R001", "R002"]) == 0
     assert '"a_id": "R001"' in capsys.readouterr().out
     assert main(["brief", "R001"]) == 0
