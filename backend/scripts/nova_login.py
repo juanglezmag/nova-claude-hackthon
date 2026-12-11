@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import http.server
+import json
 import os
 import secrets
 import sys
@@ -27,6 +28,8 @@ sys.path.insert(0, str(BACKEND))
 from app.people import nova_auth  # noqa: E402
 
 TIMEOUT_S = 300
+CALLBACK_PORT = int(os.getenv("NOVA_CALLBACK_PORT", "53682"))
+CLIENT_FILE = BACKEND / ".nova_client.json"  # registered OAuth client, reused across runs (gitignored)
 
 
 def mcp_url() -> str:
@@ -78,23 +81,42 @@ def _oauth_error(r: httpx.Response) -> str:
     return f"{body.get('error', '?')}: {body.get('error_description', '')}".strip()
 
 
+def registered_client(c: httpx.Client, meta: dict, redirect_uri: str) -> dict:
+    """Reuse the client registered on a previous run (same issuer and redirect), else register once."""
+    if CLIENT_FILE.exists():
+        saved = json.loads(CLIENT_FILE.read_text())
+        if saved.get("registration_endpoint") == meta["registration_endpoint"] and saved.get("redirect_uri") == redirect_uri:
+            print("reusing registered client", flush=True)
+            return saved
+    for attempt in range(1, 4):
+        try:
+            reg = c.post(meta["registration_endpoint"], json={
+                "client_name": "Nova hackathon backend (read-only search)",
+                "redirect_uris": [redirect_uri],
+                "grant_types": ["authorization_code", "refresh_token"],
+                "response_types": ["code"],
+                "token_endpoint_auth_method": "none",
+            })
+            break
+        except httpx.TimeoutException:
+            print(f"client registration timed out (attempt {attempt}/3)", flush=True)
+            time.sleep(2 * attempt)
+    else:
+        sys.exit("client registration timed out 3 times; Nova staging may be down, try again later")
+    if reg.status_code not in (200, 201):
+        sys.exit(f"client registration failed: HTTP {reg.status_code} {_oauth_error(reg)}")
+    client = {**reg.json(), "registration_endpoint": meta["registration_endpoint"], "redirect_uri": redirect_uri}
+    nova_auth.save(client, CLIENT_FILE)
+    return client
+
+
 def main() -> None:
     url = mcp_url()
-    with httpx.Client(timeout=20) as c:
+    with httpx.Client(timeout=60) as c:
         meta = discover(url, c)
-        server = http.server.HTTPServer(("127.0.0.1", 0), _Callback)
-        redirect_uri = f"http://127.0.0.1:{server.server_port}/callback"
-
-        reg = c.post(meta["registration_endpoint"], json={
-            "client_name": "Nova hackathon backend (read-only search)",
-            "redirect_uris": [redirect_uri],
-            "grant_types": ["authorization_code", "refresh_token"],
-            "response_types": ["code"],
-            "token_endpoint_auth_method": "none",
-        })
-        if reg.status_code not in (200, 201):
-            sys.exit(f"client registration failed: HTTP {reg.status_code} {reg.text[:300]}")
-        client = reg.json()
+        server = http.server.HTTPServer(("127.0.0.1", CALLBACK_PORT), _Callback)
+        redirect_uri = f"http://127.0.0.1:{CALLBACK_PORT}/callback"
+        client = registered_client(c, meta, redirect_uri)
         client_id = client["client_id"]
         client_secret = client.get("client_secret")
         print(f"registered client: auth_method={client.get('token_endpoint_auth_method')} "
