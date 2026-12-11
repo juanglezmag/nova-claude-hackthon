@@ -3,10 +3,17 @@
 **Goal for Saturday 12:00:** one preconfigured event (Claude Community x Nova Hackathon). A person uploads a CV and interests; their agent talks to other attendees' agents; a match classifier says match or no match for each; at least one candidate comes from Nova Recruiter through its MCP.
 
 ```
-cd backend && pip install -r requirements.txt
-uvicorn app.main:app --reload       # http://localhost:8000/docs
-pytest -q                           # must stay green after every merge
+cd backend
+python3.12 -m venv .venv && source .venv/bin/activate   # Python 3.12; macOS's python3 (3.9) cannot install `mcp`
+pip install -r requirements.txt ruff
+cp .env.example .env                                     # fill in your own key; never commit it
+uvicorn app.main:app --reload --env-file .env            # http://localhost:8000/docs
+pytest -q && ruff check .                                # CI runs both on every pull request
 ```
+
+- **Dataset:** read it through `app.platform.paths` (`CSV_DIR`, `JSON_DIR`), never with `../` paths, so the same code works in the Docker image.
+- **Docker** builds from the repo root so the image includes the kit: `docker build -f backend/Dockerfile -t api .`
+- **Railway:** leave the service's Root Directory empty (repo root); `railway.toml` points it at `backend/Dockerfile` and `/health`.
 
 The skeleton already runs end to end with stubs. Each part replaces only its own stubs and keeps the signatures in `app/contracts.py`. Nobody edits another part's folder; contract changes are announced to the team first.
 
@@ -43,7 +50,7 @@ Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentC
 - **Done when:** the classifier gets most labelled pairs right and the eval prints its table, and a 30-second recording changes the agent card.
 
 ## Part 4. Platform
-- **Tonight:** deploy this skeleton to Railway (root `backend/`, Dockerfile, env from `.env.example`), share the URL, add CI (pytest on pull requests).
+- **Tonight:** deploy this skeleton to Railway (repo root, `railway.toml`, env from `.env.example`), share the URL. CI (ruff, pytest, Docker build and `/health`) is in `.github/workflows/ci.yml`.
 - **Tonight:** run conversations in parallel in `pipeline.run` (thread pool or asyncio, at most 5 at a time) without changing the parts' signatures.
 - **Saturday 9:00:** persistence (SQLite on a Railway volume, same `Store` interface), cache of seeded conversations, token and time logging per run, `/matches/{id}/request|accept|decline` with a cap of 4 pending per person.
 - **Saturday 10:30:** integration: swap stubs for real parts one by one, `pytest` green after each.
