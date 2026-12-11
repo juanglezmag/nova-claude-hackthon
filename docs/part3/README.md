@@ -4,6 +4,47 @@
 
 Part 3 turns two agents' conversation into a verdict (shortlist, judge, decide) and runs the owner interview (text and voice) that builds the private card behind each agent. Code lives in `backend/app/matching/`, `backend/app/interview/` and `eval/`; tests in `backend/tests/part3/`.
 
+## Night summary (2026-12-12)
+
+Built overnight by agents from `docs/superpowers/plans/2026-12-11-part3-mediator-and-interview.md`. Each task had two reviewers (plan compliance and code quality), fixes and a re-review. The whole branch then got a final review, one fix wave and a re-review. Tests use fakes only, because there were no API keys.
+
+**Done**
+
+| Task | What | PR | State |
+|---|---|---|---|
+| 1-3 (A3) | Claude helper, tiered card, vault, leak filter | #79 | merged |
+| 4 (A4) | shortlist with hard exclusions and heuristic fallback | #86 | merged |
+| 5 (A3) | two-call mediator judge (secrets in, numbers out), debrief to the scorer only | #89 | merged |
+| 8 (A7) | `decide` on outcome, four-method eval, final-review fixes for matching | #101 | open, base `main` |
+| 6 (C4) | text interview API and card writer | #90 | open, base `main` |
+| 7 (C4) | live voice interview, LiveKit + Gemini Live worker, final-review fixes for the interview | #99 | open, base `c4-voice-intro` |
+
+Still to merge: #101 and #90 (base `main`), then #99 (stacked on #90; GitHub retargets it to `main` once #90 merges). Both chains already contain `origin/main` and pass on top of it. A trial merge of `main` plus both chains: 501 passed, ruff clean. The only conflict is this file, `docs/part3/README.md`, which both chains edit: keep both sides.
+
+**Decisions taken overnight that you should check**
+
+- `decide` rejects on `outcome` only when the verdict sets it explicitly (`"outcome" in v.model_fields_set`). #48 made the default `"no"`, and the team's `tests/test_contract.py::test_decide_rule` expects a verdict without `outcome` to match. Our judge always sets it.
+- `Conversation.debrief` (#78) reaches the scorer only, never the writer, because a `concern` can be about the other person.
+- The writer sees the other person's `ask` items only when that person said them in their own turns.
+- Interview exclusions keep their markers in the vault, and the shortlist checks them on word boundaries.
+- Confirming an interview card keeps secrets seeded from the kit.
+- The voice greeting says it is an AI assistant (AI Act art. 50 transparency). Validate this with a human expert.
+
+**Open asks filed**: #102 (Part 4: router, `/confirm` wiring, owner check, LiveKit deps, worker process, `PART3_STATE`, reveal endpoint, verdict allowlist), #103 (web: interview and card review screens), #111 (Part 1: fill `AgentCard.ask`, keep private goals out of `wants`). #88 already covers `debrief` on `GET /conversations`.
+
+**Missing and why**
+
+- No real call has been made yet: there was no `ANTHROPIC_API_KEY`, Gemini key or LiveKit account. Every step that needs one is in "Pending for Álvaro" below. That includes the eval numbers and the per-pair cost.
+- The LiveKit and Google names in the voice worker are unverified. The list to check on the first run is in the Task 7 section.
+- `label_blind` in `eval/pairs.json` is empty: a second teammate has to fill it.
+- Not posted on the team board #47: the drafts are in `docs/part3/board-drafts.md`. The night log #69 has the `[done]` lines.
+- Parked minor items, not blocking:
+  - On a non-empty confirm, seeded `ask` items are replaced.
+  - Secrets from an earlier interview are never pruned. They are seen by the scorer only.
+  - `usage_log` is unbounded.
+  - Snapshot writes are not fsynced.
+  - The voice goodbye may be cut short (unverified).
+
 ## How to run
 
 - Tests (no key, no network): `cd backend && pytest -q && ruff check .`
