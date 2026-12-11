@@ -48,6 +48,10 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: `confirm` always re-validates the owner's edited card against the stored user turns, so an owner cannot demote a sensitive item to `public`. Why: tier forcing lives in code, not in the UI.
 - 2026-12-12: the router code lives in `interview/routes.py`, not the plan's `router.py`, because re-exporting `router` in the package shadowed the submodule. Task 7 adds `/voice` there.
 - 2026-12-12: interview endpoints check the owner token (403) before the source rule (422), `/finish` returns 503 when the card writer fails (an empty card would let the owner confirm and wipe the vault), turns are capped at `MAX_USER_TURNS`, and the interview is purged after `/confirm`. Why: no oracle on who is refused, no secret wipe, bounded cost and storage, no secrets left in memory or the snapshot.
+- 2026-12-12: the worker does not call `/finish`; it sends the data message `{"type": "card_ready"}` and the web client calls `/finish` with the person's edit token. Why: `/finish` is owner-only, so the worker (which only has `WORKER_TOKEN`) would be refused, and letting it in would send the card, secrets included, to a second process and pay for a second card-writer call that nobody reads. Tradeoff: the brief said the worker calls `/finish`; alternative is accepting `X-Worker-Token` on `/finish` as well, a small change if Álvaro wants it.
+- 2026-12-12: the dispatch carries `interview_id` and `language`, never the room metadata (every participant can read it). Why: the brief; also the agent name `interviewer` is a constant in `voice.py` shared with the worker.
+- 2026-12-12: `end_interview` returns "Not yet, continue with the next topic" until `can_end`; the worker flushes the turn queue, waits for the closing line to play, publishes `card_ready` and leaves. Turns go through one ordered queue so `/transcript` receives them in speaking order. Why: the card writer reads the stored turns, and out-of-order posts would scramble evidence.
+- 2026-12-12: no hard-cap timer in the worker: with a silent person the model may never call `end_interview`. Revisit after the spike; the web client can also move the person to `/finish` after `HARD_CAP_SECONDS`.
 
 ## Open asks to other parts
 
@@ -56,6 +60,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 | Part 4 | Fake judge must set `outcome="yes"` once #48 lands, or `decide` rejects every fake pair | #40 |
 | Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
 | Part 4 | Pin `livekit-agents`, `livekit-plugins-google`, `livekit-api` in requirements | Part 4 issue |
+| Part 4 | Run the worker as a second process (`python -m app.interview.worker.main dev`) with `API_BASE_URL`, `WORKER_TOKEN`, `GOOGLE_API_KEY` and the LiveKit variables; the API needs `WORKER_TOKEN` and the LiveKit variables too | Part 4 issue |
 | Part 4 | Point `PART3_STATE` at the Railway volume | persistence across redeploys |
 | Part 4 (#7) | `app.include_router(interview.router)` in `main.py` | Task 6 |
 | Part 4 (#7) | After `/confirm`: write the returned `public` items into `Person.interests/offers`, the `ask` items into `Person.extra["ask"]`, rebuild the agent card. Do not use `/profiles/{pid}/intro` for this flow (it would put the full transcript, secrets included, into `intro_transcript`) | Task 6 |
@@ -121,7 +126,21 @@ Not built yet.
 
 ## Task 7: Voice worker
 
-Not built yet.
+What exists:
+- `POST /interviews/{iid}/voice` (owner check, `X-Edit-Token`) returns `{url, token, room}`. It creates room `interview-<iid>` with no metadata, dispatches the agent `interviewer` with metadata `{"interview_id", "language"}` and mints a join token for the person. 404 for an unknown interview, 503 with a plain message if `livekit-api` is not installed, `LIVEKIT_URL`, `LIVEKIT_API_KEY` or `LIVEKIT_API_SECRET` is unset, or LiveKit fails.
+- `backend/app/interview/voice.py`: the LiveKit server calls, behind `create_voice_session(iid, language, identity)`. Imported lazily.
+- `backend/app/interview/worker/main.py`: the worker. Pure logic (dispatch metadata, instructions, the `end_interview` decision with `can_end`, posting turns to `/transcript` with `X-Worker-Token`) is plain Python; the LiveKit glue is `run_session` and `main`.
+- Prompt: `worker/prompts/voice.v1.md` holds only the voice-specific rules. `build_instructions(language)` is `script_prompt(language, "voice")` plus that file, so text and voice share one topic list.
+- Tests: `backend/tests/part3/test_voice_token.py` (fake `livekit` modules injected into `sys.modules`) and `test_voice_worker.py` (httpx mocked). No network, no LiveKit.
+
+How to run (needs keys and the three packages, see Pending): `API_BASE_URL=... WORKER_TOKEN=... GOOGLE_API_KEY=... LIVEKIT_URL=... LIVEKIT_API_KEY=... LIVEKIT_API_SECRET=... python -m app.interview.worker.main dev`. The API process needs the same `WORKER_TOKEN` and the LiveKit variables. Optional: `GEMINI_VOICE`.
+
+[UNVERIFIED: check against installed versions] Names written from memory, never run. All are in `voice.py` (`_create`) and `worker/main.py` (`run_session`, `main`, `DEFAULT_VOICE`):
+- livekit-api: `LiveKitAPI(url, key, secret)`, `.room.create_room(CreateRoomRequest(name=))`, `.agent_dispatch.create_dispatch(CreateAgentDispatchRequest(agent_name=, room=, metadata=))`, `.aclose()`, `AccessToken(key, secret).with_identity().with_grants(VideoGrants(room_join=, room=)).to_jwt()`; import path `from livekit import api`.
+- livekit-agents: `Agent`, `AgentSession`, `function_tool`, `WorkerOptions(entrypoint_fnc=, agent_name=)`, `cli.run_app`, `ctx.job.metadata`, `ctx.connect()`, `ctx.shutdown()`, `ctx.room.local_participant.publish_data(..., reliable=True)`, `session.start(room=, agent=)`, `session.generate_reply(instructions=)`, `session.current_speech.wait_for_playout()`, event `conversation_item_added` with `ev.item.role` (`user` or `assistant`) and `ev.item.text_content`.
+- livekit-plugins-google: `google.beta.realtime.RealtimeModel(voice=, instructions=, input_audio_transcription=google.types.AudioTranscriptionConfig())`; voice name `Puck`.
+
+Not done here: the worker does not call `/finish`. See Decisions.
 
 ## Task 8: decide and eval
 

@@ -1,4 +1,4 @@
-"""Text interview API (Task 7 adds /voice here). Not included in main.py (Part 4): app.include_router(interview.router)."""
+"""Interview API: text turns, voice session, worker transcript, finish and confirm. Not included in main.py (Part 4): app.include_router(interview.router)."""
 from __future__ import annotations
 
 import logging
@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from app.interview import script
+from app.interview import script, voice
 from app.interview.card import InterviewCard, agent_view, validate_card
 from app.interview.writer import Interview, render, user_turns, write_card
 from app.matching import vault
@@ -166,6 +166,15 @@ def transcript(iid: str, body: Transcript, x_worker_token: str | None = Header(N
         iv.turns.append((body.role, body.text))
     _persist()
     return Response(status_code=204)
+
+
+@router.post("/{iid}/voice")
+def start_voice(iid: str, x_edit_token: str | None = Header(None)):
+    iv = _get(iid, x_edit_token)
+    try:
+        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}")
+    except voice.VoiceUnavailable as exc:
+        raise HTTPException(503, str(exc)) from None
 
 
 @router.post("/{iid}/finish")
