@@ -1,0 +1,40 @@
+name: backend
+
+on:
+  pull_request:
+    paths: ["backend/**", ".python-version", ".github/workflows/backend-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["backend/**", ".python-version", ".github/workflows/backend-ci.yml"]
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: backend (ruff + pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt   # pinned runtime deps + pytest and ruff
+      - name: ruff (real errors only, not style)
+        run: ruff check --select E4,E7,E9,F --ignore E731 .
+      - name: pytest (stubs only, no API key set)
+        run: pytest -q
