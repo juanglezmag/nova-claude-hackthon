@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 // The profile id of this browser's attendee. Convenience only: the app works without it.
 const KEY = "agent-networking.profile-id";
+const listeners = new Set<() => void>();
 
 export function saveProfileId(id: string) {
   try {
@@ -11,6 +12,7 @@ export function saveProfileId(id: string) {
   } catch {
     // storage blocked
   }
+  listeners.forEach((l) => l());
 }
 
 function read(): string | null {
@@ -21,9 +23,16 @@ function read(): string | null {
   }
 }
 
-const noop = () => () => {};
+function subscribe(l: () => void) {
+  listeners.add(l);
+  window.addEventListener("storage", l); // other tabs
+  return () => {
+    listeners.delete(l);
+    window.removeEventListener("storage", l);
+  };
+}
 
 /** The saved profile id, or null on the server and when nothing is saved. */
 export function useMyProfileId(): string | null {
-  return useSyncExternalStore(noop, read, () => null);
+  return useSyncExternalStore(subscribe, read, () => null);
 }
