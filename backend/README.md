@@ -1,14 +1,48 @@
 # Backend v1: agents that network for you
 
-**Goal for Saturday 12:00:** one preconfigured event (Claude Community x Nova Hackathon). A person uploads a CV and interests; their agent talks to other attendees' agents; a match classifier says match or no match for each; at least one candidate comes from Nova Recruiter through its MCP.
+**Goal for Saturday 12:00:** one preconfigured event (Claude Community x Nova Hackathon). A person joins with a CV, goals and consent; their agent talks to other attendees' agents; each conversation ends in yes, yes if... or no; the person gets a brief with the top 3 to 5 people, plus people outside the room worth inviting, found live on Nova Recruiter through its MCP.
+
+`docs/build-plan.md` is the source of truth for the product; this README is the source of truth for who builds what.
 
 ```
-cd backend && pip install -r requirements.txt
-uvicorn app.main:app --reload       # http://localhost:8000/docs
-pytest -q                           # must stay green after every merge
+cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --reload    # http://localhost:8000/docs
+.venv/bin/pytest -q                        # must stay green after every merge (lane verify runs it)
 ```
 
 The skeleton already runs end to end with stubs. Each part replaces only its own stubs and keeps the signatures in `app/contracts.py`. Nobody edits another part's folder; contract changes are announced to the team first.
+
+## API (section 4 of the build plan)
+
+The event slug is `nova-claude-hackathon`. Everything works in mock mode first, so the front builds against it now.
+
+| Method | Path | Does |
+|---|---|---|
+| GET | `/health` | Liveness, model names (`models.fast`, `models.smart`), `mock_llm` flag |
+| GET | `/events/{slug}` | Event info and `attendee_count` |
+| GET | `/events/{slug}/attendees` | Public cards: name, headline, city, goals, source. Nova profiles are not attendees |
+| POST | `/events/{slug}/profiles` | Multipart: `name`, `consent` (required, must be true), `goals`, `offers`, `links` (comma or line separated), `cv` (PDF) or `cv_text`. Returns `profile_id` and `agent` |
+| POST | `/profiles/{id}/intro` | Multipart `media` (video or audio). Saves transcript and style, rebuilds the agent card |
+| GET / PATCH | `/profiles/{id}/agent` | Read or edit the agent card (partial JSON: `summary`, `wants`, `offers`, `style`, `private_goal`, `dealbreakers`) |
+| POST | `/profiles/{id}/runs` | Start matching in the background. Returns `run_id` |
+| GET | `/runs/{run_id}/stream` | SSE: `shortlist`, `turn`, `verdict`, `result`, `brief`, `done` (or `error`). Replays from the start on reconnect |
+| GET | `/profiles/{id}/brief` | `Brief`: `items` (top 5 by score, low scores included: score, why, first question, conversation id, is_match) and `outside` (Nova people to invite: no conversation, no score). 404 before the first run |
+| GET | `/conversations/{id}` | Full agent trace |
+| POST | `/matches/{id}/request` \| `accept` \| `decline` | Double yes. `request` moves `proposed` to `requested`, and answers 409 if the other person already has 4 pending requests. `accept` and `decline` only work on `requested` |
+| DELETE | `/profiles/{id}` | Remove a live attendee with their card, conversations, matches and brief (seeded profiles: 403) |
+
+Match ids come from the `result` events and from `store.results`; each `MatchResult` carries `id` and `status`.
+
+## Environment (Railway variables; local copy in `.env`, never committed)
+
+| Variable | Use |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude calls (Parts 2 and 3). Only on Railway and in your local `.env` |
+| `NOVA_MCP_URL` | Nova Recruiter MCP server URL (staging), used by `search_nova` |
+| `NOVA_MCP_TOKEN` | Credential for that MCP server |
+| `ALLOWED_ORIGINS` | CORS, comma separated (the front's URL) |
+| `MOCK_LLM` | `1` (default) returns canned responses; `0` calls the real models |
+| `MODEL_FAST`, `MODEL_SMART` | Optional overrides of `claude-haiku-5-5` and `claude-sonnet-5-5` |
 
 ## The four parts
 
@@ -19,14 +53,17 @@ The skeleton already runs end to end with stubs. Each part replaces only its own
 | 3. Matching and interview | @alvarotorro | `app/matching/`, `app/interview/` | Pre-filter, judge, match rule, eval set; video or audio interview | `shortlist`, `judge`, `decide`, `intro_from_media` |
 | 4. Platform | @emiliomolinaroman | `app/main.py`, `app/platform/` | API, store, pipeline, streaming, deploy, CI | endpoints, `pipeline.run` |
 
-Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentCard` and `Conversation` → **Part 3** produces `Candidate`, `Verdict` and `MatchResult` → **Part 4** stores, orchestrates and streams.
+Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentCard` and `Conversation` → **Part 3** produces `Candidate`, `Verdict` (with `outcome`: yes, yes_if, no) and `MatchResult` → **Part 4** stores, orchestrates, builds the `Brief` and streams.
+
+**Nova profiles (`source="nova"`) never get an agent card or a conversation.** They are real, anonymised people who did not consent to an agent talking for them. They only appear in `Brief.outside` as people worth inviting.
 
 ## Part 1. People data
 - **Tonight:** connect the Nova MCP (staging account, Growth plan with the test card), list its tools, run one search by description, and write the returned fields in `docs/nova-mcp.md`. Find out how the backend can authenticate (token in the MCP URL, OAuth, or header).
-- **Tonight:** `load_event_attendees`: pick about 30 people from `kit_hackathon_networking` for this event (Madrid, 25 to 44, go to events). Build `cv_text` from `trayectoria` and `historial_laboral`, `interests` from P10 and P11, `offers` from P22. Keep P12 and P25 in `extra` for Part 2.
-- **Saturday 9:00:** `search_nova(query, limit)`: call the MCP (`search_create`, then `search_results`) and map each profile to `Person(source="nova")`. Order of attempts: Python MCP client against the server URL; if auth blocks it, Claude Messages API with the MCP connector; last resort, a JSON export made from Claude Code and loaded from file.
+- **Tonight:** `load_event_attendees`: the seed. About 30 people from `kit_hackathon_networking` for this event (Madrid, 25 to 44, go to events). Build `cv_text` from `trayectoria` and `historial_laboral`, `interests` from P10 and P11, `offers` from P22. Keep P12 and P25 in `extra` for Part 2.
+- **Baseline for Nova:** at least 10 real (anonymised) profiles imported once through the MCP (`search_create`, `search_results`) from Claude Code, exported to JSON and loaded by the seed as `Person(source="nova")`. The pipeline never builds cards for them.
+- **Saturday 9:00, live in the demo:** `search_nova(query, limit)` is called once per run with the person's goals; its result fills `Brief.outside`. Map each profile to `Person(source="nova")` and put a short reason in `extra["why"]`. Order of attempts: Python MCP client against `NOVA_MCP_URL` with `NOVA_MCP_TOKEN`; if auth blocks it, Claude Messages API with the MCP connector; last resort, search the imported JSON. Returning `[]` (or raising) is safe: the brief goes out without `outside`.
 - **Never** call campaign or message tools on staging.
-- **Done when:** `search_nova("senior product people in Madrid fintech")` returns real anonymised profiles, and a real CV PDF goes through `parse_cv`.
+- **Done when:** `search_nova("senior product people in Madrid fintech")` returns real anonymised profiles, a live run shows them in `Brief.outside`, and a real CV PDF goes through `parse_cv`.
 
 ## Part 2. Agents
 - **Tonight:** `build_card` with Claude (structured output into `AgentCard`). Fill `private_goal` and `dealbreakers` from the person's data; they are never shown to the other agent.
@@ -35,7 +72,7 @@ Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentC
 - **Done when:** `converse` on two dataset people prints a natural 6 to 8 turn conversation in under 30 seconds, and a clearly bad pair ends with a polite no.
 
 ## Part 3. Matching
-- **Tonight:** `judge(conv, a, b)` with Claude into `Verdict` (value for each side 0 to 5, dealbreaker hit, evidence quotes, first question, reasons). Include one low-score example in the prompt.
+- **Tonight:** `judge(conv, a, b)` with Claude into `Verdict` (value for each side 0 to 5, dealbreaker hit, evidence quotes, first question, reasons, and `outcome`: `yes`, `yes_if` or `no`). Include one low-score example in the prompt.
 - **Tonight:** label about 30 dataset pairs as match or no match in `eval/pairs.json` (ask someone from Part 1 or 4 to label too, blind).
 - **Saturday 9:00:** `shortlist(me, pool, k)`: one cheap call over compact cards (or a scored heuristic) that returns k candidates with a reason. Tune `MATCH_THRESHOLD` and the rule in `decide` on the labelled pairs. `decide` stays plain code so it is testable.
 - **Saturday 11:00:** `eval/run_eval.py` prints accuracy of: attribute match vs one call over both profiles vs agent conversation plus judge.
@@ -45,7 +82,7 @@ Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentC
 ## Part 4. Platform
 - **Tonight:** deploy this skeleton to Railway (root `backend/`, Dockerfile, env from `.env.example`), share the URL, add CI (pytest on pull requests).
 - **Tonight:** run conversations in parallel in `pipeline.run` (thread pool or asyncio, at most 5 at a time) without changing the parts' signatures.
-- **Saturday 9:00:** persistence (SQLite on a Railway volume, same `Store` interface), cache of seeded conversations, token and time logging per run, `/matches/{id}/request|accept|decline` with a cap of 4 pending per person.
+- **Saturday 9:00:** persistence (SQLite on a Railway volume, same `Store` interface), cache of seeded conversations, token and time logging per run. The routes, the run registry (`platform/runs.py`), the brief and the double yes with the cap of 4 already exist in memory.
 - **Saturday 10:30:** integration: swap stubs for real parts one by one, `pytest` green after each.
 - **Done when:** the deployed URL runs a full live run for a new profile and streams every event.
 
@@ -56,8 +93,8 @@ Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentC
 | 9:00 to 10:30 | Each part finishes its functions with its own tests, merged to `main` behind the same signatures |
 | 10:30 | Part 4 runs `pipeline.run` with real Part 1 seed and real Part 2 cards |
 | 11:00 | Real conversations and real judge for one live profile |
-| 11:30 | Nova candidate included in the run |
-| 12:00 | Deployed: upload a CV, watch the agents talk, get match or no match. Then the front connects |
+| 11:30 | Live Nova search fills `Brief.outside` in the run |
+| 12:00 | Deployed: upload a CV, watch the agents talk, get the brief. Then the front connects |
 
 ## Rules
 - Small pull requests into `main`, reviewed by someone from another part.
