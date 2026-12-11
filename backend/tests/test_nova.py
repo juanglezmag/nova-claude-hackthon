@@ -16,7 +16,9 @@ def isolated(tmp_path, monkeypatch):
     """Offline tests never read the real OAuth token file and start with an empty cache."""
     if os.getenv("NOVA_LIVE") != "1":
         monkeypatch.setenv("NOVA_TOKEN_FILE", str(tmp_path / "absent.json"))
+        monkeypatch.setenv("NOVA_SEARCHES_FILE", str(tmp_path / "searches.json"))
     nova._cache.clear()
+    nova._inflight.clear()
 
 
 def row(pid="anon-aaaabbbbcccc1111", **kw):
@@ -41,15 +43,14 @@ EXECUTED = {"search": {"id": 7, "status": "COMPLETED", "totalResults": 2},
 
 
 class FakeSession:
-    def __init__(self):
+    def __init__(self, results=EXECUTED):
         self.calls = []
-
-    async def initialize(self):
-        pass
+        self.results = results
 
     async def call_tool(self, name, arguments):
         self.calls.append((name, arguments))
-        payload = {"id": 7, "status": "DRAFT"} if name == "search_create" else EXECUTED
+        payload = {"id": 7, "status": "DRAFT"} if name == "search_create" else (
+            self.results if name == "search_results" else EXECUTED)
         return SimpleNamespace(is_error=False, structured_content=None,
                                content=[SimpleNamespace(text=json.dumps(payload))])
 
@@ -92,24 +93,75 @@ def test_criteria_from_free_text():
     assert nova.criteria_for("a cofounder")["general"]["locations"] == [{"value": "Madrid"}]  # event city
 
 
-def test_flow_create_then_execute(monkeypatch):
+def test_first_time_creates_then_executes_and_remembers_the_search():
     session = FakeSession()
+    criteria = nova.criteria_for("product fintech")
+    rows = asyncio.run(nova._steps(session, criteria, 5))
+    assert [c[0] for c in session.calls] == ["search_create", "search_execute"]
+    assert len(rows) == 1
+    entry = json.loads(nova.searches_file().read_text())[nova.criteria_key(criteria)]
+    assert entry["search_id"] == 7 and entry["executed_at"]
+    assert set(entry) == {"search_id", "executed_at"}  # ids and times only, no profile data
 
-    async def fake_search(query, limit, url, token):
-        # Same steps as _search_async, with the fake session in place of the network.
-        created = await nova.call_tool(session, "search_create", {"title": "t", "searchCriteria": nova.criteria_for(query)})
-        executed = await nova.call_tool(session, "search_execute", {"searchId": created["id"], "limit": limit})
-        return [nova.to_person(r) for r in nova.rows_from(executed)[:limit]]
 
-    monkeypatch.setattr(nova, "_search_async", fake_search)
+def test_executed_search_is_only_read_never_executed_again():
+    criteria = nova.criteria_for("product fintech")
+    asyncio.run(nova._steps(FakeSession(), criteria, 5))
+    session = FakeSession()
+    asyncio.run(nova._steps(session, criteria, 5))
+    assert [c[0] for c in session.calls] == ["search_results"]
+
+
+def test_created_but_not_executed_search_is_reused_not_recreated():
+    criteria = nova.criteria_for("product fintech")
+    nova._save_entry(nova.criteria_key(criteria), {"search_id": 7, "executed_at": None})
+    session = FakeSession()
+    asyncio.run(nova._steps(session, criteria, 5))
+    assert [c[0] for c in session.calls] == ["search_execute"]
+
+
+def _live_env(monkeypatch, wait="5"):
     monkeypatch.setenv("NOVA_MCP_URL", "https://x/mcp")
     monkeypatch.setenv("NOVA_MCP_TOKEN", "t")
+    monkeypatch.setenv("NOVA_WAIT_S", wait)
+
+
+def test_search_returns_and_caches(monkeypatch):
+    calls = []
+
+    async def fake(criteria, limit, url, token):
+        calls.append(criteria)
+        return [nova.to_person(row())]
+
+    monkeypatch.setattr(nova, "_search_async", fake)
+    _live_env(monkeypatch)
     people = search_nova("product fintech", 5)
-    assert [c[0] for c in session.calls] == ["search_create", "search_execute"]
     assert len(people) == 1 and people[0].source == "nova"
-    # Same query again: served from cache, no new execution spent.
-    assert search_nova("Product  FINTECH", 5) == people
-    assert len(session.calls) == 2
+    assert search_nova("Product  FINTECH", 5) == people  # cache: no second search
+    assert len(calls) == 1
+
+
+def test_slow_nova_returns_empty_fast_then_cached(monkeypatch):
+    import threading
+    release = threading.Event()
+
+    async def slow(criteria, limit, url, token):
+        while not release.is_set():
+            await asyncio.sleep(0.01)
+        return [nova.to_person(row())]
+
+    monkeypatch.setattr(nova, "_search_async", slow)
+    _live_env(monkeypatch, wait="0.2")
+    t = time.time()
+    assert search_nova("product fintech", 5) == []
+    assert time.time() - t < 2
+    assert search_nova("product fintech", 5) == []  # still running: shares the same search
+    release.set()
+    for _ in range(200):
+        if nova._cache:
+            break
+        time.sleep(0.01)
+    assert len(search_nova("product fintech", 5)) == 1
 
 
 def test_network_failure_returns_empty(monkeypatch, caplog):
@@ -120,12 +172,11 @@ def test_network_failure_returns_empty(monkeypatch, caplog):
     assert "test-token-not-real" not in caplog.text
 
 
-def test_timeout_returns_empty(monkeypatch):
+def test_background_timeout_returns_empty(monkeypatch):
     async def hang(*a, **k):
         await asyncio.sleep(10)
 
-    monkeypatch.setenv("NOVA_MCP_URL", "http://example.invalid/mcp")
-    monkeypatch.setenv("NOVA_MCP_TOKEN", "x")
+    _live_env(monkeypatch, wait="5")
     monkeypatch.setenv("NOVA_TIMEOUT_S", "0.2")
     monkeypatch.setattr(nova, "_search_async", hang)
     assert search_nova("anything") == []
@@ -182,7 +233,8 @@ def test_refresh_failure_returns_empty(tmp_path, monkeypatch):
 
 @pytest.mark.live
 @pytest.mark.skipif(os.getenv("NOVA_LIVE") != "1", reason="set NOVA_LIVE=1 with NOVA_MCP_URL and a token file")
-def test_live_search():
+def test_live_search(monkeypatch):
+    monkeypatch.setenv("NOVA_WAIT_S", "180")  # wait for the background search in this test
     people = search_nova("senior product people in Madrid fintech", 5)
     assert len(people) >= 1
     assert all(p.source == "nova" and p.id.startswith("N") for p in people)

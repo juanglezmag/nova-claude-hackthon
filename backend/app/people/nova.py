@@ -2,8 +2,9 @@
 
 Flow (docs/nova-mcp.md): build structured searchCriteria from the query in code ->
 `search_create` (a private DRAFT search) -> `search_execute` (runs it, spends one execution of the
-account's quota, returns the first page). Results are cached per query in the process so a repeated
-query does not spend another execution.
+account's quota, returns the first page). A search already executed for the same criteria is read
+with `search_results` instead. Nova can be slow, so this runs in a background thread: `search`
+waits at most NOVA_WAIT_S and the results are cached for the next call (see Transport below).
 
 Only ALLOWED_TOOLS may ever be called. Anything else raises `ForbiddenToolError` before a request
 leaves the process. Campaigns, messages, shortlists and contact tools can reach real people, so
@@ -17,13 +18,16 @@ Env:
   NOVA_TOKEN_FILE  OAuth token file written by `python -m app.people.nova_login`
                    (default ~/.config/nova-hackathon/token.json), refreshed automatically.
   NOVA_MCP_TOKEN   fallback raw OAuth access token. Never logged.
-  NOVA_TIMEOUT_S   total budget for one search, default 30 seconds.
-  NOVA_CACHE_S     how long a query's results are reused, default 6 hours.
+  NOVA_WAIT_S      how long `search` waits for results before returning [], default 8 seconds.
+  NOVA_TIMEOUT_S   background budget for one search, default 150 seconds.
+  NOVA_CACHE_S     how long a query's results are reused in the process, default 6 hours.
+  NOVA_SEARCHES_FILE  criteria -> searchId map (ids only), default ~/.config/nova-hackathon/searches.json.
 """
 from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import hashlib
 import json
 import logging
 import os
@@ -38,7 +42,8 @@ from app.people import nova_auth
 log = logging.getLogger(__name__)
 
 ALLOWED_TOOLS = frozenset({"search_create", "search_execute", "search_results"})
-DEFAULT_TIMEOUT_S = 30.0
+DEFAULT_TIMEOUT_S = 150.0   # background budget for one search (Nova execute can pass 56 s)
+DEFAULT_WAIT_S = 8.0        # what the caller (the brief) waits at most
 DEFAULT_CACHE_S = 6 * 3600
 
 
@@ -177,50 +182,129 @@ def rows_from(payload: Any) -> list[dict]:
 
 
 # ---------- transport ----------
+#
+# Measured on staging (docs/nova-mcp.md): initialize 0.2-28 s, search_create ~5 s, search_execute
+# 3 s to over 56 s (Nova's own backend gives up at 30 s), search_results on an executed search ~8 s.
+# So the request path never waits on Nova for long: the work runs in a background thread, the
+# caller waits at most NOVA_WAIT_S, and whatever arrives later is cached for the next call. A search
+# already executed for the same criteria is only read (search_results), never executed again.
 
-async def _search_async(query: str, limit: int, url: str, token: str) -> list[Person]:
+def criteria_key(criteria: dict) -> str:
+    return hashlib.sha256(json.dumps(criteria, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def searches_file():
+    """criteria_key -> {search_id, executed_at}. Ids and timestamps only, no profile data."""
+    from pathlib import Path
+    return Path(os.getenv("NOVA_SEARCHES_FILE") or nova_auth.CONFIG_DIR / "searches.json")
+
+
+_state_lock = threading.Lock()
+
+
+def _load_state() -> dict:
+    path = searches_file()
+    try:
+        return json.loads(path.read_text()) if path.exists() else {}
+    except ValueError:
+        return {}
+
+
+def _save_entry(ck: str, entry: dict) -> None:
+    with _state_lock:
+        state = _load_state()
+        state[ck] = entry
+        nova_auth.save(state, searches_file())
+
+
+async def _steps(session: Any, criteria: dict, limit: int) -> list[dict]:
+    """Read an executed search for these criteria, else create (once) and execute it."""
+    ck = criteria_key(criteria)
+    entry = _load_state().get(ck) or {}
+    want = min(limit * 2, 50)
+    if entry.get("search_id") and entry.get("executed_at"):
+        rows = rows_from(await call_tool(session, "search_results", {"searchId": entry["search_id"], "limit": want}))
+        if rows:
+            return rows
+    if not entry.get("search_id"):
+        created = await call_tool(session, "search_create", {
+            "title": "hackathon: people worth inviting",  # never the attendee's own words
+            "description": "Read-only search from the Claude x Nova hackathon backend (people worth inviting).",
+            "searchCriteria": criteria,
+        })
+        search_id = created.get("id") if isinstance(created, dict) else None
+        if search_id is None:
+            raise RuntimeError("search_create returned no id")
+        entry = {"search_id": search_id, "executed_at": None}
+        _save_entry(ck, entry)  # a retry reuses this search instead of creating another
+    executed = await call_tool(session, "search_execute", {"searchId": entry["search_id"], "limit": want})
+    _save_entry(ck, {**entry, "executed_at": time.time()})
+    return rows_from(executed)
+
+
+async def _search_async(criteria: dict, limit: int, url: str, token: str) -> list[Person]:
     import httpx2
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client
 
-    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=30) as http:
+    async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=90) as http:
         async with streamable_http_client(url, http_client=http) as streams:
             async with ClientSession(streams[0], streams[1]) as session:
                 await session.initialize()
-                created = await call_tool(session, "search_create", {
-                    "title": "hackathon: people worth inviting",  # never the attendee's own words
-                    "description": "Read-only search from the Claude x Nova hackathon backend (people worth inviting).",
-                    "searchCriteria": criteria_for(query),
-                })
-                search_id = created.get("id") if isinstance(created, dict) else None
-                if search_id is None:
-                    raise RuntimeError("search_create returned no id")
-                executed = await call_tool(session, "search_execute", {"searchId": search_id, "limit": min(limit * 2, 50)})
-    return [to_person(r) for r in rows_from(executed)[:limit]]
-
-
-def _run(coro_factory, timeout: float):
-    async def bounded():
-        return await asyncio.wait_for(coro_factory(), timeout)
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(bounded())
-    # Called from inside an event loop: run in a worker thread with its own loop.
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(asyncio.run, bounded()).result()
+                rows = await _steps(session, criteria, limit)
+    return [to_person(r) for r in rows[:limit]]
 
 
 _cache: dict[tuple[str, int], tuple[float, list[Person]]] = {}
 _cache_lock = threading.Lock()
+_inflight: dict[tuple[str, int], concurrent.futures.Future] = {}
 
 
 def _cache_key(query: str, limit: int) -> tuple[str, int]:
     return (" ".join(query.lower().split()), limit)
 
 
+def _fetch(query: str, limit: int, url: str, token: str) -> list[Person]:
+    """Runs in a background thread with its own event loop. Caches what it finds."""
+    budget = float(os.getenv("NOVA_TIMEOUT_S", DEFAULT_TIMEOUT_S))
+    t0 = time.time()
+    people = asyncio.run(asyncio.wait_for(_search_async(criteria_for(query), limit, url, token), budget))
+    log.info("nova: %d profiles in %.1fs", len(people), time.time() - t0)
+    if people:
+        with _cache_lock:
+            _cache[_cache_key(query, limit)] = (time.time(), people)
+    return people
+
+
+def _start(key: tuple[str, int], query: str, limit: int, url: str, token: str) -> concurrent.futures.Future:
+    with _cache_lock:
+        fut = _inflight.get(key)
+        if fut is not None and not fut.done():
+            return fut  # same query already running: share it, never spend a second execution
+        fut = concurrent.futures.Future()
+        _inflight[key] = fut
+
+    def work():
+        try:
+            fut.set_result(_fetch(query, limit, url, token))
+        except BaseException as e:  # noqa: BLE001 - reported to whoever waits, logged here
+            log.warning("nova: background search failed (%s)", _error_kind(e))
+            fut.set_exception(e)
+        finally:
+            with _cache_lock:
+                if _inflight.get(key) is fut:
+                    del _inflight[key]
+
+    threading.Thread(target=work, name="nova-search", daemon=True).start()
+    return fut
+
+
 def search(query: str, limit: int = 5) -> list[Person]:
-    """Live Nova search. Never raises: on any failure logs the error class and returns []."""
+    """Nova people for a query. Never raises and never waits more than NOVA_WAIT_S.
+
+    Cached results come back at once. Otherwise the search runs in the background; if it is not
+    done within NOVA_WAIT_S this returns [] and the next call for the same query gets the results.
+    """
     key = _cache_key(query, limit)
     ttl = float(os.getenv("NOVA_CACHE_S", DEFAULT_CACHE_S))
     with _cache_lock:
@@ -228,24 +312,33 @@ def search(query: str, limit: int = 5) -> list[Person]:
     if hit and time.time() - hit[0] < ttl:
         return list(hit[1])
     url = os.getenv("NOVA_MCP_URL", "").strip()
-    timeout = float(os.getenv("NOVA_TIMEOUT_S", DEFAULT_TIMEOUT_S))
     try:
         # OAuth token file from app.people.nova_login (refreshed here) wins over a raw env token.
         token = nova_auth.access_token() or os.getenv("NOVA_MCP_TOKEN", "").strip()
         if not url or not token:
             log.warning("nova: no NOVA_MCP_URL or no token (run python -m app.people.nova_login), returning []")
             return []
-        people = _run(lambda: _search_async(query, limit, url, token), timeout)
+        fut = _start(key, query, limit, url, token)
+        return list(fut.result(timeout=float(os.getenv("NOVA_WAIT_S", DEFAULT_WAIT_S))))
+    except concurrent.futures.TimeoutError:
+        log.info("nova: still searching in the background, returning [] for now")
+        return []
     except BaseException as e:  # noqa: BLE001 - the demo must not fall over
         if isinstance(e, (KeyboardInterrupt, SystemExit)):
             raise
         log.warning("nova: search failed (%s), returning []", _error_kind(e))
         return []
-    log.info("nova: %d profiles", len(people))
-    if people:
-        with _cache_lock:
-            _cache[key] = (time.time(), people)
-    return people
+
+
+def prefetch(query: str, limit: int = 5) -> None:
+    """Start a background search now (e.g. when a profile is created) so the brief finds it cached."""
+    try:
+        url = os.getenv("NOVA_MCP_URL", "").strip()
+        token = nova_auth.access_token() or os.getenv("NOVA_MCP_TOKEN", "").strip()
+        if url and token:
+            _start(_cache_key(query, limit), query, limit, url, token)
+    except Exception as e:  # noqa: BLE001
+        log.warning("nova: prefetch failed (%s)", _error_kind(e))
 
 
 def _error_kind(e: BaseException) -> str:
@@ -254,3 +347,18 @@ def _error_kind(e: BaseException) -> str:
     if inner:
         return type(e).__name__ + "[" + ", ".join(_error_kind(x) for x in inner) + "]"
     return type(e).__name__
+
+
+if __name__ == "__main__":
+    # Warm a query from the command line: python -m app.people.nova "senior product people in Madrid fintech"
+    # Waits for the background search and prints a masked summary (initials only).
+    import sys
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    q = " ".join(sys.argv[1:]) or "senior product people in Madrid fintech"
+    os.environ.setdefault("NOVA_WAIT_S", "180")
+    t = time.time()
+    found = search(q, 5)
+    print(f"{len(found)} profiles in {time.time() - t:.1f}s")
+    for p in found:
+        print(p.id, "|", p.source, "|", " ".join(w[0] + "***" for w in p.display_name.split()), "|",
+              p.extra.get("title", "")[:40], "|", p.city, "|", f"{p.extra.get('match_percentage')}% match")
