@@ -140,12 +140,12 @@ def test_editing_a_code_file_changes_the_cache_key(app_dir, rel):
     assert cache.person_hash(_p(1)) != before
 
 
-def test_same_nova_profile_in_two_runs_builds_its_card_once(tmp_path, monkeypatch):
+def test_a_nova_profile_never_gets_a_card_in_any_run(tmp_path, monkeypatch):
     s = Store(str(tmp_path / "app.db"))
     monkeypatch.setattr(pipeline, "store", s)
     monkeypatch.setattr(cache, "store", s)
     s.cards["me"] = AgentCard(person_id="me", summary="me", wants=["ai"], offers=["pm"])
-    nova = Person(id="nova-1", source="dataset", display_name="N", interests=["ai"])
+    nova = Person(id="nova-1", source="nova", display_name="N", interests=["ai"])
     calls: list[str] = []
 
     def build(p):
@@ -156,8 +156,8 @@ def test_same_nova_profile_in_two_runs_builds_its_card_once(tmp_path, monkeypatc
     monkeypatch.setattr(people, "search_nova", lambda query, limit=5: [nova])
     pipeline.run("me", k=5, with_nova=True)
     pipeline.run("me", k=5, with_nova=True)
-    assert calls.count("nova-1") == 1
-    assert "nova-1" in s.cards
+    assert calls.count("nova-1") == 0                 # build plan section 0: no agent for real Nova people
+    assert "nova-1" not in s.cards and "nova-1" not in s.people
 
 
 def test_data_going_back_gets_the_card_for_that_data(env):

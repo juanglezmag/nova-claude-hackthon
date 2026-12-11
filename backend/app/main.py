@@ -66,7 +66,8 @@ def event():
 
 @app.get("/event/attendees")
 def attendees():
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in store.people.values()]
+    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in store.people.values()
+            if p.source != "nova"]                   # real Nova people are not at the event
 
 
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -154,7 +155,8 @@ def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None 
 @app.get("/profiles/{pid}/card")
 def card(pid: str, x_edit_token: str | None = Header(None)):
     """Full card only for the owner (edit token). Everyone else gets the public fields."""
-    if pid not in store.cards:
+    p = store.people.get(pid)
+    if pid not in store.cards or (p is not None and p.source == "nova"):   # no card for real Nova people
         raise HTTPException(404)
     c = store.cards[pid]
     if _owner(pid, x_edit_token):
