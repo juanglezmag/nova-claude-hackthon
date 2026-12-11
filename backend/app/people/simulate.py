@@ -86,8 +86,21 @@ def school_of(profile: Person) -> str:
 def forbidden_terms(profile: Person) -> list[str]:
     """Strings from the source that must never appear in the simulated person."""
     terms = [w for w in re.findall(r"[^\W\d_]+", profile.display_name) if len(w) >= 3]
-    terms += [t for t in (str(profile.extra.get("company") or ""), school_of(profile)) if len(t) >= 3]
+    terms += [t for t in (str(profile.extra.get("company") or ""), school_of(profile), title_tail(profile)) if len(t) >= 3]
     return terms
+
+
+def title_tail(profile: Person) -> str:
+    """Nova titles sometimes carry the company: 'ML Engineer - Acme, Delivery team' -> 'Acme'."""
+    m = re.split(r"\s+(?:-|–|at|@|en)\s+", str(profile.extra.get("title") or ""), maxsplit=1)
+    return m[1].split(",")[0].strip() if len(m) == 2 else ""
+
+
+def role_of(profile: Person) -> str:
+    """The title without any company tail."""
+    tail = title_tail(profile)
+    title = str(profile.extra.get("title") or "")
+    return title[:title.find(tail)].rstrip(" -–@,").removesuffix(" at").removesuffix(" en").strip() if tail else title
 
 
 def _redact(text: str, terms: list[str]) -> str:
@@ -144,7 +157,8 @@ def find_leaks(text: str, *, names: list[str] = (), terms: list[tuple[str, str]]
 def leaks(simulated: Person, source: Person) -> list[str]:
     """Kinds of leak of a Nova source in a simulated person: 'name', 'company', 'school', 'phrase'."""
     return find_leaks(person_text(simulated), names=[source.display_name],
-                      terms=[("company", str(source.extra.get("company") or "")), ("school", school_of(source))],
+                      terms=[("company", str(source.extra.get("company") or "")), ("school", school_of(source)),
+                             ("company", title_tail(source))],
                       sources=[source_text(source)])
 
 

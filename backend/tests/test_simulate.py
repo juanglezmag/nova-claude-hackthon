@@ -144,3 +144,10 @@ def test_missing_or_broken_json_is_ignored(tmp_path):
     bad = tmp_path / "bad.json"
     bad.write_text('[{"id": "S001"}]')
     assert load_simulated(bad) == []
+
+
+def test_company_in_title_is_redacted_and_checked(live):
+    src = SOURCE.model_copy(update={"extra": {**SOURCE.extra, "title": "ML Engineer - Brontivex, Delivery team"}})
+    assert "Brontivex" not in json.dumps(source_view(src), ensure_ascii=False)
+    assert "company" in leaks(simulate.to_person(GOOD.model_copy(update={"cv_text": "En Brontivex"}), 1), src)
+    assert simulate.role_of(src) == "ML Engineer"

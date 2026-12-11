@@ -1,5 +1,6 @@
 """Part 1, #35: synthetic hackathon attendees, mapped without an LLM."""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -8,7 +9,8 @@ import pytest
 from app.people import load_event_attendees
 from app.people.hackathon import SYNTHETIC_FILE, load_hackathon_synthetic
 
-REAL_LIST = Path("/Users/juanin/Documents/jlab/nova-claude-hackthon/docs/attendes/hackathon_linkedin.json")
+# Local real attendee list, never in git: HACKATHON_ATTENDEES_DIR=<folder with hackathon_linkedin.json>
+REAL_LIST = Path(os.getenv("HACKATHON_ATTENDEES_DIR", "/nonexistent")) / "hackathon_linkedin.json"
 
 
 def test_maps_all_rows_to_simulated_people():
@@ -22,9 +24,11 @@ def test_maps_all_rows_to_simulated_people():
 
 
 def test_attendees_include_dataset_nova_and_hackathon():
-    sources = [p.extra.get("derived_from", p.source) for p in load_event_attendees("nova-claude-hackathon")]
-    assert sources.count("dataset") == 30 and sources.count("hackathon_synthetic") == 42
-    assert "nova" not in sources
+    people = load_event_attendees("nova-claude-hackathon")
+    origin = [p.extra.get("derived_from", p.source) for p in people]
+    assert origin.count("dataset") == 30 and origin.count("hackathon_synthetic") == 42 and origin.count("nova") >= 8
+    assert all(p.source in ("dataset", "simulated") for p in people)   # never a real Nova person
+    assert len({p.id for p in people}) == len(people)
 
 
 @pytest.mark.skipif(not REAL_LIST.exists(), reason="local real attendee list not present (never in git)")

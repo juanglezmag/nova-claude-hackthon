@@ -41,9 +41,9 @@ def load_env(path: Path = ENV_FILE) -> None:
 
 def masked(p: Person) -> str:
     """Initials, title (company redacted), years, city: enough to compare, not to identify."""
-    from app.people.simulate import _redact, forbidden_terms
+    from app.people.simulate import _redact, forbidden_terms, role_of
     initials = " ".join(w[0] + "***" for w in p.display_name.split() if w)
-    title = _redact(str(p.extra.get("title", "")), forbidden_terms(p))
+    title = _redact(role_of(p), forbidden_terms(p))
     return f"{initials} | {title} | {p.extra.get('years_experience')} years | {p.city}"
 
 
