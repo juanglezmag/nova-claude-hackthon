@@ -2,6 +2,7 @@
 import os
 
 os.environ["MOCK_PARTS"] = "all"
+os.environ["DB_PATH"] = ":memory:"
 os.environ["ANTHROPIC_API_KEY"] = ""
 os.environ.pop("FAKE_NOVA", None)
 os.environ.pop("MOCK_LLM", None)

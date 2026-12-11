@@ -1,6 +1,7 @@
 """Part 4. HTTP API. Run: uvicorn app.main:app --reload"""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -11,7 +12,7 @@ import uuid
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app import agents, interview, people
@@ -23,12 +24,35 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Agent networking API")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"])
 parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
-pipeline.seed()
+
+
+def _seed_in_background() -> None:
+    try:
+        pipeline.seed()
+    except Exception:
+        logger.exception("background seed failed")
+
+
+BACKGROUND_SEED = os.getenv("SEED_MODE", "sync").strip().lower() == "background"
+if BACKGROUND_SEED:                 # the port opens at once; /ready says when the seed is done
+    pipeline.seed_state["status"] = "running"
+    threading.Thread(target=_seed_in_background, daemon=True, name="seed").start()
+else:
+    pipeline.seed()
 
 
 @app.get("/health")
 def health():
     return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active()}
+
+
+@app.get("/ready")
+def ready():
+    st = pipeline.seed_state
+    body = {"status": st["status"], "db": "memory" if store.db.path == ":memory:" else "file",
+            "people": len(store.people), "cards": len(store.cards), "cards_built": st["cards_built"],
+            "cards_reused": st["cards_reused"], "errors": len(st["errors"])}
+    return JSONResponse(body, status_code=200 if st["status"] == "done" else 503)
 
 
 @app.get("/event")
@@ -56,9 +80,13 @@ def _read_upload(f: UploadFile) -> bytes:
     return data
 
 
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 def _owner(pid: str, token: str | None) -> bool:
-    saved = store.edit_tokens.get(pid)
-    return bool(saved and token and secrets.compare_digest(saved.encode(), token.encode()))
+    saved = store.edit_tokens.get(pid)                     # only the hash is stored
+    return bool(saved and token and secrets.compare_digest(saved, _token_hash(token)))
 
 
 @app.post("/profiles")
@@ -89,7 +117,7 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.people[pid] = p
     store.cards[pid] = card_
     token = secrets.token_urlsafe(16)
-    store.edit_tokens[pid] = token
+    store.edit_tokens[pid] = _token_hash(token)
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 
@@ -133,6 +161,8 @@ def card(pid: str, x_edit_token: str | None = Header(None)):
 @app.get("/profiles/{pid}/run")
 def run_stream(pid: str):
     """Server-sent events: shortlist, turn, verdict, result, done."""
+    if pipeline.seed_state["status"] not in ("done", "error") and BACKGROUND_SEED:
+        raise HTTPException(503, "warming up")
     if pid not in store.cards:
         raise HTTPException(404)
     q: queue.Queue = queue.Queue()
