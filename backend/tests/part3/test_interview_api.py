@@ -225,7 +225,7 @@ def test_markers_survive_confirm(client, monkeypatch):
     iid, _ = start(client)
     talk(client, iid)
     client.post(f"/interviews/{iid}/confirm", json=secret_card().model_dump(), headers=OWNER)
-    assert vault.get("P1").secrets[0].markers == ["acme"]
+    assert "acme" in vault.get("P1").secrets[0].markers  # forced secrets may also carry the matched sensitive pattern
 
 
 def test_confirm_returns_only_brief_items(client, monkeypatch):
