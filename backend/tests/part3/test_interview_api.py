@@ -347,4 +347,6 @@ def test_importing_card_does_not_load_the_router():
     import subprocess
     import sys
     code = "import sys, app.interview.card; sys.exit(1 if 'app.interview.routes' in sys.modules else 0)"
-    assert subprocess.run([sys.executable, "-c", code]).returncode == 0
+    from pathlib import Path
+    backend = Path(__file__).resolve().parents[2]
+    assert subprocess.run([sys.executable, "-c", code], cwd=backend).returncode == 0

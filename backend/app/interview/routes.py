@@ -1,4 +1,4 @@
-"""Interview API: text turns, voice session, worker transcript, finish and confirm. Not included in main.py (Part 4): app.include_router(interview.router)."""
+"""Interview API: text turns, voice session, worker transcript, finish and confirm. Not included in main.py (Part 4): from app.interview.routes import router; app.include_router(router)."""
 from __future__ import annotations
 
 import logging
