@@ -4,6 +4,7 @@ Owners:
   people/    Part 1  People data: CV, interests, dataset seed, Nova MCP
   agents/    Part 2  Agents: agent card and agent-to-agent conversation
   matching/  Part 3  Matching: shortlist, classifier, match or no match
+  interview/ Part 3  Video or audio interview that enriches the profile
   platform/  Part 4  Platform: API, store, pipeline, deploy
 """
 from __future__ import annotations
@@ -51,6 +52,8 @@ class Person(BaseModel):
     interests: list[str] = []       # what they want from the event
     offers: list[str] = []          # what they can give
     extra: dict = {}                # anything source-specific (seniority, dataset answers...)
+    intro_transcript: str = ""      # from the video or audio interview (interview/)
+    intro_style: str = ""           # how they talk, from the interview
 
 
 class AgentCard(BaseModel):
@@ -77,6 +80,13 @@ class Conversation(BaseModel):
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
+
+
+class IntroResult(BaseModel):
+    """Output of the interview. Produced by Part 3 (interview/)."""
+    transcript: str
+    style: str = ""
+    highlights: list[str] = []
 
 
 class Candidate(BaseModel):

@@ -11,7 +11,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from app import agents, people
+from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.platform import pipeline
 from app.platform.store import store
@@ -46,6 +46,18 @@ async def create_profile(name: str = Form(...), interests: str = Form(""), offer
     store.people[pid] = p
     store.cards[pid] = agents.build_card(p)
     return {"profile_id": pid, "card": store.cards[pid]}
+
+
+@app.post("/profiles/{pid}/intro")
+async def add_intro(pid: str, media: UploadFile = File(...)):
+    """Video or audio intro. Updates the person and rebuilds the agent card."""
+    if pid not in store.people:
+        raise HTTPException(404)
+    r = interview.intro_from_media(await media.read(), media.content_type or "")
+    p = store.people[pid].model_copy(update={"intro_transcript": r.transcript, "intro_style": r.style})
+    store.people[pid] = p
+    store.cards[pid] = agents.build_card(p)
+    return {"intro": r, "card": store.cards[pid]}
 
 
 @app.get("/profiles/{pid}/card")

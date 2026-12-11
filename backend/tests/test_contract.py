@@ -26,3 +26,9 @@ def test_decide_rule():
     assert decide(Verdict(value_for_a=4, value_for_b=4, dealbreaker_hit=False, **base), "c").is_match
     assert not decide(Verdict(value_for_a=5, value_for_b=1, dealbreaker_hit=False, **base), "c").is_match
     assert not decide(Verdict(value_for_a=5, value_for_b=5, dealbreaker_hit=True, **base), "c").is_match
+
+
+def test_intro_updates_card():
+    pid = client.post("/profiles", data={"name": "V", "cv_text": "x"}).json()["profile_id"]
+    r = client.post(f"/profiles/{pid}/intro", files={"media": ("intro.webm", b"fake", "video/webm")})
+    assert r.status_code == 200 and "card" in r.json()

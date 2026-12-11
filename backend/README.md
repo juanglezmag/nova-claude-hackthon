@@ -16,7 +16,7 @@ The skeleton already runs end to end with stubs. Each part replaces only its own
 |---|---|---|---|---|
 | 1. People data | @juanglezmag | `app/people/` | CV parsing, interests, dataset seed, **Nova MCP** | `parse_cv`, `person_from_upload`, `load_event_attendees`, `search_nova` |
 | 2. Agents | @ZhengJinFa168 | `app/agents/` | Agent card from a person, agent-to-agent conversation | `build_card`, `converse` |
-| 3. Matching | @alvarotorro | `app/matching/` | Pre-filter, judge, match rule, eval set | `shortlist`, `judge`, `decide` |
+| 3. Matching and interview | @alvarotorro | `app/matching/`, `app/interview/` | Pre-filter, judge, match rule, eval set; video or audio interview | `shortlist`, `judge`, `decide`, `intro_from_media` |
 | 4. Platform | @emiliomolinaroman | `app/main.py`, `app/platform/` | API, store, pipeline, streaming, deploy, CI | endpoints, `pipeline.run` |
 
 Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentCard` and `Conversation` → **Part 3** produces `Candidate`, `Verdict` and `MatchResult` → **Part 4** stores, orchestrates and streams.
@@ -39,7 +39,8 @@ Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentC
 - **Tonight:** label about 30 dataset pairs as match or no match in `eval/pairs.json` (ask someone from Part 1 or 4 to label too, blind).
 - **Saturday 9:00:** `shortlist(me, pool, k)`: one cheap call over compact cards (or a scored heuristic) that returns k candidates with a reason. Tune `MATCH_THRESHOLD` and the rule in `decide` on the labelled pairs. `decide` stays plain code so it is testable.
 - **Saturday 11:00:** `eval/run_eval.py` prints accuracy of: attribute match vs one call over both profiles vs agent conversation plus judge.
-- **Done when:** the classifier gets most labelled pairs right and the eval prints its table.
+- **Interview (`app/interview/`):** `intro_from_media(media, mime)` turns a short video or audio intro into a transcript and a speaking style (`IntroResult`). The API already exposes `POST /profiles/{id}/intro`, which saves it on the person and rebuilds the agent card, so Part 2 only reads `intro_transcript` and `intro_style`. Keep it optional; budget about 5 EUR per interview. Priority after the judge and the match rule.
+- **Done when:** the classifier gets most labelled pairs right and the eval prints its table, and a 30-second recording changes the agent card.
 
 ## Part 4. Platform
 - **Tonight:** deploy this skeleton to Railway (root `backend/`, Dockerfile, env from `.env.example`), share the URL, add CI (pytest on pull requests).
