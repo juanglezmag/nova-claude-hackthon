@@ -44,6 +44,8 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: `livekit` is not installed, so it will be imported lazily inside functions and tests will inject fakes. Why: Dockerfile and requirements belong to Part 4.
 - 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
 - 2026-12-12: the people seed (Part 1) does not exist on `main` (`people/__init__.py` has 3 stub fixtures), so the vault's default seed ids are the demo cluster plus `R023`, a fallback. Revisit when Part 1 lands a seed list. Why: the brief says "every id in the people seed" and there is none to read.
+- 2026-12-12: the interview router refuses `simulated` and `nova` people with 422 and falls back to scripted questions when Haiku fails. Why: they never get a vault entry, and text mode must never break.
+- 2026-12-12: `confirm` always re-validates the owner's edited card against the stored user turns, so an owner cannot demote a sensitive item to `public`. Why: tier forcing lives in code, not in the UI.
 
 ## Open asks to other parts
 
@@ -100,7 +102,17 @@ Not built yet.
 
 ## Task 6: Text interview
 
-Not built yet.
+`backend/app/interview/script.py`, `writer.py`, `router.py`, `prompts/card_writer.v1.md`, `eval/persona_interview.py`.
+
+- Script: five topics (`goal_now`, `timing`, `who_must_not_know`, `what_you_offer`, `how_to_approach`), ES and EN, plus `OPENING` (says the person reviews the card before anything is saved) and `CLOSING`. Env: `INTERVIEW_SECONDS` (default 360, hard cap +60 s), `INTERVIEW_TOPICS` (comma list, default all five). Demo profile: `INTERVIEW_SECONDS=75 INTERVIEW_TOPICS=goal_now,who_must_not_know`. `can_end` is true after one answer per required topic or at the hard cap.
+- API (`router`, prefix `/interviews`, NOT included in `main.py`): `POST /interviews` (start), `/{id}/turns` (text mode: Haiku asks the next question, falls back to the next scripted question or the closing line on `LLMError`), `/{id}/transcript` (voice worker, header `X-Worker-Token` equal to env `WORKER_TOKEN`, 401 otherwise, also when the env is unset), `/{id}/finish` (Sonnet writes the card, code validates it; on `LLMError` an empty card, still 200), `/{id}/confirm` (re-validates against the stored turns, `vault.put_card`, returns only non-secret items as `{"public": [...], "ask": [...]}`).
+- Owner check on start, turns, finish and confirm: header `X-Edit-Token` against `store.edit_tokens` (403). Starting for a person whose source is `simulated` or `nova` returns 422 (they never get a vault entry); an unknown person fails the owner check first (403).
+- Limits: 4000 characters per turn or transcript text (422). Interviews live in a dict keyed by `uuid4().hex`, persisted to the `interviews` snapshot section after every turn and loaded lazily; a failed snapshot write is logged (exception type only) and never fails the request.
+- `confirm` `public_text`: the existing vault entry's `public_text` if any, else headline plus public item texts; `employer_ids` untouched.
+- The card writer prompt requires literal evidence quotes and `markers` on secret items (the leak filter needs them).
+- Import note: `app.interview.router` the module is shadowed by `app.interview.router` the `APIRouter` re-exported in the package; use `importlib.import_module("app.interview.router")` to reach the module (tests do).
+- Ask for Part 4 (#7): `app.include_router(interview.router)` in `main.py`, and after `/confirm` write the returned `public` items into `Person.interests/offers`, the `ask` items into `Person.extra["ask"]`, then rebuild the agent card. Ask for Emilio (B3 #25, B4 #26): interview screen (LiveKit JS with the token from `/voice`, mic, captions, "switch to text" button using `/turns`) and card review screen (three tiers, one toggle per item, then `/confirm`). `/profiles/{pid}/intro` must not be used for this flow: it would put the full transcript, secrets included, into `intro_transcript`.
+- Tests: `backend/tests/part3/test_script.py`, `test_interview_api.py`, `test_persona_eval.py` (the harness with `ask` faked).
 
 ## Task 7: Voice worker
 
