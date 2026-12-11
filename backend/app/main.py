@@ -11,10 +11,11 @@ import uuid
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT, RunEvent
-from app.platform import pipeline
+from app.platform import intros, pipeline
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
@@ -122,3 +123,51 @@ def conversation(cid: str):
     if cid not in store.conversations:
         raise HTTPException(404)
     return store.conversations[cid]
+
+
+class ByBody(BaseModel):
+    by: str
+
+
+def _row(i: intros.Intro, pid: str) -> dict:
+    """Intro as seen by pid. Never exposes more than that side may know."""
+    other = i.to_id if i.from_id == pid else i.from_id
+    p = store.people.get(other)
+    sent = i.from_id == pid
+    row = {"id": i.id, "other_id": other, "other_name": p.display_name if p else other,
+           "direction": "sent" if sent else "received", "status": i.status,
+           "created_at": i.created_at, "decided_at": i.decided_at}
+    if i.status == "accepted":
+        row.update(match_id=i.match_id, headline=p.headline if p else None, score=i.score)
+        if pid == i.a_id:
+            row["first_question"] = i.first_question
+    elif sent and i.status == "requested":
+        row["match_id"] = i.match_id
+    return row
+
+
+def _intro_call(fn, key: str, body: ByBody):
+    try:
+        return _row(fn(key, body.by), body.by)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
+
+
+@app.post("/matches/{mid}/request")
+def request_intro(mid: str, body: ByBody):
+    return _intro_call(intros.request, mid, body)
+
+
+@app.post("/intros/{iid}/accept")
+def accept_intro(iid: str, body: ByBody):
+    return _intro_call(intros.accept, iid, body)
+
+
+@app.post("/intros/{iid}/decline")
+def decline_intro(iid: str, body: ByBody):
+    return _intro_call(intros.decline, iid, body)
+
+
+@app.get("/profiles/{pid}/intros")
+def profile_intros(pid: str):
+    return [_row(i, pid) for i in intros.for_person(pid)]

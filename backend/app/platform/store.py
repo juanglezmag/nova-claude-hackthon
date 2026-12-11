@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.contracts import AgentCard, Conversation, MatchResult, Person
+from app.platform.models import Intro
 
 
 class Store:
@@ -10,6 +11,7 @@ class Store:
         self.cards: dict[str, AgentCard] = {}
         self.conversations: dict[str, Conversation] = {}
         self.results: dict[str, list[MatchResult]] = {}
+        self.intros: dict[str, Intro] = {}  # key: intro.id
 
 
 store = Store()
