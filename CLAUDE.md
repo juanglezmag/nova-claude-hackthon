@@ -55,6 +55,7 @@ ruff check .                                 # lint (real errors only, see ruff.
 
 - **Work from a task issue** (A1 to D8, #15 to #46). Before starting, read its Needs and Done when, and assign the human you work with if nobody is assigned. Use the branch name the issue gives (`<id>-<slug>`) and close it from the PR with `Closes #N`. Front tasks (B1 to B8) have no owner: the human claims one by commenting on it.
 - **Publish on the team board, issue #47**, when a task's PR has merged or when you learn something that affects another part. Start each post with one tag: `[done]`, `[insight]`, `[blocked]` or `[decision]`. Use the format in the board's first post, and link the issue and the PR.
+- **Keep every post simple and concise.** Plain words, the title line plus at most three bullets (What, Checked, Affects / next), one short line each: about 50 words in total. Say what changed and what it means for the others. No background, no restating the PR, no hype. If it needs more, it belongs in the PR or a doc: link it.
 - **Draft the post and show it to the human. Post it only after they say OK.** It goes up in their name and notifies the whole team.
 - No posts per commit, and no pasted diffs or logs. Status lives on the task issues, not on the board.
 - Before integration work or a contract change, read the latest posts on #47 (`gh issue view 47 --comments`).
