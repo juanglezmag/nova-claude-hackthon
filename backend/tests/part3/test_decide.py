@@ -10,15 +10,17 @@ import pytest
 
 from app import agents
 from app.contracts import AgentCard, Conversation, Turn, Verdict
-from app.matching import MATCH_THRESHOLD, MIN_SIDE_VALUE, claude_client, decide
+from app.interview.card import CardItem
+from app.matching import MATCH_THRESHOLD, MIN_SIDE_VALUE, build_verdict, claude_client, decide
+from app.matching.vault import VaultEntry
 from app.matching.mediator import Score, Words
 
 EVAL_DIR = Path(__file__).resolve().parents[3] / "eval"
 sys.path.insert(0, str(EVAL_DIR))
 
+import eval_metrics as metrics  # noqa: E402
+import eval_rules as rules  # noqa: E402
 import make_pairs  # noqa: E402
-import metrics  # noqa: E402
-import pair_rules  # noqa: E402
 import run_eval  # noqa: E402
 
 BASE = dict(a_id="a", b_id="b", evidence=[], first_question="q", reasons=[])
@@ -80,11 +82,39 @@ def test_pairs_file_shape():
 
 def test_hard_negatives_have_no_private_fit():
     rows = json.loads((EVAL_DIR / "pairs.json").read_text(encoding="utf-8"))
-    kit = make_pairs.load_kit()
+    prof = make_pairs.load_profiles()
     for r in rows:
         if r["kind"] == "same_area":
-            a, b = kit[r["a"]], kit[r["b"]]
-            assert a["area"] == b["area"] and not pair_rules.private_fit(a, b)
+            a, b = prof[r["a"]], prof[r["b"]]
+            assert a["row"]["area"] == b["row"]["area"] and not rules.private_fit(a, b)
+
+
+def test_known_private_fit_pairs_are_not_hard_negatives():
+    """Independent of private_fit: pairs a human judged to fit must not be in the committed file as hard negatives."""
+    rows = json.loads((EVAL_DIR / "pairs.json").read_text(encoding="utf-8"))
+    hard = {frozenset((r["a"], r["b"])) for r in rows if r["kind"] == "same_area"}
+    assert frozenset(("R136", "R148")) not in hard  # one wants a mentor, the other offers mentoring in the same field
+    assert frozenset(("R003", "R143")) not in hard  # job change facing a hiring side, same area
+
+
+def _entry(pid, *items):
+    secrets = [CardItem(id=i, tier="secret", category="goal", text=t) for i, t in items if i != "target_companies"]
+    ask = [CardItem(id=i, tier="ask", category="goal", text=t) for i, t in items if i == "target_companies"]
+    return VaultEntry(person_id=pid, secrets=secrets, ask=ask, public_text="")
+
+
+def _p(pid, entry=None, employers=(), **row):
+    return {"row": {"id": pid, "area": "X", **row}, "entry": entry or _entry(pid), "employers": list(employers)}
+
+
+def test_private_fit_signals():
+    assert rules.private_fit(_p("a", _entry("a", ("job_change", "x"))), _p("b", _entry("b", ("hiring", "y"))))
+    assert rules.private_fit(_p("b", _entry("b", ("hiring", "y"))), _p("a", _entry("a", ("job_change", "x"))))
+    assert not rules.private_fit(_p("a", _entry("a", ("hiring", "x"))), _p("b", _entry("b", ("hiring", "y"))))  # both hiring
+    target = _entry("a", ("target_companies", "would like contacts at: Acme Corp, Globex"))
+    assert rules.private_fit(_p("a", target), _p("b", employers=["ACME corp"]))
+    assert not rules.private_fit(_p("a", target), _p("b", employers=["Initech"]))
+    assert rules.private_fit(_p("a", p11_conexiones_que_buscas="una mentora"), _p("b", p22_puede_ayudar="Mentoría en mi campo"))
 
 
 def test_make_pairs_is_deterministic_and_matches_the_committed_file():
@@ -93,11 +123,18 @@ def test_make_pairs_is_deterministic_and_matches_the_committed_file():
 
 
 def test_attribute_rule():
-    a = {"area": "X", "p11_conexiones_que_buscas": "mentores de producto", "p22_puede_ayudar": "", "p22_tema_mentoria": ""}
-    b = {"area": "Y", "p11_conexiones_que_buscas": "", "p22_puede_ayudar": "", "p22_tema_mentoria": "Mentoría de producto B2B"}
-    assert pair_rules.attribute_match(a, b)  # shared word "producto" across p11 and p22
-    assert not pair_rules.attribute_match(a, {**b, "p22_tema_mentoria": "cocina"})
-    assert pair_rules.attribute_match({**a, "area": "Y"}, {**b, "p22_tema_mentoria": "cocina"})  # same area
+    a = _p("a", area="X", p11_conexiones_que_buscas="mentores de producto")
+    b = _p("b", area="Y", p22_tema_mentoria="Mentoría de producto B2B")
+    assert rules.attribute_match(a, b)  # shared word "producto" across p11 and p22
+    assert not rules.attribute_match(a, _p("b", area="Y", p22_tema_mentoria="cocina"))
+    assert rules.attribute_match(_p("a", area="Y"), _p("b", area="Y", p22_tema_mentoria="cocina"))  # same area
+
+
+def test_build_verdict_caps_a_rejection_only_without_the_outcome_field():
+    fields = dict(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome="no", evidence=[], first_question="", reasons=[])
+    v = build_verdict("a", "b", fields, rejected=True)
+    assert not decide(v, "c").is_match
+    assert build_verdict("a", "b", {**fields, "outcome": "yes"}).value_for_a == 5
 
 
 # ---- runner, end to end with fakes ----
@@ -124,34 +161,69 @@ def stubbed(real_parts, monkeypatch):
     return calls
 
 
-def test_run_eval_end_to_end_on_three_pairs(stubbed, tmp_path):
-    pairs = [{"a": "R151", "b": "R153", "label": True, "kind": "research", "label_blind": None},
-             {"a": "R001", "b": "R002", "label": False, "kind": "random", "label_blind": None},
-             {"a": "R003", "b": "R004", "label": False, "kind": "same_area", "label_blind": None}]
+PAIRS3 = [{"a": "R151", "b": "R153", "label": True, "kind": "research", "label_blind": None},
+          {"a": "R001", "b": "R002", "label": False, "kind": "random", "label_blind": None},
+          {"a": "R003", "b": "R004", "label": False, "kind": "same_area", "label_blind": None}]
+
+
+def _args(tmp_path, methods, pairs=PAIRS3):
     pairs_path = tmp_path / "pairs.json"
     pairs_path.write_text(json.dumps(pairs), encoding="utf-8")
-    out = tmp_path / "results"
-    assert run_eval.main(["--methods", "all", "--pairs", str(pairs_path), "--out", str(out), "--date", "2026-12-12"]) == 0
-    report = (out / "2026-12-12.md").read_text(encoding="utf-8")
+    return ["--methods", methods, "--pairs", str(pairs_path), "--out", str(tmp_path / "results"),
+            "--cache", str(tmp_path / "cache"), "--date", "2026-12-12"]
+
+
+def _files(root):
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+
+
+def test_run_eval_end_to_end_on_three_pairs(stubbed, tmp_path):
+    before = _files(EVAL_DIR)
+    assert run_eval.main(_args(tmp_path, "all")) == 0
+    report = (tmp_path / "results" / "2026-12-12.md").read_text(encoding="utf-8")
     for name in ("attribute", "mediator_no_vault", "mediator_vault", "full"):
         assert name in report
-    assert "Positives were chosen by us from the dataset; n = 30." in report
-    assert "n = 3." in report
+    assert "Positives were chosen by us from the dataset; n = 3." in report
     assert len(stubbed) == 3
-    cache = list((out / "cache").glob("*.json"))
-    assert cache
+    assert list((tmp_path / "cache").glob("*.json"))
     # a second run reads the cache: no new conversation
-    assert run_eval.main(["--methods", "full", "--pairs", str(pairs_path), "--out", str(out), "--date", "2026-12-12"]) == 0
+    assert run_eval.main(_args(tmp_path, "full")) == 0
     assert len(stubbed) == 3
-    assert not list(EVAL_DIR.glob("results"))  # nothing written into the repo
+    assert _files(EVAL_DIR) == before  # nothing written into the repo
 
 
-def test_run_eval_scorer_failure_counts_as_no(stubbed, monkeypatch, tmp_path):
+def test_report_line_for_30_pairs_is_exact():
+    assert "Positives were chosen by us from the dataset; n = 30." in run_eval.report({}, 30, "d")
+
+
+def test_cache_entry_from_another_schema_is_ignored(stubbed, tmp_path):
+    assert run_eval.main(_args(tmp_path, "full")) == 0
+    for f in (tmp_path / "cache").glob("*.json"):
+        data = json.loads(f.read_text(encoding="utf-8"))
+        data["schema"] = 0
+        f.write_text(json.dumps(data), encoding="utf-8")
+    assert run_eval.main(_args(tmp_path, "full")) == 0
+    assert len(stubbed) == 6  # conversations ran again
+
+
+@pytest.mark.parametrize("method", ["mediator_vault", "full"])
+def test_failed_call_is_an_error_and_is_not_cached(stubbed, monkeypatch, tmp_path, method):
     def boom(*a, **k):
         raise claude_client.LLMError("down")
 
     monkeypatch.setattr(claude_client, "ask", boom)
-    pairs_path = tmp_path / "pairs.json"
-    pairs_path.write_text(json.dumps([{"a": "R151", "b": "R153", "label": True, "kind": "research", "label_blind": None}]), encoding="utf-8")
-    assert run_eval.main(["--methods", "mediator_vault", "--pairs", str(pairs_path), "--out", str(tmp_path / "r"), "--date", "d"]) == 0
-    assert "errors" in (tmp_path / "r" / "d.md").read_text(encoding="utf-8")
+    assert run_eval.main(_args(tmp_path, method, PAIRS3[:1])) == 0
+    report = (tmp_path / "results" / "2026-12-12.md").read_text(encoding="utf-8")
+    assert f"| {method} | 0.00 | 0.00 | 0.00 | 0 | 0 | 1 | 0 | 1 |" in report
+    assert not list((tmp_path / "cache").glob("*.json"))
+
+
+def test_one_bad_pair_does_not_abort_the_run(stubbed, monkeypatch, tmp_path):
+    def converse(a, b, **kw):
+        if a.person_id == "R151":
+            raise RuntimeError("boom")
+        return Conversation(id="c", a_id=a.person_id, b_id=b.person_id, turns=[])
+
+    monkeypatch.setattr(agents, "converse", converse)
+    assert run_eval.main(_args(tmp_path, "full")) == 0
+    assert "| full |" in (tmp_path / "results" / "2026-12-12.md").read_text(encoding="utf-8")
