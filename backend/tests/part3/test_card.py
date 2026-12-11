@@ -1,4 +1,5 @@
 from app.interview.card import (
+    SENSITIVE_PATTERNS,
     CardItem,
     Evidence,
     InterviewCard,
@@ -67,9 +68,9 @@ def test_non_sensitive_tier_is_kept():
 def test_views():
     card = make_card(
         [
-            item("public", "goal", "a", quote="a", id="1"),
-            item("ask", "offer", "b", quote="b", id="2"),
-            item("secret", "other", "c", quote="c", id="3"),
+            item("public", "goal", "a", quote="hola", id="1"),
+            item("ask", "offer", "b", quote="mundo", id="2"),
+            item("secret", "other", "c", quote="secreto", id="3"),
         ]
     )
     assert [i.id for i in agent_view(card)] == ["1", "2"]
@@ -78,7 +79,7 @@ def test_views():
 
 
 def test_agent_view_excludes_secret():
-    card = make_card([item("secret", "other", "c", quote="c")])
+    card = make_card([item("secret", "other", "c", quote="secreto")])
     assert agent_view(card) == []
 
 
@@ -86,6 +87,53 @@ def test_empty_card_is_valid():
     assert validate_card(InterviewCard(person_id="x"), []).items == []
 
 
-def test_sensitive_pattern_matches_whole_words_only():
-    card = make_card([item("public", "background", "Works in healthcare", quote="trabajo en healthcare, saludos")])
-    assert validate_card(card, ["Trabajo en healthcare, saludos"]).items[0].tier == "public"
+def test_salarios_forced_secret():
+    card = make_card([item("public", "background", "Habla de salarios", quote="los salarios")])
+    assert validate_card(card, ["Los salarios aqui"]).items[0].tier == "secret"
+
+
+def test_buscando_un_cambio_forced_secret():
+    card = make_card([item("ask", "goal", "Busca cambio", quote="buscando un cambio de trabajo")])
+    assert validate_card(card, ["Estoy buscando un cambio de trabajo"]).items[0].tier == "secret"
+
+
+def test_saludos_over_demotes_accepted():
+    # Documented trade-off: plain substring matching fails safe, so "saludos" becomes secret.
+    card = make_card([item("public", "contact", "Envia saludos", quote="saludos a todos")])
+    assert validate_card(card, ["Saludos a todos"]).items[0].tier == "secret"
+
+
+def test_tiny_quote_needs_standalone_word():
+    card = make_card([item("public", "goal", "x", quote="a")])
+    assert validate_card(card, ["Quiero conocer gente"]).items == []
+
+
+def test_quote_must_match_on_word_boundaries():
+    card = make_card([item("public", "goal", "x", quote="meet")])
+    assert validate_card(card, ["I like meeting people"]).items == []
+
+
+def test_empty_quote_dropped():
+    card = make_card([item("public", "goal", "x", quote=" ... ")])
+    assert validate_card(card, ["anything"]).items == []
+
+
+def test_quote_matches_second_of_several_turns():
+    card = make_card([item("public", "goal", "x", quote="conocer inversores")])
+    assert validate_card(card, ["Hola", "Quiero conocer inversores!", "Adios"]).items
+
+
+def test_sensitive_patterns_are_normalized():
+    assert all(p == normalize(p) for p in SENSITIVE_PATTERNS)
+
+
+def test_secret_item_stays_secret():
+    card = make_card([item("secret", "goal", "Meet sales leaders", quote="meet sales leaders")])
+    assert validate_card(card, ["meet sales leaders"]).items[0].tier == "secret"
+
+
+def test_validate_does_not_mutate_input():
+    card = make_card([item("public", "goal", "Busco cambiar de trabajo", quote="cambiar de trabajo"), item("public", "goal", "y", quote="nope")])
+    before = card.model_dump()
+    validate_card(card, ["cambiar de trabajo"])
+    assert card.model_dump() == before

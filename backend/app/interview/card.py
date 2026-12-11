@@ -47,6 +47,7 @@ SENSITIVE_PATTERNS: tuple[str, ...] = (
     # job search
     "cambiar de trabajo",
     "buscando cambio",
+    "buscando un cambio",
     "dejar mi empresa",
     "new job",
     "leave my company",
@@ -68,8 +69,15 @@ def _is_sensitive(item: CardItem) -> bool:
     if item.category == "exclusion":
         return True
     texts = [normalize(item.text), *(normalize(e.quote) for e in item.evidence)]
-    # Whole-word match, so "saludos" or "healthcare" do not trip "salud" or "health".
-    return any(f" {p} " in f" {t} " for t in texts for p in SENSITIVE_PATTERNS)
+    # Plain substring on purpose: fail safe. "salarios" or "salarial" are caught; the price is that
+    # "saludos" or "healthcare" are over-demoted to secret, which is accepted.
+    return any(p in t for t in texts for p in SENSITIVE_PATTERNS)
+
+
+def _quote_supported(quote: str, turns: list[str]) -> bool:
+    """True if the normalized quote appears on word boundaries in a normalized user turn."""
+    q = normalize(quote)
+    return bool(q) and any(f" {q} " in f" {t} " for t in turns)
 
 
 def validate_card(card: InterviewCard, user_turns: list[str]) -> InterviewCard:
@@ -77,7 +85,7 @@ def validate_card(card: InterviewCard, user_turns: list[str]) -> InterviewCard:
     turns = [normalize(t) for t in user_turns]
     items: list[CardItem] = []
     for it in card.items:
-        evidence = [e for e in it.evidence if (q := normalize(e.quote)) and any(q in t for t in turns)]
+        evidence = [e for e in it.evidence if _quote_supported(e.quote, turns)]
         if not evidence:
             continue
         kept = it.model_copy(update={"evidence": evidence})
