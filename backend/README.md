@@ -5,7 +5,7 @@
 ```
 cd backend
 python3.12 -m venv .venv && source .venv/bin/activate   # Python 3.12; macOS's python3 (3.9) cannot install `mcp`
-pip install -r requirements.txt ruff
+pip install -r requirements-dev.txt                      # runtime + pytest and ruff (pinned)
 cp .env.example .env                                     # fill in your own key; never commit it
 uvicorn app.main:app --reload --env-file .env            # http://localhost:8000/docs
 pytest -q && ruff check .                                # CI runs both on every pull request
@@ -15,7 +15,7 @@ pytest -q && ruff check .                                # CI runs both on every
 - **Docker** builds from the repo root so the image includes the kit: `docker build -f backend/Dockerfile -t api .`
 - **Railway:** leave the service's Root Directory empty (repo root); `railway.toml` points it at `backend/Dockerfile` and `/health`.
 
-The skeleton already runs end to end with stubs. Each part replaces only its own stubs and keeps the signatures in `app/contracts.py`. Nobody edits another part's folder; contract changes are announced to the team first.
+The skeleton already runs end to end with stubs. Each part replaces only its own stubs and keeps the signatures in `app/contracts.py`. Nobody edits another part's folder; contract changes are announced to the team first and need two approvals (see `CLAUDE.md`).
 
 ## The four parts
 
@@ -68,6 +68,8 @@ Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentC
 
 ## Rules
 - Small pull requests into `main`, reviewed by someone from another part.
-- Secrets only in Railway and in your local `.env`. Never commit `.env`.
+- Secrets only in Railway and in your local `.env`. Never commit `.env` (the root `.gitignore` blocks it).
+- Dependencies: pinned with `==` in `requirements.txt` (runtime) and `requirements-dev.txt` (pytest, ruff). One new line per PR, sorted.
+- Agent rules for Claude Code and other coding agents: root `CLAUDE.md`.
 - Prompts live in files inside your folder (`prompts/*.md`), so changes are visible in review.
 - Models: `claude-haiku-5-5` for cards and shortlist, `claude-sonnet-5-5` for agents and judge, unless the eval says otherwise.
