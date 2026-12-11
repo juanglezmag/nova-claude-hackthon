@@ -21,7 +21,7 @@ The event slug is `nova-claude-hackathon`. Everything works in mock mode first, 
 | GET | `/health` | Liveness, model names (`models.fast`, `models.smart`), `mock_llm` flag |
 | GET | `/events/{slug}` | Event info and `attendee_count` |
 | GET | `/events/{slug}/attendees` | Public cards: name, headline, city, goals, source. Nova profiles are not attendees |
-| POST | `/events/{slug}/profiles` | Multipart: `name`, `consent` (required, must be true), `goals`, `offers`, `links` (comma or line separated), `cv` (PDF) or `cv_text`. Returns `profile_id` and `agent` |
+| POST | `/events/{slug}/profiles` | Multipart: `name`, `email` (required, validated; 422 if missing or invalid), `consent` (required, must be true), `goals`, `offers`, `links` (comma or line separated), `cv` (PDF) or `cv_text`. Returns `profile_id` and `agent` |
 | POST | `/profiles/{id}/intro` | Multipart `media` (video or audio). Saves transcript and style, rebuilds the agent card |
 | GET / PATCH | `/profiles/{id}/agent` | Read or edit the agent card (partial JSON: `summary`, `wants`, `offers`, `style`, `private_goal`, `dealbreakers`) |
 | POST | `/profiles/{id}/runs` | Start matching in the background. Returns `run_id` |
@@ -30,6 +30,8 @@ The event slug is `nova-claude-hackathon`. Everything works in mock mode first, 
 | GET | `/conversations/{id}` | Full agent trace |
 | POST | `/matches/{id}/request` \| `accept` \| `decline` | Double yes. `request` moves `proposed` to `requested`, and answers 409 if the other person already has 4 pending requests. `accept` and `decline` only work on `requested` |
 | DELETE | `/profiles/{id}` | Remove a live attendee with their card, conversations, matches and brief (seeded profiles: 403) |
+
+**Email:** `Person.email` is set only for live sign-ups. When a run finishes the attendee will get their brief by email (sending is built in another lane, not here). The email is private: no endpoint returns it and it is never logged.
 
 Match ids come from the `result` events and from `store.results`; each `MatchResult` carries `id` and `status`.
 
