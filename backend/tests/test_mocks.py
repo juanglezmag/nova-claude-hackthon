@@ -184,8 +184,10 @@ def test_run_with_fake_judge_yields_a_match_and_done_counts_it():
 def test_double_yes_through_the_api_ends_accepted():
     pid, tok = create_profile(name="Double Yes")
     events = parse_sse(client.get(f"/profiles/{pid}/run").text)
-    matches = [d for n, d in events if n == "result" and d["is_match"]]
-    assert matches, "the fake judge should produce a match"
+    from app.platform import auth
+    # The shared test store also holds live profiles made by other tests; only a seeded one answers by itself.
+    matches = [d for n, d in events if n == "result" and d["is_match"] and not auth.has_owner(d["b_id"])]
+    assert matches, "the fake judge should produce a match with a seeded attendee"
     m = matches[0]
     assert m["b_id"] != pid
     assert m["a_id"] == pid
