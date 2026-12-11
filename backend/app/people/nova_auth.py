@@ -44,6 +44,8 @@ def with_expiry(token_response: dict, now: float | None = None) -> dict:
 
 def refresh(data: dict, client: httpx.Client | None = None) -> dict:
     form = {"grant_type": "refresh_token", "refresh_token": data["refresh_token"], "client_id": data["client_id"]}
+    if data.get("client_secret"):
+        form["client_secret"] = data["client_secret"]
     if data.get("resource"):
         form["resource"] = data["resource"]
     c = client or httpx.Client(timeout=15)

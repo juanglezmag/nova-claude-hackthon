@@ -69,6 +69,15 @@ class _Callback(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def _oauth_error(r: httpx.Response) -> str:
+    """RFC 6749 error fields only (never echoes the request or any token)."""
+    try:
+        body = r.json()
+    except ValueError:
+        return f"(non-JSON body, {len(r.content)} bytes)"
+    return f"{body.get('error', '?')}: {body.get('error_description', '')}".strip()
+
+
 def main() -> None:
     url = mcp_url()
     with httpx.Client(timeout=20) as c:
@@ -85,7 +94,11 @@ def main() -> None:
         })
         if reg.status_code not in (200, 201):
             sys.exit(f"client registration failed: HTTP {reg.status_code} {reg.text[:300]}")
-        client_id = reg.json()["client_id"]
+        client = reg.json()
+        client_id = client["client_id"]
+        client_secret = client.get("client_secret")
+        print(f"registered client: auth_method={client.get('token_endpoint_auth_method')} "
+              f"secret={'yes' if client_secret else 'no'}", flush=True)
 
         verifier = secrets.token_urlsafe(64)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
@@ -111,14 +124,23 @@ def main() -> None:
         if res.get("state") != state:
             sys.exit("state mismatch, aborting")
 
-        tok = c.post(meta["token_endpoint"], data={
-            "grant_type": "authorization_code", "code": res["code"], "redirect_uri": redirect_uri,
-            "client_id": client_id, "code_verifier": verifier, "resource": meta["resource"],
-        })
+        form = {"grant_type": "authorization_code", "code": res["code"], "redirect_uri": redirect_uri,
+                "client_id": client_id, "code_verifier": verifier, "resource": meta["resource"]}
+        if client_secret:
+            form["client_secret"] = client_secret
+        tok = c.post(meta["token_endpoint"], data=form)
+        err = _oauth_error(tok)
+        if tok.status_code != 200 and ("invalid_target" in err or "resource" in err.lower()):
+            print(f"retrying without resource ({err})", flush=True)
+            form.pop("resource")
+            tok = c.post(meta["token_endpoint"], data=form)
         if tok.status_code != 200:
-            sys.exit(f"token exchange failed: HTTP {tok.status_code}")
+            sys.exit(f"token exchange failed: HTTP {tok.status_code} {_oauth_error(tok)}")
         data = nova_auth.with_expiry(tok.json())
-        data.update(client_id=client_id, token_endpoint=meta["token_endpoint"], resource=meta["resource"])
+        data.update(client_id=client_id, token_endpoint=meta["token_endpoint"],
+                    resource=form.get("resource", ""))
+        if client_secret:
+            data["client_secret"] = client_secret
         path = nova_auth.token_file()
         nova_auth.save(data, path)
         print(f"Saved Nova token to {path} (expires_in={tok.json().get('expires_in')}, "
