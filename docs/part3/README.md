@@ -44,6 +44,8 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: `livekit` is not installed, so it will be imported lazily inside functions and tests will inject fakes. Why: Dockerfile and requirements belong to Part 4.
 - 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
 - 2026-12-12: the people seed (Part 1) does not exist on `main` (`people/__init__.py` has 3 stub fixtures), so the vault's default seed ids are the demo cluster plus `R023`, a fallback. Revisit when Part 1 lands a seed list. Why: the brief says "every id in the people seed" and there is none to read.
+- 2026-12-12: if the scorer fails (`LLMError`) the verdict is the conservative one (zeros, outcome `no`). If only the writer fails after a positive score, the score is kept, `reasons` and `evidence` are empty and `first_question` is the default. Why: a real score is more useful to `decide` than a zeroed pair, and empty text cannot leak.
+- 2026-12-12: when `outcome == "no"` the writer is skipped and `first_question` is empty; when the outcome is positive but there is no public topic, `reasons` is empty and the default question is used.
 
 ## Open asks to other parts
 
@@ -106,7 +108,15 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 ## Task 5: judge
 
-Not built yet.
+`judge` is a two-call mediator (code in `backend/app/matching/mediator.py`, entry point `app.matching.judge`).
+
+- Scorer call (`score_pair`, Sonnet, `prompts/score.v1.md`): reads both cards (public fields plus the `ask` items), both people's private notes (`private_goal`, `dealbreakers`, vault secrets, `do_not_tell`) and the transcript. Returns numbers and flags only (`Score`).
+- Writer call (`write_pair`, Sonnet, `prompts/write.v1.md`): only runs if `has_public_topic` and `outcome != "no"`. Its input is built by `writer_input(public_a, public_b, transcript)`, which takes strings only, so no vault object, secret, `private_goal` or dealbreaker can reach it. A test captures the prompt and checks this.
+- After the writer: `reasons = scrub([topic] + reasons)`, `evidence` keeps only quotes found verbatim in a turn (normalized, word boundaries) and then scrubbed, `first_question` is scrubbed, with `"What are you focusing on this quarter?"` as fallback. Scrub uses the vault entries of both people that exist. A pair with no vault entry runs on public data.
+- `outcome` is set on `Verdict` only if the field exists. If the conversation has a `debrief` field it is added to the transcript as public text.
+- Cards and transcript are fenced in tags and the prompts say they are data, not instructions.
+- Run (needs a key, not run yet): `PART3_MODEL=claude-haiku-5-5 python -m app.matching.cli judge R151 R153` prints the verdict, call count, tokens and seconds from `usage_log`. `python -m app.matching.cli brief R153` runs shortlist, Part 2's `converse`, `judge` and `decide` over the demo cluster and prints name | topic | first question for each match. Cards come from `people.load_event_attendees` plus `agents.build_card`; a person not found there gets a card from the vault's `public_text`. `cli.py` uses argparse subcommands; the `shortlist` subcommand comes from another branch and must be merged in.
+- Measured cost and latency per pair: not measured yet (see Pending).
 
 ## Task 6: Text interview
 

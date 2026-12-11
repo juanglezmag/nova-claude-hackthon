@@ -1,0 +1,162 @@
+import pytest
+
+from app.contracts import AgentCard, Conversation, Turn, Verdict
+from app.interview.card import CardItem, Evidence, InterviewCard
+from app.matching import claude_client, vault
+from app.matching.claude_client import LLMError
+from app.matching.mediator import Score, Words
+from app.platform import parts
+
+SECRET = "zorblax secret plan"
+PRIVATE_GOAL = "quietly pivot to quokka farming"
+DEALBREAKER = "never meets pineapple lobbyists"
+
+
+@pytest.fixture
+def judge(real_parts):
+    return parts.real("judge", "judge")
+
+
+def card(pid, **kw):
+    base = dict(person_id=pid, summary=f"{pid} builds data platforms", wants=["a cofounder"], offers=["mentoring"])
+    base.update(kw)
+    return AgentCard(**base)
+
+
+def conv():
+    return Conversation(id="c1", a_id="A1", b_id="B1", turns=[
+        Turn(speaker="A1", text="I build data platforms and want a cofounder."),
+        Turn(speaker="B1", text="I mentor founders on pricing."),
+    ])
+
+
+def put_secret(pid, text=SECRET, marker="zorblax", ask_text=None):
+    items = [CardItem(id="s1", tier="secret", category="goal", text=text, markers=[marker],
+                      evidence=[Evidence(quote=text)])]
+    if ask_text:
+        items.append(CardItem(id="a1", tier="ask", category="goal", text=ask_text, evidence=[Evidence(quote=ask_text)]))
+    vault.put_card(InterviewCard(person_id=pid, items=items), public_text="public stuff")
+
+
+def score(**kw):
+    base = dict(value_for_a=4, value_for_b=4, dealbreaker_hit=False, outcome="yes", has_public_topic=True)
+    base.update(kw)
+    return Score(**base)
+
+
+def words(**kw):
+    base = dict(topic="Pricing for data tools", reasons=["Both work on data products"], evidence=["I mentor founders on pricing"],
+                first_question="How do you price early data tools?")
+    base.update(kw)
+    return Words(**base)
+
+
+class Fake:
+    def __init__(self, sc=None, wd=None):
+        self.sc, self.wd, self.calls = sc or score(), wd or words(), []
+
+    def __call__(self, model, system, user, schema, max_tokens=8000):
+        self.calls.append((schema, system, user))
+        return self.sc if schema is Score else self.wd
+
+
+def use(monkeypatch, fake):
+    monkeypatch.setattr(claude_client, "ask", fake)
+    return fake
+
+
+def test_writer_never_receives_secrets(monkeypatch, judge):
+    put_secret("A1", ask_text="wants intros to seed investors")
+    vault.put_card(InterviewCard(person_id="B1", items=[]), public_text="pub")
+    fake = use(monkeypatch, Fake())
+    a = card("A1", private_goal=PRIVATE_GOAL, dealbreakers=[DEALBREAKER])
+    b = card("B1", private_goal=PRIVATE_GOAL + " b", dealbreakers=[DEALBREAKER + " b"])
+    judge(conv(), a, b)
+    writer = [c for c in fake.calls if c[0] is Words]
+    scorer = [c for c in fake.calls if c[0] is Score]
+    assert len(writer) == 1 and len(scorer) == 1
+    w = (writer[0][1] + writer[0][2]).lower()
+    for secret in (SECRET, "zorblax", PRIVATE_GOAL, DEALBREAKER):
+        assert secret.lower() not in w
+    assert "seed investors" in w  # ask is public
+    s = scorer[0][2].lower()
+    assert SECRET in s and PRIVATE_GOAL in s and DEALBREAKER in s
+
+
+def test_no_public_topic_means_no_reasons(monkeypatch, judge):
+    fake = use(monkeypatch, Fake(sc=score(has_public_topic=False)))
+    v = judge(conv(), card("A1"), card("B1"))
+    assert v.reasons == []
+    assert not [c for c in fake.calls if c[0] is Words]
+    assert v.value_for_a == 4
+
+
+def test_outcome_no_skips_writer(monkeypatch, judge):
+    fake = use(monkeypatch, Fake(sc=score(outcome="no", value_for_a=1, value_for_b=1)))
+    v = judge(conv(), card("A1"), card("B1"))
+    assert [c[0] for c in fake.calls] == [Score]
+    assert v.reasons == [] and (v.value_for_a, v.value_for_b) == (1, 1)
+    if "outcome" in Verdict.model_fields:
+        assert v.outcome == "no"
+
+
+def test_outputs_scrubbed(monkeypatch, judge):
+    put_secret("A1")
+    use(monkeypatch, Fake(wd=words(reasons=["Both like data", "Mentions zorblax openly"], first_question="Ask about zorblax?")))
+    v = judge(conv(), card("A1"), card("B1"))
+    assert v.reasons == ["Pricing for data tools", "Both like data"]
+    assert v.first_question == "What are you focusing on this quarter?"
+
+
+def test_evidence_must_be_in_transcript(monkeypatch, judge):
+    use(monkeypatch, Fake(wd=words(evidence=["i MENTOR founders, on pricing!", "I invented this quote"])))
+    v = judge(conv(), card("A1"), card("B1"))
+    assert v.evidence == ["i MENTOR founders, on pricing!"]
+
+
+def test_evidence_scrubbed(monkeypatch, judge):
+    put_secret("A1")
+    c = Conversation(id="c", a_id="A1", b_id="B1", turns=[Turn(speaker="A1", text="my zorblax thing"), Turn(speaker="B1", text="ok fine")])
+    use(monkeypatch, Fake(wd=words(evidence=["my zorblax thing", "ok fine"])))
+    assert judge(c, card("A1"), card("B1")).evidence == ["ok fine"]
+
+
+@pytest.mark.parametrize("failing", [Score, Words])
+def test_llm_error_conservative(monkeypatch, judge, failing):
+    def boom(model, system, user, schema, max_tokens=8000):
+        if schema is failing:
+            raise LLMError("x")
+        return score() if schema is Score else words()
+    monkeypatch.setattr(claude_client, "ask", boom)
+    v = judge(conv(), card("A1"), card("B1"))
+    assert (v.a_id, v.b_id) == ("A1", "B1")
+    if failing is Score:
+        assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence, v.first_question) == (0, 0, [], [], "")
+    else:  # score kept, no reasons
+        assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence) == (4, 4, [], [])
+        assert v.first_question == "What are you focusing on this quarter?"
+
+
+def test_pair_without_vault(monkeypatch, judge):
+    assert vault.get("Z9") is None and vault.get("Z8") is None
+    fake = use(monkeypatch, Fake())
+    c = Conversation(id="c", a_id="Z9", b_id="Z8", turns=[Turn(speaker="Z9", text="I mentor founders on pricing")])
+    v = judge(c, card("Z9"), card("Z8"))
+    assert v.reasons and v.first_question
+    assert len(fake.calls) == 2
+
+
+def test_debrief_is_extra_public_text(monkeypatch, judge):
+    fake = use(monkeypatch, Fake())
+
+    class C(Conversation):
+        debrief: str = "debrief marker text"
+    cv = C(id="c", a_id="A1", b_id="B1", turns=conv().turns)
+    judge(cv, card("A1"), card("B1"))
+    assert all("debrief marker text" in c[2] for c in fake.calls)
+
+
+def test_writer_input_has_no_vault_parameter():
+    import inspect
+    from app.matching import mediator
+    assert "entr" not in " ".join(inspect.signature(mediator.writer_input).parameters)
