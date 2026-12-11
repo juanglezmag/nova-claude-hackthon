@@ -56,7 +56,8 @@ export function SectionTitle({ children, aside }: { children: React.ReactNode; a
 }
 
 export function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+  // Words that start with a letter, so "Ana (guest)" gives "A", not "A(".
+  const parts = name.trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w));
   if (!parts.length) return "?";
   return ((parts[0][0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }

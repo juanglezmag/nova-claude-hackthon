@@ -57,6 +57,14 @@ export interface Candidate {
   why: string;
 }
 
+/** A real Nova member worth knowing. They have no agent: nobody spoke for them, and nobody does. */
+export interface OutsideItem {
+  person_id: string;
+  display_name: string;
+  headline: string;
+  why: string;
+}
+
 export interface Turn {
   speaker: string; // person id
   text: string;
@@ -93,7 +101,7 @@ export interface Conversation {
 }
 
 export type RunEvent =
-  | { type: "shortlist"; candidates: Candidate[] }
+  | { type: "shortlist"; candidates: Candidate[]; outside: OutsideItem[] }
   | { type: "turn"; with: string; turn: Turn }
   | { type: "verdict"; with: string; verdict: Verdict }
   | { type: "result"; with: string; result: MatchResult }
@@ -249,6 +257,18 @@ export interface RunHandlers {
  * Starts a matching run and streams its events. Returns a function that closes the stream.
  * The stream is closed on `done`: an open EventSource would reconnect and start another run.
  */
+/** Outside text comes from a third-party service: keep plain strings only, drop anything else. */
+function readOutside(v: unknown): OutsideItem[] {
+  if (!Array.isArray(v)) return [];
+  const str = (x: unknown) => (typeof x === "string" ? x : "");
+  // `why` arrives as a string or a list of strings.
+  const why = (x: unknown) => (Array.isArray(x) ? x.filter((w) => typeof w === "string").join(". ") : str(x));
+  return v
+    .filter((o): o is Record<string, unknown> => !!o && typeof o === "object")
+    .map((o) => ({ person_id: str(o.person_id), display_name: str(o.display_name), headline: str(o.headline), why: why(o.why) }))
+    .filter((o) => o.person_id && o.display_name);
+}
+
 export function streamRun(profileId: string, handlers: RunHandlers): () => void {
   const es = new EventSource(`${API_URL}/profiles/${encodeURIComponent(profileId)}/run`);
   let finished = false;
@@ -267,7 +287,7 @@ export function streamRun(profileId: string, handlers: RunHandlers): () => void 
 
   es.addEventListener("shortlist", (e) => {
     const d = parse(e);
-    if (d) handlers.onEvent({ type: "shortlist", candidates: (d.candidates as Candidate[]) ?? [] });
+    if (d) handlers.onEvent({ type: "shortlist", candidates: (d.candidates as Candidate[]) ?? [], outside: readOutside(d.outside) });
   });
   es.addEventListener("turn", (e) => {
     const d = parse(e);
