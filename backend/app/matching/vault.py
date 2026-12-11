@@ -36,6 +36,7 @@ class VaultEntry(BaseModel):
     public_text: str = ""
     employer_ids: list[str] = []
     do_not_tell: list[str] = []
+    do_not_tell_markers: list[str] = []  # markers of exclusion items ("acme"), matched on word boundaries
     is_recruiter: bool = False
     revealed: dict[str, list[str]] = {}  # intro id -> revealed item ids
 
@@ -218,22 +219,36 @@ def get(person_id: str) -> VaultEntry | None:
 
 
 def put_card(card: InterviewCard, public_text: str, employer_ids: list[str] | None = None) -> VaultEntry:
+    """Store an interview card. Secrets already in the entry whose ids the card does not carry (kit-seeded
+    `job_change`, `hiring`) are kept with their markers. An empty card never wipes an existing entry."""
     _ensure()
     with _lock:
         old = _entries.get(card.person_id)
+        if old is not None and not card.items:
+            kept = old.model_copy(deep=True, update={
+                "public_text": public_text or old.public_text,
+                "employer_ids": list(employer_ids) if employer_ids is not None else list(old.employer_ids),
+            })
+            _entries[card.person_id] = kept
+            save()
+            return kept.model_copy(deep=True)
+        new_ids = {i.id for i in card.items}
+        carried = [s.model_copy(deep=True) for s in (old.secrets if old else []) if s.id not in new_ids]
+        exclusions = [i for i in card.items if i.category == "exclusion"]
         entry = VaultEntry(
             person_id=card.person_id,
-            secrets=secret_items(card),
+            secrets=secret_items(card) + carried,
             ask=[i for i in card.items if i.tier == "ask"],
             public_text=public_text,
             employer_ids=employer_ids if employer_ids is not None else (old.employer_ids if old else []),
-            do_not_tell=[i.text for i in card.items if i.category == "exclusion"],
+            do_not_tell=[i.text for i in exclusions],
+            do_not_tell_markers=list(dict.fromkeys(m for i in exclusions for m in i.markers if m.strip())),
             is_recruiter=card.person_id in RECRUITERS,
             revealed={k: list(v) for k, v in old.revealed.items()} if old else {},
         )
         _entries[card.person_id] = entry
         save()
-        return entry
+        return entry.model_copy(deep=True)
 
 
 def reveal_options(person_id: str) -> list[CardItem]:

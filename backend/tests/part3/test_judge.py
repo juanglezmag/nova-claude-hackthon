@@ -1,6 +1,6 @@
 import pytest
 
-from app.contracts import AgentCard, Conversation, Turn, Verdict
+from app.contracts import AgentCard, Conversation, Turn
 from app.interview.card import CardItem, Evidence, InterviewCard
 from app.matching import claude_client, vault
 from app.matching.claude_client import LLMError
@@ -78,7 +78,7 @@ def test_writer_never_receives_secrets(monkeypatch, judge):
     w = (writer[0][1] + writer[0][2]).lower()
     for secret in (SECRET, "zorblax", PRIVATE_GOAL, DEALBREAKER):
         assert secret.lower() not in w
-    assert "seed investors" in w  # ask is public
+    assert "seed investors" not in w  # an ask item nobody said stays out of the writer
     s = scorer[0][2].lower()
     assert SECRET in s and PRIVATE_GOAL in s and DEALBREAKER in s
 
@@ -96,8 +96,7 @@ def test_outcome_no_skips_writer(monkeypatch, judge):
     v = judge(conv(), card("A1"), card("B1"))
     assert [c[0] for c in fake.calls] == [Score]
     assert v.reasons == [] and (v.value_for_a, v.value_for_b) == (1, 1)
-    if "outcome" in Verdict.model_fields:
-        assert v.outcome == "no"
+    assert v.outcome == "no" and "outcome" in v.model_fields_set
 
 
 def test_outputs_scrubbed(monkeypatch, judge):
@@ -194,13 +193,16 @@ def test_writer_input_has_no_vault_parameter():
     assert "entr" not in " ".join(inspect.signature(mediator.writer_input).parameters)
 
 
-def test_no_outcome_caps_values_when_field_missing(monkeypatch, judge):
+def test_outcome_no_keeps_values_and_is_explicit(monkeypatch, judge):
     use(monkeypatch, Fake(sc=score(outcome="no", value_for_a=5, value_for_b=4)))
     v = judge(conv(), card("A1"), card("B1"))
-    if "outcome" in Verdict.model_fields:
-        assert (v.value_for_a, v.value_for_b) == (5, 4) and v.outcome == "no"
-    else:
-        assert (v.value_for_a, v.value_for_b) == (2, 2)
+    assert (v.value_for_a, v.value_for_b) == (5, 4) and v.outcome == "no" and "outcome" in v.model_fields_set
+
+
+def test_positive_outcome_is_explicit(monkeypatch, judge):
+    use(monkeypatch, Fake(sc=score(outcome="yes_if")))
+    v = judge(conv(), card("A1"), card("B1"))
+    assert v.outcome == "yes_if" and "outcome" in v.model_fields_set
 
 
 def test_fake_tags_are_neutralized(monkeypatch, judge):
@@ -225,3 +227,48 @@ def test_use_vault_false_sends_no_vault_text():
     p = mediator.scorer_input(conv(), card("A1"), card("B1"), use_vault=False)
     assert SECRET not in p and "ask marker text" not in p
     assert "ask marker text" in mediator.scorer_input(conv(), card("A1"), card("B1"))
+
+
+def _writer_prompt(fake):
+    w = next(c for c in fake.calls if c[0] is Words)
+    return (w[1] + w[2]).lower()
+
+
+def test_unsaid_ask_item_never_reaches_writer_but_said_one_may(monkeypatch, judge):
+    put_secret("A1", ask_text="wants intros to seed investors")
+    fake = use(monkeypatch, Fake())
+    judge(conv(), card("A1"), card("B1", ask=["looking for a technical cofounder"]))
+    w = _writer_prompt(fake)
+    assert "seed investors" not in w and "technical cofounder" not in w
+    said = Conversation(id="c", a_id="A1", b_id="B1", turns=[
+        Turn(speaker="A1", text="Honestly, I want intros to seed investors."),
+        Turn(speaker="B1", text="I am LOOKING for a technical cofounder, really."),
+    ])
+    fake = use(monkeypatch, Fake())
+    judge(said, card("A1"), card("B1", ask=["looking for a technical cofounder"]))
+    w = _writer_prompt(fake)
+    assert "wants intros to seed investors" not in w  # the item text itself was not said verbatim
+    assert "- looking for a technical cofounder" in w
+
+
+def test_scorer_ask_view_prefers_card_ask_over_vault(monkeypatch):
+    from app.matching import mediator
+    put_secret("A1", ask_text="vault ask text")
+    with_card = mediator.scorer_input(conv(), card("A1", ask=["card ask text"]), card("B1"))
+    assert "card ask text" in with_card and "vault ask text" not in with_card
+    without = mediator.scorer_input(conv(), card("A1"), card("B1"))
+    assert "vault ask text" in without
+
+
+def test_ask_item_counts_as_said_only_in_its_owners_turns(monkeypatch, judge):
+    a = card("A1", ask=["open to advising startups"])
+    by_b = Conversation(id="c", a_id="A1", b_id="B1", turns=[
+        Turn(speaker="A1", text="Hi there."), Turn(speaker="B1", text="I heard you are open to advising startups?")])
+    fake = use(monkeypatch, Fake())
+    judge(by_b, a, card("B1"))
+    assert "- open to advising startups" not in _writer_prompt(fake)
+    by_a = Conversation(id="c", a_id="A1", b_id="B1", turns=[
+        Turn(speaker="A1", text="I am open to advising startups."), Turn(speaker="B1", text="Nice.")])
+    fake = use(monkeypatch, Fake())
+    judge(by_a, a, card("B1"))
+    assert "- open to advising startups" in _writer_prompt(fake)
