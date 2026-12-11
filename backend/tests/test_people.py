@@ -1,12 +1,15 @@
 """Part 1: event seed from the dataset and CV parsing."""
 import json
 
-import pytest
-
 from app.people import load_event_attendees, parse_cv
-from app.people.seed import ATTENDEES, DATASET_DIR, build_attendees, dump_people, load_event_attendees as load_seed
+from app.people.seed import goes_to_events
+from app.platform.paths import JSON_DIR
 
-needs_kit = pytest.mark.skipif(not (DATASET_DIR / "respuestas.json").exists(), reason="synthetic kit not available")
+EVENT = "nova-claude-hackathon"
+
+
+def kit_rows() -> dict[str, dict]:
+    return {r["id"]: r for r in json.loads((JSON_DIR / "respuestas.json").read_text(encoding="utf-8"))}
 
 
 def make_pdf(content: bytes) -> bytes:
@@ -45,49 +48,37 @@ def test_parse_cv_not_a_pdf_returns_empty():
 
 
 def test_seed_is_thirty_people_from_madrid():
-    dataset = load_event_attendees("nova-claude-hackathon")
-    assert len(dataset) == 30
-    assert all(p.source == "dataset" for p in dataset)
-    assert len({p.id for p in dataset}) == 30
-    assert all(p.id.startswith("R") for p in dataset)
-    assert all(p.city == "Madrid" for p in dataset)
-    assert all(p.cv_text.strip() for p in dataset)
-    assert all(p.display_name and p.headline for p in dataset)
+    people = load_event_attendees(EVENT)
+    assert len(people) == 30
+    assert all(p.source == "dataset" for p in people)
+    assert len({p.id for p in people}) == 30
+    assert all(p.id.startswith("R") for p in people)
+    assert all(p.city == "Madrid" for p in people)
+    assert all(p.cv_text.strip() for p in people)
+    assert all(p.display_name and p.headline for p in people)
 
 
-@needs_kit
-def test_seed_is_niche_and_prioritises_event_goers():
-    rows = {r["id"]: r for r in json.loads((DATASET_DIR / "respuestas.json").read_text(encoding="utf-8"))}
-    people = build_attendees()
+def test_seed_is_niche_with_event_goers_first():
+    rows = kit_rows()
+    people = load_event_attendees(EVENT)
     assert all(rows[p.id]["edad_rango"] in ("25-34", "35-44") for p in people)
-    event_goers = [r for r in rows.values() if r["ciudad"] == "Madrid" and r["edad_rango"] in ("25-34", "35-44")
-                   and ("Eventos presenciales" in r["p05_canales"] or "Meetups" in r["p05_canales"])]
-    assert {r["id"] for r in event_goers} <= {p.id for p in people}
-    assert [p.id for p in people] == [p.id for p in build_attendees()]
+    niche_goers = {r["id"] for r in rows.values()
+                   if r["ciudad"] == "Madrid" and r["edad_rango"] in ("25-34", "35-44") and goes_to_events(r)}
+    assert len(niche_goers) == 23
+    assert {p.id for p in people[:23]} == niche_goers
+    assert [p.id for p in people] == [p.id for p in load_event_attendees(EVENT)]
 
 
-@needs_kit
-def test_seed_maps_fields_by_id():
-    people = build_attendees()
-    rows = {r["id"]: r for r in json.loads((DATASET_DIR / "respuestas.json").read_text(encoding="utf-8"))}
-    for p in people:
+def test_seed_maps_fields_by_id_and_keeps_private_info_in_extra():
+    rows = kit_rows()
+    for p in load_event_attendees(EVENT):
         row = rows[p.id]
         assert p.display_name == row["nombre_ficticio"]
         assert row["trayectoria"].strip() in p.cv_text
         assert all(i.strip() and ";" not in i for i in p.interests + p.offers)
         assert {"p12_mayor_frustracion", "seniority", "sector", "area", "anos_experiencia_total"} <= p.extra.keys()
+        assert not row["p12_mayor_frustracion"] or row["p12_mayor_frustracion"] not in p.cv_text
 
 
-@needs_kit
-def test_committed_attendees_match_the_build():
-    assert ATTENDEES.read_text(encoding="utf-8") == dump_people(build_attendees())
-
-
-def test_seed_reads_committed_json():
-    people = load_seed("nova-claude-hackathon")
-    assert [p.id for p in people] == [p["id"] for p in json.loads(ATTENDEES.read_text(encoding="utf-8"))]
-
-
-def test_seed_without_attendees_json_says_how_to_build(tmp_path):
-    with pytest.raises(FileNotFoundError, match="build_attendees"):
-        load_seed("nova-claude-hackathon", attendees_path=tmp_path / "attendees.json")
+def test_seed_never_includes_nova_profiles():
+    assert all(p.source == "dataset" for p in load_event_attendees(EVENT))

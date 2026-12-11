@@ -1,0 +1,29 @@
+# Backend ruff + pytest live in backend-ci.yml (Part 4). This one checks the image Railway builds.
+name: docker
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker:
+    name: Docker image builds and serves /health
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build from the repo root, as Railway does
+        run: docker build -f backend/Dockerfile -t api .
+      - name: Start the container and call /health
+        run: |
+          docker run -d --name api -p 8000:8000 -e PORT=8000 api
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8000/health && exit 0
+            sleep 1
+          done
+          docker logs api
+          exit 1
