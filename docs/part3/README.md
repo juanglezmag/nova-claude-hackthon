@@ -47,6 +47,9 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: if the scorer fails (`LLMError`) the verdict is the conservative one (zeros, outcome `no`). If only the writer fails after a positive score, the score is kept, `reasons` and `evidence` are empty and `first_question` is the default. Why: a real score is more useful to `decide` than a zeroed pair, and empty text cannot leak.
 - 2026-12-12: when `outcome == "no"` the writer is skipped and `first_question` is empty; when the outcome is positive but there is no public topic, `reasons` is empty and the default question is used.
 - 2026-12-12: while `Verdict` has no `outcome` field, a scorer "no" caps both values at 2 (below decide's minimum side value of 3) so `decide` cannot match a rejected pair. Remove the cap once #48 lands.
+- 2026-12-12: `decide` reads `outcome` through `getattr` and the thresholds are named constants (`MATCH_THRESHOLD`, `MIN_SIDE_VALUE`) frozen before the eval scores anything. Why: tuning a threshold on the pairs it is scored on would inflate the result.
+- 2026-12-12: hard negatives are same-`area` pairs where neither side's `p11` shares a normalized word with the other's `p22`; random negatives are a seeded sample of the remaining pairs; both come from `eval/make_pairs.py`, which writes ids only. Why: public repo, no kit text, and the file must be reproducible.
+- 2026-12-12: the mediator methods run on an empty conversation (the scorer reads cards and private notes only), so `mediator_vault` minus `mediator_no_vault` isolates what the vault adds; `full` adds the Part 2 conversation. A failed model call counts as "no" in the eval and shows in an `errors` column.
 - 2026-12-12: the empty `first_question` for outcome "no" mirrors the conservative verdict. Reasons are capped at 3 and evidence at 3 in code; the topic is scrubbed on its own, so `reasons[0]` is the topic only if it survived. With `use_vault=False` the scorer also gets no `ask` items (clean ablation for the eval). Prompt data has `<` and `>` replaced so a card or transcript cannot fake a tag.
 
 ## Open asks to other parts
@@ -132,7 +135,12 @@ Not built yet.
 
 ## Task 8: decide and eval
 
-Not built yet.
+- `decide` (plain code, `app.matching`): `MATCH_THRESHOLD = 65`, `MIN_SIDE_VALUE = 3`. A pair matches only if the scorer did not say "no" (`getattr(v, "outcome", "yes") != "no"`), no dealbreaker was hit, both values are at least 3 and `(a + b) * 10 >= 65`. It does not read `reasons`. `tests/test_contract.py` passes unchanged.
+- Eval in `eval/` (see `eval/README.md`): `pairs.json` (30 rows, ids only: 9 positives we picked, 10 same-area hard negatives with no private fit, 11 random negatives, seed 11), `make_pairs.py` (rebuilds it), `run_eval.py` (four methods: `attribute`, `mediator_no_vault`, `mediator_vault`, `full`), `metrics.py` (`score(pairs, predicted)`: accuracy, precision, recall, n, always-no baseline), `pair_rules.py` (the attribute rule).
+- Thresholds are frozen before scoring. Verdicts are cached in `eval/results/cache/` (gitignored). Only `eval/results/<date>.md` (aggregates) is committed.
+- Run: `PYTHONPATH=backend python eval/run_eval.py --methods all` (needs a key; not run yet, see Pending). Tests (`backend/tests/part3/test_decide.py`) run the whole runner on 3 pairs with `ask` and `converse` faked, writing to a temp dir.
+- Caveats to state when the table is shown: the positives were chosen by us from the dataset; n = 30; `label_blind` is empty until a second teammate labels blind. The `attribute` baseline predicts yes for all 10 hard negatives by construction (same area), so those rows test whether the mediator sees what the area label cannot.
+- Result: not measured yet (no key).
 
 ## Pending for Álvaro (needs keys or accounts)
 

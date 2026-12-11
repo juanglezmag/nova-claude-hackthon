@@ -8,7 +8,8 @@ from app.matching.leak import scrub
 from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist  # noqa: F401
 from app.matching.mediator import MAX_ITEMS, DEFAULT_QUESTION, conservative, quotes_in_transcript, score_pair, write_pair
 
-MATCH_THRESHOLD = 65
+MATCH_THRESHOLD = 65  # frozen before the eval scores anything
+MIN_SIDE_VALUE = 3  # both sides need at least this much value
 
 
 def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
@@ -49,7 +50,8 @@ def _verdict(ids: dict, fields: dict, rejected: bool = False) -> Verdict:
 
 
 def decide(v: Verdict, conversation_id: str) -> MatchResult:
-    """Deterministic rule: match only if both sides get value and no dealbreaker was hit."""
+    """Deterministic rule: match only if both sides get value, no dealbreaker was hit and the scorer did not say "no"."""
     score = round((v.value_for_a + v.value_for_b) * 10)
-    is_match = (not v.dealbreaker_hit) and min(v.value_for_a, v.value_for_b) >= 3 and score >= MATCH_THRESHOLD
+    rejected = getattr(v, "outcome", "yes") == "no"  # until #48 adds the field, judge caps the values instead
+    is_match = (not rejected) and (not v.dealbreaker_hit) and min(v.value_for_a, v.value_for_b) >= MIN_SIDE_VALUE and score >= MATCH_THRESHOLD
     return MatchResult(a_id=v.a_id, b_id=v.b_id, is_match=is_match, score=score, verdict=v, conversation_id=conversation_id)
