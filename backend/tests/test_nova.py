@@ -75,7 +75,8 @@ def test_mapping_from_masked_row():
     assert p.display_name == "L*** S." and p.city == "Madrid"
     assert p.headline == "Product Manager | Cards & Payments"
     assert "B*** Payments" in p.cv_text and "11 years" in p.cv_text and "Master in Banking" in p.cv_text
-    assert p.extra["why"] == "Product Manager at B*** Payments, 11 years of experience, 77% match on Nova"
+    assert p.extra["why"] == "Product Manager at B*** Payments, 11 years of experience"
+    assert p.extra["nova_match"] == 77
     assert p.extra["nova_id"] == "anon-aaaabbbbcccc1111"
     assert "linkedinUrl" not in p.extra and "linkedin_url" not in p.extra
 

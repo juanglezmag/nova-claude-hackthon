@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from app.contracts import DEFAULT_EVENT, Person
+from app.people.scrub import scrub_contact
 from app.platform.paths import JSON_DIR
 
 SEED_SIZE = 30
@@ -70,10 +71,10 @@ def to_person(row: dict, jobs: list[dict]) -> Person:
     return Person(
         id=row["id"],
         source="dataset",
-        display_name=row.get("nombre_ficticio", ""),
-        headline=headline,
+        display_name=scrub_contact(row.get("nombre_ficticio", "")),
+        headline=scrub_contact(headline),
         city=row.get("ciudad", ""),
-        cv_text=build_cv_text(row, jobs),
+        cv_text=scrub_contact(build_cv_text(row, jobs)),
         interests=split_answer(row.get("p10_objetivos")) + split_answer(row.get("p11_conexiones_que_buscas")),
         offers=split_answer(row.get("p22_puede_ayudar")),
         extra=extra,

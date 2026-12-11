@@ -38,6 +38,7 @@ from typing import Any
 
 from app.contracts import DEFAULT_EVENT, Person
 from app.people import nova_auth
+from app.people.scrub import scrub_contact
 
 log = logging.getLogger(__name__)
 
@@ -128,9 +129,8 @@ def _why(row: dict) -> str:
         parts.append(str(row["title"]))
     if row.get("totalYearsOfExperience"):
         parts.append(f"{row['totalYearsOfExperience']} years of experience")
-    if row.get("matchPercentage") is not None:
-        parts.append(f"{row['matchPercentage']}% match on Nova")
-    return ", ".join(parts)
+    # No Nova score in public text: these people never had a conversation (build plan section 0).
+    return scrub_contact(", ".join(parts))
 
 
 def to_person(row: dict) -> Person:
@@ -148,10 +148,11 @@ def to_person(row: dict) -> Person:
     return Person(
         id=f"N{short}",
         source="nova",
-        display_name=row.get("fullName") or "Nova profile",
-        headline=row.get("headline") or row.get("title") or "",
-        city=row.get("location") or "",
-        cv_text="\n".join(x for x in cv if x),
+        # The name arrives masked ("E*** O."): scrubbed, never unmasked.
+        display_name=scrub_contact(row.get("fullName")) or "Nova profile",
+        headline=scrub_contact(row.get("headline") or row.get("title") or ""),
+        city=scrub_contact(row.get("location")),
+        cv_text=scrub_contact("\n".join(x for x in cv if x)),
         extra={
             "why": _why(row),
             "nova_id": profile_id,
@@ -159,7 +160,8 @@ def to_person(row: dict) -> Person:
             "title": row.get("title", ""),
             "company": exp.get("company", ""),
             "years_experience": row.get("totalYearsOfExperience"),
-            "match_percentage": row.get("matchPercentage"),
+            # Internal only: Nova's match score is never shown (not in why, headline or cv_text).
+            "nova_match": row.get("matchPercentage"),
             "is_nova_member": bool(row.get("isNova")),
             "open_to_work": bool(row.get("isOpenToWork")),
         },
@@ -361,4 +363,4 @@ if __name__ == "__main__":
     print(f"{len(found)} profiles in {time.time() - t:.1f}s")
     for p in found:
         print(p.id, "|", p.source, "|", " ".join(w[0] + "***" for w in p.display_name.split()), "|",
-              p.extra.get("title", "")[:40], "|", p.city, "|", f"{p.extra.get('match_percentage')}% match")
+              p.extra.get("title", "")[:40], "|", p.city, "|", f"{p.extra.get('nova_match')}% match")
