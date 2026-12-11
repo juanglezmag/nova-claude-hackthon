@@ -1,8 +1,29 @@
-# Each part reviews changes to its own folder. Contract changes need everyone.
+# GitHub requests review from the owners listed for every file a PR touches.
+# With several owners on a line, approval from any ONE of them satisfies GitHub.
+# Team rule on top: changes to contracts.py or to the team rules need TWO approvals
+# from the four of us, and are announced in the group chat first (see CLAUDE.md).
+
+# Shared contract and team rules: everyone is asked.
 /backend/app/contracts.py   @juanglezmag @alvarotorro @ZhengJinFa168 @emiliomolinaroman
+/CLAUDE.md                  @juanglezmag @alvarotorro @ZhengJinFa168 @emiliomolinaroman
+/AGENTS.md                  @juanglezmag @alvarotorro @ZhengJinFa168 @emiliomolinaroman
+/.github/CODEOWNERS         @juanglezmag @alvarotorro @ZhengJinFa168 @emiliomolinaroman
+
+# Parts
 /backend/app/people/        @juanglezmag
 /backend/app/agents/        @ZhengJinFa168
 /backend/app/matching/      @alvarotorro
+/backend/app/interview/     @alvarotorro
+/eval/                      @alvarotorro
 /backend/app/main.py        @emiliomolinaroman
 /backend/app/platform/      @emiliomolinaroman
-/backend/app/interview/     @alvarotorro
+
+# Platform: build, deploy, CI and dependencies (Part 4)
+/.github/workflows/         @emiliomolinaroman
+/backend/requirements*.txt  @emiliomolinaroman
+/backend/Dockerfile         @emiliomolinaroman
+/backend/pytest.ini         @emiliomolinaroman
+/backend/ruff.toml          @emiliomolinaroman
+/.dockerignore              @emiliomolinaroman
+/railway.toml               @emiliomolinaroman
+/.python-version            @emiliomolinaroman

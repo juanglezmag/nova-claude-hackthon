@@ -1,9 +1,10 @@
-fastapi>=0.115
-uvicorn[standard]>=0.30
-pydantic>=2.7
-anthropic>=0.40
-python-multipart>=0.0.9
-pypdf>=4.0
-httpx>=0.27
-mcp>=1.0
-pytest>=8.0
+# Runtime dependencies for the API image. Exact pins: a new release mid-weekend must not break the demo.
+# Adding one? One line per PR, keep the list sorted, pin with == to the version you tested, say why in the PR.
+anthropic==2.20.0
+fastapi==0.167.0
+httpx==0.29.0
+mcp==2.3.0
+pydantic==2.14.4
+pypdf==7.3.1
+python-multipart==0.0.34
+uvicorn[standard]==0.56.0
