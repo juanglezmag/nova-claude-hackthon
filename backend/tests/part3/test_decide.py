@@ -117,6 +117,15 @@ def test_private_fit_signals():
     assert rules.private_fit(_p("a", p11_conexiones_que_buscas="una mentora"), _p("b", p22_puede_ayudar="Mentoría en mi campo"))
 
 
+def test_attribute_baseline_ignores_vault_signals_and_stems():
+    a = _p("a", _entry("a", ("job_change", "x")), area="X", p11_conexiones_que_buscas="una mentora de producto")
+    b = _p("b", _entry("b", ("hiring", "y")), area="Y", p22_puede_ayudar="Mentoría en mi campo")
+    assert rules.private_fit(a, b)  # stem overlap and job change vs hiring
+    assert not rules.attribute_match(a, b)  # different area, no shared whole word
+    c = _p("c", _entry("c", ("hiring", "y")), area="Y", p22_puede_ayudar="cocina")
+    assert rules.private_fit(a, c) and not rules.attribute_match(a, c)  # vault-only signal
+
+
 def test_make_pairs_is_deterministic_and_matches_the_committed_file():
     committed = json.loads((EVAL_DIR / "pairs.json").read_text(encoding="utf-8"))
     assert make_pairs.build_pairs() == committed == make_pairs.build_pairs()

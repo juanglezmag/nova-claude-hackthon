@@ -10,7 +10,7 @@ from app.interview.card import normalize
 from app.matching import vault
 
 MIN_WORD = 4
-STEM = 6  # compare the first 6 letters, so "mentora" and "mentoria" count as the same word (over-matching is the safe side here)
+STEM = 6  # private_fit only: compare the first 6 letters, so "mentora" and "mentoria" match (over-matching is the safe side)
 TARGET_PREFIX = "would like contacts at:"  # the vault's target_companies ask item, built in vault._build_entry
 STOPWORDS = frozenset(
     "para como pero porque sobre entre desde hasta cuando donde quien mucho mucha muchos muchas todo toda todos todas "
@@ -26,16 +26,17 @@ def seed_vault(ids: list[str]) -> None:
     vault.seed_from_kit(sorted(set(ids)))
 
 
-def words(text: str) -> set[str]:
-    return {w[:STEM] for w in normalize(text or "").split() if len(w) >= MIN_WORD and w not in STOPWORDS}
+def words(text: str, stem: bool = False) -> set[str]:
+    """Normalized whole words (stem=True: first STEM letters only, used for hard-negative selection)."""
+    return {w[:STEM] if stem else w for w in normalize(text or "").split() if len(w) >= MIN_WORD and w not in STOPWORDS}
 
 
-def _wants(row: dict) -> set[str]:
-    return words(row.get("p11_conexiones_que_buscas", ""))
+def _wants(row: dict, stem: bool = False) -> set[str]:
+    return words(row.get("p11_conexiones_que_buscas", ""), stem)
 
 
-def _gives(row: dict) -> set[str]:
-    return words(row.get("p22_puede_ayudar", "")) | words(row.get("p22_tema_mentoria", ""))
+def _gives(row: dict, stem: bool = False) -> set[str]:
+    return words(row.get("p22_puede_ayudar", ""), stem) | words(row.get("p22_tema_mentoria", ""), stem)
 
 
 def _has(entry, item_id: str) -> bool:
@@ -51,7 +52,7 @@ def _targets(entry) -> set[str]:
 
 
 def _directed_fit(a: dict, b: dict) -> bool:
-    if _wants(a["row"]) & _gives(b["row"]):  # what A looks for, B can help with
+    if _wants(a["row"], True) & _gives(b["row"], True):  # what A looks for, B can help with
         return True
     if _has(a["entry"], "job_change") and _has(b["entry"], "hiring"):  # quietly open to a move, the other is hiring
         return True
@@ -66,6 +67,8 @@ def private_fit(a: dict, b: dict) -> bool:
 
 
 def attribute_match(a: dict, b: dict) -> bool:
-    """The attribute baseline: same `area`, or a private fit."""
-    same_area = bool(a["row"].get("area")) and a["row"].get("area") == b["row"].get("area")
-    return same_area or private_fit(a, b)
+    """The attribute baseline, exactly as briefed: same `area`, or one side's p11 shares a normalized whole word with the
+    other's p22. No stemming and no vault signals (those are only for picking hard negatives, see private_fit)."""
+    if a["row"].get("area") and a["row"].get("area") == b["row"].get("area"):
+        return True
+    return bool(_wants(a["row"]) & _gives(b["row"])) or bool(_wants(b["row"]) & _gives(a["row"]))
