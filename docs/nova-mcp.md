@@ -38,6 +38,19 @@ authorization code + PKCE flow, logging in with the staging Recruiter account. T
 sends it as `Authorization: Bearer ...`. The Messages API MCP connector needs the same access
 token (`authorization_token`), so it is not an alternative route around this.
 
+## Login (one time, a person with the staging Recruiter account)
+
+```bash
+cd backend && .venv/bin/python -m app.people.nova_login
+```
+
+Registers a public OAuth client once (reused from `~/.config/nova-hackathon/client.json`), opens
+the browser on `/oauth/authorize` with PKCE and a callback on `http://127.0.0.1:53682/callback`
+(`NOVA_CALLBACK_PORT`), exchanges the code and writes `~/.config/nova-hackathon/token.json`
+(mode 0600, outside the repo). `app/people/nova_auth.py` refreshes it when under 2 minutes are
+left. On a server, point `NOVA_TOKEN_FILE` at a persistent path. If the token file is missing,
+`nova.py` falls back to `NOVA_MCP_TOKEN`. The script prints only OAuth error fields, never tokens.
+
 ## Tools
 
 Not listed yet (needs an accepted token). The client only ever calls:

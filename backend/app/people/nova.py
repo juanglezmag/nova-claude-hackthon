@@ -9,7 +9,7 @@ outside the room worth inviting.
 
 Env:
   NOVA_MCP_URL     streamable HTTP endpoint (docs/nova-mcp.md)
-  NOVA_TOKEN_FILE  OAuth token file written by scripts/nova_login.py (default backend/.nova_token.json),
+  NOVA_TOKEN_FILE  OAuth token file written by `python -m app.people.nova_login` (default ~/.config/nova-hackathon/token.json),
                    refreshed automatically. Preferred over NOVA_MCP_TOKEN.
   NOVA_MCP_TOKEN   fallback raw OAuth access token, sent as `Authorization: Bearer ...`. Never logged.
   NOVA_TIMEOUT_S   total budget for one search, default 20 seconds.
@@ -231,10 +231,10 @@ def search(query: str, limit: int = 5) -> list[Person]:
     url = os.getenv("NOVA_MCP_URL", "").strip()
     timeout = float(os.getenv("NOVA_TIMEOUT_S", DEFAULT_TIMEOUT_S))
     try:
-        # OAuth token file from scripts/nova_login.py (refreshed here) wins over a raw env token.
+        # OAuth token file from app.people.nova_login (refreshed here) wins over a raw env token.
         token = nova_auth.access_token() or os.getenv("NOVA_MCP_TOKEN", "").strip()
         if not url or not token:
-            log.warning("nova: no NOVA_MCP_URL or no token (run scripts/nova_login.py), returning []")
+            log.warning("nova: no NOVA_MCP_URL or no token (run python -m app.people.nova_login), returning []")
             return []
         people = _run(lambda: _search_async(query, limit, url, token), timeout)
         log.info("nova: %d profiles", len(people))

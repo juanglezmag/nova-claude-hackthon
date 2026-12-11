@@ -1,10 +1,10 @@
-"""One-time login to the Nova Recruiter MCP (staging). Writes backend/.nova_token.json.
+"""One-time login to the Nova Recruiter MCP (staging). Writes ~/.config/nova-hackathon/token.json.
 
-Run from the repo root:  backend/.venv/bin/python backend/scripts/nova_login.py
+Run from backend/:  .venv/bin/python -m app.people.nova_login
 A browser opens; log in with the staging Recruiter account and approve. The script registers a
-public OAuth client (dynamic registration), runs authorization code + PKCE (S256) with a
-localhost callback, and stores access + refresh token (mode 0600, gitignored). Nothing secret is
-printed. NOVA_MCP_URL is read from the environment or backend/.env.
+public OAuth client once (dynamic registration, reused on later runs), runs authorization code +
+PKCE (S256) with a localhost callback, and stores access + refresh token outside the repo
+(mode 0600). Nothing secret is printed. NOVA_MCP_URL is read from the environment or backend/.env.
 """
 from __future__ import annotations
 
@@ -23,13 +23,12 @@ from pathlib import Path
 
 import httpx
 
-BACKEND = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BACKEND))
-from app.people import nova_auth  # noqa: E402
+from app.people import nova_auth
 
+BACKEND = Path(__file__).resolve().parents[2]
 TIMEOUT_S = 300
 CALLBACK_PORT = int(os.getenv("NOVA_CALLBACK_PORT", "53682"))
-CLIENT_FILE = BACKEND / ".nova_client.json"  # registered OAuth client, reused across runs (gitignored)
+CLIENT_FILE = nova_auth.CONFIG_DIR / "client.json"  # registered OAuth client, reused across runs
 
 
 def mcp_url() -> str:

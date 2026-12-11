@@ -1,10 +1,10 @@
 """OAuth token store for the Nova Recruiter MCP (authorization code + PKCE, refresh token).
 
-The token file is written once by `scripts/nova_login.py` (a person logs in with the staging
+The token file is written once by `python -m app.people.nova_login` (a person logs in with the staging
 Recruiter account in the browser) and refreshed here when it is about to expire. Never log its
 contents.
 
-File: NOVA_TOKEN_FILE, default backend/.nova_token.json (gitignored, mode 0600).
+File: NOVA_TOKEN_FILE, default ~/.config/nova-hackathon/token.json (outside the repo, mode 0600).
 """
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ from pathlib import Path
 
 import httpx
 
-DEFAULT_TOKEN_FILE = Path(__file__).resolve().parents[2] / ".nova_token.json"
+CONFIG_DIR = Path.home() / ".config" / "nova-hackathon"  # outside the repo: nothing to gitignore
+DEFAULT_TOKEN_FILE = CONFIG_DIR / "token.json"
 REFRESH_MARGIN_S = 120
 _lock = threading.Lock()
 
@@ -27,6 +28,7 @@ def token_file() -> Path:
 
 def save(data: dict, path: Path | None = None) -> None:
     path = path or token_file()
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:

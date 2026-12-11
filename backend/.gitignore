@@ -2,6 +2,3 @@
 __pycache__/
 .venv/
 *.pyc
-.nova_token.json
-.nova_token.tmp
-.nova_client.json
