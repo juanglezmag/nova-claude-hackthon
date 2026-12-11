@@ -14,7 +14,7 @@ def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidat
 def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
     """Read the conversation and score it. STUB: neutral verdict; the real one calls Claude."""
     return Verdict(a_id=a.person_id, b_id=b.person_id, value_for_a=3, value_for_b=3, dealbreaker_hit=False,
-                   evidence=[t.text for t in conv.turns[:1]], first_question="What are you working on now?", reasons=["stub"], outcome="yes_if")
+                   evidence=[t.text for t in conv.turns[:1]], first_question="What are you working on now?", reasons=["stub"])
 
 
 def decide(v: Verdict, conversation_id: str) -> MatchResult:
