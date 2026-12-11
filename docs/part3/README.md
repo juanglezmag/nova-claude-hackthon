@@ -43,6 +43,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: the snapshot file (`PART3_STATE`) is one JSON object with sections. `vault.py` will expose `save_section(name, data)` and `load_section(name)` (read-merge-write); the vault will use section `vault`, the interview router `interviews`. Why: two writers, one file, no clobbering.
 - 2026-12-12: `livekit` is not installed, so it will be imported lazily inside functions and tests will inject fakes. Why: Dockerfile and requirements belong to Part 4.
 - 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
+- 2026-12-12: the people seed (Part 1) does not exist on `main` (`people/__init__.py` has 3 stub fixtures), so the vault's default seed ids are the demo cluster plus `R023`, a fallback. Revisit when Part 1 lands a seed list. Why: the brief says "every id in the people seed" and there is none to read.
 
 ## Open asks to other parts
 
@@ -67,11 +68,24 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 ## Task 2: Tiered card
 
-Not built yet.
+`backend/app/interview/card.py`.
+
+- Tiers are exactly `public`, `ask`, `secret`. Categories: goal, offer, constraint, exclusion, timing, contact, background, other. Agents see `public` + `ask` (`agent_view`); only the scorer reads `secret` (`secret_items`).
+- `validate_card(card, user_turns)` keeps an item only if at least one evidence quote appears in a user turn, matched on word boundaries after `normalize` (lowercase, no accents, no punctuation). Unsupported evidence is dropped; an item left with none is dropped; a card with zero items is valid.
+- Sensitive check (`SENSITIVE_PATTERNS`, job search, company sale, money, health) is a plain substring on the item text and its evidence, and every `exclusion` is secret. It is fail-safe on purpose: accepted over-demotion, e.g. "saludos" contains "salud" and becomes secret.
+- Tests: `backend/tests/part3/test_card.py`.
 
 ## Task 3: Vault and leak filter
 
-Not built yet.
+`backend/app/matching/vault.py` and `leak.py`.
+
+- `VaultEntry` per person: secrets, ask items, `public_text`, `employer_ids`, `do_not_tell`, `is_recruiter`, `revealed` (intro id to item ids). Recruiters: `R151`, `R170`, `R198`.
+- Lazy seed on first `get` in a process, from `respuestas.json` and `historial_laboral.json` via `JSON_DIR`. Default ids: demo cluster `R151 R152 R153 R170 R171 R172 R198` plus `R023`. Anyone else (`L123`, QR sign-ups, Nova, simulated) gets `None`.
+- Employer ids are `empresa_id` of rows with `actual == "Sí"` and `empresa != "Por cuenta propia"`, so self-employed gives `[]` and several current jobs give several ids.
+- Seeded secrets: `job_change` (p01 "Empleado/a y buscando cambio", or "Cambiar de trabajo" in p10 and employed, meaning p01 starts with "Empleado/a" or "Funcionario/a") and `hiring` (p23 starts with "Sí"; tier `ask` for recruiters, `secret` for the rest). `p26_empresas_objetivo` is an `ask` item, "would like contacts at: <names>", ids removed.
+- Snapshot: `save_section(name, data)` / `load_section(name)` read-merge-write one JSON object at `PART3_STATE` (unset means no-op), atomic via temp file and `os.replace`, under the vault lock. The vault uses section `vault` (`save()` / `load()`); the interview router will use `interviews`. If a `vault` section exists at first use it is the full state (no re-seed), so a deleted person stays deleted after a restart. A corrupt file falls back to the seed. `put_card`, `record_reveal` and `delete` save. Ask for Part 4: point `PART3_STATE` at the Railway volume.
+- `find_leaks(text, entries)` returns `"<person_id>:<item_id>"` for each secret whose normalized marker is a substring of the normalized text, ignoring markers present in any entry's `public_text`. Substring is fail-safe (over-drops rather than leaks). `scrub` returns the texts with no leak and logs only the count.
+- Tests: `backend/tests/part3/test_vault.py`, `test_leak.py` (read the committed kit, reset module state per test, snapshots in `tmp_path`).
 
 ## Task 4: shortlist
 

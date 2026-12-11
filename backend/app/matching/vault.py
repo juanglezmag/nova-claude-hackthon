@@ -1,0 +1,239 @@
+"""Private vault: what each person keeps secret or only offers when asked.
+
+Seeded lazily from the kit for the demo cluster; people without an entry (QR sign-ups, Nova,
+simulated attendees) return None and are scored on public data only. State is optionally
+snapshotted to a JSON file (env PART3_STATE) shared with the interview router via sections.
+"""
+
+import json
+import os
+import re
+import tempfile
+import threading
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from app.interview.card import CardItem, InterviewCard, secret_items
+from app.platform.paths import JSON_DIR
+
+RECRUITERS = {"R151", "R170", "R198"}
+DEMO_IDS = ["R151", "R152", "R153", "R170", "R171", "R172", "R198", "R023"]
+SELF_EMPLOYED = "Por cuenta propia"
+
+_lock = threading.RLock()
+_entries: "dict[str, VaultEntry]" = {}
+_ready = False
+
+
+class VaultEntry(BaseModel):
+    person_id: str
+    secrets: list[CardItem] = []
+    ask: list[CardItem] = []
+    public_text: str = ""
+    employer_ids: list[str] = []
+    do_not_tell: list[str] = []
+    is_recruiter: bool = False
+    revealed: dict[str, list[str]] = {}  # intro id -> revealed item ids
+
+
+# ---- snapshot: one JSON object, one section per writer ----
+
+def _state_path() -> Path | None:
+    p = os.getenv("PART3_STATE")
+    return Path(p) if p else None
+
+
+def _read_all(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_section(name: str, data) -> None:
+    """Read-merge-write one section of the snapshot, atomically. No-op when PART3_STATE is unset."""
+    path = _state_path()
+    if path is None:
+        return
+    with _lock:
+        merged = _read_all(path)
+        merged[name] = data
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(merged, f)
+            os.replace(tmp, path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+
+
+def load_section(name: str):
+    """The stored section, or None when there is no snapshot or no such section."""
+    path = _state_path()
+    if path is None:
+        return None
+    with _lock:
+        return _read_all(path).get(name)
+
+
+def save() -> None:
+    with _lock:
+        save_section("vault", {pid: e.model_dump() for pid, e in _entries.items()})
+
+
+def load() -> bool:
+    """Replace the in-memory entries with the snapshot's. True if a snapshot section was found."""
+    global _entries
+    raw = load_section("vault")
+    if not isinstance(raw, dict):
+        return False
+    try:
+        loaded = {pid: VaultEntry.model_validate(v) for pid, v in raw.items()}
+    except ValueError:
+        return False
+    with _lock:
+        _entries = loaded
+    return True
+
+
+# ---- kit seed ----
+
+def _names(p26: str) -> list[str]:
+    return [n for n in (re.sub(r"\s*\(E\d+\)\s*", " ", part).strip() for part in p26.split(";")) if n]
+
+
+def _employed(situacion: str) -> bool:
+    return situacion.startswith("Empleado/a") or situacion.startswith("Funcionario/a")
+
+
+def _build_entry(row: dict, jobs: list[dict]) -> VaultEntry:
+    pid = row["id"]
+    recruiter = pid in RECRUITERS
+    current = [j for j in jobs if j.get("actual") == "Sí" and j.get("empresa") != SELF_EMPLOYED]
+    employer_ids = [j["empresa_id"] for j in current if j.get("empresa_id")]
+    secrets: list[CardItem] = []
+    ask: list[CardItem] = []
+
+    situacion = row.get("p01_situacion_laboral", "")
+    if situacion == "Empleado/a y buscando cambio" or (
+        "Cambiar de trabajo" in row.get("p10_objetivos", "") and _employed(situacion)
+    ):
+        secrets.append(CardItem(
+            id="job_change", tier="secret", category="goal", text="Quietly open to a job change",
+            markers=["cambiar de trabajo", "buscando cambio", "job change", "open to a move"],
+        ))
+    if row.get("p23_contratando", "").startswith("Sí"):
+        hiring = CardItem(
+            id="hiring", tier="ask" if recruiter else "secret", category="offer", text="Hiring now",
+            markers=["contratando", "hiring"],
+        )
+        (ask if recruiter else secrets).append(hiring)
+    names = _names(row.get("p26_empresas_objetivo", ""))
+    if names:
+        ask.append(CardItem(
+            id="target_companies", tier="ask", category="goal",
+            text="would like contacts at: " + ", ".join(names),
+        ))
+
+    parts = [row.get("rol_actual", ""), *(j.get("empresa", "") for j in current), row.get("area", "")]
+    return VaultEntry(
+        person_id=pid, secrets=secrets, ask=ask, public_text=" ".join(p for p in parts if p),
+        employer_ids=employer_ids, is_recruiter=recruiter,
+    )
+
+
+def seed_from_kit(ids: list[str] | None = None) -> int:
+    """Build entries from the kit for `ids` (default: demo cluster). Returns how many were seeded."""
+    wanted = list(ids) if ids is not None else list(DEMO_IDS)
+    try:
+        rows = {r["id"]: r for r in json.loads((JSON_DIR / "respuestas.json").read_text(encoding="utf-8"))}
+        history = json.loads((JSON_DIR / "historial_laboral.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return 0
+    jobs: dict[str, list[dict]] = {}
+    for h in sorted(history, key=lambda h: h.get("orden", 0)):
+        jobs.setdefault(h.get("persona_id", ""), []).append(h)
+    count = 0
+    with _lock:
+        for pid in wanted:
+            if pid in rows:
+                _entries[pid] = _build_entry(rows[pid], jobs.get(pid, []))
+                count += 1
+    return count
+
+
+def _ensure() -> None:
+    global _ready
+    with _lock:
+        if _ready:
+            return
+        _ready = True
+        if not load():
+            seed_from_kit()
+
+
+def _reset() -> None:
+    """Test hook: forget all in-memory state so the next call seeds again."""
+    global _entries, _ready
+    with _lock:
+        _entries = {}
+        _ready = False
+
+
+# ---- public API ----
+
+def get(person_id: str) -> VaultEntry | None:
+    _ensure()
+    with _lock:
+        return _entries.get(person_id)
+
+
+def put_card(card: InterviewCard, public_text: str, employer_ids: list[str] | None = None) -> VaultEntry:
+    _ensure()
+    with _lock:
+        old = _entries.get(card.person_id)
+        entry = VaultEntry(
+            person_id=card.person_id,
+            secrets=secret_items(card),
+            ask=[i for i in card.items if i.tier == "ask"],
+            public_text=public_text,
+            employer_ids=employer_ids if employer_ids is not None else (old.employer_ids if old else []),
+            do_not_tell=[i.text for i in card.items if i.category == "exclusion"],
+            is_recruiter=card.person_id in RECRUITERS,
+            revealed=old.revealed if old else {},
+        )
+        _entries[card.person_id] = entry
+        save()
+        return entry
+
+
+def reveal_options(person_id: str) -> list[CardItem]:
+    entry = get(person_id)
+    return list(entry.secrets) if entry else []
+
+
+def record_reveal(person_id: str, intro_id: str, item_ids: list[str]) -> list[CardItem]:
+    """Store which of the person's own secrets they chose to reveal. Raises ValueError on foreign ids."""
+    _ensure()
+    with _lock:
+        entry = _entries.get(person_id)
+        if entry is None:
+            raise ValueError("no vault entry")
+        own = {i.id: i for i in entry.secrets}
+        unknown = [i for i in item_ids if i not in own]
+        if unknown:
+            raise ValueError("item ids are not this person's secrets")
+        entry.revealed[intro_id] = list(item_ids)
+        save()
+        return [own[i] for i in item_ids]
+
+
+def delete(person_id: str) -> None:
+    _ensure()
+    with _lock:
+        _entries.pop(person_id, None)
+        save()
