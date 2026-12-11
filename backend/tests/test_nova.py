@@ -1,6 +1,8 @@
-"""Nova MCP client. No network except the `live` test, which needs NOVA_MCP_URL and NOVA_MCP_TOKEN."""
+"""Nova MCP client. No network except the `live` test (NOVA_LIVE=1 plus URL and a token file)."""
 import asyncio
+import json
 import os
+import time
 from types import SimpleNamespace
 
 import httpx
@@ -10,40 +12,50 @@ from app.people import nova, nova_auth, search_nova
 
 
 @pytest.fixture(autouse=True)
-def no_real_token_file(tmp_path, monkeypatch):
-    """Offline tests never read the real OAuth token file."""
+def isolated(tmp_path, monkeypatch):
+    """Offline tests never read the real OAuth token file and start with an empty cache."""
     if os.getenv("NOVA_LIVE") != "1":
         monkeypatch.setenv("NOVA_TOKEN_FILE", str(tmp_path / "absent.json"))
+    nova._cache.clear()
 
-# Masked fixture: invented values, shaped like a search_results payload.
-FIXTURE = {
-    "search_id": "s-0001",
-    "results": [
-        {
-            "id": "a1b2",
-            "name": "A*** P***",
-            "headline": "Senior Product Manager",
-            "location": {"city": "Madrid", "country": "ES"},
-            "summary": "Product lead in payments.",
-            "experience": [{"company": "F*** Bank", "title": "Senior PM"}],
-            "skills": ["payments", "B2B"],
-            "seniority": "senior",
-        },
-        {"title": "Product Director"},
-    ],
-}
+
+def row(pid="anon-aaaabbbbcccc1111", **kw):
+    """Masked row with the real shape of search_execute / search_results data (invented values)."""
+    base = {
+        "profileId": pid, "novaUrl": f"https://recruiter.example/searches/1/results?profile={pid}",
+        "fullName": "L*** S.", "title": "Product Manager",
+        "headline": "Product Manager | Cards & Payments", "location": "Madrid",
+        "linkedinUrl": f"https://www.linkedin.com/in/{pid}", "totalYearsOfExperience": 11,
+        "isNova": False, "novaPercentage": 0, "isOpenToOpportunities": False, "isOpenToWork": False,
+        "blacklist": None, "shortlists": [], "hiddenShortlistsCount": 0,
+        "latestExperience": {"title": "Product Manager", "company": "B*** Payments", "isCurrent": True},
+        "latestEducation": {"school": "U*** Madrid", "degree": "Master in Banking", "fieldOfStudy": "Finance"},
+        "searchPercentage": 100, "matchPercentage": 77, "yearsInRelevantRoles": None,
+    }
+    base.update(kw)
+    return base
+
+
+EXECUTED = {"search": {"id": 7, "status": "COMPLETED", "totalResults": 2},
+            "data": [row(), row("anon-ddddeeeeffff2222", blacklist={"reason": "x"})], "totalCount": 2}
 
 
 class FakeSession:
     def __init__(self):
         self.calls = []
 
+    async def initialize(self):
+        pass
+
     async def call_tool(self, name, arguments):
-        self.calls.append(name)
-        return SimpleNamespace(is_error=False, structured_content=FIXTURE, content=[])
+        self.calls.append((name, arguments))
+        payload = {"id": 7, "status": "DRAFT"} if name == "search_create" else EXECUTED
+        return SimpleNamespace(is_error=False, structured_content=None,
+                               content=[SimpleNamespace(text=json.dumps(payload))])
 
 
-@pytest.mark.parametrize("tool", ["campaign_create", "send_message", "search_delete", ""])
+@pytest.mark.parametrize("tool", ["campaign_create", "conversation_send_message", "shortlist_add_profiles",
+                                  "contact_reveal", "search_delete", "agent_search_criteria", ""])
 def test_forbidden_tool_raises_before_calling(tool):
     session = FakeSession()
     with pytest.raises(nova.ForbiddenToolError):
@@ -51,31 +63,53 @@ def test_forbidden_tool_raises_before_calling(tool):
     assert session.calls == []
 
 
-def test_allowed_tools_are_exactly_search():
-    assert nova.ALLOWED_TOOLS == {"search_create", "search_results"}
+def test_allowed_tools_are_only_search():
+    assert nova.ALLOWED_TOOLS == {"search_create", "search_execute", "search_results"}
+
+
+def test_mapping_from_masked_row():
+    p = nova.to_person(row())
+    assert p.source == "nova" and p.id == "Naaaabbbbcccc"
+    assert p.display_name == "L*** S." and p.city == "Madrid"
+    assert p.headline == "Product Manager | Cards & Payments"
+    assert "B*** Payments" in p.cv_text and "11 years" in p.cv_text and "Master in Banking" in p.cv_text
+    assert p.extra["why"] == "Product Manager at B*** Payments, 11 years of experience, 77% match on Nova"
+    assert p.extra["nova_id"] == "anon-aaaabbbbcccc1111"
+    assert "linkedinUrl" not in p.extra and "linkedin_url" not in p.extra
+
+
+def test_blacklisted_rows_are_dropped():
+    assert [r["profileId"] for r in nova.rows_from(EXECUTED)] == ["anon-aaaabbbbcccc1111"]
+
+
+def test_criteria_from_free_text():
+    c = nova.criteria_for("Senior product people in Barcelona fintech")
+    assert c["general"]["locations"] == [{"value": "Barcelona"}]
+    terms = [v["value"] for v in c["general"]["keywords"]["niceToHave"]["groups"][0]["values"]]
+    assert terms == ["senior product", "product fintech", "senior", "product", "fintech"]
+    assert "must" not in c["general"]["keywords"]
+    assert set(c) == {"general", "roles", "companies", "languages", "educations"}
+    assert nova.criteria_for("a cofounder")["general"]["locations"] == [{"value": "Madrid"}]  # event city
+
+
+def test_flow_create_then_execute(monkeypatch):
     session = FakeSession()
-    asyncio.run(nova.call_tool(session, "search_results", {"search_id": "s-0001"}))
-    assert session.calls == ["search_results"]
 
+    async def fake_search(query, limit, url, token):
+        # Same steps as _search_async, with the fake session in place of the network.
+        created = await nova.call_tool(session, "search_create", {"title": "t", "searchCriteria": nova.criteria_for(query)})
+        executed = await nova.call_tool(session, "search_execute", {"searchId": created["id"], "limit": limit})
+        return [nova.to_person(r) for r in nova.rows_from(executed)[:limit]]
 
-def test_mapping_from_masked_fixture():
-    people = [nova.to_person(p, i) for i, p in enumerate(nova.extract_profiles(FIXTURE))]
-    a, b = people
-    assert a.source == "nova" and a.id == "Na1b2"
-    assert a.display_name == "A*** P***"
-    assert a.headline == "Senior Product Manager"
-    assert a.city == "Madrid"
-    assert "payments" in a.cv_text and "Senior PM" in a.cv_text
-    assert a.extra["seniority"] == "senior" and a.extra["nova_id"] == "a1b2"
-    assert b.id == "N001" and b.display_name == "Nova profile 2" and b.headline == "Product Director"
-    assert all(p.id.startswith("N") for p in people)
-
-
-def test_args_follow_advertised_schema():
-    create = {"properties": {"description": {"type": "string"}, "max_results": {"type": "integer"}}}
-    assert nova.create_args(create, "q", 3) == {"description": "q", "max_results": 3}
-    assert nova.results_args({"properties": {"searchId": {"type": "string"}}}, "s1", 3) == {"searchId": "s1"}
-    assert nova.extract_search_id({"search": {"id": "s9"}}) == "s9"
+    monkeypatch.setattr(nova, "_search_async", fake_search)
+    monkeypatch.setenv("NOVA_MCP_URL", "https://x/mcp")
+    monkeypatch.setenv("NOVA_MCP_TOKEN", "t")
+    people = search_nova("product fintech", 5)
+    assert [c[0] for c in session.calls] == ["search_create", "search_execute"]
+    assert len(people) == 1 and people[0].source == "nova"
+    # Same query again: served from cache, no new execution spent.
+    assert search_nova("Product  FINTECH", 5) == people
+    assert len(session.calls) == 2
 
 
 def test_network_failure_returns_empty(monkeypatch, caplog):
@@ -104,7 +138,6 @@ def test_missing_env_returns_empty(monkeypatch):
 
 
 def _token_file(tmp_path, monkeypatch, expires_in):
-    import time
     path = tmp_path / "tok.json"
     monkeypatch.setenv("NOVA_TOKEN_FILE", str(path))
     nova_auth.save({"access_token": "old-access", "refresh_token": "r1", "client_id": "c1",
@@ -115,6 +148,7 @@ def _token_file(tmp_path, monkeypatch, expires_in):
 
 def test_token_file_valid_is_used_without_refresh(tmp_path, monkeypatch):
     path = _token_file(tmp_path, monkeypatch, 3600)
+
     def boom(request):
         raise AssertionError("must not refresh")
     client = httpx.Client(transport=httpx.MockTransport(boom))
@@ -123,9 +157,9 @@ def test_token_file_valid_is_used_without_refresh(tmp_path, monkeypatch):
 
 
 def test_token_file_near_expiry_is_refreshed_and_saved(tmp_path, monkeypatch):
-    import json
     path = _token_file(tmp_path, monkeypatch, 10)
     seen = {}
+
     def handler(request):
         seen.update(dict(httpx.QueryParams(request.content.decode())))
         return httpx.Response(200, json={"access_token": "new-access", "expires_in": 3600})
@@ -139,7 +173,10 @@ def test_token_file_near_expiry_is_refreshed_and_saved(tmp_path, monkeypatch):
 def test_refresh_failure_returns_empty(tmp_path, monkeypatch):
     _token_file(tmp_path, monkeypatch, 10)
     monkeypatch.setenv("NOVA_MCP_URL", "https://x/mcp")
-    monkeypatch.setattr(nova_auth, "refresh", lambda data, client=None: (_ for _ in ()).throw(RuntimeError("401")))
+
+    def fail(data, client=None):
+        raise RuntimeError("401")
+    monkeypatch.setattr(nova_auth, "refresh", fail)
     assert search_nova("anything") == []
 
 
