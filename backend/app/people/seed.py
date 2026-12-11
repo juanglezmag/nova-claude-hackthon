@@ -18,7 +18,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 DATASET_DIR = Path(os.environ.get("PEOPLE_DATASET_DIR", REPO_ROOT / "kit_hackathon_networking" / "json"))
 DATA_DIR = Path(__file__).resolve().parent / "data"
 ATTENDEES = DATA_DIR / "attendees.json"
-NOVA_PROFILES = DATA_DIR / "nova_profiles.json"
 
 SEED_SIZE = 30
 AGE_RANGES = ("25-34", "35-44")
@@ -96,13 +95,8 @@ def dump_people(people: list[Person]) -> str:
     return json.dumps([p.model_dump(mode="json") for p in people], ensure_ascii=False, indent=2) + "\n"
 
 
-def read_people(path: Path) -> list[Person]:
-    if not path.exists():
-        return []
-    return [Person.model_validate(p) for p in json.loads(path.read_text(encoding="utf-8"))]
-
-
-def load_event_attendees(event_id: str, attendees_path: Path = ATTENDEES, nova_path: Path = NOVA_PROFILES) -> list[Person]:
+def load_event_attendees(event_id: str, attendees_path: Path = ATTENDEES) -> list[Person]:
+    """Only dataset people attend. Nova profiles are never attendees (docs/build-plan.md, section 0)."""
     if not attendees_path.exists():
         raise FileNotFoundError(f"{attendees_path} missing: run `python -m app.people.build_attendees`")
-    return read_people(attendees_path) + read_people(nova_path)
+    return [Person.model_validate(p) for p in json.loads(attendees_path.read_text(encoding="utf-8"))]

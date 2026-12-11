@@ -3,7 +3,6 @@ import json
 
 import pytest
 
-from app.contracts import Person
 from app.people import load_event_attendees, parse_cv
 from app.people.seed import ATTENDEES, DATASET_DIR, build_attendees, dump_people, load_event_attendees as load_seed
 
@@ -46,9 +45,9 @@ def test_parse_cv_not_a_pdf_returns_empty():
 
 
 def test_seed_is_thirty_people_from_madrid():
-    people = load_event_attendees("nova-claude-hackathon")
-    dataset = [p for p in people if p.source == "dataset"]
+    dataset = load_event_attendees("nova-claude-hackathon")
     assert len(dataset) == 30
+    assert all(p.source == "dataset" for p in dataset)
     assert len({p.id for p in dataset}) == 30
     assert all(p.id.startswith("R") for p in dataset)
     assert all(p.city == "Madrid" for p in dataset)
@@ -79,29 +78,13 @@ def test_seed_maps_fields_by_id():
         assert {"p12_mayor_frustracion", "seniority", "sector", "area", "anos_experiencia_total"} <= p.extra.keys()
 
 
-def test_nova_profiles_absent_are_ignored(tmp_path):
-    people = load_seed("nova-claude-hackathon", nova_path=tmp_path / "nova_profiles.json")
-    assert len(people) == 30
-    assert all(p.source == "dataset" for p in people)
-
-
-def test_nova_profiles_present_are_added(tmp_path):
-    nova = Person(id="N001", source="nova", display_name="Nova person", headline="CTO, fintech", city="Madrid",
-                  cv_text="Ten years building payments.")
-    path = tmp_path / "nova_profiles.json"
-    path.write_text(json.dumps([nova.model_dump()]), encoding="utf-8")
-    people = load_seed("nova-claude-hackathon", nova_path=path)
-    assert len(people) == 31
-    assert people[-1] == nova
-
-
 @needs_kit
 def test_committed_attendees_match_the_build():
     assert ATTENDEES.read_text(encoding="utf-8") == dump_people(build_attendees())
 
 
-def test_seed_reads_committed_json(tmp_path):
-    people = load_seed("nova-claude-hackathon", nova_path=tmp_path / "nova_profiles.json")
+def test_seed_reads_committed_json():
+    people = load_seed("nova-claude-hackathon")
     assert [p.id for p in people] == [p["id"] for p in json.loads(ATTENDEES.read_text(encoding="utf-8"))]
 
 
