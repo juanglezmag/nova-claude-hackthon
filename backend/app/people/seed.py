@@ -1,5 +1,8 @@
 """Event seed: attendees picked from the synthetic networking dataset (read only).
 
+At runtime the seed is read from `data/attendees.json`, committed in the repo, so the image does
+not need the dataset. `build_attendees` regenerates it from the kit (see `build_attendees.py`).
+
 Records are joined by `id` / `persona_id`, never by name. Answers come as they are in the
 dataset (some are empty, some in English or Catalan); nothing here translates or fails on them.
 """
@@ -13,7 +16,9 @@ from app.contracts import DEFAULT_EVENT, Person
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATASET_DIR = Path(os.environ.get("PEOPLE_DATASET_DIR", REPO_ROOT / "kit_hackathon_networking" / "json"))
-NOVA_PROFILES = Path(__file__).resolve().parent / "data" / "nova_profiles.json"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+ATTENDEES = DATA_DIR / "attendees.json"
+NOVA_PROFILES = DATA_DIR / "nova_profiles.json"
 
 SEED_SIZE = 30
 AGE_RANGES = ("25-34", "35-44")
@@ -77,18 +82,27 @@ def to_person(row: dict, jobs: list[dict]) -> Person:
     )
 
 
-def load_nova_profiles(path: Path = NOVA_PROFILES) -> list[Person]:
-    if not path.exists():
-        return []
-    return [Person.model_validate(p) for p in json.loads(path.read_text(encoding="utf-8"))]
-
-
-def load_event_attendees(event_id: str, dataset_dir: Path = DATASET_DIR, nova_path: Path = NOVA_PROFILES) -> list[Person]:
-    # v1 has a single event; its city defines the niche.
+def build_attendees(dataset_dir: Path = DATASET_DIR) -> list[Person]:
+    """Map the event niche from the kit. v1 has a single event; its city defines the niche."""
     rows = json.loads((dataset_dir / "respuestas.json").read_text(encoding="utf-8"))
     history = json.loads((dataset_dir / "historial_laboral.json").read_text(encoding="utf-8"))
     jobs_by_id: dict[str, list[dict]] = {}
     for job in history:
         jobs_by_id.setdefault(job["persona_id"], []).append(job)
-    attendees = [to_person(r, jobs_by_id.get(r["id"], [])) for r in pick_attendees(rows, DEFAULT_EVENT.city)]
-    return attendees + load_nova_profiles(nova_path)
+    return [to_person(r, jobs_by_id.get(r["id"], [])) for r in pick_attendees(rows, DEFAULT_EVENT.city)]
+
+
+def dump_people(people: list[Person]) -> str:
+    return json.dumps([p.model_dump(mode="json") for p in people], ensure_ascii=False, indent=2) + "\n"
+
+
+def read_people(path: Path) -> list[Person]:
+    if not path.exists():
+        return []
+    return [Person.model_validate(p) for p in json.loads(path.read_text(encoding="utf-8"))]
+
+
+def load_event_attendees(event_id: str, attendees_path: Path = ATTENDEES, nova_path: Path = NOVA_PROFILES) -> list[Person]:
+    if not attendees_path.exists():
+        raise FileNotFoundError(f"{attendees_path} missing: run `python -m app.people.build_attendees`")
+    return read_people(attendees_path) + read_people(nova_path)

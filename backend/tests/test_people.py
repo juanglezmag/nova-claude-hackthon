@@ -1,9 +1,13 @@
 """Part 1: event seed from the dataset and CV parsing."""
 import json
 
+import pytest
+
 from app.contracts import Person
 from app.people import load_event_attendees, parse_cv
-from app.people.seed import DATASET_DIR, load_event_attendees as load_seed
+from app.people.seed import ATTENDEES, DATASET_DIR, build_attendees, dump_people, load_event_attendees as load_seed
+
+needs_kit = pytest.mark.skipif(not (DATASET_DIR / "respuestas.json").exists(), reason="synthetic kit not available")
 
 
 def make_pdf(content: bytes) -> bytes:
@@ -52,18 +56,20 @@ def test_seed_is_thirty_people_from_madrid():
     assert all(p.display_name and p.headline for p in dataset)
 
 
+@needs_kit
 def test_seed_is_niche_and_prioritises_event_goers():
     rows = {r["id"]: r for r in json.loads((DATASET_DIR / "respuestas.json").read_text(encoding="utf-8"))}
-    people = load_seed("nova-claude-hackathon", nova_path=DATASET_DIR / "missing.json")
+    people = build_attendees()
     assert all(rows[p.id]["edad_rango"] in ("25-34", "35-44") for p in people)
     event_goers = [r for r in rows.values() if r["ciudad"] == "Madrid" and r["edad_rango"] in ("25-34", "35-44")
                    and ("Eventos presenciales" in r["p05_canales"] or "Meetups" in r["p05_canales"])]
     assert {r["id"] for r in event_goers} <= {p.id for p in people}
-    assert [p.id for p in people] == [p.id for p in load_seed("nova-claude-hackathon", nova_path=DATASET_DIR / "missing.json")]
+    assert [p.id for p in people] == [p.id for p in build_attendees()]
 
 
+@needs_kit
 def test_seed_maps_fields_by_id():
-    people = load_seed("nova-claude-hackathon", nova_path=DATASET_DIR / "missing.json")
+    people = build_attendees()
     rows = {r["id"]: r for r in json.loads((DATASET_DIR / "respuestas.json").read_text(encoding="utf-8"))}
     for p in people:
         row = rows[p.id]
@@ -87,3 +93,18 @@ def test_nova_profiles_present_are_added(tmp_path):
     people = load_seed("nova-claude-hackathon", nova_path=path)
     assert len(people) == 31
     assert people[-1] == nova
+
+
+@needs_kit
+def test_committed_attendees_match_the_build():
+    assert ATTENDEES.read_text(encoding="utf-8") == dump_people(build_attendees())
+
+
+def test_seed_reads_committed_json(tmp_path):
+    people = load_seed("nova-claude-hackathon", nova_path=tmp_path / "nova_profiles.json")
+    assert [p.id for p in people] == [p["id"] for p in json.loads(ATTENDEES.read_text(encoding="utf-8"))]
+
+
+def test_seed_without_attendees_json_says_how_to_build(tmp_path):
+    with pytest.raises(FileNotFoundError, match="build_attendees"):
+        load_seed("nova-claude-hackathon", attendees_path=tmp_path / "attendees.json")
