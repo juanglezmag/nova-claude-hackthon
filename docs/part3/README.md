@@ -1,0 +1,105 @@
+# Part 3: matching and interview
+
+## Overview
+
+Part 3 turns two agents' conversation into a verdict (shortlist, judge, decide) and runs the owner interview (text and voice) that builds the private card behind each agent. Code lives in `backend/app/matching/`, `backend/app/interview/` and `eval/`; tests in `backend/tests/part3/`.
+
+## How to run
+
+- Tests (no key, no network): `cd backend && pytest -q && ruff check .`
+- Manual runs with a key: set `ANTHROPIC_API_KEY` and `PART3_MODEL=claude-haiku-5-5` first (about 20 times cheaper than Sonnet). Sonnet only for the eval and the demo.
+- Offline mode is the platform's `MOCK_PARTS`; Part 3 adds none of its own. Tests of the real functions use the `real_parts` fixture.
+
+## Env vars
+
+Credentials only from the environment, never in code, tests, docs or prompts.
+
+- `ANTHROPIC_API_KEY`
+- `GOOGLE_API_KEY`
+- `LIVEKIT_URL`
+- `LIVEKIT_API_KEY`
+- `LIVEKIT_API_SECRET`
+- `API_BASE_URL` (worker to API)
+- `WORKER_TOKEN` (worker to API shared secret)
+- `PART3_MODEL` (optional: forces every Part 3 Claude call to this model)
+- `PART3_STATE` (optional: path of the JSON snapshot file)
+
+## Accounts and costs
+
+- LiveKit Cloud: free Build plan only (1,000 agent minutes a month, hard cap, no overage, 5 concurrent sessions). The worker runs on our side.
+- Gemini Live: check the price before the first call and write it here. Not checked yet.
+- Claude: Haiku 5.5 for shortlist and text-mode questions, Sonnet 5.5 for scorer, writer and card writer. Per-call tokens and latency go to `claude_client.usage_log`.
+
+## Measured numbers
+
+None yet (no keys at the time of writing).
+
+## Decisions
+
+- 2026-12-12: no API keys during the first build session, so every test uses fakes; every real call is listed under "Pending for Álvaro".
+- 2026-12-12: `Verdict.outcome` is not on `main` (#48 is only on `jgm/develop`). Part 3 never edits `contracts.py`. `judge` computes the outcome and sets it only if `Verdict` has the field; `decide` reads `getattr(v, "outcome", "yes")`. Why: no contract change from Part 3, and the code works before and after #48 lands.
+- 2026-12-12: offline mode is the platform's `MOCK_PARTS` and `conftest.py` sets it to `all`. Tests of real functions use the `real_parts` fixture or `parts.real(group, name)`. Why: one mock mechanism for the whole repo; Part 3 adds none.
+- 2026-12-12: owner checks in the interview router copy the logic of `main.py` `_owner` (`store.edit_tokens` plus `secrets.compare_digest`, header `X-Edit-Token`). Why: `_owner` is not importable from outside `main.py` and `main.py` belongs to Part 4; see the open ask.
+- 2026-12-12: the snapshot file (`PART3_STATE`) is one JSON object with sections. `vault.py` exposes `save_section(name, data)` and `load_section(name)` (read-merge-write); the vault uses section `vault`, the interview router uses `interviews`. Why: two writers, one file, no clobbering.
+- 2026-12-12: `livekit` is not installed, so it is imported lazily inside functions and tests inject fakes. Why: Dockerfile and requirements belong to Part 4.
+- 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
+
+## Open asks to other parts
+
+| To | Ask | Where |
+|---|---|---|
+| Part 4 | Fake judge must set `outcome="yes"` once #48 lands, or `decide` rejects every fake pair | #40 |
+| Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
+| Part 4 | Pin `livekit-agents`, `livekit-plugins-google`, `livekit-api` in requirements | Part 4 issue |
+
+## Task 1: Claude helper
+
+`backend/app/matching/claude_client.py`.
+
+- `HAIKU = "claude-haiku-5-5"`, `SONNET = "claude-sonnet-5-5"`, `LLMError`.
+- `ask(model, system, user, schema, max_tokens=8000) -> schema instance`. Calls `client.messages.parse(..., output_format=schema, output_config={"effort": "low"})`. No `temperature`, no forced `tool_choice`, no `thinking` (all 400 on Sonnet 5.5).
+- The client is created lazily (`anthropic.Anthropic(timeout=20.0, max_retries=1)`) inside the `try`, so a missing key raises `LLMError`, not a crash.
+- `LLMError` is raised on any SDK error, `stop_reason` of `refusal` or `max_tokens`, or a `None` `parsed_output`.
+- `PART3_MODEL` overrides the `model` argument.
+- `usage_log` gets one dict per successful call: `model`, `input_tokens`, `output_tokens`, `ms`.
+- Tests: `backend/tests/part3/test_claude_client.py` (fake client via the module-level `_make_client`).
+
+## Task 2: Tiered card
+
+Not built yet.
+
+## Task 3: Vault and leak filter
+
+Not built yet.
+
+## Task 4: shortlist
+
+Not built yet.
+
+## Task 5: judge
+
+Not built yet.
+
+## Task 6: Text interview
+
+Not built yet.
+
+## Task 7: Voice worker
+
+Not built yet.
+
+## Task 8: decide and eval
+
+Not built yet.
+
+## Pending for Álvaro (needs keys or accounts)
+
+If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first.
+
+- Task 1 step 4: one real call to confirm `messages.parse` with `anthropic==2.20.0` (a two-field schema; expect a parsed object and `stop_reason == "end_turn"`). The signature was checked from the installed source only.
+- Task 4 step 4: `python -m app.matching.cli shortlist R153`.
+- Task 5 step 4: `python -m app.matching.cli judge R151 R153`, plus per-pair cost and latency from `usage_log`, and `cli brief R153`.
+- Task 6 step 4: `PYTHONPATH=backend python eval/persona_interview.py R153`.
+- Task 7 steps 1, 2 and 5: create the LiveKit Cloud free project, get a Gemini key and the Live API price, take the spike measurements, do manual voice runs in ES and EN, record a backup. Ask Part 4 to pin `livekit-agents`, `livekit-plugins-google` and `livekit-api`.
+- Task 8 step 4: `PYTHONPATH=backend python eval/run_eval.py --methods all`, then copy the table here.
+- A second teammate fills `label_blind` in `eval/pairs.json`.
