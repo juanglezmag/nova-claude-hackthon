@@ -1,6 +1,8 @@
 // Every call to the backend lives here, so a route change touches one file.
 // Contract: backend/app/main.py and backend/app/contracts.py on main.
 
+import { getEditToken } from "@/lib/edit-token";
+
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8765").replace(/\/+$/, "");
 
 // ---------- Types ----------
@@ -42,6 +44,8 @@ export interface CreateProfileInput {
 
 export interface CreatedProfile {
   profileId: string;
+  /** Proves this device owns the profile. Returned once, at signup. */
+  editToken: string;
   card: AgentCard;
 }
 
@@ -137,6 +141,12 @@ export class ApiError extends Error {
 
 // ---------- Helpers ----------
 
+/** Init for a call made as `profileId`: sends its edit token when this device has one. */
+function asOwner(profileId: string, init: RequestInit = {}): RequestInit {
+  const token = getEditToken(profileId);
+  return token ? { ...init, headers: { ...init.headers, "X-Edit-Token": token } } : init;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -159,6 +169,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       // body was not JSON
     }
     // Intro errors (with a code) carry a message for people; FastAPI's own 404 text does not.
+    if (res.status === 403 && code === "not_owner") {
+      throw new ApiError("This profile was created on another device. Open it there, or create a new profile here.", 403, code);
+    }
     const msg = code && detail ? detail : res.status === 404 ? "Not found." : detail || `Request failed (${res.status}).`;
     throw new ApiError(msg, res.status, code);
   }
@@ -190,30 +203,30 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   form.append("offers", input.offers.join(", "));
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
-  const body = await request<{ profile_id: string; card: AgentCard }>("/profiles", {
+  const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>("/profiles", {
     method: "POST",
     body: form,
   });
-  return { profileId: body.profile_id, card: body.card };
+  return { profileId: body.profile_id, editToken: body.edit_token, card: body.card };
 }
 
 /** Voice or video intro: the server transcribes it and rebuilds the agent card. */
 export async function addIntro(profileId: string, media: Blob, filename: string): Promise<{ intro: IntroResult; card: AgentCard }> {
   const form = new FormData();
   form.append("media", media, filename);
-  return request<{ intro: IntroResult; card: AgentCard }>(`/profiles/${encodeURIComponent(profileId)}/intro`, {
+  return request<{ intro: IntroResult; card: AgentCard }>(`/profiles/${encodeURIComponent(profileId)}/intro`, asOwner(profileId, {
     method: "POST",
     body: form,
-  });
+  }));
 }
 
 /** The agent card of a profile. A 404 means the server does not know this profile (for example after a restart). */
 export function getCard(profileId: string): Promise<AgentCard> {
-  return request<AgentCard>(`/profiles/${encodeURIComponent(profileId)}/card`);
+  return request<AgentCard>(`/profiles/${encodeURIComponent(profileId)}/card`, asOwner(profileId));
 }
 
 export function getMatches(profileId: string): Promise<MatchResult[]> {
-  return request<MatchResult[]>(`/profiles/${encodeURIComponent(profileId)}/matches`);
+  return request<MatchResult[]>(`/profiles/${encodeURIComponent(profileId)}/matches`, asOwner(profileId));
 }
 
 export function getConversation(conversationId: string): Promise<Conversation> {
@@ -224,11 +237,11 @@ export function getConversation(conversationId: string): Promise<Conversation> {
 // The match id is the match's conversation_id. `by` is the profile acting.
 
 function introCall(path: string, by: string): Promise<Intro> {
-  return request<Intro>(path, {
+  return request<Intro>(path, asOwner(by, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ by }),
-  });
+  }));
 }
 
 export function requestIntro(matchId: string, by: string): Promise<Intro> {
@@ -244,7 +257,7 @@ export function declineIntro(introId: string, by: string): Promise<Intro> {
 }
 
 export function getIntros(profileId: string): Promise<Intro[]> {
-  return request<Intro[]>(`/profiles/${encodeURIComponent(profileId)}/intros`);
+  return request<Intro[]>(`/profiles/${encodeURIComponent(profileId)}/intros`, asOwner(profileId));
 }
 
 export interface RunHandlers {
