@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { NavLinks } from "@/components/nav-links";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,14 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="text-sm font-semibold tracking-tight">
               Agent networking
             </Link>
-            <div className="flex gap-4 text-sm">
-              <Link href="/" className="text-zinc-600 hover:text-zinc-900">
-                Event
-              </Link>
-              <Link href="/join" className="text-zinc-600 hover:text-zinc-900">
-                Join
-              </Link>
-            </div>
+            <NavLinks />
           </nav>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>

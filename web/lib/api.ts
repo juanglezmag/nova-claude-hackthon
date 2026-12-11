@@ -94,10 +94,28 @@ export type RunEvent =
   | { type: "error"; with: string | null; stage: string; message: string }
   | { type: "done"; matches: number; errors: number };
 
+export type IntroStatus = "requested" | "accepted" | "declined";
+
+/** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
+export interface Intro {
+  id: string;
+  other_id: string;
+  other_name: string;
+  direction: "sent" | "received";
+  status: IntroStatus;
+  created_at: string;
+  decided_at: string | null;
+  match_id?: string; // sent and pending, or accepted
+  headline?: string | null; // accepted only
+  score?: number; // accepted only
+  first_question?: string; // accepted, and only for the side the match was computed for
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code: string = "",
   ) {
     super(message);
   }
@@ -113,15 +131,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);
   }
   if (!res.ok) {
+    // FastAPI puts errors in `detail`: a string, or {code, message} for intro errors.
     let detail = "";
+    let code = "";
     try {
       const body = await res.json();
-      detail = typeof body?.detail === "string" ? body.detail : "";
+      if (typeof body?.detail === "string") detail = body.detail;
+      else if (body?.detail && typeof body.detail === "object") {
+        detail = typeof body.detail.message === "string" ? body.detail.message : "";
+        code = typeof body.detail.code === "string" ? body.detail.code : "";
+      }
     } catch {
       // body was not JSON
     }
-    const msg = res.status === 404 ? "Not found." : detail || `Request failed (${res.status}).`;
-    throw new ApiError(msg, res.status);
+    const msg = detail || (res.status === 404 ? "Not found." : `Request failed (${res.status}).`);
+    throw new ApiError(msg, res.status, code);
   }
   return (await res.json()) as T;
 }
@@ -164,6 +188,33 @@ export function getMatches(profileId: string): Promise<MatchResult[]> {
 
 export function getConversation(conversationId: string): Promise<Conversation> {
   return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`);
+}
+
+// ---------- Double yes ----------
+// The match id is the match's conversation_id. `by` is the profile acting.
+
+function introCall(path: string, by: string): Promise<Intro> {
+  return request<Intro>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by }),
+  });
+}
+
+export function requestIntro(matchId: string, by: string): Promise<Intro> {
+  return introCall(`/matches/${encodeURIComponent(matchId)}/request`, by);
+}
+
+export function acceptIntro(introId: string, by: string): Promise<Intro> {
+  return introCall(`/intros/${encodeURIComponent(introId)}/accept`, by);
+}
+
+export function declineIntro(introId: string, by: string): Promise<Intro> {
+  return introCall(`/intros/${encodeURIComponent(introId)}/decline`, by);
+}
+
+export function getIntros(profileId: string): Promise<Intro[]> {
+  return request<Intro[]>(`/profiles/${encodeURIComponent(profileId)}/intros`);
 }
 
 export interface RunHandlers {

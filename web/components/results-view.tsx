@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useLoad } from "@/lib/use-load";
-import { getMatches, type MatchResult } from "@/lib/api";
+import { useIntros } from "@/lib/use-intros";
+import { getMatches, requestIntro, type Intro, type MatchResult } from "@/lib/api";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 
@@ -11,9 +12,11 @@ export function ResultsView({ pid }: { pid: string }) {
   const fetchMatches = useCallback(() => getMatches(pid), [pid]);
   const { data: matches, error, retry } = useLoad(fetchMatches, "Could not load your results.");
   const { byId } = useAttendees();
+  const { intros, refresh } = useIntros(pid);
 
   if (error) return <ErrorBox message={error} onRetry={retry} />;
   if (!matches) return <Loading label="Loading results…" />;
+  const intro = { pid, list: intros ?? [], refresh };
 
   const yes = matches.filter((m) => m.is_match);
   const no = matches.filter((m) => !m.is_match);
@@ -38,7 +41,7 @@ export function ResultsView({ pid }: { pid: string }) {
         </Empty>
       ) : (
         <>
-          <Group title="Matches" items={yes} byId={byId} emptyText="No matches this time. Your agent said no for you." />
+          <Group title="Matches" items={yes} byId={byId} intro={intro} emptyText="No matches this time. Your agent said no for you." />
           {no.length > 0 && <Group title="Not a match" items={no} byId={byId} />}
           <Link href={`/run/${pid}`} className="inline-block text-sm font-medium underline underline-offset-2">
             Run again
@@ -53,11 +56,13 @@ function Group({
   title,
   items,
   byId,
+  intro,
   emptyText,
 }: {
   title: string;
   items: MatchResult[];
   byId: ReturnType<typeof useAttendees>["byId"];
+  intro?: IntroContext;
   emptyText?: string;
 }) {
   return (
@@ -96,6 +101,7 @@ function Group({
                 <p className="mt-1 text-sm">{m.verdict.first_question}</p>
               </div>
             )}
+            {intro && m.is_match && <IntroAction match={m} name={nameOf(byId, m.b_id)} ctx={intro} />}
             <Link href={`/conversations/${m.conversation_id}`} className="inline-block text-sm font-medium underline underline-offset-2">
               Read the conversation
             </Link>
@@ -103,5 +109,63 @@ function Group({
         ))}
       </ul>
     </section>
+  );
+}
+
+interface IntroContext {
+  pid: string;
+  list: Intro[];
+  refresh: () => void;
+}
+
+function IntroAction({ match, name, ctx }: { match: MatchResult; name: string; ctx: IntroContext }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const existing = ctx.list.find((i) => i.match_id === match.conversation_id || i.other_id === match.b_id);
+  const requestsLink = (
+    <Link href={`/intros/${ctx.pid}`} className="font-medium underline underline-offset-2">
+      Requests
+    </Link>
+  );
+
+  async function ask() {
+    setBusy(true);
+    setError(null);
+    try {
+      await requestIntro(match.conversation_id, ctx.pid);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send the request.");
+    } finally {
+      setBusy(false);
+      ctx.refresh();
+    }
+  }
+
+  if (existing?.status === "accepted")
+    return (
+      <p className="text-sm text-emerald-800">
+        You both said yes. See the introduction in {requestsLink}.
+      </p>
+    );
+  if (existing?.status === "declined") return <p className="text-sm text-zinc-600">Not this time.</p>;
+  if (existing?.direction === "sent") return <p className="text-sm text-zinc-600">Request sent. Waiting for {name} to answer.</p>;
+  if (existing?.direction === "received")
+    return (
+      <p className="text-sm">
+        {name} asked to meet you. Answer in {requestsLink}.
+      </p>
+    );
+
+  return (
+    <div className="space-y-2">
+      <button
+        onClick={ask}
+        disabled={busy}
+        className="w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60 sm:w-auto"
+      >
+        {busy ? "Sending…" : `Ask ${name} for an intro`}
+      </button>
+      {error && <ErrorBox message={error} />}
+    </div>
   );
 }
