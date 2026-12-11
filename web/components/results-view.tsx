@@ -66,11 +66,14 @@ export function ResultsView({ pid }: { pid: string }) {
                 <div className="min-w-0 flex-1">
                   <p className="font-medium leading-tight">{nameOf(byId, m.b_id)}</p>
                   <p className="text-[15px] text-neutral-600">{m.verdict.reasons[0] ?? "No reason given."}</p>
-                  <Link href={`/conversations/${m.conversation_id}`} className="text-sm text-neutral-500 underline decoration-ink/20 underline-offset-4 hover:text-ink">
+                  <Link href={`/conversations/${m.conversation_id}`} className="inline-flex min-h-11 items-center text-sm text-neutral-600 underline decoration-ink/20 underline-offset-4 hover:text-ink">
                     Read the conversation
                   </Link>
                 </div>
-                <span className="font-display text-xl font-bold tabular-nums text-neutral-400">{m.score}</span>
+                <span className="font-display text-xl font-bold tabular-nums text-neutral-500">
+                  {m.score}
+                  <span className="sr-only"> out of 100</span>
+                </span>
               </li>
             ))}
           </ul>
@@ -92,8 +95,9 @@ function MatchCard({ m, byId, intro }: { m: MatchResult; byId: ById; intro?: Int
       <div className="grid sm:grid-cols-[7rem_minmax(0,1fr)]">
         {/* The score sits in the colour field: the one thing to see at a glance. */}
         <div className="flex items-baseline gap-3 bg-mint px-5 py-4 sm:flex-col sm:gap-1 sm:py-5">
-          <span className="font-display text-[40px] font-bold leading-none tabular-nums" aria-label={`Score ${m.score} out of 100`}>
+          <span className="font-display text-[40px] font-bold leading-none tabular-nums">
             {m.score}
+            <span className="sr-only"> out of 100</span>
           </span>
           <span className="text-sm font-medium">Match</span>
         </div>

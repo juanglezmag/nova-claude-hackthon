@@ -5,7 +5,6 @@
   --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-ink: #0a0a0a;
   --color-mint: #b8f5d0;
-  --color-mint-deep: #0f5132;
   --color-line: #e5e5e5;
 }
 
@@ -22,10 +21,6 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
-}
-
-* {
-  min-width: 0;
 }
 
 /* New lines of a live conversation ease in; nothing moves for people who ask for less motion. */

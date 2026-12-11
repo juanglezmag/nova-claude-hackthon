@@ -9,7 +9,7 @@ import { Avatar, Button, ButtonLink, PageTitle } from "@/components/ui";
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 const field =
-  "w-full rounded-lg border border-ink/20 bg-white px-3.5 py-2.5 text-base outline-none transition-colors placeholder:text-neutral-400 focus:border-ink focus:ring-1 focus:ring-ink";
+  "w-full rounded-lg border border-ink/20 bg-white px-3.5 py-2.5 text-base outline-hidden transition-colors placeholder:text-neutral-500 focus:border-ink focus:ring-1 focus:ring-ink";
 
 export function JoinForm() {
   const [name, setName] = useState("");
@@ -77,7 +77,7 @@ export function JoinForm() {
                 type="button"
                 onClick={() => setCvMode(m)}
                 aria-pressed={cvMode === m}
-                className={`min-h-9 rounded-md px-3.5 font-medium transition-colors ${cvMode === m ? "bg-white text-ink shadow-sm" : "text-neutral-500 hover:text-ink"}`}
+                className={`min-h-11 rounded-md px-3.5 font-medium transition-colors ${cvMode === m ? "bg-white text-ink shadow-sm" : "text-neutral-500 hover:text-ink"}`}
               >
                 {m === "pdf" ? "Upload PDF" : "Paste text"}
               </button>
@@ -97,7 +97,7 @@ export function JoinForm() {
                 <p className="truncate text-[15px] font-medium">{cvFile ? cvFile.name : "Drop your CV here"}</p>
                 <p className="text-sm text-neutral-500">{cvFile ? `${Math.max(1, Math.round(cvFile.size / 1024))} KB` : "PDF, up to 10 MB"}</p>
               </div>
-              <Button type="button" variant="secondary" onClick={() => fileInput.current?.click()}>
+              <Button type="button" variant="secondary" aria-label={cvFile ? "Change CV file" : "Choose CV file"} onClick={() => fileInput.current?.click()}>
                 {cvFile ? "Change file" : "Choose file"}
               </Button>
               <input
@@ -106,7 +106,8 @@ export function JoinForm() {
                 type="file"
                 accept="application/pdf,.pdf"
                 className="sr-only"
-                aria-label="CV as PDF"
+                tabIndex={-1}
+                aria-hidden
                 onChange={(e) => setCvFile(e.target.files?.[0] ?? null)}
               />
             </div>
@@ -130,8 +131,8 @@ export function JoinForm() {
             value={interests}
             onChange={(e) => setInterests(e.target.value)}
             placeholder="A cofounder, AI agents, a backend job"
+            aria-describedby="join-hint-commas"
           />
-          <span className="block text-sm text-neutral-500">Separate with commas.</span>
         </label>
 
         <label className="block space-y-1.5">
@@ -142,9 +143,12 @@ export function JoinForm() {
             value={offers}
             onChange={(e) => setOffers(e.target.value)}
             placeholder="Python, product feedback, intros to investors"
+            aria-describedby="join-hint-commas"
           />
-          <span className="block text-sm text-neutral-500">Separate with commas.</span>
         </label>
+        <p id="join-hint-commas" className="-mt-4 text-sm text-neutral-500">
+          Separate several with commas.
+        </p>
 
         {error && <ErrorBox message={error} />}
 
@@ -201,7 +205,7 @@ function Tags({ title, items }: { title: string; items: string[] }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-neutral-400">Nothing yet</p>
+        <p className="text-sm text-neutral-500">Nothing yet</p>
       )}
     </div>
   );

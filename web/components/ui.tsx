@@ -71,19 +71,6 @@ export function Avatar({ name, you = false, lit = false }: { name: string; you?:
   );
 }
 
-/** A score from 0 to 100 as a number and a thin bar. */
-export function Score({ score, good }: { score: number; good: boolean }) {
-  const v = Math.max(0, Math.min(100, Math.round(score)));
-  return (
-    <div className="flex items-center gap-3" aria-label={`Score ${v} out of 100`}>
-      <span className="w-9 font-display text-2xl font-bold tabular-nums leading-none">{v}</span>
-      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
-        <span className={`block h-full rounded-full ${good ? "bg-ink" : "bg-neutral-300"}`} style={{ width: `${v}%` }} />
-      </span>
-    </div>
-  );
-}
-
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-md bg-neutral-100 ${className}`} />;
 }

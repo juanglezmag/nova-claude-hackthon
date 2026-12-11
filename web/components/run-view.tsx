@@ -202,7 +202,7 @@ function ConversationCard({ pid, t, name, headline }: { pid: string; t: Thread; 
   const chip = STAGE_CHIP[st];
   const reason = t.result?.verdict.reasons[0];
   return (
-    <section aria-label={`Conversation with ${name}`} className={`rise flex flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-ink" : "border-ink/15"}`}>
+    <section aria-label={`Conversation with ${name}`} className={`rise flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-ink" : "border-ink/15"}`}>
       <header className="flex items-center gap-3 px-4 pb-3 pt-4">
         <Avatar name={name} lit={st === "match"} />
         <div className="min-w-0 flex-1">
@@ -213,7 +213,7 @@ function ConversationCard({ pid, t, name, headline }: { pid: string; t: Thread; 
       </header>
 
       <ol className="flex-1 space-y-3 border-t border-line px-4 py-4 text-[15px] leading-relaxed">
-        {t.turns.length === 0 && !t.error && <li className="text-neutral-400">Waiting for the first message…</li>}
+        {t.turns.length === 0 && !t.error && <li className="text-neutral-500">Waiting for the first message…</li>}
         {t.turns.map((turn, i) => {
           const mine = turn.speaker === pid;
           return (
@@ -222,7 +222,7 @@ function ConversationCard({ pid, t, name, headline }: { pid: string; t: Thread; 
                 <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${mine ? "bg-ink" : "border border-ink/40"}`} />
                 {mine ? "Your agent" : `${name}'s agent`}
               </p>
-              <p className="whitespace-pre-wrap">{turn.text}</p>
+              <p className="whitespace-pre-wrap break-words">{turn.text}</p>
             </li>
           );
         })}

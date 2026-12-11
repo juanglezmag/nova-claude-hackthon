@@ -26,8 +26,8 @@ export function ConversationView({ cid }: { cid: string }) {
       <button onClick={() => history.back()} className="min-h-11 text-[15px] text-neutral-500 hover:text-ink">
         ← Back
       </button>
-      <div className="flex items-center gap-4">
-        <div className="flex -space-x-2">
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="flex shrink-0 -space-x-2">
           <Avatar name={a} you={conv.a_id === myId} />
           <Avatar name={b} you={conv.b_id === myId} />
         </div>
@@ -47,7 +47,7 @@ export function ConversationView({ cid }: { cid: string }) {
                 <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${t.speaker === conv.a_id ? "bg-ink" : "border border-ink/40"}`} />
                 {who(t.speaker)}
               </p>
-              <p className="whitespace-pre-wrap text-[16px] leading-relaxed">{t.text}</p>
+              <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed">{t.text}</p>
             </li>
           ))}
         </ol>

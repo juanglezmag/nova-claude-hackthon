@@ -73,7 +73,7 @@ export function EventView() {
         ) : (
           <ul className="grid gap-x-8 sm:grid-cols-2">
             {attendees.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 border-b border-line py-3.5">
+              <li key={a.id} className="flex min-w-0 items-center gap-3 border-b border-line py-3.5">
                 <Avatar name={a.name} you={a.id === myId} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">

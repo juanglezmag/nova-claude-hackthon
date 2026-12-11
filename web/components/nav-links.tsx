@@ -26,7 +26,7 @@ export function NavLinks() {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-md px-2.5 py-1.5 ${active ? "font-medium text-ink" : "text-neutral-500 hover:text-ink"}`}
+            className={`inline-flex min-h-11 items-center rounded-md px-2.5 ${active ? "font-medium text-ink" : "text-neutral-500 hover:text-ink"}`}
           >
             {l.label}
           </Link>
