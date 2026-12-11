@@ -1,8 +1,8 @@
 """Part 1: event seed from the dataset and CV parsing."""
 import json
 
-from app.people import load_event_attendees, parse_cv
-from app.people.seed import goes_to_events
+from app.people import parse_cv
+from app.people.seed import goes_to_events, load_event_attendees  # the dataset part; simulated ones: test_simulate
 from app.platform.paths import JSON_DIR
 
 EVENT = "nova-claude-hackathon"
