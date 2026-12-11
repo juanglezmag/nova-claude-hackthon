@@ -25,7 +25,9 @@
       "p22_tema_mentoria": "Pasar de periodista a backend pasados los 30"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R020",
@@ -53,7 +55,9 @@
       "p22_tema_mentoria": "Salir de la academia al desarrollo web después del doctorado"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R021",
@@ -81,7 +85,9 @@
       "p22_tema_mentoria": "Montar proyectos de portfolio que parezcan curro real"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R022",
@@ -111,7 +117,9 @@
       "p22_tema_mentoria": "Pasar de científico de datos en empresa grande a CTO de startup"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R026",
@@ -140,7 +148,9 @@
       "p22_tema_mentoria": "Irte a trabajar a EE. UU. después de la carrera y volver a Madrid sin red"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R030",
@@ -169,7 +179,9 @@
       "p22_tema_mentoria": "Empezar en concursal de becario en una boutique y saltar a una firma grande"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R036",
@@ -199,7 +211,9 @@
       "p22_tema_mentoria": "Preparar un caso de LBO para entrevistas de private equity"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R037",
@@ -228,7 +242,9 @@
       "p22_tema_mentoria": "Pasar de banca de inversión a un fondo de private equity"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R053",
@@ -257,7 +273,9 @@
       "p22_tema_mentoria": "Validar un prototipo de rehabilitación con ojos de clínico antes de gastarte el dinero"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R077",
@@ -287,7 +305,9 @@
       "p22_tema_mentoria": "Pasar de la cooperación al documental sin escuela de cine detrás"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R081",
@@ -317,7 +337,9 @@
       "p22_tema_mentoria": "Vender temas de clima y energía a los medios siendo freelance y extranjero"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R082",
@@ -347,7 +369,9 @@
       "p22_tema_mentoria": "Colar en la prensa local la noticia de una pyme sin pagar publicidad"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R095",
@@ -377,7 +401,9 @@
       "p22_tema_mentoria": "Montar un estudio indie con amigos nada más acabar la carrera"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R097",
@@ -406,7 +432,9 @@
       "p22_tema_mentoria": "Llegar a programar videojuegos sin carrera, viniendo de la recepción de un hotel"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R114",
@@ -436,7 +464,9 @@
       "p22_tema_mentoria": "Llevar una tienda premium y su equipo en Navidad y rebajas sin que se te vaya nadie"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R115",
@@ -466,7 +496,9 @@
       "p22_tema_mentoria": "Pasar de dependiente a encargado en retail deportivo y llevar un equipo de tienda joven"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R151",
@@ -497,7 +529,9 @@
       "p22_tema_mentoria": "Pasar de SDR a AE sin carrera y prepararse el role play"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R152",
@@ -526,7 +560,9 @@
       "p22_tema_mentoria": "Entrar de SDR en Madrid recién llegado y sin que nadie conozca tus empresas anteriores"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R153",
@@ -554,7 +590,9 @@
       "p22_tema_mentoria": "Volver a empezar de BDR con casi 40 sin que se te caigan los anillos"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R180",
@@ -583,7 +621,9 @@
       "p22_tema_mentoria": "Montar talleres de competencias digitales para personas mayores"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R198",
@@ -614,7 +654,9 @@
       "p22_tema_mentoria": "Salir de una empresa a los seis meses y contarlo en una entrevista sin que pese"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R005",
@@ -642,7 +684,9 @@
       "p22_tema_mentoria": "Buscar trabajo de desarrolladora con el permiso atado al contrato"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R006",
@@ -670,7 +714,9 @@
       "p22_tema_mentoria": "Preparar algoritmos para entrevistas técnicas, que eso sí lo tengo dominado"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R027",
@@ -699,7 +745,9 @@
       "p22_tema_mentoria": "Entrar en una Big Four en Madrid siendo extranjera y sin red de universidad aquí"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R028",
@@ -727,7 +775,9 @@
       "p22_tema_mentoria": "Pasar de matemáticas a consultoría de riesgos sin saber nada de banca"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R029",
@@ -756,7 +806,9 @@
       "p22_tema_mentoria": "Especializarte en regulatorio de energía saliendo del máster"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R031",
@@ -786,7 +838,9 @@
       "p22_tema_mentoria": "Hacer carrera en un despacho en España siendo abogado extranjero"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R038",
@@ -816,7 +870,9 @@
       "p22_tema_mentoria": "Pasar de arquitectura a inversión inmobiliaria sin venir de finanzas"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R046",
@@ -843,7 +899,9 @@
       "p22_tema_mentoria": "Hacerte cargo del compliance de una empresa pequeña tú sola sin haber estudiado derecho"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   },
   {
     "id": "R051",
@@ -872,6 +930,8 @@
       "p22_tema_mentoria": "Homologar el título de Medicina viniendo de Latinoamérica y preparar el MIR mientras trabajas en otra cosa"
     },
     "intro_transcript": "",
-    "intro_style": ""
+    "intro_style": "",
+    "consent_at": null,
+    "email": ""
   }
 ]
