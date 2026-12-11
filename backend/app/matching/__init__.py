@@ -1,14 +1,10 @@
 """Part 3. Matching. Replace the stubs, keep the signatures. decide() stays in plain code."""
 from __future__ import annotations
 
-from app.contracts import AgentCard, Candidate, Conversation, MatchResult, Verdict
+from app.contracts import AgentCard, Conversation, MatchResult, Verdict
+from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist  # noqa: F401
 
 MATCH_THRESHOLD = 65
-
-
-def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidate]:
-    """Pick the k most promising counterparts. STUB: first k others."""
-    return [Candidate(person_id=c.person_id, prefilter_score=0.5, why="stub") for c in pool if c.person_id != me.person_id][:k]
 
 
 def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
