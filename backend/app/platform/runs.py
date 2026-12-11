@@ -33,6 +33,18 @@ def sse(seq: int, ev: RunEvent) -> str:
     return f"event: {ev.type}\ndata: {json.dumps(ev.data, default=str)}\nid: {seq}\n\n"
 
 
+VERDICT_PUBLIC = ("a_id", "b_id", "value_for_a", "value_for_b", "outcome", "reasons", "first_question")
+
+
+def public_data(type_: str, data: dict) -> dict:
+    """Only the public verdict fields leave the server in verdict and result events (Part 3 decision, #47, PR #60)."""
+    if type_ == "verdict":
+        return {k: v for k, v in data.items() if k in VERDICT_PUBLIC or k == "with"}
+    if type_ == "result" and isinstance(data.get("verdict"), dict):
+        return {**data, "verdict": {k: v for k, v in data["verdict"].items() if k in VERDICT_PUBLIC}}
+    return data
+
+
 class RunState:
     def __init__(self, run_id: str, person_id: str, status: str = "running", events: list[RunEvent] | None = None,
                  db: DB | None = None) -> None:
@@ -178,13 +190,14 @@ class RunManager:
             state.emit(RunEvent(type="done", data={"matches": 0, "errors": 1}))
 
     def get(self, run_id: str) -> RunState | None:
+        """Runs read back from the DB go through public_data too: rows saved by older versions may hold full verdicts."""
         with self._lock:
             if run_id in self._runs:
                 return self._runs[run_id]
         rows = store.db.q("SELECT person_id, status FROM runs WHERE id=?", (run_id,))
         if not rows:
             return None
-        evs = [RunEvent(type=r["type"], data=json.loads(r["data"]), at=r["at"])
+        evs = [RunEvent(type=r["type"], data=public_data(r["type"], json.loads(r["data"])), at=r["at"])
                for r in store.db.q("SELECT type, data, at FROM run_events WHERE run_id=? ORDER BY seq", (run_id,))]
         state = RunState(run_id, rows[0]["person_id"], status=rows[0]["status"], events=evs, db=store.db)
         with self._lock:
