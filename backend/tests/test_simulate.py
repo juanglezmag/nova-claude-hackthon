@@ -5,7 +5,8 @@ from types import SimpleNamespace
 import pytest
 
 from app.contracts import Person
-from app.people import load_event_attendees, simulate
+from app import people as people_part
+from app.people import simulate
 from app.people.simulate import (DATA_FILE, MOCK, SimulatedProfile, SimulationLeak, leaks, load_simulated,
                                  simulate_from_nova, source_view)
 
@@ -130,8 +131,8 @@ def test_committed_json_is_valid_fictional_people():
         assert p.display_name and p.headline and p.cv_text and p.interests and p.offers
 
 
-def test_attendees_are_dataset_plus_simulated_never_nova():
-    people = load_event_attendees("nova-claude-hackathon")
+def test_attendees_are_dataset_plus_simulated_never_nova(real_parts):
+    people = people_part.load_event_attendees("nova-claude-hackathon")
     sources = [p.source for p in people]
     assert sources.count("dataset") == 30
     assert sources.count("simulated") == len(load_simulated()) + 42 and len(load_simulated()) >= 8

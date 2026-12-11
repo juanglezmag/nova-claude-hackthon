@@ -1,7 +1,7 @@
 """Part 1: event seed from the dataset and CV parsing."""
 import json
 
-from app.people import parse_cv
+from app import people as people_part
 from app.people.seed import goes_to_events, load_event_attendees  # the dataset part; simulated ones: test_simulate
 from app.platform.paths import JSON_DIR
 
@@ -34,17 +34,17 @@ def make_pdf(content: bytes) -> bytes:
     return bytes(out)
 
 
-def test_parse_cv_extracts_text():
+def test_parse_cv_extracts_text(real_parts):
     pdf = make_pdf(b"BT /F1 12 Tf 72 720 Td (Senior Product Manager in Madrid) Tj ET")
-    assert "Senior Product Manager in Madrid" in parse_cv(pdf)
+    assert "Senior Product Manager in Madrid" in people_part.parse_cv(pdf)
 
 
-def test_parse_cv_without_text_returns_empty():
-    assert parse_cv(make_pdf(b"0 0 m 100 100 l S")) == ""
+def test_parse_cv_without_text_returns_empty(real_parts):
+    assert people_part.parse_cv(make_pdf(b"0 0 m 100 100 l S")) == ""
 
 
-def test_parse_cv_not_a_pdf_returns_empty():
-    assert parse_cv(b"not a pdf at all") == ""
+def test_parse_cv_not_a_pdf_returns_empty(real_parts):
+    assert people_part.parse_cv(b"not a pdf at all") == ""
 
 
 def test_seed_is_thirty_people_from_madrid():

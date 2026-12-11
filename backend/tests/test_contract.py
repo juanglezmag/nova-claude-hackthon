@@ -32,8 +32,10 @@ def test_decide_rule():
 
 
 def test_intro_updates_card():
-    pid = client.post("/profiles", data={"name": "V", "cv_text": "x"}).json()["profile_id"]
-    r = client.post(f"/profiles/{pid}/intro", files={"media": ("intro.webm", b"fake", "video/webm")})
+    created = client.post("/profiles", data={"name": "V", "cv_text": "x"}).json()
+    pid, token = created["profile_id"], created["edit_token"]
+    r = client.post(f"/profiles/{pid}/intro", files={"media": ("intro.webm", b"fake", "video/webm")},
+                    headers={"X-Edit-Token": token})
     assert r.status_code == 200 and "card" in r.json()
 
 

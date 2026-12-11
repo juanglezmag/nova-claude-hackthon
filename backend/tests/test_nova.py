@@ -8,7 +8,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from app.people import nova, nova_auth, search_nova
+from app import people as people_part
+from app.people import nova, nova_auth
 
 
 @pytest.fixture(autouse=True)
@@ -126,7 +127,7 @@ def _live_env(monkeypatch, wait="5"):
     monkeypatch.setenv("NOVA_WAIT_S", wait)
 
 
-def test_search_returns_and_caches(monkeypatch):
+def test_search_returns_and_caches(monkeypatch, real_parts):
     calls = []
 
     async def fake(criteria, limit, url, token):
@@ -135,13 +136,13 @@ def test_search_returns_and_caches(monkeypatch):
 
     monkeypatch.setattr(nova, "_search_async", fake)
     _live_env(monkeypatch)
-    people = search_nova("product fintech", 5)
+    people = people_part.search_nova("product fintech", 5)
     assert len(people) == 1 and people[0].source == "nova"
-    assert search_nova("Product  FINTECH", 5) == people  # cache: no second search
+    assert people_part.search_nova("Product  FINTECH", 5) == people  # cache: no second search
     assert len(calls) == 1
 
 
-def test_slow_nova_returns_empty_fast_then_cached(monkeypatch):
+def test_slow_nova_returns_empty_fast_then_cached(monkeypatch, real_parts):
     import threading
     release = threading.Event()
 
@@ -153,39 +154,39 @@ def test_slow_nova_returns_empty_fast_then_cached(monkeypatch):
     monkeypatch.setattr(nova, "_search_async", slow)
     _live_env(monkeypatch, wait="0.2")
     t = time.time()
-    assert search_nova("product fintech", 5) == []
+    assert people_part.search_nova("product fintech", 5) == []
     assert time.time() - t < 2
-    assert search_nova("product fintech", 5) == []  # still running: shares the same search
+    assert people_part.search_nova("product fintech", 5) == []  # still running: shares the same search
     release.set()
     for _ in range(200):
         if nova._cache:
             break
         time.sleep(0.01)
-    assert len(search_nova("product fintech", 5)) == 1
+    assert len(people_part.search_nova("product fintech", 5)) == 1
 
 
-def test_network_failure_returns_empty(monkeypatch, caplog):
+def test_network_failure_returns_empty(monkeypatch, caplog, real_parts):
     monkeypatch.setenv("NOVA_MCP_URL", "http://127.0.0.1:9/recruiter/mcp")
     monkeypatch.setenv("NOVA_MCP_TOKEN", "test-token-not-real")
     monkeypatch.setenv("NOVA_TIMEOUT_S", "5")
-    assert search_nova("anything") == []
+    assert people_part.search_nova("anything") == []
     assert "test-token-not-real" not in caplog.text
 
 
-def test_background_timeout_returns_empty(monkeypatch):
+def test_background_timeout_returns_empty(monkeypatch, real_parts):
     async def hang(*a, **k):
         await asyncio.sleep(10)
 
     _live_env(monkeypatch, wait="5")
     monkeypatch.setenv("NOVA_TIMEOUT_S", "0.2")
     monkeypatch.setattr(nova, "_search_async", hang)
-    assert search_nova("anything") == []
+    assert people_part.search_nova("anything") == []
 
 
-def test_missing_env_returns_empty(monkeypatch):
+def test_missing_env_returns_empty(monkeypatch, real_parts):
     monkeypatch.delenv("NOVA_MCP_URL", raising=False)
     monkeypatch.delenv("NOVA_MCP_TOKEN", raising=False)
-    assert search_nova("anything") == []
+    assert people_part.search_nova("anything") == []
 
 
 def _token_file(tmp_path, monkeypatch, expires_in):
@@ -221,20 +222,20 @@ def test_token_file_near_expiry_is_refreshed_and_saved(tmp_path, monkeypatch):
     assert saved["access_token"] == "new-access" and saved["refresh_token"] == "r1"
 
 
-def test_refresh_failure_returns_empty(tmp_path, monkeypatch):
+def test_refresh_failure_returns_empty(tmp_path, monkeypatch, real_parts):
     _token_file(tmp_path, monkeypatch, 10)
     monkeypatch.setenv("NOVA_MCP_URL", "https://x/mcp")
 
     def fail(data, client=None):
         raise RuntimeError("401")
     monkeypatch.setattr(nova_auth, "refresh", fail)
-    assert search_nova("anything") == []
+    assert people_part.search_nova("anything") == []
 
 
 @pytest.mark.live
 @pytest.mark.skipif(os.getenv("NOVA_LIVE") != "1", reason="set NOVA_LIVE=1 with NOVA_MCP_URL and a token file")
-def test_live_search(monkeypatch):
+def test_live_search(monkeypatch, real_parts):
     monkeypatch.setenv("NOVA_WAIT_S", "180")  # wait for the background search in this test
-    people = search_nova("senior product people in Madrid fintech", 5)
+    people = people_part.search_nova("senior product people in Madrid fintech", 5)
     assert len(people) >= 1
     assert all(p.source == "nova" and p.id.startswith("N") for p in people)

@@ -12,6 +12,7 @@ class Store:
         self.conversations: dict[str, Conversation] = {}
         self.results: dict[str, list[MatchResult]] = {}
         self.intros: dict[str, Intro] = {}  # key: intro.id
+        self.edit_tokens: dict[str, str] = {}  # profile id to the secret its owner got at sign-up
 
 
 store = Store()
