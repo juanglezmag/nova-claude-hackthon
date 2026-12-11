@@ -8,7 +8,8 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 from app import agents, matching, people
-from app.contracts import DEFAULT_EVENT, MatchResult, RunEvent
+from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
+from app.platform import cache
 from app.platform.store import store
 
 Emit = Callable[[RunEvent], None]
@@ -27,10 +28,51 @@ def _int_env(name: str, default: int) -> int:
 MAX_PARALLEL = _int_env("PIPELINE_MAX_PARALLEL", 5)
 
 
+seed_state = {"status": "pending", "people": 0, "cards_built": 0, "cards_reused": 0, "errors": []}
+_seed_lock = threading.Lock()
+
+
+def card_for(p: Person) -> tuple[AgentCard, bool]:
+    """Card for a person, reusing the saved one when the person's data has not changed. Returns (card, reused)."""
+    hit = cache.cached_card(p)
+    if hit:
+        return hit, True
+    card = agents.build_card(p)
+    cache.save_card(p, card)
+    return card, False
+
+
 def seed() -> None:
-    for p in people.load_event_attendees(DEFAULT_EVENT.id):
-        store.people[p.id] = p
-        store.cards[p.id] = agents.build_card(p)
+    """Safe to repeat. A person whose data has not changed keeps the saved card and build_card is not called.
+    A card that fails is recorded in seed_state["errors"] and skipped; the boot goes on.
+    Cards are built in parallel but stored in the order Part 1 returned the people."""
+    with _seed_lock:
+        seed_state.update(status="running", errors=[], cards_built=0, cards_reused=0)
+        try:
+            attendees = people.load_event_attendees(DEFAULT_EVENT.id)
+        except Exception as e:
+            seed_state.update(status="error")
+            seed_state["errors"].append(str(e)[:200])
+            raise
+
+        def build(p: Person):
+            try:
+                return (p, *card_for(p))       # always the card cached for THIS data, never whatever store.cards holds
+            except Exception as e:
+                logger.exception("seed: build_card failed for %s", p.id)
+                store.cards.pop(p.id, None)
+                return p, None, f"{p.id}: {type(e).__name__}: {e}"[:200]
+
+        with ThreadPoolExecutor(max_workers=max(1, MAX_PARALLEL), thread_name_prefix="seed") as ex:
+            built = list(ex.map(build, attendees))
+        for p, card, reused in built:                       # single thread, input order
+            if card is None:
+                seed_state["errors"].append(reused)
+                continue
+            store.people[p.id] = p
+            store.cards[p.id] = card
+            seed_state["cards_reused" if reused is True else "cards_built"] += 1
+        seed_state.update(status="done", people=len(store.people))
 
 
 def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool = True,
@@ -66,7 +108,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         try:
             for p in people.search_nova(" ".join(me.wants), limit=2):
                 store.people[p.id] = p
-                store.cards[p.id] = agents.build_card(p)
+                store.cards[p.id] = card_for(p)[0]
         except Exception as e:
             errors += 1
             error(None, "nova", e)
