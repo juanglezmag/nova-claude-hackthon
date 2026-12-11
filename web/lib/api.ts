@@ -45,6 +45,12 @@ export interface CreatedProfile {
   card: AgentCard;
 }
 
+export interface IntroResult {
+  transcript: string;
+  style: string;
+  highlights: string[];
+}
+
 export interface Candidate {
   person_id: string;
   prefilter_score: number;
@@ -181,6 +187,16 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
     body: form,
   });
   return { profileId: body.profile_id, card: body.card };
+}
+
+/** Voice or video intro: the server transcribes it and rebuilds the agent card. */
+export async function addIntro(profileId: string, media: Blob, filename: string): Promise<{ intro: IntroResult; card: AgentCard }> {
+  const form = new FormData();
+  form.append("media", media, filename);
+  return request<{ intro: IntroResult; card: AgentCard }>(`/profiles/${encodeURIComponent(profileId)}/intro`, {
+    method: "POST",
+    body: form,
+  });
 }
 
 /** The agent card of a profile. A 404 means the server does not know this profile (for example after a restart). */
