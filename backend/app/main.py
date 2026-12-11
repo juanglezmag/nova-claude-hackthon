@@ -10,7 +10,7 @@ import uuid
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
@@ -263,9 +263,25 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row.update(match_id=i.match_id, headline=p.headline if p else None, score=i.score)
         if pid == i.a_id:
             row["first_question"] = i.first_question
+        row["revealed_by_you"] = _revealed(pid, i.id)
+        row["revealed_by_them"] = _revealed(other, i.id)
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row
+
+
+def _revealed(person_id: str, intro_id: str) -> list[dict]:
+    """The secrets `person_id` chose to reveal for this intro (Part 3 vault). Only ever shown after a double yes."""
+    from app.matching import vault
+    try:
+        entry = vault.get(person_id)
+    except Exception:
+        logger.exception("vault read failed")
+        return []
+    if entry is None:
+        return []
+    own = {s.id: s for s in entry.secrets}
+    return [{"id": k, "category": own[k].category, "text": own[k].text} for k in entry.revealed.get(intro_id, []) if k in own]
 
 
 def _intro_call(fn, key: str, body: ByBody, token: str | None):
@@ -289,6 +305,40 @@ def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)
 @app.post("/intros/{iid}/decline")
 def decline_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
     return _intro_call(intros.decline, iid, body, x_edit_token)
+
+
+class RevealBody(BaseModel):
+    by: str
+    revealed_item_ids: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.get("/profiles/{pid}/reveal-options")
+def reveal_options(pid: str, x_edit_token: str | None = Header(None)):
+    """Your own secrets, to tick which ones to reveal after a double yes. Owner only."""
+    auth.require_owner(pid, x_edit_token)
+    from app.matching import vault
+    return [{"id": s.id, "category": s.category, "text": s.text} for s in vault.reveal_options(pid)]
+
+
+@app.post("/intros/{iid}/reveal")
+def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
+    """After both said yes, each side may reveal some of their own secrets to the other (ask #102). Owner only;
+    a foreign item id is 422. Sending the list again replaces the earlier choice."""
+    auth.require_owner(body.by, x_edit_token)
+    i = store.intros.get(iid)
+    if i is None or body.by not in (i.from_id, i.to_id):
+        raise HTTPException(404, detail={"code": "not_found", "message": "No such intro for this person."})
+    if i.status != "accepted":
+        raise HTTPException(409, detail={"code": "not_accepted", "message": "Reveal only after both said yes."})
+    from app.matching import vault
+    ids = list(dict.fromkeys(body.revealed_item_ids))
+    if not ids and vault.get(body.by) is None:
+        return _row(i, body.by)                       # nothing to reveal and no vault entry: nothing to store
+    try:
+        vault.record_reveal(body.by, iid, ids)
+    except ValueError as e:
+        raise HTTPException(422, detail={"code": "not_your_item", "message": str(e)})
+    return _row(i, body.by)
 
 
 @app.get("/profiles/{pid}/intros")

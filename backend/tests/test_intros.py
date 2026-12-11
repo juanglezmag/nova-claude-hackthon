@@ -136,10 +136,10 @@ def test_double_yes_listing_for_both_sides(requester, responder):
         assert row["score"] == 87
         if pid == "A":
             assert row["first_question"] == "What do you build, B?"
-            assert set(row) == BASE_KEYS | {"match_id", "headline", "score", "first_question"}
+            assert set(row) == BASE_KEYS | {"match_id", "headline", "score", "first_question", "revealed_by_you", "revealed_by_them"}
         else:
             assert "first_question" not in row
-            assert set(row) == BASE_KEYS | {"match_id", "headline", "score"}
+            assert set(row) == BASE_KEYS | {"match_id", "headline", "score", "revealed_by_you", "revealed_by_them"}
 
 
 def test_empty_headline_is_returned_as_empty_string():
