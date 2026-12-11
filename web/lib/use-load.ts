@@ -19,6 +19,8 @@ export function useLoad<T>(fn: () => Promise<T>, fallbackError: string) {
   }, [fn, attempt, fallbackError]);
 
   const current = res && res.fn === fn && res.attempt === attempt ? res : null;
+  // While reloading the same source, keep showing the last data instead of blanking the page.
+  const stale = !current && res && res.fn === fn ? res.data : undefined;
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { data: current?.data, error: current?.error, loading: !current, retry };
+  return { data: current?.data ?? stale, error: current?.error, loading: !current, retry };
 }

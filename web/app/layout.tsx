@@ -38,14 +38,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">{children}</main>
-        <footer className="border-t border-line">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm text-neutral-600 sm:px-6">
-            <span>Claude Community x Nova Hackathon, Madrid</span>
-            <Link href="/admin" className="inline-flex min-h-11 items-center underline decoration-ink/20 underline-offset-4 hover:text-ink">
-              Organiser view
-            </Link>
-          </div>
-        </footer>
       </body>
     </html>
   );

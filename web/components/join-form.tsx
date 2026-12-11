@@ -162,7 +162,7 @@ export function JoinForm() {
             className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
           />
           <span>
-            My agent may talk to other attendees&apos; agents for me. My CV is used only for this event, and I can delete my profile at any time.
+            My agent may talk to other attendees&apos; agents for me, using my CV and what I write here. The organisers can read those conversations.
           </span>
         </label>
 
@@ -230,6 +230,7 @@ function Tags({ title, items }: { title: string; items: string[] }) {
 function AgentBadge({ created, name }: { created: CreatedProfile; name: string }) {
   const { profileId } = created;
   const [card, setCard] = useState(created.card); // the intro rebuilds it
+  const [introBusy, setIntroBusy] = useState(false);
   return (
     <div className="mx-auto max-w-lg space-y-8">
       <PageTitle title="Your agent is ready">
@@ -259,10 +260,16 @@ function AgentBadge({ created, name }: { created: CreatedProfile; name: string }
           )}
         </div>
       </article>
-      <IntroRecorder pid={profileId} onCard={setCard} />
-      <ButtonLink href={`/run/${profileId}`} className="w-full">
-        Send my agent to meet people
-      </ButtonLink>
+      <IntroRecorder pid={profileId} onCard={setCard} onBusy={setIntroBusy} />
+      {introBusy ? (
+        <Button disabled className="w-full">
+          Finish your intro first
+        </Button>
+      ) : (
+        <ButtonLink href={`/run/${profileId}`} className="w-full">
+          Send my agent to meet people
+        </ButtonLink>
+      )}
     </div>
   );
 }

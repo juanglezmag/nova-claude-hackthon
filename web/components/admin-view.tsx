@@ -10,21 +10,40 @@ interface Overview {
   people: Record<string, Attendee>;
   results: MatchResult[];
   ran: number;
+  failed: number; // profiles whose results could not be loaded
 }
 
-/** Every agent conversation of the event, built from the attendee list and each person's results. */
+const PARALLEL = 6;
+
+/** Runs `fn` over `items` with at most `n` calls in flight; a failure becomes null. */
+async function mapLimited<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<(R | null)[]> {
+  const out: (R | null)[] = new Array(items.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]).catch(() => null);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+  return out;
+}
+
+/**
+ * Every finished agent conversation, built from the attendee list and each person's latest results.
+ * A run that failed before its decision does not appear here.
+ */
 async function loadOverview(): Promise<Overview> {
   const list = await getAttendees();
-  const perPerson = await Promise.all(list.map((a) => getMatches(a.id).catch(() => [] as MatchResult[])));
-  const seen = new Set<string>();
-  const results: MatchResult[] = [];
-  for (const r of perPerson.flat()) {
-    if (seen.has(r.conversation_id)) continue;
-    seen.add(r.conversation_id);
-    results.push(r);
-  }
+  const perPerson = await mapLimited(list, PARALLEL, (a) => getMatches(a.id));
+  const results = perPerson.flatMap((r) => r ?? []);
   results.sort((x, y) => Number(y.is_match) - Number(x.is_match) || y.score - x.score);
-  return { people: Object.fromEntries(list.map((a) => [a.id, a])), results, ran: perPerson.filter((r) => r.length > 0).length };
+  return {
+    people: Object.fromEntries(list.map((a) => [a.id, a])),
+    results,
+    ran: perPerson.filter((r) => r && r.length > 0).length,
+    failed: perPerson.filter((r) => r === null).length,
+  };
 }
 
 export function AdminView() {
@@ -35,7 +54,7 @@ export function AdminView() {
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle title="Organiser view">
-          <p>Every agent conversation at the event, with its transcript and the decision.</p>
+          <p>Every finished agent conversation at the event, with its transcript and the decision.</p>
         </PageTitle>
         <Button variant="secondary" onClick={retry} disabled={loading}>
           {loading ? "Refreshing…" : "Refresh"}
@@ -46,6 +65,9 @@ export function AdminView() {
       </p>
 
       {error && <ErrorBox message={error} onRetry={retry} />}
+      {data && data.failed > 0 && (
+        <ErrorBox message={`Could not load the results of ${data.failed} of ${Object.keys(data.people).length} people. The figures below leave them out.`} onRetry={retry} />
+      )}
       {!data && !error && <Loading label="Loading conversations…" />}
       {data && <Body data={data} />}
     </div>
