@@ -27,5 +27,6 @@ def load_event_attendees(event_id: str) -> list[Person]:
 
 
 def search_nova(query: str, limit: int = 5) -> list[Person]:
-    """People from Nova Recruiter (MCP), as Person(source="nova"). STUB: returns nothing."""
-    return []
+    """People from Nova Recruiter (MCP), as Person(source="nova"). Returns [] on any failure."""
+    from app.people.nova import search
+    return search(query, limit)
