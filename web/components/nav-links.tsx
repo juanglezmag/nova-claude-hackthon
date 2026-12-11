@@ -1,31 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useMyProfileId } from "@/lib/my-profile";
-
-const link = "text-zinc-600 hover:text-zinc-900";
 
 export function NavLinks() {
   const myId = useMyProfileId();
+  const path = usePathname();
+  const links = myId
+    ? [
+        { href: "/", label: "Event" },
+        { href: `/results/${myId}`, label: "Results" },
+        { href: `/intros/${myId}`, label: "Requests" },
+      ]
+    : [
+        { href: "/", label: "Event" },
+        { href: "/join", label: "Join" },
+      ];
   return (
-    <div className="flex gap-4 text-sm">
-      <Link href="/" className={link}>
-        Event
-      </Link>
-      {myId ? (
-        <>
-          <Link href={`/results/${myId}`} className={link}>
-            Results
+    <div className="flex items-center gap-1 text-sm">
+      {links.map((l) => {
+        const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
+        return (
+          <Link
+            key={l.href}
+            href={l.href}
+            aria-current={active ? "page" : undefined}
+            className={`rounded-md px-2.5 py-1.5 ${active ? "font-medium text-ink" : "text-neutral-500 hover:text-ink"}`}
+          >
+            {l.label}
           </Link>
-          <Link href={`/intros/${myId}`} className={link}>
-            Requests
-          </Link>
-        </>
-      ) : (
-        <Link href="/join" className={link}>
-          Join
-        </Link>
-      )}
+        );
+      })}
     </div>
   );
 }

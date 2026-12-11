@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
 import { ApiError, getCard, streamRun, type Candidate, type MatchResult, type RunEvent, type Turn } from "@/lib/api";
 import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
-import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { Chip, Empty, ErrorBox } from "@/components/states";
+import { Avatar, ButtonLink, PageTitle } from "@/components/ui";
 
 interface Thread {
   candidate: Candidate;
@@ -70,13 +70,33 @@ function reducer(s: State, a: Action): State {
   }
 }
 
-function status(t: Thread): { label: string; tone: "neutral" | "good" | "bad" | "busy" } {
-  if (t.error) return { label: "Failed", tone: "bad" };
-  if (t.result) return t.result.is_match ? { label: `Match, ${t.result.score}`, tone: "good" } : { label: `No match, ${t.result.score}`, tone: "bad" };
-  if (t.judging) return { label: "Judging…", tone: "busy" };
-  if (t.turns.length) return { label: "Talking…", tone: "busy" };
-  return { label: "Waiting", tone: "neutral" };
+type Stage = "waiting" | "talking" | "judging" | "match" | "nomatch" | "failed";
+
+function stageOf(t: Thread): Stage {
+  if (t.error) return "failed";
+  if (t.result) return t.result.is_match ? "match" : "nomatch";
+  if (t.judging) return "judging";
+  if (t.turns.length) return "talking";
+  return "waiting";
 }
+
+const STAGE_CHIP: Record<Stage, { label: string; tone: "neutral" | "good" | "busy" | "muted" }> = {
+  waiting: { label: "Waiting", tone: "muted" },
+  talking: { label: "Talking", tone: "busy" },
+  judging: { label: "Deciding", tone: "busy" },
+  match: { label: "Match", tone: "good" },
+  nomatch: { label: "No match", tone: "muted" },
+  failed: { label: "Failed", tone: "muted" },
+};
+
+const SEGMENT: Record<Stage, string> = {
+  waiting: "bg-neutral-100",
+  talking: "bg-neutral-300 animate-pulse",
+  judging: "bg-neutral-300 animate-pulse",
+  match: "bg-mint ring-1 ring-inset ring-ink",
+  nomatch: "bg-ink",
+  failed: "bg-red-300",
+};
 
 export function RunView({ pid }: { pid: string }) {
   const [state, dispatch] = useReducer(reducer, initial);
@@ -116,89 +136,127 @@ export function RunView({ pid }: { pid: string }) {
 
   if (state.phase === "missing") return <MissingProfile />;
 
-  const finished = state.order.filter((id) => state.threads[id].result || state.threads[id].error).length;
+  const stages = state.order.map((id) => stageOf(state.threads[id]));
+  const finished = stages.filter((st) => st === "match" || st === "nomatch" || st === "failed").length;
+  const matches = state.summary?.matches ?? stages.filter((st) => st === "match").length;
+  const total = state.order.length;
+
+  const title =
+    state.phase === "done"
+      ? matches > 0
+        ? `${matches} ${matches === 1 ? "person" : "people"} worth meeting`
+        : "No one worth meeting this time"
+      : state.phase === "lost"
+        ? "The connection dropped"
+        : total
+          ? "Your agent is meeting people"
+          : "Finding the right people";
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Your agent is meeting people</h1>
-        <p className="text-sm text-zinc-600" aria-live="polite">
-          {state.phase === "connecting" && "Picking the most promising people…"}
-          {state.phase === "running" && `${state.order.length} conversations, ${finished} finished.`}
-          {state.phase === "done" &&
-            `Done. ${state.summary?.matches ?? 0} ${state.summary?.matches === 1 ? "match" : "matches"} out of ${state.order.length} conversations.`}
-          {state.phase === "lost" && "The connection was lost."}
-        </p>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <PageTitle title={title}>
+          <p aria-live="polite">
+            {state.phase === "connecting" && "Picking the people at the event most worth your time."}
+            {state.phase === "running" && `${finished} of ${total} conversations finished.`}
+            {state.phase === "done" && `From ${total} ${total === 1 ? "conversation" : "conversations"}. Your agent said no to the rest for you.`}
+            {state.phase === "lost" && "Results so far may be incomplete."}
+          </p>
+        </PageTitle>
+        {state.phase === "done" && (
+          <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
+            See who to meet
+          </ButtonLink>
+        )}
+      </div>
+
+      {/* One segment per conversation: grey while it runs, mint for a match, black for no match. */}
+      <div aria-hidden className="flex h-2.5 gap-1">
+        {total === 0 ? (
+          <span className="flex-1 animate-pulse rounded-full bg-neutral-100" />
+        ) : (
+          stages.map((st, i) => <span key={state.order[i]} className={`flex-1 rounded-full transition-colors ${SEGMENT[st]}`} />)
+        )}
       </div>
 
       {state.phase === "lost" && (
-        <ErrorBox
-          message="The live connection dropped before the run finished. Results so far may be incomplete."
-          onRetry={() => setAttempt((n) => n + 1)}
-        />
+        <ErrorBox message="The live connection dropped before the run finished." onRetry={() => setAttempt((n) => n + 1)} />
       )}
       {state.runErrors.map((m, i) => (
         <ErrorBox key={i} message={`Part of the run failed: ${m}.`} />
       ))}
 
-      {state.phase === "done" && (
-        <Link href={`/results/${pid}`} className="inline-block rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700">
-          See results
-        </Link>
-      )}
+      {state.phase === "done" && total === 0 && <Empty title="Nobody to meet yet">Your agent found no one to talk to. Try again once more people have joined.</Empty>}
 
-      {state.phase === "connecting" && <Loading label="Connecting…" />}
-      {state.phase === "done" && state.order.length === 0 && <Empty>Your agent found nobody to talk to this time.</Empty>}
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {state.order.map((id) => {
-          const t = state.threads[id];
-          const st = status(t);
-          return (
-            <section key={id} className="flex flex-col rounded-md border border-zinc-200 bg-white">
-              <header className="flex items-start justify-between gap-2 border-b border-zinc-200 px-3 py-2">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{nameOf(byId, id)}</p>
-                  <p className="truncate text-xs text-zinc-500">{byId[id]?.headline}</p>
-                </div>
-                <Chip tone={st.tone}>{st.label}</Chip>
-              </header>
-              <ol className="flex-1 space-y-2 px-3 py-3 text-sm">
-                {t.turns.length === 0 && !t.error && <li className="text-zinc-500">Waiting for the first message…</li>}
-                {t.turns.map((turn, i) => {
-                  const mine = turn.speaker === pid;
-                  return (
-                    <li key={i} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[85%] rounded-md px-3 py-2 ${mine ? "bg-zinc-900 text-white" : "bg-zinc-100"}`}>
-                        <p className={`text-xs ${mine ? "text-zinc-300" : "text-zinc-500"}`}>{mine ? "Your agent" : `${nameOf(byId, turn.speaker)}'s agent`}</p>
-                        <p className="whitespace-pre-wrap">{turn.text}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-                {t.error && <li className="text-red-700">This conversation could not finish ({t.error}).</li>}
-              </ol>
-              {t.result && (
-                <footer className="border-t border-zinc-200 px-3 py-2 text-sm">
-                  {t.result.verdict.reasons.length > 0 && <p className="text-zinc-700">{t.result.verdict.reasons[0]}</p>}
-                </footer>
-              )}
-            </section>
-          );
-        })}
+      <div className="grid gap-4 md:grid-cols-2">
+        {state.order.map((id) => (
+          <ConversationCard key={id} pid={pid} t={state.threads[id]} name={nameOf(byId, id)} headline={byId[id]?.headline} />
+        ))}
       </div>
     </div>
   );
 }
 
+function ConversationCard({ pid, t, name, headline }: { pid: string; t: Thread; name: string; headline?: string }) {
+  const st = stageOf(t);
+  const chip = STAGE_CHIP[st];
+  const reason = t.result?.verdict.reasons[0];
+  return (
+    <section aria-label={`Conversation with ${name}`} className={`rise flex flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-ink" : "border-ink/15"}`}>
+      <header className="flex items-center gap-3 px-4 pb-3 pt-4">
+        <Avatar name={name} lit={st === "match"} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium leading-tight">{name}</p>
+          <p className="truncate text-sm text-neutral-500">{headline || (t.candidate.why ? `Shortlisted: ${t.candidate.why}` : " ")}</p>
+        </div>
+        <Chip tone={chip.tone}>{chip.label}</Chip>
+      </header>
+
+      <ol className="flex-1 space-y-3 border-t border-line px-4 py-4 text-[15px] leading-relaxed">
+        {t.turns.length === 0 && !t.error && <li className="text-neutral-400">Waiting for the first message…</li>}
+        {t.turns.map((turn, i) => {
+          const mine = turn.speaker === pid;
+          return (
+            <li key={i} className="rise">
+              <p className="flex items-center gap-1.5 text-[13px] font-medium text-neutral-500">
+                <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${mine ? "bg-ink" : "border border-ink/40"}`} />
+                {mine ? "Your agent" : `${name}'s agent`}
+              </p>
+              <p className="whitespace-pre-wrap">{turn.text}</p>
+            </li>
+          );
+        })}
+        {st === "talking" && (
+          <li aria-label="Typing" className="typing flex gap-1 pt-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+            <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+            <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+          </li>
+        )}
+        {st === "judging" && <li className="text-neutral-500">Reading the conversation to decide…</li>}
+        {t.error && <li className="text-red-800">This conversation could not finish ({t.error}).</li>}
+      </ol>
+
+      {t.result && (
+        <footer className={`flex items-start gap-3 px-4 py-3 text-[15px] ${t.result.is_match ? "bg-mint" : "bg-neutral-50"}`}>
+          <span className="font-display text-xl font-bold tabular-nums leading-tight">{t.result.score}</span>
+          <p className="min-w-0 flex-1 leading-snug">
+            <span className="font-medium">{t.result.is_match ? "Match" : "No match"}</span>
+            {reason && <span className="text-ink/70">. {reason}</span>}
+          </p>
+        </footer>
+      )}
+    </section>
+  );
+}
+
 export function MissingProfile() {
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Profile not found</h1>
-      <p className="text-sm text-zinc-600">This profile is no longer on the server. Join again to create a new agent.</p>
-      <Link href="/join" className="inline-block rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700">
-        Join again
-      </Link>
+    <div className="mx-auto max-w-lg space-y-6">
+      <PageTitle title="Profile not found">
+        <p>This profile is no longer on the server. Join again to create a new agent.</p>
+      </PageTitle>
+      <ButtonLink href="/join">Join again</ButtonLink>
     </div>
   );
 }

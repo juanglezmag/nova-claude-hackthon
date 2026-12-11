@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { acceptIntro, declineIntro, type Intro } from "@/lib/api";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 export function IntrosView({ pid }: { pid: string }) {
   const { intros, error, refresh } = useIntros(pid);
@@ -18,88 +18,91 @@ export function IntrosView({ pid }: { pid: string }) {
   const declined = intros.filter((i) => i.status === "declined");
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Requests</h1>
-        <p className="text-sm text-zinc-600">An introduction happens only when both of you say yes.</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-12">
+      <PageTitle title="Requests">
+        <p>An introduction only happens when both of you say yes. Nobody gets more than four requests waiting at once.</p>
+      </PageTitle>
       {error && <ErrorBox message={`Could not refresh: ${error}`} />}
 
-      {intros.length === 0 ? (
-        <Empty>
-          No requests yet. Ask for an intro from{" "}
-          <Link href={`/results/${pid}`} className="font-medium text-zinc-900 underline underline-offset-2">
-            your matches
-          </Link>
-          .
+      {intros.length === 0 && (
+        <Empty title="No requests yet">
+          Ask for an intro from <TextLink href={`/results/${pid}`}>your matches</TextLink>.
         </Empty>
-      ) : (
-        <>
-          {received.length > 0 && (
-            <Section title="Asked to meet you">
-              {received.map((i) => (
-                <ReceivedCard key={i.id} intro={i} pid={pid} onDone={refresh} />
-              ))}
-            </Section>
-          )}
-          {accepted.length > 0 && (
-            <Section title="Introductions">
-              {accepted.map((i) => (
-                <li key={i.id} className="space-y-2 rounded-md border border-emerald-200 bg-white p-4">
-                  <div className="flex items-start justify-between gap-3">
+      )}
+
+      {received.length > 0 && (
+        <section className="space-y-4">
+          <SectionTitle aside={received.length}>Asked to meet you</SectionTitle>
+          <ul className="space-y-3">
+            {received.map((i) => (
+              <ReceivedCard key={i.id} intro={i} pid={pid} onDone={refresh} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {accepted.length > 0 && (
+        <section className="space-y-4">
+          <SectionTitle aside={accepted.length}>Introductions</SectionTitle>
+          <ul className="space-y-4">
+            {accepted.map((i) => (
+              <li key={i.id} className="overflow-hidden rounded-xl border border-ink">
+                <div className="flex items-center justify-between gap-3 bg-mint px-5 py-3">
+                  <span className="font-medium">You both said yes</span>
+                  {typeof i.score === "number" && <span className="font-display text-lg font-bold tabular-nums">{i.score}</span>}
+                </div>
+                <div className="space-y-4 px-5 py-5">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={i.other_name} lit />
                     <div className="min-w-0">
-                      <p className="font-medium">{i.other_name}</p>
-                      {i.headline && <p className="text-sm text-zinc-600">{i.headline}</p>}
+                      <p className="truncate font-display text-lg font-bold leading-tight">{i.other_name}</p>
+                      {i.headline && <p className="truncate text-sm text-neutral-500">{i.headline}</p>}
                     </div>
-                    <Chip tone="good">You both said yes</Chip>
                   </div>
                   {i.first_question && (
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">First question to ask</p>
-                      <p className="mt-1 text-sm">{i.first_question}</p>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-neutral-500">Ask first</p>
+                      <p className="font-display text-lg font-medium leading-snug">“{i.first_question}”</p>
                     </div>
                   )}
-                  {i.match_id && (
-                    <Link href={`/conversations/${i.match_id}`} className="inline-block text-sm font-medium underline underline-offset-2">
-                      Read the conversation
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </Section>
-          )}
-          {sent.length > 0 && (
-            <Section title="Waiting for an answer">
-              {sent.map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3">
-                  <p className="font-medium">{i.other_name}</p>
-                  <Chip tone="busy">Pending</Chip>
-                </li>
-              ))}
-            </Section>
-          )}
-          {declined.length > 0 && (
-            <Section title="Not this time">
-              {declined.map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3">
-                  <p className="text-zinc-600">{i.other_name}</p>
-                  <Chip tone="bad">{i.direction === "sent" ? "Declined" : "You declined"}</Chip>
-                </li>
-              ))}
-            </Section>
-          )}
-        </>
+                  {i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {sent.length > 0 && (
+        <section className="space-y-2">
+          <SectionTitle aside={sent.length}>Waiting for an answer</SectionTitle>
+          <ul className="divide-y divide-line">
+            {sent.map((i) => (
+              <li key={i.id} className="flex items-center gap-3 py-3">
+                <Avatar name={i.other_name} />
+                <p className="min-w-0 flex-1 truncate font-medium">{i.other_name}</p>
+                <Chip tone="busy">Pending</Chip>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {declined.length > 0 && (
+        <section className="space-y-2">
+          <SectionTitle aside={declined.length}>Not this time</SectionTitle>
+          <ul className="divide-y divide-line">
+            {declined.map((i) => (
+              <li key={i.id} className="flex items-center gap-3 py-3 text-neutral-500">
+                <Avatar name={i.other_name} />
+                <p className="min-w-0 flex-1 truncate">{i.other_name}</p>
+                <Chip tone="muted">{i.direction === "sent" ? "Declined" : "You declined"}</Chip>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{title}</h2>
-      <ul className="space-y-3">{children}</ul>
-    </section>
   );
 }
 
@@ -121,26 +124,21 @@ function ReceivedCard({ intro, pid, onDone }: { intro: Intro; pid: string; onDon
   }
 
   return (
-    <li className="space-y-3 rounded-md border border-zinc-200 bg-white p-4">
-      <p>
-        <span className="font-medium">{intro.other_name}</span> would like an introduction.
-      </p>
+    <li className="space-y-4 rounded-xl border border-ink/15 p-5">
+      <div className="flex items-center gap-3">
+        <Avatar name={intro.other_name} />
+        <p className="min-w-0 flex-1">
+          <span className="font-medium">{intro.other_name}</span> would like an introduction.
+        </p>
+      </div>
       {error && <ErrorBox message={error} />}
       <div className="flex gap-3">
-        <button
-          onClick={() => answer("accept")}
-          disabled={busy !== null}
-          className="flex-1 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60 sm:flex-none"
-        >
+        <Button onClick={() => answer("accept")} disabled={busy !== null} className="flex-1 sm:flex-none">
           {busy === "accept" ? "Accepting…" : "Accept"}
-        </button>
-        <button
-          onClick={() => answer("decline")}
-          disabled={busy !== null}
-          className="flex-1 rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50 disabled:opacity-60 sm:flex-none"
-        >
+        </Button>
+        <Button variant="secondary" onClick={() => answer("decline")} disabled={busy !== null} className="flex-1 sm:flex-none">
           {busy === "decline" ? "Declining…" : "Decline"}
-        </button>
+        </Button>
       </div>
     </li>
   );

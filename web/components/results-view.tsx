@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { getMatches, requestIntro, type Intro, type MatchResult } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
-import { getMatches, requestIntro, type Intro, type MatchResult } from "@/lib/api";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
-import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { Empty, ErrorBox, Loading } from "@/components/states";
+import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
+
+type ById = ReturnType<typeof useAttendees>["byId"];
 
 export function ResultsView({ pid }: { pid: string }) {
   const fetchMatches = useCallback(() => getMatches(pid), [pid]);
@@ -22,94 +25,114 @@ export function ResultsView({ pid }: { pid: string }) {
   const yes = matches.filter((m) => m.is_match);
   const no = matches.filter((m) => !m.is_match);
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Who to meet</h1>
-        <p className="text-sm text-zinc-600">
-          {matches.length === 0
-            ? "No results yet."
-            : `${yes.length} ${yes.length === 1 ? "match" : "matches"} from ${matches.length} conversations.`}
-        </p>
-      </div>
-
-      {matches.length === 0 ? (
-        <Empty>
-          No results yet. If your agent is still meeting people, wait for it to finish.{" "}
-          <Link href={`/run/${pid}`} className="font-medium text-zinc-900 underline underline-offset-2">
-            Start a new run
-          </Link>
+  if (matches.length === 0)
+    return (
+      <div className="space-y-8">
+        <PageTitle title="Who to meet" />
+        <Empty title="No results yet">
+          If your agent is still meeting people, wait for it to finish. <TextLink href={`/run/${pid}`}>Start a new run</TextLink>
         </Empty>
-      ) : (
-        <>
-          <Group title="Matches" items={yes} byId={byId} intro={intro} emptyText="No matches this time. Your agent said no for you." />
-          {no.length > 0 && <Group title="Not a match" items={no} byId={byId} />}
-          <Link href={`/run/${pid}`} className="inline-block text-sm font-medium underline underline-offset-2">
-            Run again
-          </Link>
-        </>
+      </div>
+    );
+
+  return (
+    <div className="space-y-12">
+      <PageTitle title={yes.length ? `${yes.length} ${yes.length === 1 ? "person" : "people"} worth meeting` : "No one worth meeting this time"}>
+        <p>
+          From {matches.length} agent {matches.length === 1 ? "conversation" : "conversations"}. Each match comes with the reason and the first thing to ask.
+        </p>
+      </PageTitle>
+
+      <section className="space-y-4">
+        <SectionTitle aside={yes.length || undefined}>Matches</SectionTitle>
+        {yes.length === 0 ? (
+          <Empty>Your agent said no for you this time. That protects your time at the event.</Empty>
+        ) : (
+          <ul className="space-y-4">
+            {yes.map((m) => (
+              <MatchCard key={m.conversation_id} m={m} byId={byId} intro={intro} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {no.length > 0 && (
+        <section className="space-y-2">
+          <SectionTitle aside={no.length}>Not a match</SectionTitle>
+          <ul className="divide-y divide-line">
+            {no.map((m) => (
+              <li key={m.conversation_id} className="flex items-start gap-3 py-3.5">
+                <Avatar name={nameOf(byId, m.b_id)} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium leading-tight">{nameOf(byId, m.b_id)}</p>
+                  <p className="text-[15px] text-neutral-600">{m.verdict.reasons[0] ?? "No reason given."}</p>
+                  <Link href={`/conversations/${m.conversation_id}`} className="text-sm text-neutral-500 underline decoration-ink/20 underline-offset-4 hover:text-ink">
+                    Read the conversation
+                  </Link>
+                </div>
+                <span className="font-display text-xl font-bold tabular-nums text-neutral-400">{m.score}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
+
+      <p className="text-[15px] text-neutral-600">
+        Want a fresh look? <TextLink href={`/run/${pid}`}>Run again</TextLink>
+      </p>
     </div>
   );
 }
 
-function Group({
-  title,
-  items,
-  byId,
-  intro,
-  emptyText,
-}: {
-  title: string;
-  items: MatchResult[];
-  byId: ReturnType<typeof useAttendees>["byId"];
-  intro?: IntroContext;
-  emptyText?: string;
-}) {
+function MatchCard({ m, byId, intro }: { m: MatchResult; byId: ById; intro?: IntroContext }) {
+  const name = nameOf(byId, m.b_id);
+  const headline = byId[m.b_id]?.headline;
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">{title}</h2>
-      {items.length === 0 && emptyText && <Empty>{emptyText}</Empty>}
-      <ul className="space-y-3">
-        {items.map((m) => (
-          <li key={m.conversation_id} className="space-y-3 rounded-md border border-zinc-200 bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-medium">{nameOf(byId, m.b_id)}</p>
-                <p className="text-sm text-zinc-600">{byId[m.b_id]?.headline}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Chip tone={m.is_match ? "good" : "bad"}>{m.is_match ? "Match" : "No match"}</Chip>
-                <span className="text-sm font-semibold tabular-nums" aria-label={`Score ${m.score} out of 100`}>
-                  {m.score}
-                </span>
-              </div>
+    <li className="overflow-hidden rounded-xl border border-ink">
+      <div className="grid sm:grid-cols-[7rem_minmax(0,1fr)]">
+        {/* The score sits in the colour field: the one thing to see at a glance. */}
+        <div className="flex items-baseline gap-3 bg-mint px-5 py-4 sm:flex-col sm:gap-1 sm:py-5">
+          <span className="font-display text-[40px] font-bold leading-none tabular-nums" aria-label={`Score ${m.score} out of 100`}>
+            {m.score}
+          </span>
+          <span className="text-sm font-medium">Match</span>
+        </div>
+        <div className="space-y-4 px-5 py-5">
+          <div className="flex items-center gap-3">
+            <Avatar name={name} lit />
+            <div className="min-w-0">
+              <p className="truncate font-display text-lg font-bold leading-tight">{name}</p>
+              {headline && <p className="truncate text-sm text-neutral-500">{headline}</p>}
             </div>
-            {m.verdict.reasons.length > 0 && (
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Why</p>
-                <ul className="mt-1 list-disc pl-5 text-sm">
-                  {m.verdict.reasons.map((r, i) => (
-                    <li key={i}>{r}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {m.verdict.dealbreaker_hit && <p className="text-sm text-red-700">A dealbreaker came up in the conversation.</p>}
-            {m.verdict.first_question && (
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">First question to ask</p>
-                <p className="mt-1 text-sm">{m.verdict.first_question}</p>
-              </div>
-            )}
-            {intro && m.is_match && <IntroAction match={m} name={nameOf(byId, m.b_id)} ctx={intro} />}
-            <Link href={`/conversations/${m.conversation_id}`} className="inline-block text-sm font-medium underline underline-offset-2">
-              Read the conversation
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+          </div>
+
+          {m.verdict.reasons.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-neutral-500">Why</p>
+              <ul className="space-y-1 text-[15px]">
+                {m.verdict.reasons.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {m.verdict.first_question && (
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-neutral-500">Ask first</p>
+              <p className="font-display text-lg font-medium leading-snug">“{m.verdict.first_question}”</p>
+            </div>
+          )}
+
+          {m.verdict.dealbreaker_hit && <p className="text-[15px] text-red-800">A dealbreaker came up in the conversation.</p>}
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4">
+            {intro && <IntroAction match={m} name={name} ctx={intro} />}
+            <TextLink href={`/conversations/${m.conversation_id}`}>Read the conversation</TextLink>
+          </div>
+        </div>
+      </div>
+    </li>
   );
 }
 
@@ -124,11 +147,7 @@ function IntroAction({ match, name, ctx }: { match: MatchResult; name: string; c
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const existing = ctx.list.find((i) => i.match_id === match.conversation_id || i.other_id === match.b_id);
-  const requestsLink = (
-    <Link href={`/intros/${ctx.pid}`} className="font-medium underline underline-offset-2">
-      Requests
-    </Link>
-  );
+  const requests = <TextLink href={`/intros/${ctx.pid}`}>Requests</TextLink>;
 
   async function ask() {
     setBusy(true);
@@ -146,28 +165,25 @@ function IntroAction({ match, name, ctx }: { match: MatchResult; name: string; c
 
   if (existing?.status === "accepted")
     return (
-      <p className="text-sm text-emerald-800">
-        You both said yes. See the introduction in {requestsLink}.
+      <p className="text-[15px]">
+        <span className="font-medium">You both said yes.</span> See the introduction in {requests}.
       </p>
     );
-  if (existing?.status === "declined") return <p className="text-sm text-zinc-600">Not this time.</p>;
-  if (existing?.direction === "sent" || (sent && !existing)) return <p className="text-sm text-zinc-600">Request sent. Waiting for {name} to answer.</p>;
+  if (existing?.status === "declined") return <p className="text-[15px] text-neutral-500">Not this time.</p>;
+  if (existing?.direction === "sent" || (sent && !existing))
+    return <p className="text-[15px] text-neutral-600">Request sent. Waiting for {name} to answer.</p>;
   if (existing?.direction === "received")
     return (
-      <p className="text-sm">
-        {name} asked to meet you. Answer in {requestsLink}.
+      <p className="text-[15px]">
+        <span className="font-medium">{name} asked to meet you.</span> Answer in {requests}.
       </p>
     );
 
   return (
-    <div className="space-y-2">
-      <button
-        onClick={ask}
-        disabled={busy}
-        className="w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60 sm:w-auto"
-      >
+    <div className="w-full space-y-3 sm:w-auto">
+      <Button onClick={ask} disabled={busy} className="w-full sm:w-auto">
         {busy ? "Sending…" : `Ask ${name} for an intro`}
-      </button>
+      </Button>
       {error && <ErrorBox message={error} />}
     </div>
   );
