@@ -9,7 +9,13 @@ from app.platform import pipeline
 from app.platform.store import MAX_PENDING_REQUESTS, store
 
 client = TestClient(app)
-EVENT = "/events/nova-claude-hackathon"
+EVENT_ID = "nova-claude-hackathon"
+EVENT = f"/events/{EVENT_ID}"
+
+
+def seed_ids() -> set[str]:
+    """Seeded attendee ids, whatever the seed holds today."""
+    return {p.id for p in people.load_event_attendees(EVENT_ID)}
 NOVA = Person(id="N001", source="nova", display_name="Nora", headline="VP Product, fintech", extra={"why": "Scaled a fintech PM team"})
 
 
@@ -38,8 +44,10 @@ def test_health_reports_models_and_mock_flag():
 
 
 def test_event_and_attendees():
-    assert client.get(EVENT).json()["attendee_count"] == 3
-    assert {a["id"] for a in client.get(f"{EVENT}/attendees").json()} == {"R001", "R002", "R003"}
+    ids = seed_ids()
+    assert ids
+    assert client.get(EVENT).json()["attendee_count"] == len(ids)
+    assert {a["id"] for a in client.get(f"{EVENT}/attendees").json()} == ids
     assert client.get("/events/other").status_code == 404
 
 
@@ -109,15 +117,19 @@ def test_brief_404_before_run():
 
 
 def test_double_yes_with_cap_of_pending_requests():
-    match_ids = []
+    pids = []
     for i in range(MAX_PENDING_REQUESTS + 1):
-        pid = join(f"P{i}")
-        run(pid)
-        match_ids.append(next(m.id for m in store.results[pid] if m.b_id == "R001"))
+        pids.append(join(f"P{i}"))
+        run(pids[-1])
+    # Any seeded person that every run matched with serves as the target of all the requests.
+    shared = set.intersection(*({m.b_id for m in store.results[pid]} for pid in pids)) & seed_ids()
+    assert shared, "the runs share no seeded match"
+    target = min(shared)
+    match_ids = [next(m.id for m in store.results[pid] if m.b_id == target) for pid in pids]
 
     for mid in match_ids[:MAX_PENDING_REQUESTS]:
         assert client.post(f"/matches/{mid}/request").json()["status"] == "requested"
-    assert client.post(f"/matches/{match_ids[-1]}/request").status_code == 409   # R001 is at the cap
+    assert client.post(f"/matches/{match_ids[-1]}/request").status_code == 409   # target is at the cap
     assert client.post(f"/matches/{match_ids[0]}/request").status_code == 409    # already requested
 
     assert client.post(f"/matches/{match_ids[0]}/accept").json()["status"] == "accepted"
@@ -136,5 +148,5 @@ def test_delete_live_profile_removes_its_data():
     assert client.get(f"/profiles/{pid}/brief").status_code == 404
     assert client.get(f"/conversations/{conv_id}").status_code == 404
     assert all(pid not in (m.a_id, m.b_id) for m in store.matches.values())
-    assert client.delete("/profiles/R001").status_code == 403
+    assert client.delete(f"/profiles/{min(seed_ids())}").status_code == 403
     assert client.delete(f"/profiles/{pid}").status_code == 404
