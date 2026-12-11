@@ -51,6 +51,30 @@ ruff check .                                 # lint (real errors only, see ruff.
 - Before every commit, run `git status` and read the list. Stage files by name, not `git add -A` or `git add .`.
 - Never push to `main`. One branch per task, named after its id (`a2-conversation`, `d4-ci`), and a small pull request that says how it was checked and links its issue (`Closes #N`).
 
+### Every pull request
+
+Title: `<task id>: <what it does>`, for example `A2: conversation loop with early stop`. The body has these four parts, short:
+
+```markdown
+Closes #N            (the task issue; "Part of #N" if the task isn't finished)
+
+## What
+One or two lines: what changed and why.
+
+## Checked
+How you know it works: commands run (`pytest -q`, `ruff check .`), a real run, what you looked at.
+
+## Affects
+Other parts, the contract, or the front. "None" if none.
+```
+
+Before opening it, check:
+- [ ] Only your part's folder changed (plus your tests and `docs/`). No `contracts.py` change without the board `[decision]` first.
+- [ ] `pytest -q` and `ruff check .` pass in `backend/`.
+- [ ] `git status` read; no `.env`, no secrets, no stray files.
+- [ ] If the task is done: the board post is drafted, to post after the merge.
+- [ ] Review asked from someone in another part (CODEOWNERS does it for owned folders).
+
 ## 4. Tasks and the team board
 
 - **Work from a task issue** (A1 to D8, #15 to #46). Before starting, read its Needs and Done when, and assign the human you work with if nobody is assigned. Use the branch name the issue gives (`<id>-<slug>`) and close it from the PR with `Closes #N`. Front tasks (B1 to B8) have no owner: the human claims one by commenting on it.
