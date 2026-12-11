@@ -54,7 +54,7 @@ Branches from fresh `main`, one PR each, title `<id>: <what>`, `pytest -q` and `
 ### T3 · Post-call debrief (part of #16) — branch `a2-debrief`
 
 - `backend/app/agents/debrief.py`: `debrief(conv: Conversation, card: AgentCard, client=None) -> Debrief` where `Debrief(BaseModel)` is `interest: int (1-5)`, `what_my_human_gets: str`, `concern: str`, `would_meet: bool`, `evidence_turns: list[int]`. One Haiku call per side, structured output, reading only the transcript and that side's public card fields (never `private_goal`). Store per conversation: `debriefs: dict[str, dict[str, Debrief]]` keyed by `conv.id` then `person_id`, plus `for_conversation(conv_id)`, kept only as a fallback; with #78 merged the debriefs go on `conv.debrief` as `{person_id: Debrief.model_dump()}`.
-- `converse` (after T2 lands) runs both debriefs in parallel threads after the last turn, behind env `PART2_DEBRIEF` (default on), with a 10 s cap; a failure is logged and skipped.
+- `converse` (after T2 lands) runs both debriefs in parallel threads after the last turn, behind env `PART2_DEBRIEF` (off unless `"1"`, see the review changes below), with a 10 s cap; a failure is logged and skipped.
 - Tests: schema, `private_goal` absent from the prompt, failure skipped, store keyed right.
 - Contract: `Conversation.debrief` from #78.
 
