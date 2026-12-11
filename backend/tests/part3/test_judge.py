@@ -1,6 +1,6 @@
 import pytest
 
-from app.contracts import AgentCard, Conversation, Turn, Verdict
+from app.contracts import AgentCard, Conversation, Turn
 from app.interview.card import CardItem, Evidence, InterviewCard
 from app.matching import claude_client, vault
 from app.matching.claude_client import LLMError
@@ -96,8 +96,7 @@ def test_outcome_no_skips_writer(monkeypatch, judge):
     v = judge(conv(), card("A1"), card("B1"))
     assert [c[0] for c in fake.calls] == [Score]
     assert v.reasons == [] and (v.value_for_a, v.value_for_b) == (1, 1)
-    if "outcome" in Verdict.model_fields:
-        assert v.outcome == "no"
+    assert v.outcome == "no" and "outcome" in v.model_fields_set
 
 
 def test_outputs_scrubbed(monkeypatch, judge):
@@ -194,13 +193,16 @@ def test_writer_input_has_no_vault_parameter():
     assert "entr" not in " ".join(inspect.signature(mediator.writer_input).parameters)
 
 
-def test_no_outcome_caps_values_when_field_missing(monkeypatch, judge):
+def test_outcome_no_keeps_values_and_is_explicit(monkeypatch, judge):
     use(monkeypatch, Fake(sc=score(outcome="no", value_for_a=5, value_for_b=4)))
     v = judge(conv(), card("A1"), card("B1"))
-    if "outcome" in Verdict.model_fields:
-        assert (v.value_for_a, v.value_for_b) == (5, 4) and v.outcome == "no"
-    else:
-        assert (v.value_for_a, v.value_for_b) == (2, 2)
+    assert (v.value_for_a, v.value_for_b) == (5, 4) and v.outcome == "no" and "outcome" in v.model_fields_set
+
+
+def test_positive_outcome_is_explicit(monkeypatch, judge):
+    use(monkeypatch, Fake(sc=score(outcome="yes_if")))
+    v = judge(conv(), card("A1"), card("B1"))
+    assert v.outcome == "yes_if" and "outcome" in v.model_fields_set
 
 
 def test_fake_tags_are_neutralized(monkeypatch, judge):

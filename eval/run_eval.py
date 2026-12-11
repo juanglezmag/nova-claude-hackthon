@@ -21,7 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from app import agents, matching  # noqa: E402
-from app.contracts import AgentCard, Conversation, Person, Verdict  # noqa: E402
+from app.contracts import AgentCard, Conversation, Person  # noqa: E402
 from app.matching import MATCH_THRESHOLD, MIN_SIDE_VALUE, build_verdict, mediator, score_fields  # noqa: E402
 from eval_metrics import score  # noqa: E402
 from eval_rules import attribute_match  # noqa: E402
@@ -30,7 +30,7 @@ from make_pairs import load_profiles  # noqa: E402
 log = logging.getLogger("eval")
 HERE = Path(__file__).resolve().parent
 METHODS = ("attribute", "mediator_no_vault", "mediator_vault", "full")
-CACHE_SCHEMA = 1
+CACHE_SCHEMA = 2  # 2: dropped the pre-#48 has_outcome field
 
 
 def person(row: dict) -> Person:
@@ -41,22 +41,18 @@ def person(row: dict) -> Person:
                   offers=offers)
 
 
-def _has_outcome() -> bool:
-    return "outcome" in Verdict.model_fields
-
-
 def _cache_path(cache: Path, method: str, a: str, b: str) -> Path:
     model = (os.environ.get("PART3_MODEL") or "default").replace("/", "_")
     return cache / f"{method}__{a}__{b}__{model}.json"
 
 
 def _read_cache(path: Path) -> dict | None:
-    """The cached scorer entry, or None if missing or written under another schema or another Verdict shape."""
+    """The cached scorer entry, or None if missing or written under another schema."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if data.get("schema") != CACHE_SCHEMA or data.get("has_outcome") != _has_outcome() or "fields" not in data:
+    if data.get("schema") != CACHE_SCHEMA or "fields" not in data:
         return None
     return data
 
@@ -78,7 +74,7 @@ def predict(method: str, a: AgentCard, b: AgentCard, profiles: tuple[dict, dict]
         else:
             conv = Conversation(id="eval", a_id=a.person_id, b_id=b.person_id, turns=[])
         sc = mediator.score_pair(conv, a, b, use_vault=method != "mediator_no_vault")
-        entry = {"schema": CACHE_SCHEMA, "has_outcome": _has_outcome(), "fields": score_fields(sc), "rejected": sc.outcome == "no"}
+        entry = {"schema": CACHE_SCHEMA, "fields": score_fields(sc), "rejected": sc.outcome == "no"}
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(entry), encoding="utf-8")
     v = build_verdict(a.person_id, b.person_id, entry["fields"], rejected=entry["rejected"])

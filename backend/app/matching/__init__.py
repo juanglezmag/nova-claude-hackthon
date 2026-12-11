@@ -44,20 +44,20 @@ def score_fields(sc: Score) -> dict:
 
 
 def build_verdict(a_id: str, b_id: str, fields: dict, rejected: bool = False) -> Verdict:
-    """The single place a Verdict is built (judge and the eval). `rejected` is the scorer's "no"."""
-    if "outcome" not in Verdict.model_fields:  # #48 not on main yet
-        fields = {k: v for k, v in fields.items() if k != "outcome"}
-        if rejected:
-            # Without the field "no" would be lost and decide could match a pair the scorer rejected.
-            # Cap both sides below decide's minimum side value (3). Remove once #48 lands.
-            fields["value_for_a"] = min(fields["value_for_a"], 2)
-            fields["value_for_b"] = min(fields["value_for_b"], 2)
+    """The single place a Verdict is built (judge and the eval). `rejected` is the scorer's "no".
+
+    `outcome` is always passed explicitly, so `decide` reads it as the scorer's opinion and not as the default."""
+    fields = dict(fields)
+    if rejected:
+        fields["outcome"] = "no"
+    fields.setdefault("outcome", "no")
     return Verdict(a_id=a_id, b_id=b_id, **fields)
 
 
 def decide(v: Verdict, conversation_id: str) -> MatchResult:
     """Deterministic rule: match only if both sides get value, no dealbreaker was hit and the scorer did not say "no"."""
     score = round((v.value_for_a + v.value_for_b) * 10)
-    rejected = getattr(v, "outcome", "yes") == "no"  # until #48 adds the field, judge caps the values instead
+    # An outcome left at its default is "no opinion" (fakes, older callers); only an explicit "no" rejects.
+    rejected = "outcome" in v.model_fields_set and v.outcome == "no"
     is_match = (not rejected) and (not v.dealbreaker_hit) and min(v.value_for_a, v.value_for_b) >= MIN_SIDE_VALUE and score >= MATCH_THRESHOLD
     return MatchResult(a_id=v.a_id, b_id=v.b_id, is_match=is_match, score=score, verdict=v, conversation_id=conversation_id)

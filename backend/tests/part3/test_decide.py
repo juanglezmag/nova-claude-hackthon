@@ -26,20 +26,24 @@ import run_eval  # noqa: E402
 BASE = dict(a_id="a", b_id="b", evidence=[], first_question="q", reasons=[])
 
 
-class WithOutcome(Verdict):
-    """Stand-in for Verdict once #48 adds the field."""
-    outcome: str = "yes"
-
-
 def test_constants_are_frozen():
     assert MATCH_THRESHOLD == 65 and MIN_SIDE_VALUE == 3
 
 
 def test_outcome_no_is_not_match():
-    v = WithOutcome(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome="no", **BASE)
+    v = Verdict(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome="no", **BASE)
     assert not decide(v, "c").is_match
     for ok in ("yes", "yes_if"):
-        assert decide(WithOutcome(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome=ok, **BASE), "c").is_match
+        assert decide(Verdict(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome=ok, **BASE), "c").is_match
+
+
+def test_omitted_outcome_is_no_opinion_but_explicit_no_rejects():
+    implicit = Verdict(value_for_a=4, value_for_b=4, dealbreaker_hit=False, **BASE)
+    assert implicit.outcome == "no" and decide(implicit, "c").is_match  # default "no" is not the scorer's opinion
+    explicit = Verdict(value_for_a=4, value_for_b=4, dealbreaker_hit=False, outcome="no", **BASE)
+    assert not decide(explicit, "c").is_match
+    reloaded = Verdict.model_validate(explicit.model_dump())
+    assert not decide(reloaded, "c").is_match  # a round trip keeps the outcome explicit
 
 
 def test_contract_rule_unchanged():
@@ -139,11 +143,30 @@ def test_attribute_rule():
     assert rules.attribute_match(_p("a", area="Y"), _p("b", area="Y", p22_tema_mentoria="cocina"))  # same area
 
 
-def test_build_verdict_caps_a_rejection_only_without_the_outcome_field():
-    fields = dict(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome="no", evidence=[], first_question="", reasons=[])
+def test_build_verdict_always_sets_outcome_explicitly():
+    fields = dict(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome="yes", evidence=[], first_question="", reasons=[])
     v = build_verdict("a", "b", fields, rejected=True)
-    assert not decide(v, "c").is_match
-    assert build_verdict("a", "b", {**fields, "outcome": "yes"}).value_for_a == 5
+    assert v.outcome == "no" and "outcome" in v.model_fields_set and not decide(v, "c").is_match
+    assert (v.value_for_a, v.value_for_b) == (5, 5)  # no cap: the outcome field carries the rejection
+    ok = build_verdict("a", "b", fields)
+    assert "outcome" in ok.model_fields_set and decide(ok, "c").is_match
+    bare = build_verdict("a", "b", {k: x for k, x in fields.items() if k != "outcome"})
+    assert "outcome" in bare.model_fields_set and not decide(bare, "c").is_match  # missing means conservative "no"
+
+
+def test_conservative_and_judge_paths_set_outcome(real_parts, monkeypatch):
+    from app.matching.mediator import conservative
+    from app.platform import parts
+    v = build_verdict("a", "b", conservative())
+    assert "outcome" in v.model_fields_set and v.outcome == "no"
+
+    def boom(*a, **k):
+        raise claude_client.LLMError("x")
+    monkeypatch.setattr(claude_client, "ask", boom)
+    conv = Conversation(id="c", a_id="A", b_id="B", turns=[])
+    j = parts.real("judge", "judge")(conv, AgentCard(person_id="A", summary="s", wants=[], offers=[]),
+                                     AgentCard(person_id="B", summary="s", wants=[], offers=[]))
+    assert "outcome" in j.model_fields_set and j.outcome == "no"
 
 
 # ---- runner, end to end with fakes ----
