@@ -1,0 +1,291 @@
+[
+ {
+  "id": "S001",
+  "source": "simulated",
+  "display_name": "Lucía Ortega Benítez",
+  "headline": "Profesora universitaria e investigadora en IA y Machine Learning",
+  "city": "Madrid",
+  "cv_text": "Profesora e investigadora con 7 años de experiencia docente y en proyectos de aprendizaje automático aplicados a la educación superior.\n- Profesora asociada de Inteligencia Artificial en Universidad Politécnica del Henares, 2018 a actualidad\n- Investigadora predoctoral en Laboratorio de Sistemas Inteligentes Cardenal Mendoza, 2016 a 2018\n- Ingeniera de datos junior en Analítica Vértice Sur, 2014 a 2016\n- Máster en Inteligencia Artificial, Instituto Tecnológico Villaverde, 2014",
+  "interests": [
+   "Colaboradores para proyectos de IA aplicada a la educación",
+   "Empresas que busquen formación en machine learning para equipos",
+   "Investigadores en recomendación y matching profesional",
+   "Mentores o founders de herramientas de networking con IA"
+  ],
+  "offers": [
+   "Charlas divulgativas sobre machine learning y ética algorítmica",
+   "Formación práctica en modelos de IA para perfiles no técnicos",
+   "Revisión metodológica de proyectos de datos y evaluación de modelos"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Educación superior e investigación en IA",
+   "trayectoria": "De ingeniería de datos a docencia e investigación universitaria"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S002",
+  "source": "simulated",
+  "display_name": "Ramón Ruiz Castellanos",
+  "headline": "Responsable de IA e Innovación · Sector tecnológico",
+  "city": "Madrid",
+  "cv_text": "Doctor en Ciencias de la Computación con más de 14 años combinando investigación aplicada y gestión de proyectos de innovación en IA.\n- Investigador predoctoral en Laboratorio de Sistemas Inteligentes, Universidad Politécnica de Valdeserrano, 2008 a 2012\n- Científico de datos senior en Grupo Arbolán Digital, 2012 a 2016\n- Jefe de innovación en IA en Telemetría Norte Consultores, 2016 a 2020\n- Director de programas de IA e innovación en Fundación Veracruz Tech, 2020 a actualidad",
+  "interests": [
+   "Fundadores de startups de IA aplicada a recursos humanos y reclutamiento",
+   "Investigadores que trabajen en sistemas de recomendación para redes profesionales",
+   "Empresas de consultoría interesadas en pilotos de IA para conexión entre equipos",
+   "Inversores o programas de aceleración con foco en herramientas de networking"
+  ],
+  "offers": [
+   "Mentoría sobre cómo llevar un prototipo de investigación a un producto piloto",
+   "Orientación para evaluar modelos de IA con criterios de sesgo y privacidad",
+   "Contactos en centros de investigación en Madrid para colaboraciones técnicas"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Tecnología e innovación",
+   "trayectoria": "De investigación académica a gestión de innovación en empresa y fundación"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S003",
+  "source": "simulated",
+  "display_name": "Marta Salvador Quintana",
+  "headline": "Directora general y cofundadora en estrategia de negocio TI e IA, Madrid",
+  "city": "Madrid",
+  "cv_text": "- Analista de sistemas en Grupo Iberoconsult, 1998 a 2003\n- Jefa de proyectos de transformacion digital en Nexova Sistemas, 2003 a 2010\n- Directora de estrategia tecnologica en Vialtec Soluciones, 2010 a 2016\n- Directora de operaciones en Orbitalia Datos, 2016 a 2020\n- Cofundadora y directora general en Ceresia Analytics, 2020 a actualidad\n- Resumen: 25 anos combinando tecnologia, estrategia de negocio e inteligencia artificial aplicada a empresas medianas.",
+  "interests": [
+   "Conectar con responsables de IA en fintech y banca para pilotos conjuntos",
+   "Encontrar inversores o programas de aceleracion centrados en IA empresarial",
+   "Conocer casos de uso reales de asistentes de IA para equipos comerciales",
+   "Hablar con consultores que quieran pasar a roles de producto o emprendimiento"
+  ],
+  "offers": [
+   "Mentoria en estrategia de negocio para proyectos de IA en fases tempranas",
+   "Experiencia en gobierno de datos y cumplimiento para sectores regulados",
+   "Red de contactos en empresas medianas de Madrid dispuestas a probar soluciones"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Direccion ejecutiva",
+   "sector": "Tecnologia e IA empresarial",
+   "trayectoria": "De gran consultora tecnologica a fundadora de startup de IA"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S004",
+  "source": "simulated",
+  "display_name": "Andrés Molina Herrera",
+  "headline": "Director de Investigación en IA y Ciberseguridad · Sector tecnológico e industrial",
+  "city": "Madrid",
+  "cv_text": "Doctor en Inteligencia Artificial con más de dos décadas de trayectoria entre la empresa privada, la docencia universitaria y la divulgación técnica.\n- Consultor senior en transformación digital en Iberdrola Ingeniería Digital, 2003 a 2009\n- Responsable de I+D en seguridad industrial en Sintecno Sistemas Avanzados, 2009 a 2015\n- Fundador y director técnico de Gemelo Labs, gemelos digitales para fábricas, 2015 a 2020\n- Director de proyectos de datos en Factoría Nexus Industrial, 2020 a 2023\n- Profesor asociado de ciencia de datos en tres universidades madrileñas y director de programa de máster, 2012 a actualidad\n- Ponente habitual en eventos de IA y formador de directivos en gestión de proyectos certificada",
+  "interests": [
+   "Cofundadores o CTOs de startups de ciberseguridad industrial",
+   "Investigadores que trabajen en gemelos digitales y datos de planta",
+   "Colaboraciones con universidades para prácticas y proyectos de tesis",
+   "Herramientas de IA que ayuden a encontrar contactos profesionales con afinidad técnica"
+  ],
+  "offers": [
+   "Mentoría en gestión de proyectos de IA para equipos técnicos",
+   "Charlas y talleres sobre IA aplicada a la industria 4.0",
+   "Conexiones con el ecosistema universitario madrileño y con alumni de máster"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Tecnología e industria",
+   "trayectoria": "De consultoría a I+D industrial y después a docencia universitaria"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S005",
+  "source": "simulated",
+  "display_name": "Javier Serrano Gallego",
+  "headline": "Director de Inteligencia Artificial en consultoría tecnológica",
+  "city": "Madrid",
+  "cv_text": "Más de 20 años liderando proyectos de datos e IA para banca, energía y administración pública.\n- Responsable de Analítica Avanzada en Vértice Digital, 2003 a 2009\n- Gerente de Datos e IA en Tercera Ribera Consulting, 2009 a 2016\n- Director de Inteligencia Artificial en Nexolab Ibérica, 2016 a actualidad\n- Docente de máster en aprendizaje profundo en Escuela Politécnica del Norte, 2019 a actualidad",
+  "interests": [
+   "Mentores con experiencia en IA aplicada a sectores regulados",
+   "Startups que automaticen la búsqueda de contactos profesionales",
+   "Colaboraciones para formar talento junior en aprendizaje profundo",
+   "Casos reales de adopción de IA en grandes organizaciones"
+  ],
+  "offers": [
+   "Orientación sobre gobernanza y despliegue de modelos en empresas",
+   "Acceso a una red de ingenieros de datos y científicos de datos",
+   "Charlas o talleres prácticos sobre aprendizaje profundo"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Director, senior (20+ años)",
+   "sector": "Consultoría tecnológica",
+   "trayectoria": "De ingeniería técnica informática a dirección de IA en consultoría"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S006",
+  "source": "simulated",
+  "display_name": "Elena Cordero Vidal",
+  "headline": "Científica de datos especializada en IA generativa y formación técnica",
+  "city": "Madrid",
+  "cv_text": "Científica de datos con unos 7 años de experiencia en modelos predictivos, procesamiento de lenguaje y despliegue en la nube, combinando proyectos de consultoría con docencia en IA.\n- Analista de datos en Datavorte Consulting, 2018 a 2020\n- Científica de datos en Nimbrix Analytics, 2020 a 2023\n- Ingeniera de aprendizaje automático en Kestrel Cloud Labs, 2023 a 2024\n- Docente de aprendizaje profundo en Academia Vértice, 2024 a actualidad",
+  "interests": [
+   "Proyectos de IA generativa aplicada a empresas medianas",
+   "Contactos con profesionales de MLOps y despliegue en la nube",
+   "Colaboración con formadores interesados en currículos de IA",
+   "Ideas sobre herramientas de búsqueda de talento técnico"
+  ],
+  "offers": [
+   "Formación práctica en aprendizaje profundo para equipos no técnicos",
+   "Revisión de arquitecturas de modelos en producción",
+   "Mentoría para perfiles que pasan de analítica a IA"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Tecnología y formación",
+   "trayectoria": "de consultoría de datos a formación en IA"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S007",
+  "source": "simulated",
+  "display_name": "Pablo Navarro Iglesias",
+  "headline": "Ingeniero de Machine Learning junior en IA para sistemas espaciales y satelites",
+  "city": "Madrid",
+  "cv_text": "Ingeniero de machine learning con dos anos de experiencia aplicando modelos a telemetria y observacion de la Tierra.\nEnfoque en explicabilidad de modelos para operaciones criticas.\n- Data analyst en Orbitalis Datos, 2019 a 2021\n- Ingeniero de machine learning junior en Stratos Vigia, 2022 a actualidad\n- Investigacion en IA explicable en Laboratorio Cielo Austral, 2021 a 2022",
+  "interests": [
+   "Empresas de nuevo espacio que busquen talento en ML",
+   "Investigadores en IA explicable para sistemas autonomos",
+   "Colaboraciones en proyectos de datos geoespaciales"
+  ],
+  "offers": [
+   "Experiencia en modelos de deteccion sobre datos de satelite",
+   "Charlas sobre explicabilidad aplicada a produccion",
+   "Ayuda para orientar a perfiles que inician carrera en ML"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Junior",
+   "sector": "Espacio y satelites",
+   "trayectoria": "De analisis de datos a ingenieria de ML en nuevo espacio"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S008",
+  "source": "simulated",
+  "display_name": "Teresa Domínguez Arribas",
+  "headline": "Ingeniera senior de Machine Learning en sector sanitario",
+  "city": "Madrid",
+  "cv_text": "Ingeniera de machine learning con 34 años de experiencia en software y datos, especializada en llevar modelos a producción en entornos sanitarios.\n- Ingeniera senior de ML en Vetaris Analytics, 2014 a actualidad\n- Desarrolladora backend en Grupo Ibermedia Tech, 2006 a 2014\n- Analista programadora en Sistemas Levante Digital, 1991 a 2006",
+  "interests": [
+   "Conocer ingenieros de MLOps que operen modelos en producción",
+   "Proyectos de IA aplicada a diagnóstico y gestión clínica",
+   "Colaboraciones con equipos de producto que quieran integrar IA en flujos profesionales",
+   "Herramientas que faciliten el contacto entre perfiles técnicos y de negocio"
+  ],
+  "offers": [
+   "Asesoría en despliegue, monitorización y reentrenamiento de modelos en producción",
+   "Revisión de arquitecturas de pipelines de datos",
+   "Mentoría para profesionales que pasan de desarrollo tradicional a machine learning"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "senior",
+   "sector": "salud y farmacéutico",
+   "trayectoria": "de desarrollo backend a ML en sector sanitario"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S009",
+  "source": "simulated",
+  "display_name": "Sergio Villalba Ferrer",
+  "headline": "Investigador en IA y Machine Learning | Sector salud y biotecnologia",
+  "city": "Madrid",
+  "cv_text": "- Investigador en inteligencia artificial en Biotek Análisis Clínico, 2021 a actualidad\n- Ingeniero de machine learning junior en Grupo Hipocrates Datos, 2019 a 2021\n- Becario de investigacion en ingenieria biomedica en Instituto Tecnológico Vallecas Salud, 2018 a 2019\n- Doctorando en Tecnologias de la Informacion y las Comunicaciones, en curso\n- Trabajo en modelos de aprendizaje automatico aplicados a imagen medica y señales fisiologicas\n- Experiencia de unos cinco años combinando investigación académica y desarrollo de producto",
+  "interests": [
+   "Conocer ingenieros de ML que trabajen en diagnostico asistido por IA",
+   "Encontrar grupos de investigación para colaborar en publicaciones",
+   "Descubrir herramientas de IA que ayuden a conectar investigadores con empresas",
+   "Hablar con emprendedores del sector salud digital"
+  ],
+  "offers": [
+   "Asesoría en modelos de aprendizaje automatico para datos biomedicos",
+   "Revision metodologica de proyectos de investigación en IA",
+   "Charlas sobre el paso de la investigacion académica a la industria"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Mid-level",
+   "sector": "Salud y biotecnologia",
+   "trayectoria": "De investigacion academica a industria"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S010",
+  "source": "simulated",
+  "display_name": "Irene Lozano Pascual",
+  "headline": "Ingeniera de Machine Learning senior en logística y cadena de suministro",
+  "city": "Madrid",
+  "cv_text": "Resumen: ingeniera de ML con 9 años de experiencia en previsión de demanda y visión artificial para operaciones logísticas.\n- Máster en Ingeniería de Datos, Universidad Politécnica de Alcor\n- Machine Learning Engineer en Tramaflow Logistics, 2016 a 2019\n- Científica de datos en Vedrona Consulting, 2019 a 2021\n- ML Engineer senior en Nodonexo Analytics, 2021 a actualidad",
+  "interests": [
+   "Ingenieros de MLOps que hayan escalado modelos en producción",
+   "Empresas de logística interesadas en IA para optimizar rutas",
+   "Investigadores en aprendizaje por refuerzo aplicado a almacenes",
+   "Fundadores que busquen un co-desarrollador técnico"
+  ],
+  "offers": [
+   "Experiencia en despliegue y monitorización de modelos de previsión",
+   "Mentoría en paso de consultoría de datos a producto",
+   "Conexiones con equipos de operaciones de distribución en Madrid"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Logística y cadena de suministro",
+   "trayectoria": "de consultoría de datos a scale-up de logística"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ }
+]

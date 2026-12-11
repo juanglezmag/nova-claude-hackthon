@@ -41,7 +41,7 @@ def search_nova(query: str, limit: int = 5) -> list[Person]:
         return []
     return [Person(id="N001", source="nova", display_name="Nova placeholder (fake)", headline="Senior product, fintech", city="Madrid",
                    cv_text="Placeholder, not a Nova Recruiter profile.", interests=["Advisory roles"], offers=["Fintech product experience"],
-                   extra={"fake": True})][:limit]
+                   extra={"fake": True, "why": ["Placeholder: shown outside the room, no agent"]})][:limit]
 
 
 def build_card(person: Person) -> AgentCard:
