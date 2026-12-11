@@ -9,7 +9,9 @@ outside the room worth inviting.
 
 Env:
   NOVA_MCP_URL     streamable HTTP endpoint (docs/nova-mcp.md)
-  NOVA_MCP_TOKEN   OAuth access token, sent as `Authorization: Bearer ...`. Never logged.
+  NOVA_TOKEN_FILE  OAuth token file written by scripts/nova_login.py (default backend/.nova_token.json),
+                   refreshed automatically. Preferred over NOVA_MCP_TOKEN.
+  NOVA_MCP_TOKEN   fallback raw OAuth access token, sent as `Authorization: Bearer ...`. Never logged.
   NOVA_TIMEOUT_S   total budget for one search, default 20 seconds.
 """
 from __future__ import annotations
@@ -22,6 +24,7 @@ import os
 from typing import Any
 
 from app.contracts import Person
+from app.people import nova_auth
 
 log = logging.getLogger(__name__)
 
@@ -226,12 +229,13 @@ def _run(coro_factory, timeout: float):
 def search(query: str, limit: int = 5) -> list[Person]:
     """Live Nova search. Never raises: on any failure logs the error class and returns []."""
     url = os.getenv("NOVA_MCP_URL", "").strip()
-    token = os.getenv("NOVA_MCP_TOKEN", "").strip()
-    if not url or not token:
-        log.warning("nova: NOVA_MCP_URL or NOVA_MCP_TOKEN not set, returning []")
-        return []
     timeout = float(os.getenv("NOVA_TIMEOUT_S", DEFAULT_TIMEOUT_S))
     try:
+        # OAuth token file from scripts/nova_login.py (refreshed here) wins over a raw env token.
+        token = nova_auth.access_token() or os.getenv("NOVA_MCP_TOKEN", "").strip()
+        if not url or not token:
+            log.warning("nova: no NOVA_MCP_URL or no token (run scripts/nova_login.py), returning []")
+            return []
         people = _run(lambda: _search_async(query, limit, url, token), timeout)
         log.info("nova: %d profiles", len(people))
         return people
