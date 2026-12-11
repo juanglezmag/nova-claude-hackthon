@@ -52,7 +52,9 @@ def build_cv_text(row: dict, jobs: list[dict]) -> str:
 def to_person(row: dict, jobs: list[dict]) -> Person:
     headline = ", ".join(x for x in (row.get("rol_actual"), row.get("sector")) if x)
     extra = {
+        "p09_reto_profesional": row.get("p09_reto_profesional", ""),
         "p12_mayor_frustracion": row.get("p12_mayor_frustracion", ""),
+        "p16_horas_mes_networking": row.get("p16_horas_mes_networking"),
         "seniority": row.get("seniority", ""),
         "sector": row.get("sector", ""),
         "area": row.get("area", ""),
