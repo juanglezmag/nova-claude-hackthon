@@ -182,25 +182,21 @@ def test_run_with_fake_judge_yields_a_match_and_done_counts_it():
 
 
 def test_double_yes_through_the_api_ends_accepted():
-    pid, _ = create_profile(name="Double Yes")
+    pid, tok = create_profile(name="Double Yes")
     events = parse_sse(client.get(f"/profiles/{pid}/run").text)
     matches = [d for n, d in events if n == "result" and d["is_match"]]
     assert matches, "the fake judge should produce a match"
     m = matches[0]
-    other = m["b_id"]
+    assert m["b_id"] != pid
     assert m["a_id"] == pid
     mid = m["conversation_id"]
 
-    asked = client.post(f"/matches/{mid}/request", json={"by": pid})
+    asked = client.post(f"/matches/{mid}/request", json={"by": pid}, headers=token_header(tok))
     assert asked.status_code == 200, asked.text
     intro = asked.json()
-    assert intro["status"] == "requested"
     assert intro["direction"] == "sent"
-
-    accepted = client.post(f"/intros/{intro['id']}/accept", json={"by": other})
-    assert accepted.status_code == 200, accepted.text
-    assert accepted.json()["status"] == "accepted"
-    assert accepted.json()["match_id"] == mid
+    assert intro["status"] == "accepted"            # a seeded attendee: their agent answers at once
+    assert intro["match_id"] == mid
 
 
 # --- card visibility ----------------------------------------------------------------------------

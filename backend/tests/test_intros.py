@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.contracts import MatchResult, Person, Verdict
 from app.main import app
-from app.platform import intros
+from app.platform import auth, intros
 from app.platform.store import store
 
 client = TestClient(app)
@@ -27,13 +27,26 @@ def fresh_store(monkeypatch):
     monkeypatch.setattr(store, "people", {})
     monkeypatch.setattr(store, "results", {})
     monkeypatch.setattr(store, "intros", {})
+    monkeypatch.setattr(store, "edit_tokens", {})
+    TOKENS.clear()
     yield
+
+
+TOKENS: dict[str, str] = {}
+
+
+def as_owner(pid):
+    """The X-Edit-Token header of pid, as its own browser would send it."""
+    if pid not in TOKENS:
+        TOKENS[pid] = auth.new_token(pid)
+    return {"X-Edit-Token": TOKENS[pid]}
 
 
 def add_person(pid, name=None, headline=None):
     p = Person(id=pid, source="nova", display_name=name or pid,
                headline=headline if headline is not None else f"{pid} headline")
     store.people[pid] = p
+    as_owner(pid)                                   # a live profile: someone holds its token
     return p
 
 
@@ -53,15 +66,15 @@ def add_match(mid, a, b, is_match=True, score=80, question=None):
 
 
 def ask(mid, by):
-    return client.post(f"/matches/{mid}/request", json={"by": by})
+    return client.post(f"/matches/{mid}/request", json={"by": by}, headers=as_owner(by))
 
 
 def answer(iid, action, by):
-    return client.post(f"/intros/{iid}/{action}", json={"by": by})
+    return client.post(f"/intros/{iid}/{action}", json={"by": by}, headers=as_owner(by))
 
 
 def listing(pid):
-    return {row["id"]: row for row in client.get(f"/profiles/{pid}/intros").json()}
+    return {row["id"]: row for row in client.get(f"/profiles/{pid}/intros", headers=as_owner(pid)).json()}
 
 
 def setup_cap_target(n):
@@ -141,7 +154,7 @@ def test_empty_headline_is_returned_as_empty_string():
 
 
 def test_listing_of_unknown_person_is_empty():
-    assert client.get("/profiles/nobody/intros").json() == []
+    assert client.get("/profiles/nobody/intros", headers=as_owner("nobody")).json() == []
 
 
 # --- crossed requests --------------------------------------------------------
@@ -449,6 +462,7 @@ def test_crossed_request_response_equals_row_of_the_requester():
 
 def test_cap_message_uses_id_when_display_name_is_empty():
     store.people["CID42"] = Person(id="CID42", source="nova", display_name="", headline="")
+    as_owner("CID42")                              # a live profile, so the cap applies
     for i in range(1, 6):
         add_person(f"A{i}")
         add_match(f"m{i}", f"A{i}", "CID42")
@@ -459,3 +473,72 @@ def test_cap_message_uses_id_when_display_name_is_empty():
     detail = r.json()["detail"]
     assert detail["code"] == "cap_reached"
     assert detail["message"].startswith("CID42 already has")
+
+
+# Acting for someone else needs their edit token
+
+def test_nobody_can_ask_accept_decline_or_list_for_someone_else():
+    add_match("m1", "A", "B")
+    as_owner("A"), as_owner("B")
+    assert client.post("/matches/m1/request", json={"by": "A"}).status_code == 403                       # no token
+    assert client.post("/matches/m1/request", json={"by": "A"}, headers=as_owner("B")).status_code == 403  # B's token
+    iid = ask("m1", "A").json()["id"]
+    for action in ("accept", "decline"):
+        assert client.post(f"/intros/{iid}/{action}", json={"by": "B"}).status_code == 403
+        assert client.post(f"/intros/{iid}/{action}", json={"by": "B"}, headers=as_owner("A")).status_code == 403
+    assert client.get("/profiles/B/intros").status_code == 403
+    assert client.get("/profiles/B/intros", headers=as_owner("A")).status_code == 403
+    assert listing("B")[iid]["status"] == "requested"                                  # nothing changed
+
+
+def test_a_profile_without_a_token_can_never_act():
+    add_match("m1", "A", "B")
+    assert client.post("/matches/m1/request", json={"by": "A"}, headers={"X-Edit-Token": "guess"}).status_code == 403
+
+
+# Attendees nobody signs in for (seeded, simulated): their agent answers
+
+def add_unowned(pid):
+    store.people[pid] = Person(id=pid, source="dataset", display_name=pid)
+
+
+def test_request_to_an_unowned_attendee_is_accepted_by_their_agent_at_once():
+    add_person("A")
+    add_unowned("S")
+    add_match("m1", "A", "S")
+    r = ask("m1", "A")
+    assert r.status_code == 200 and r.json()["status"] == "accepted"
+    assert listing("A")[r.json()["id"]]["first_question"]                 # A is a_id: gets the opening question
+
+
+def test_unowned_attendees_never_fill_the_cap(monkeypatch):
+    add_unowned("S")
+    for i in range(1, 7):
+        add_person(f"A{i}")
+        add_match(f"m{i}", f"A{i}", "S")
+        assert ask(f"m{i}", f"A{i}").json()["status"] == "accepted"
+
+
+def test_unowned_answer_none_leaves_the_request_pending(monkeypatch):
+    monkeypatch.setenv("UNOWNED_ANSWER", "none")
+    add_person("A")
+    add_unowned("S")
+    add_match("m1", "A", "S")
+    iid = ask("m1", "A").json()["id"]
+    assert listing("A")[iid]["status"] == "requested"
+    assert client.post(f"/intros/{iid}/accept", json={"by": "S"}).status_code == 403   # nobody can answer for S
+
+
+def test_matches_are_owner_only():
+    add_match("m1", "A", "B")
+    assert client.get("/profiles/A/matches").status_code == 403
+    assert client.get("/profiles/A/matches", headers=as_owner("B")).status_code == 403
+    assert [m["conversation_id"] for m in client.get("/profiles/A/matches", headers=as_owner("A")).json()] == ["m1"]
+
+
+def test_403_never_says_whether_the_profile_exists():
+    a = client.get("/profiles/A/intros")
+    add_person("A")
+    b = client.get("/profiles/A/intros")
+    assert a.status_code == b.status_code == 403 and a.json() == b.json()
+    assert a.json()["detail"]["code"] == "not_owner"
