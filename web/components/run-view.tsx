@@ -157,7 +157,7 @@ export function RunView({ pid }: { pid: string }) {
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <PageTitle title={title}>
           <p aria-live="polite">
-            {state.phase === "connecting" && "Picking the people at the event most worth your time."}
+            {state.phase === "connecting" && "Searching the attendees and Nova members for the people most worth your time."}
             {state.phase === "running" && `${finished} of ${total} conversations finished.`}
             {state.phase === "done" && `From ${total} ${total === 1 ? "conversation" : "conversations"}. Your agent said no to the rest for you.`}
             {state.phase === "lost" && "Results so far may be incomplete."}
