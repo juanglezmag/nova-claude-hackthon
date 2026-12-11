@@ -5,3 +5,4 @@ The rules for every coding agent on this repo (Claude Code, Codex, Cursor and ot
 1. **Edit only your part's folder.** If a change touches `backend/app/contracts.py`, stop and ask the human.
 2. **`pytest -q` and `ruff check .` must pass in `backend/`** before opening a pull request.
 3. **Never commit `.env`** or any secret. Never push to `main`.
+4. **Work from a task issue (#15 to #46).** Publish finished work and insights on the team board, issue #47, after the human approves the post.

@@ -15,7 +15,7 @@ pytest -q && ruff check .                                # CI runs both on every
 - **Docker** builds from the repo root so the image includes the kit: `docker build -f backend/Dockerfile -t api .`
 - **Railway:** leave the service's Root Directory empty (repo root); `railway.toml` points it at `backend/Dockerfile` and `/health`.
 
-The skeleton already runs end to end with stubs. Each part replaces only its own stubs and keeps the signatures in `app/contracts.py`. Nobody edits another part's folder; contract changes are announced to the team first and need two approvals (see `CLAUDE.md`).
+The skeleton already runs end to end with stubs. Each part replaces only its own stubs and keeps the signatures in `app/contracts.py`. Nobody edits another part's folder; contract changes are announced on the team board (#47) first and need two approvals (see `CLAUDE.md`).
 
 ## The four parts
 
