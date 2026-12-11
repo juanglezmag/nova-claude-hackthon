@@ -1,0 +1,235 @@
+// Every call to the backend lives here, so a route change touches one file.
+// Contract: backend/app/main.py and backend/app/contracts.py on main.
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8765").replace(/\/+$/, "");
+
+// ---------- Types ----------
+
+export type Source = "dataset" | "nova" | "live";
+
+export interface EventInfo {
+  id: string;
+  name: string;
+  city: string;
+  starts: string; // ISO 8601
+  ends: string;
+  theme: string;
+}
+
+export interface Attendee {
+  id: string;
+  name: string;
+  headline: string;
+  city: string;
+  source: Source;
+}
+
+export interface AgentCard {
+  person_id: string;
+  summary: string;
+  wants: string[];
+  offers: string[];
+  style: string;
+}
+
+export interface CreateProfileInput {
+  name: string;
+  interests: string[];
+  offers: string[];
+  cvText?: string;
+  cvFile?: File | null;
+}
+
+export interface CreatedProfile {
+  profileId: string;
+  card: AgentCard;
+}
+
+export interface Candidate {
+  person_id: string;
+  prefilter_score: number;
+  why: string;
+}
+
+export interface Turn {
+  speaker: string; // person id
+  text: string;
+}
+
+export interface Verdict {
+  a_id: string;
+  b_id: string;
+  value_for_a: number;
+  value_for_b: number;
+  dealbreaker_hit: boolean;
+  evidence: string[];
+  first_question: string;
+  reasons: string[];
+}
+
+export interface MatchResult {
+  a_id: string;
+  b_id: string;
+  is_match: boolean;
+  score: number;
+  verdict: Verdict;
+  conversation_id: string;
+}
+
+export interface Conversation {
+  id: string;
+  a_id: string;
+  b_id: string;
+  turns: Turn[];
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export type RunEvent =
+  | { type: "shortlist"; candidates: Candidate[] }
+  | { type: "turn"; with: string; turn: Turn }
+  | { type: "verdict"; with: string; verdict: Verdict }
+  | { type: "result"; with: string; result: MatchResult }
+  | { type: "error"; with: string | null; stage: string; message: string }
+  | { type: "done"; matches: number; errors: number };
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+// ---------- Helpers ----------
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
+  } catch {
+    throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);
+  }
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const body = await res.json();
+      detail = typeof body?.detail === "string" ? body.detail : "";
+    } catch {
+      // body was not JSON
+    }
+    const msg = res.status === 404 ? "Not found." : detail || `Request failed (${res.status}).`;
+    throw new ApiError(msg, res.status);
+  }
+  return (await res.json()) as T;
+}
+
+/** Splits a comma-separated field into a clean list. */
+export function splitList(s: string): string[] {
+  return s
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+// ---------- Calls ----------
+
+export function getEvent(): Promise<EventInfo> {
+  return request<EventInfo>("/event");
+}
+
+export function getAttendees(): Promise<Attendee[]> {
+  return request<Attendee[]>("/event/attendees");
+}
+
+export async function createProfile(input: CreateProfileInput): Promise<CreatedProfile> {
+  const form = new FormData();
+  form.append("name", input.name);
+  form.append("interests", input.interests.join(", "));
+  form.append("offers", input.offers.join(", "));
+  if (input.cvFile) form.append("cv", input.cvFile);
+  else form.append("cv_text", input.cvText ?? "");
+  const body = await request<{ profile_id: string; card: AgentCard }>("/profiles", {
+    method: "POST",
+    body: form,
+  });
+  return { profileId: body.profile_id, card: body.card };
+}
+
+export function getMatches(profileId: string): Promise<MatchResult[]> {
+  return request<MatchResult[]>(`/profiles/${encodeURIComponent(profileId)}/matches`);
+}
+
+export function getConversation(conversationId: string): Promise<Conversation> {
+  return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`);
+}
+
+export interface RunHandlers {
+  onEvent: (ev: RunEvent) => void;
+  /** The connection dropped before `done`. The stream is closed; it is not retried. */
+  onConnectionError: () => void;
+}
+
+/**
+ * Starts a matching run and streams its events. Returns a function that closes the stream.
+ * The stream is closed on `done`: an open EventSource would reconnect and start another run.
+ */
+export function streamRun(profileId: string, handlers: RunHandlers): () => void {
+  const es = new EventSource(`${API_URL}/profiles/${encodeURIComponent(profileId)}/run`);
+  let finished = false;
+  const close = () => {
+    finished = true;
+    es.close();
+  };
+
+  const parse = (e: Event): Record<string, unknown> | null => {
+    try {
+      return JSON.parse((e as MessageEvent).data);
+    } catch {
+      return null;
+    }
+  };
+
+  es.addEventListener("shortlist", (e) => {
+    const d = parse(e);
+    if (d) handlers.onEvent({ type: "shortlist", candidates: (d.candidates as Candidate[]) ?? [] });
+  });
+  es.addEventListener("turn", (e) => {
+    const d = parse(e);
+    if (d) handlers.onEvent({ type: "turn", with: String(d.with), turn: { speaker: String(d.speaker), text: String(d.text) } });
+  });
+  es.addEventListener("verdict", (e) => {
+    const d = parse(e);
+    if (d) handlers.onEvent({ type: "verdict", with: String(d.with ?? d.b_id), verdict: d as unknown as Verdict });
+  });
+  es.addEventListener("result", (e) => {
+    const d = parse(e);
+    if (d) handlers.onEvent({ type: "result", with: String(d.with ?? d.b_id), result: d as unknown as MatchResult });
+  });
+  es.addEventListener("done", (e) => {
+    const d = parse(e) ?? {};
+    close();
+    handlers.onEvent({ type: "done", matches: Number(d.matches ?? 0), errors: Number(d.errors ?? 0) });
+  });
+  // The server's `error` event and the browser's connection error share this name.
+  // A server event carries data; a connection error does not.
+  es.addEventListener("error", (e) => {
+    if (e instanceof MessageEvent && typeof e.data === "string" && e.data) {
+      const d = parse(e) ?? {};
+      handlers.onEvent({
+        type: "error",
+        with: typeof d.with === "string" ? d.with : null,
+        stage: String(d.stage ?? "run"),
+        message: String(d.message ?? "Something went wrong"),
+      });
+      return;
+    }
+    if (finished) return;
+    close();
+    handlers.onConnectionError();
+  });
+
+  return close;
+}
