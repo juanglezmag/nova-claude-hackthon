@@ -239,9 +239,8 @@ def test_live_profile_card_has_private_fields():
 
 # --- intro guards ---------------------------------------------------------------------------------
 
-def test_intro_on_seed_profile_is_404():
-    r = post_intro("R001")
-    assert r.status_code == 404
+def test_intro_on_seed_profile_is_403_like_any_other_non_owner():
+    assert post_intro("R001").status_code == post_intro("nobody").status_code == 403
 
 
 def test_intro_without_token_is_403():

@@ -542,3 +542,13 @@ def test_403_never_says_whether_the_profile_exists():
     b = client.get("/profiles/A/intros")
     assert a.status_code == b.status_code == 403 and a.json() == b.json()
     assert a.json()["detail"]["code"] == "not_owner"
+
+
+def test_unowned_answer_none_keeps_the_cap_and_nobody_can_free_it(monkeypatch):
+    monkeypatch.setenv("UNOWNED_ANSWER", "none")
+    add_unowned("S")
+    for i in range(1, 6):
+        add_person(f"A{i}")
+        add_match(f"m{i}", f"A{i}", "S")
+    assert all(ask(f"m{i}", f"A{i}").status_code == 200 for i in range(1, 5))
+    assert ask("m5", "A5").json()["detail"]["code"] == "cap_reached"

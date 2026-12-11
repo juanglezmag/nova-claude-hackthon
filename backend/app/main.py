@@ -110,19 +110,19 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     except Exception:
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not build the profile, try again")
+    token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
     store.people[pid] = p
     store.cards[pid] = card_
-    token = auth.new_token(pid)
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 
 @app.post("/profiles/{pid}/intro")
 def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None = Header(None)):
     """Video or audio intro. Updates the person and rebuilds the agent card. Owner only."""
+    auth.require_owner(pid, x_edit_token)              # 403 for unknown, seeded and other people alike
     p0 = store.people.get(pid)
     if p0 is None or p0.source != "live":
         raise HTTPException(404)
-    auth.require_owner(pid, x_edit_token)
     data = _read_upload(media)
     try:
         r = interview.intro_from_media(data, media.content_type or "")
