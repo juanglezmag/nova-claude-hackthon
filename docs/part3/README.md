@@ -32,16 +32,16 @@ Credentials only from the environment, never in code, tests, docs or prompts.
 
 ## Measured numbers
 
-None yet (no keys at the time of writing).
+None yet (no keys at the time of writing). Measure per-call latency on the first real run; revisit the 20 s timeout if scorer or writer calls time out.
 
 ## Decisions
 
 - 2026-12-12: no API keys during the first build session, so every test uses fakes; every real call is listed under "Pending for Álvaro".
 - 2026-12-12: `Verdict.outcome` is not on `main` (#48 is only on `jgm/develop`). Part 3 never edits `contracts.py`. `judge` computes the outcome and sets it only if `Verdict` has the field; `decide` reads `getattr(v, "outcome", "yes")`. Why: no contract change from Part 3, and the code works before and after #48 lands.
 - 2026-12-12: offline mode is the platform's `MOCK_PARTS` and `conftest.py` sets it to `all`. Tests of real functions use the `real_parts` fixture or `parts.real(group, name)`. Why: one mock mechanism for the whole repo; Part 3 adds none.
-- 2026-12-12: owner checks in the interview router copy the logic of `main.py` `_owner` (`store.edit_tokens` plus `secrets.compare_digest`, header `X-Edit-Token`). Why: `_owner` is not importable from outside `main.py` and `main.py` belongs to Part 4; see the open ask.
-- 2026-12-12: the snapshot file (`PART3_STATE`) is one JSON object with sections. `vault.py` exposes `save_section(name, data)` and `load_section(name)` (read-merge-write); the vault uses section `vault`, the interview router uses `interviews`. Why: two writers, one file, no clobbering.
-- 2026-12-12: `livekit` is not installed, so it is imported lazily inside functions and tests inject fakes. Why: Dockerfile and requirements belong to Part 4.
+- 2026-12-12: owner checks in the interview router will copy the logic of `main.py` `_owner` (`store.edit_tokens` plus `secrets.compare_digest`, header `X-Edit-Token`). Why: `_owner` is not importable from outside `main.py` and `main.py` belongs to Part 4; see the open ask.
+- 2026-12-12: the snapshot file (`PART3_STATE`) is one JSON object with sections. `vault.py` will expose `save_section(name, data)` and `load_section(name)` (read-merge-write); the vault will use section `vault`, the interview router `interviews`. Why: two writers, one file, no clobbering.
+- 2026-12-12: `livekit` is not installed, so it will be imported lazily inside functions and tests will inject fakes. Why: Dockerfile and requirements belong to Part 4.
 - 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
 
 ## Open asks to other parts
@@ -61,7 +61,8 @@ None yet (no keys at the time of writing).
 - The client is created lazily (`anthropic.Anthropic(timeout=20.0, max_retries=1)`) inside the `try`, so a missing key raises `LLMError`, not a crash.
 - `LLMError` is raised on any SDK error, `stop_reason` of `refusal` or `max_tokens`, or a `None` `parsed_output`.
 - `PART3_MODEL` overrides the `model` argument.
-- `usage_log` gets one dict per successful call: `model`, `input_tokens`, `output_tokens`, `ms`.
+- `usage_log` gets one dict per call that reaches a response (including `refusal` and `max_tokens`; not when the SDK raises): `model`, `input_tokens`, `output_tokens`, `ms`.
+- `LLMError` carries only the exception type name, never the exception text (prompts can hold secrets and pydantic errors echo input).
 - Tests: `backend/tests/part3/test_claude_client.py` (fake client via the module-level `_make_client`).
 
 ## Task 2: Tiered card
@@ -94,7 +95,7 @@ Not built yet.
 
 ## Pending for Álvaro (needs keys or accounts)
 
-If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first.
+If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
 
 - Task 1 step 4: one real call to confirm `messages.parse` with `anthropic==2.20.0` (a two-field schema; expect a parsed object and `stop_reason == "end_turn"`). The signature was checked from the installed source only.
 - Task 4 step 4: `python -m app.matching.cli shortlist R153`.

@@ -43,12 +43,12 @@ def ask(model: str, system: str, user: str, schema: type[T], max_tokens: int = 8
             output_config={"effort": "low"},
         )
     except Exception as exc:  # SDK, network, auth, missing key: never crash the caller
-        raise LLMError(f"claude call failed: {type(exc).__name__}: {exc}") from exc
-    usage = getattr(resp, "usage", None)
+        # Type name only: prompts can hold secrets and pydantic errors echo the input.
+        raise LLMError(f"claude call failed: {type(exc).__name__}") from exc
     usage_log.append({
         "model": model,
-        "input_tokens": getattr(usage, "input_tokens", 0),
-        "output_tokens": getattr(usage, "output_tokens", 0),
+        "input_tokens": resp.usage.input_tokens,
+        "output_tokens": resp.usage.output_tokens,
         "ms": round((time.monotonic() - start) * 1000),
     })
     if resp.stop_reason in ("refusal", "max_tokens"):

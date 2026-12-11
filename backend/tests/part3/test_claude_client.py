@@ -100,3 +100,50 @@ def test_part3_model_env_overrides(monkeypatch):
 
 def test_constants():
     assert cc.HAIKU == "claude-haiku-5-5" and cc.SONNET == "claude-sonnet-5-5"
+
+
+def test_lazy_client_reused_across_calls(monkeypatch):
+    made = []
+    messages = FakeMessages(_reply(Out(a=1, b="x")))
+
+    def factory():
+        made.append(1)
+        return SimpleNamespace(messages=messages)
+
+    monkeypatch.setattr(cc, "_make_client", factory)
+    cc.ask(cc.HAIKU, "s", "u", Out)
+    cc.ask(cc.HAIKU, "s", "u", Out)
+    assert len(made) == 1 and len(messages.calls) == 2
+
+
+def test_failed_constructor_leaves_client_none_and_retries(monkeypatch):
+    attempts = []
+    messages = FakeMessages(_reply(Out(a=1, b="x")))
+
+    def factory():
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise RuntimeError("no key")
+        return SimpleNamespace(messages=messages)
+
+    monkeypatch.setattr(cc, "_make_client", factory)
+    with pytest.raises(cc.LLMError):
+        cc.ask(cc.HAIKU, "s", "u", Out)
+    assert cc._client is None
+    assert cc.ask(cc.HAIKU, "s", "u", Out).a == 1
+    assert len(attempts) == 2
+
+
+def test_refusal_still_logs_usage(monkeypatch):
+    _install(monkeypatch, FakeMessages(_reply(None, "refusal")))
+    with pytest.raises(cc.LLMError):
+        cc.ask(cc.HAIKU, "s", "u", Out)
+    assert len(cc.usage_log) == 1
+
+
+def test_error_message_has_type_name_only(monkeypatch):
+    _install(monkeypatch, FakeMessages(error=ValueError("secret-prompt-text")))
+    with pytest.raises(cc.LLMError) as ei:
+        cc.ask(cc.HAIKU, "s", "u", Out)
+    assert "ValueError" in str(ei.value) and "secret-prompt-text" not in str(ei.value)
+    assert isinstance(ei.value.__cause__, ValueError)
