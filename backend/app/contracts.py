@@ -58,6 +58,7 @@ class Person(BaseModel):
     intro_transcript: str = ""      # from the video or audio interview (interview/)
     intro_style: str = ""           # how they talk, from the interview
     consent_at: datetime | None = None  # set when a live attendee accepts the terms on sign-up
+    email: str = ""                 # live attendees only; the brief is sent here. Private: never log or expose it
 
 
 class AgentCard(BaseModel):
