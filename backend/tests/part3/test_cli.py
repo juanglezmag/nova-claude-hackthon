@@ -3,9 +3,12 @@ from app.contracts import AgentCard, Conversation, Person, Turn
 from app.matching import claude_client
 from app.matching.cli import main
 from app.matching.mediator import Score, Words
+from app.matching.shortlisting import Pick, Picks
 
 
 def fake_ask(model, system, user, schema, max_tokens=8000):
+    if schema is Picks:
+        return Picks(picks=[Pick(person_id="R151", score=0.9, why="fit")])
     if schema is Score:
         return Score(value_for_a=5, value_for_b=5, dealbreaker_hit=False, outcome="yes", has_public_topic=True)
     return Words(topic="Data tools", reasons=["Both build data"], evidence=[], first_question="What do you build?")
