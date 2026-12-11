@@ -81,10 +81,10 @@ def _ask_texts(card: AgentCard, use_vault: bool = True) -> list[str]:
     return [i.text for i in entry.ask] if entry else []
 
 
-def said_in(texts: list[str], conv: Conversation) -> list[str]:
-    """The texts whose normalized form appears, on word boundaries, in the normalized transcript."""
-    spoken = f" {normalize(' '.join(t.text for t in conv.turns))} "
-    return [t for t in texts if normalize(t) and f" {normalize(t)} " in spoken]
+def said_in(texts: list[str], conv: Conversation, speaker: str) -> list[str]:
+    """The texts whose normalized form appears, on word boundaries, inside one turn spoken by `speaker`."""
+    turns = [f" {normalize(t.text)} " for t in conv.turns if t.speaker == speaker]
+    return [t for t in texts if (n := normalize(t)) and any(f" {n} " in turn for turn in turns)]
 
 
 def writer_input(public_a: str, public_b: str, transcript: str) -> str:
@@ -117,9 +117,9 @@ def score_pair(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool =
 
 
 def write_pair(conv: Conversation, a: AgentCard, b: AgentCard) -> Words:
-    """Sonnet. Public cards, ask items actually said in the transcript, and the transcript. Never a vault object,
+    """Sonnet. Public cards, ask items their owner actually said, and the transcript. Never a vault object,
     secret, private note or an ask item that was not said (the other side never shared it)."""
-    ask_a, ask_b = said_in(_ask_texts(a), conv), said_in(_ask_texts(b), conv)
+    ask_a, ask_b = said_in(_ask_texts(a), conv, a.person_id), said_in(_ask_texts(b), conv, b.person_id)
     user = writer_input(public_card(a, ask_a), public_card(b, ask_b), transcript_text(conv))
     return claude_client.ask(claude_client.SONNET, _prompt("write.v1.md"), user, Words)
 

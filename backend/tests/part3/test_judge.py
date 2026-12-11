@@ -258,3 +258,17 @@ def test_scorer_ask_view_prefers_card_ask_over_vault(monkeypatch):
     assert "card ask text" in with_card and "vault ask text" not in with_card
     without = mediator.scorer_input(conv(), card("A1"), card("B1"))
     assert "vault ask text" in without
+
+
+def test_ask_item_counts_as_said_only_in_its_owners_turns(monkeypatch, judge):
+    a = card("A1", ask=["open to advising startups"])
+    by_b = Conversation(id="c", a_id="A1", b_id="B1", turns=[
+        Turn(speaker="A1", text="Hi there."), Turn(speaker="B1", text="I heard you are open to advising startups?")])
+    fake = use(monkeypatch, Fake())
+    judge(by_b, a, card("B1"))
+    assert "- open to advising startups" not in _writer_prompt(fake)
+    by_a = Conversation(id="c", a_id="A1", b_id="B1", turns=[
+        Turn(speaker="A1", text="I am open to advising startups."), Turn(speaker="B1", text="Nice.")])
+    fake = use(monkeypatch, Fake())
+    judge(by_a, a, card("B1"))
+    assert "- open to advising startups" in _writer_prompt(fake)
