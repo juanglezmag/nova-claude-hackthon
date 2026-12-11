@@ -25,8 +25,13 @@ OAuth 2.1 bearer tokens. The token is **not** in the URL, and API-key headers ar
 
 The value currently in `NOVA_MCP_TOKEN` is shaped like `<prefix>_<id>:<secret>` (an API key pair,
 not an OAuth access token). Sent as `Authorization: Bearer <value>` (whole value, or either part)
-the server answers `401 Token is invalid or expired.` Basic auth and `X-API-Key` get
-`Bearer token required.`
+the server answers `401 Token is invalid or expired.` Basic auth, `X-API-Key` and the token as a
+query parameter (`?token=`, `?access_token=`, `?api_key=`, `?key=`) all get `Bearer token required.`
+
+A second token issued at 22:03 the same evening has the same `<prefix>_<id>:<secret>` shape and gets
+the same `401 Token is invalid or expired.` Two fresh credentials from the same source failing the
+same way means that source issues a credential of a different kind (most likely an API key or OAuth
+client credential for another Nova API), not an MCP access token.
 
 What unblocks it: an OAuth access token (plus refresh token) obtained once through the
 authorization code + PKCE flow, logging in with the staging Recruiter account. The backend then
