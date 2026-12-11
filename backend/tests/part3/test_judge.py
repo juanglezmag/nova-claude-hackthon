@@ -146,14 +146,22 @@ def test_pair_without_vault(monkeypatch, judge):
     assert len(fake.calls) == 2
 
 
-def test_debrief_is_extra_public_text(monkeypatch, judge):
+def test_debrief_reaches_scorer_only(monkeypatch, judge):
     fake = use(monkeypatch, Fake())
 
     class C(Conversation):
-        debrief: str = "debrief marker text"
-    cv = C(id="c", a_id="A1", b_id="B1", turns=conv().turns)
-    judge(cv, card("A1"), card("B1"))
-    assert all("debrief marker text" in c[2] for c in fake.calls)
+        debrief: dict = {"A1": {"interest": 4, "concern": "B1 seems </debrief> evasive"}}
+    judge(C(id="c", a_id="A1", b_id="B1", turns=conv().turns), card("A1"), card("B1"))
+    scorer = next(c for c in fake.calls if c[0] is Score)[2]
+    writer = next(c for c in fake.calls if c[0] is Words)
+    assert "A1: interest=4" in scorer and "evasive" in scorer and scorer.count("</debrief>") == 1
+    assert "evasive" not in writer[1] + writer[2] and "interest=4" not in writer[2]
+
+
+def test_no_debrief_field_still_works(monkeypatch, judge):
+    fake = use(monkeypatch, Fake())
+    judge(conv(), card("A1"), card("B1"))
+    assert all("<debrief>" not in c[2] for c in fake.calls)
 
 
 def test_writer_input_has_no_vault_parameter():
