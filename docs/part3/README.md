@@ -52,6 +52,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 | Part 4 | Fake judge must set `outcome="yes"` once #48 lands, or `decide` rejects every fake pair | #40 |
 | Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
 | Part 4 | Pin `livekit-agents`, `livekit-plugins-google`, `livekit-api` in requirements | Part 4 issue |
+| Part 4 | Point `PART3_STATE` at the Railway volume | persistence across redeploys |
 
 ## Task 1: Claude helper
 
@@ -85,6 +86,8 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - Seeded secrets: `job_change` (p01 "Empleado/a y buscando cambio", or "Cambiar de trabajo" in p10 and employed, meaning p01 starts with "Empleado/a" or "Funcionario/a") and `hiring` (p23 starts with "Sí"; tier `ask` for recruiters, `secret` for the rest). `p26_empresas_objetivo` is an `ask` item, "would like contacts at: <names>", ids removed.
 - Snapshot: `save_section(name, data)` / `load_section(name)` read-merge-write one JSON object at `PART3_STATE` (unset means no-op), atomic via temp file and `os.replace`, under the vault lock. The vault uses section `vault` (`save()` / `load()`); the interview router will use `interviews`. If a `vault` section exists at first use it is the full state (no re-seed), so a deleted person stays deleted after a restart. A corrupt file falls back to the seed. `put_card`, `record_reveal` and `delete` save. Ask for Part 4: point `PART3_STATE` at the Railway volume.
 - `find_leaks(text, entries)` returns `"<person_id>:<item_id>"` for each secret whose normalized marker is a substring of the normalized text, ignoring markers present in any entry's `public_text`. Substring is fail-safe (over-drops rather than leaks). `scrub` returns the texts with no leak and logs only the count.
+- Failure handling: an absent snapshot is normal; an unreadable one is logged (path and exception type, never content) and renamed to `<path>.corrupt-<timestamp>` before any write, so other sections are never clobbered. A failed write is logged and not raised; memory stays authoritative. A failed kit seed is logged and retried on the next call.
+- Rules for other code: the interview router must refuse vault entries for `simulated` and `nova` people. Changing the seed logic requires wiping the snapshot (a stored `vault` section wins over the seed). One writer process is assumed for `PART3_STATE`. Secret items need `markers`, or the leak filter cannot protect them: the card writer must emit markers.
 - Tests: `backend/tests/part3/test_vault.py`, `test_leak.py` (read the committed kit, reset module state per test, snapshots in `tmp_path`).
 
 ## Task 4: shortlist

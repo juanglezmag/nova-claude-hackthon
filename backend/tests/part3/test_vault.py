@@ -1,17 +1,10 @@
 import json
+import logging
 
 import pytest
 
 from app.interview.card import CardItem, Evidence, InterviewCard
 from app.matching import vault
-
-
-@pytest.fixture(autouse=True)
-def fresh_vault(monkeypatch):
-    monkeypatch.delenv("PART3_STATE", raising=False)
-    vault._reset()
-    yield
-    vault._reset()
 
 
 def test_seed_employer_skips_self_employed():
@@ -122,3 +115,84 @@ def test_corrupt_snapshot_falls_back_to_seed(tmp_path, monkeypatch):
     path.write_text("{not json")
     monkeypatch.setenv("PART3_STATE", str(path))
     assert vault.get("R153") is not None
+
+
+def test_corrupt_snapshot_is_quarantined_and_logged(tmp_path, monkeypatch, caplog):
+    path = tmp_path / "s.json"
+    path.write_text("{not json")
+    monkeypatch.setenv("PART3_STATE", str(path))
+    with caplog.at_level(logging.WARNING):
+        assert vault.get("R153") is not None
+    assert "unreadable" in caplog.text and "not json" not in caplog.text
+    assert [p.name for p in tmp_path.glob("s.json.corrupt-*")] == [p.name for p in tmp_path.iterdir()]
+    vault.save_section("interviews", {"k": 1})  # a later write does not lose the bad file
+    assert len(list(tmp_path.glob("s.json.corrupt-*"))) == 1
+    assert json.loads(path.read_text()) == {"interviews": {"k": 1}}
+
+
+def test_invalid_vault_section_logs_and_seeds(tmp_path, monkeypatch, caplog):
+    path = tmp_path / "s.json"
+    path.write_text(json.dumps({"vault": {"R1": {"nope": 1}}, "interviews": {"k": 1}}))
+    monkeypatch.setenv("PART3_STATE", str(path))
+    with caplog.at_level(logging.WARNING):
+        assert vault.get("R153") is not None
+    assert "falling back" in caplog.text
+    assert vault.load_section("interviews") == {"k": 1}
+
+
+def test_failed_write_is_logged_not_raised(tmp_path, monkeypatch, caplog):
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    monkeypatch.setenv("PART3_STATE", str(blocker / "state.json"))
+    with caplog.at_level(logging.ERROR):
+        vault.put_card(_card(), "pub")
+    assert "write failed" in caplog.text
+    assert vault.get("R153").public_text == "pub"
+
+
+def test_get_returns_a_copy():
+    vault.get("R153").revealed["x"] = ["y"]
+    assert vault.get("R153").revealed == {}
+
+
+def test_failed_seed_does_not_mark_ready(monkeypatch, tmp_path):
+    monkeypatch.setattr(vault, "JSON_DIR", tmp_path)
+    assert vault.get("R153") is None
+    monkeypatch.undo()
+    vault._reset()
+    assert vault.get("R153") is not None
+
+
+def _kit(tmp_path, monkeypatch, rows, jobs):
+    (tmp_path / "respuestas.json").write_text(json.dumps(rows))
+    (tmp_path / "historial_laboral.json").write_text(json.dumps(jobs))
+    monkeypatch.setattr(vault, "JSON_DIR", tmp_path)
+
+
+def _row(pid, situacion, p10="", p23="No"):
+    return {"id": pid, "p01_situacion_laboral": situacion, "p10_objetivos": p10, "p23_contratando": p23,
+            "rol_actual": "Role", "area": "Area", "p26_empresas_objetivo": ""}
+
+
+def _job(pid, n, eid, name, actual):
+    return {"persona_id": pid, "orden": n, "empresa_id": eid, "empresa": name, "actual": actual}
+
+
+def test_two_current_jobs_and_past_excluded(tmp_path, monkeypatch):
+    _kit(tmp_path, monkeypatch, [_row("P1", "Empleado/a por cuenta ajena")], [
+        _job("P1", 1, "E1", "A", "Sí"), _job("P1", 2, "E2", "B", "Sí"), _job("P1", 3, "E3", "C", "No"),
+        _job("P1", 4, "", "Por cuenta propia", "Sí"),
+    ])
+    assert vault.seed_from_kit(["P1"]) == 1
+    e = vault.get("P1")
+    assert e.employer_ids == ["E1", "E2"] and "A" in e.public_text and "C" not in e.public_text.split()
+
+
+def test_p10_job_change_needs_employment(tmp_path, monkeypatch):
+    _kit(tmp_path, monkeypatch, [
+        _row("P1", "Empleado/a por cuenta ajena", "Cambiar de trabajo; Ganar visibilidad"),
+        _row("P2", "Autónomo/a o freelance", "Cambiar de trabajo; Ganar visibilidad"),
+    ], [])
+    vault.seed_from_kit(["P1", "P2"])
+    assert [s.id for s in vault.get("P1").secrets] == ["job_change"]
+    assert vault.get("P2").secrets == []

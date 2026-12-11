@@ -6,10 +6,12 @@ snapshotted to a JSON file (env PART3_STATE) shared with the interview router vi
 """
 
 import json
+import logging
 import os
 import re
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -21,6 +23,7 @@ RECRUITERS = {"R151", "R170", "R198"}
 DEMO_IDS = ["R151", "R152", "R153", "R170", "R171", "R172", "R198", "R023"]
 SELF_EMPLOYED = "Por cuenta propia"
 
+log = logging.getLogger(__name__)
 _lock = threading.RLock()
 _entries: "dict[str, VaultEntry]" = {}
 _ready = False
@@ -45,11 +48,23 @@ def _state_path() -> Path | None:
 
 
 def _read_all(path: Path) -> dict:
+    """The whole snapshot. Absent file is normal; an unreadable one is quarantined so no write clobbers it."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        if not isinstance(data, dict):
+            raise ValueError("snapshot is not an object")
+        return data
+    except FileNotFoundError:
         return {}
-    return data if isinstance(data, dict) else {}
+    except (OSError, ValueError) as exc:
+        aside = path.with_name(f"{path.name}.corrupt-{int(time.time())}")
+        try:
+            os.replace(path, aside)
+            moved = f"moved to {aside}"
+        except OSError:
+            moved = "could not be moved aside"
+        log.warning("snapshot %s unreadable (%s), %s", path, type(exc).__name__, moved)
+        return {}
 
 
 def save_section(name: str, data) -> None:
@@ -81,8 +96,12 @@ def load_section(name: str):
 
 
 def save() -> None:
+    """Best-effort: a failed write is logged, in-memory state stays authoritative."""
     with _lock:
-        save_section("vault", {pid: e.model_dump() for pid, e in _entries.items()})
+        try:
+            save_section("vault", {pid: e.model_dump() for pid, e in _entries.items()})
+        except OSError as exc:
+            log.error("vault snapshot write failed (%s): %s", type(exc).__name__, _state_path())
 
 
 def load() -> bool:
@@ -93,7 +112,8 @@ def load() -> bool:
         return False
     try:
         loaded = {pid: VaultEntry.model_validate(v) for pid, v in raw.items()}
-    except ValueError:
+    except ValueError as exc:
+        log.warning("vault section invalid (%s), ignoring it", type(exc).__name__)
         return False
     with _lock:
         _entries = loaded
@@ -152,7 +172,8 @@ def seed_from_kit(ids: list[str] | None = None) -> int:
     try:
         rows = {r["id"]: r for r in json.loads((JSON_DIR / "respuestas.json").read_text(encoding="utf-8"))}
         history = json.loads((JSON_DIR / "historial_laboral.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError, KeyError):
+    except (OSError, ValueError, KeyError) as exc:
+        log.warning("kit seed failed (%s)", type(exc).__name__)
         return 0
     jobs: dict[str, list[dict]] = {}
     for h in sorted(history, key=lambda h: h.get("orden", 0)):
@@ -171,9 +192,12 @@ def _ensure() -> None:
     with _lock:
         if _ready:
             return
-        _ready = True
         if not load():
-            seed_from_kit()
+            if _state_path() is not None and load_section("vault") is not None:
+                log.warning("vault snapshot unusable, falling back to the kit seed")
+            if seed_from_kit() == 0:
+                return  # seed failed: stay not ready so the next call retries
+        _ready = True
 
 
 def _reset() -> None:
@@ -189,7 +213,8 @@ def _reset() -> None:
 def get(person_id: str) -> VaultEntry | None:
     _ensure()
     with _lock:
-        return _entries.get(person_id)
+        entry = _entries.get(person_id)
+        return entry.model_copy(deep=True) if entry else None
 
 
 def put_card(card: InterviewCard, public_text: str, employer_ids: list[str] | None = None) -> VaultEntry:
@@ -204,7 +229,7 @@ def put_card(card: InterviewCard, public_text: str, employer_ids: list[str] | No
             employer_ids=employer_ids if employer_ids is not None else (old.employer_ids if old else []),
             do_not_tell=[i.text for i in card.items if i.category == "exclusion"],
             is_recruiter=card.person_id in RECRUITERS,
-            revealed=old.revealed if old else {},
+            revealed={k: list(v) for k, v in old.revealed.items()} if old else {},
         )
         _entries[card.person_id] = entry
         save()
