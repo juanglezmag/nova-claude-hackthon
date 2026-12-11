@@ -66,7 +66,7 @@ Not used on purpose: `agent_search_criteria` (free text, but it creates its own 
 | `totalYearsOfExperience` | `13` | `cv_text`, `extra.years_experience`, `why` |
 | `latestExperience` | `{title, company, isCurrent, endDate?}` | `cv_text`, `extra.company`, `why` |
 | `latestEducation` | `{school, degree, fieldOfStudy}` | `cv_text` |
-| `matchPercentage` | `93` | `extra.match_percentage`, `why` |
+| `matchPercentage` | `93` | `extra.nova_match` (internal, never shown: not in `why` nor any public text) |
 | `searchPercentage`, `novaPercentage` | `83`, `73` | not used |
 | `isNova`, `isOpenToWork`, `isOpenToOpportunities` | `false` | `extra.is_nova_member`, `extra.open_to_work` |
 | `blacklist` | `null` or `{reason, blacklistedAt, blacklistedBy}` | rows with a blacklist are dropped |
