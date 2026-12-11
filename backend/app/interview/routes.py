@@ -31,6 +31,7 @@ MAX_ITEMS, MAX_ITEM_TEXT, MAX_MARKERS, MAX_MARKER = 40, 500, 10, 80
 _lock = threading.RLock()
 _write_lock = threading.Lock()
 _interviews: dict[str, Interview] = {}
+_voice_started: set[str] = set()  # interviews whose agent was already dispatched (in-process)
 _loaded = False
 
 
@@ -57,6 +58,7 @@ def _reset() -> None:
     global _loaded
     with _lock:
         _interviews.clear()
+        _voice_started.clear()
         _loaded = False
 
 
@@ -163,6 +165,8 @@ def transcript(iid: str, body: Transcript, x_worker_token: str | None = Header(N
         iv = _interviews.get(iid)
         if iv is None:
             raise HTTPException(404, "unknown interview")
+        if body.role == "user" and _answered(iv) >= MAX_USER_TURNS:
+            return Response(status_code=204)  # same bound as /turns: ignore, do not fail the worker
         iv.turns.append((body.role, body.text))
     _persist()
     return Response(status_code=204)
@@ -171,9 +175,15 @@ def transcript(iid: str, body: Transcript, x_worker_token: str | None = Header(N
 @router.post("/{iid}/voice")
 def start_voice(iid: str, x_edit_token: str | None = Header(None)):
     iv = _get(iid, x_edit_token)
+    with _lock:  # claim the dispatch: a second call (reload, retry) only gets a fresh token for the same room
+        first = iid not in _voice_started
+        _voice_started.add(iid)
     try:
-        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}")
+        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}", dispatch=first)
     except voice.VoiceUnavailable as exc:
+        if first:
+            with _lock:
+                _voice_started.discard(iid)
         raise HTTPException(503, str(exc)) from None
 
 

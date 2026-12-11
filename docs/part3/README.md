@@ -61,6 +61,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 | Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
 | Part 4 | Pin `livekit-agents`, `livekit-plugins-google`, `livekit-api` in requirements | Part 4 issue |
 | Part 4 | Run the worker as a second process (`python -m app.interview.worker.main dev`) with `API_BASE_URL`, `WORKER_TOKEN`, `GOOGLE_API_KEY` and the LiveKit variables; the API needs `WORKER_TOKEN` and the LiveKit variables too | Part 4 issue |
+| Web (B3/B4) | On data message `{type: card_ready}` (topic `interview`) call `POST /interviews/{iid}/finish` with `X-Edit-Token`; fallback after `HARD_CAP_SECONDS` | Task 7 |
 | Part 4 | Point `PART3_STATE` at the Railway volume | persistence across redeploys |
 | Part 4 (#7) | `app.include_router(interview.router)` in `main.py` | Task 6 |
 | Part 4 (#7) | After `/confirm`: write the returned `public` items into `Person.interests/offers`, the `ask` items into `Person.extra["ask"]`, rebuild the agent card. Do not use `/profiles/{pid}/intro` for this flow (it would put the full transcript, secrets included, into `intro_transcript`) | Task 6 |
@@ -127,20 +128,31 @@ Not built yet.
 ## Task 7: Voice worker
 
 What exists:
-- `POST /interviews/{iid}/voice` (owner check, `X-Edit-Token`) returns `{url, token, room}`. It creates room `interview-<iid>` with no metadata, dispatches the agent `interviewer` with metadata `{"interview_id", "language"}` and mints a join token for the person. 404 for an unknown interview, 503 with a plain message if `livekit-api` is not installed, `LIVEKIT_URL`, `LIVEKIT_API_KEY` or `LIVEKIT_API_SECRET` is unset, or LiveKit fails.
-- `backend/app/interview/voice.py`: the LiveKit server calls, behind `create_voice_session(iid, language, identity)`. Imported lazily.
-- `backend/app/interview/worker/main.py`: the worker. Pure logic (dispatch metadata, instructions, the `end_interview` decision with `can_end`, posting turns to `/transcript` with `X-Worker-Token`) is plain Python; the LiveKit glue is `run_session` and `main`.
-- Prompt: `worker/prompts/voice.v1.md` holds only the voice-specific rules. `build_instructions(language)` is `script_prompt(language, "voice")` plus that file, so text and voice share one topic list.
-- Tests: `backend/tests/part3/test_voice_token.py` (fake `livekit` modules injected into `sys.modules`) and `test_voice_worker.py` (httpx mocked). No network, no LiveKit.
+- `POST /interviews/{iid}/voice` (owner check, `X-Edit-Token`) returns `{url, token, room}`. First call: creates room `interview-<iid>` with no metadata, dispatches the agent `interviewer` with metadata `{"interview_id", "language"}` and mints a 15-minute join token. Later calls for the same interview (in-process memory) only mint a fresh token for the same room, so a reload never starts a second agent. 404 unknown interview, 403 wrong owner, 503 `voice unavailable, use text` (package missing, env unset or LiveKit failing; the reason is only in the logs).
+- `backend/app/interview/voice.py`: the LiveKit server calls, behind `create_voice_session(iid, language, identity, dispatch=True)`. Imported lazily.
+- `backend/app/interview/worker/main.py`: the worker. Pure logic (dispatch metadata, instructions, `end_interview` decision with `can_end`, `hard_cap_due`, posting turns to `/transcript` with `X-Worker-Token`, one retry on 5xx or transport errors, 401/404 fatal) is plain Python; the LiveKit glue is `run_session` and `main`. It refuses to start without `WORKER_TOKEN`.
+- Flow: wait for the person to join, bind the session to that participant, greet, post every committed turn in order, on `end_interview` (or the hard cap at `HARD_CAP_SECONDS` from session start, with the closing line spoken) flush, send the data message `{"type": "card_ready"}` (topic `interview`) once, and leave. If `/transcript` answers 401 or 404 the worker says something went wrong, asks the person to switch to text, and leaves without `card_ready`. The whole wind-down is capped at 15 s.
+- The greeting is a paraphrase of `OPENING`, not verbatim (a realtime model has no separate text to speech). It also says the interviewer is an AI assistant (AI Act art. 50 transparency; validate with a human expert).
+- `can_end` counts committed speech segments in voice, so "enough segments" is a proxy, not "all topics covered". The hard cap and the prompt cover the rest.
+- Prompt: `worker/prompts/voice.v1.md` holds only the voice-specific rules. `build_instructions(language)` is `script_prompt(language, "voice")` plus that file (its leading header comment stripped); instructions are set on the Agent only.
+- Env: the API and the worker need the same `WORKER_TOKEN`; the worker also takes `API_BASE_URL`, `GOOGLE_API_KEY`, the LiveKit variables, optional `GEMINI_VOICE` and `GEMINI_MODEL`.
+- Tests: `backend/tests/part3/test_voice_token.py` (fake `livekit` modules in `sys.modules`) and `test_voice_worker.py` (httpx mocked). No network, no LiveKit. The glue itself is not tested.
 
-How to run (needs keys and the three packages, see Pending): `API_BASE_URL=... WORKER_TOKEN=... GOOGLE_API_KEY=... LIVEKIT_URL=... LIVEKIT_API_KEY=... LIVEKIT_API_SECRET=... python -m app.interview.worker.main dev`. The API process needs the same `WORKER_TOKEN` and the LiveKit variables. Optional: `GEMINI_VOICE`.
+Run (needs keys and the three packages, see Pending): `python -m app.interview.worker.main dev`.
 
-[UNVERIFIED: check against installed versions] Names written from memory, never run. All are in `voice.py` (`_create`) and `worker/main.py` (`run_session`, `main`, `DEFAULT_VOICE`):
-- livekit-api: `LiveKitAPI(url, key, secret)`, `.room.create_room(CreateRoomRequest(name=))`, `.agent_dispatch.create_dispatch(CreateAgentDispatchRequest(agent_name=, room=, metadata=))`, `.aclose()`, `AccessToken(key, secret).with_identity().with_grants(VideoGrants(room_join=, room=)).to_jwt()`; import path `from livekit import api`.
-- livekit-agents: `Agent`, `AgentSession`, `function_tool`, `WorkerOptions(entrypoint_fnc=, agent_name=)`, `cli.run_app`, `ctx.job.metadata`, `ctx.connect()`, `ctx.shutdown()`, `ctx.room.local_participant.publish_data(..., reliable=True)`, `session.start(room=, agent=)`, `session.generate_reply(instructions=)`, `session.current_speech.wait_for_playout()`, event `conversation_item_added` with `ev.item.role` (`user` or `assistant`) and `ev.item.text_content`.
-- livekit-plugins-google: `google.beta.realtime.RealtimeModel(voice=, instructions=, input_audio_transcription=google.types.AudioTranscriptionConfig())`; voice name `Puck`.
+[UNVERIFIED: check against installed versions] Names written from memory, never run. All are in `voice.py` (`_create`) and `worker/main.py` (`run_session`, `main`, constants at the top):
 
-Not done here: the worker does not call `/finish`. See Decisions.
+| Item | Assessment |
+|---|---|
+| `from livekit import api`; `LiveKitAPI(url, key, secret)`, `.room.create_room`, `.agent_dispatch.create_dispatch`, `.aclose()` | Plausible for livekit-api 1.x. `LiveKitAPI` may need an `https://` URL instead of `wss://`; convert if the first call fails. |
+| `AccessToken(key, secret).with_identity().with_ttl(timedelta).with_grants(VideoGrants(room_join=, room=)).to_jwt()` | Plausible; `with_ttl` is the least sure. |
+| `Agent`, `AgentSession`, `function_tool`, `WorkerOptions(entrypoint_fnc=, agent_name=)`, `cli.run_app` | Plausible for livekit-agents 1.x. |
+| `ctx.wait_for_participant()`, `RoomInputOptions(participant_identity=)`, `session.start(room=, agent=, room_input_options=)` | Plausible; the option name may differ by version. |
+| `session.generate_reply(instructions=)`, `session.current_speech.wait_for_playout()` | Plausible; `current_speech` may be unset or cut the goodbye short. |
+| `ctx.room.local_participant.publish_data(..., reliable=True, topic=)`, `ctx.shutdown()` | Plausible. |
+| `google.beta.realtime.RealtimeModel(voice=, model=, realtime_input_config=)`, `google.genai.types.RealtimeInputConfig / AutomaticActivityDetection / EndSensitivity` (about 2.25 s silence, low sensitivity) | Least sure. Input transcription relies on the plugin default, which may be off: check it, otherwise user turns never arrive. |
+| Event `conversation_item_added` with `ev.item.role` (`user` or `assistant`) and `ev.item.text_content` | Plausible; may fire once per item, not per transcript chunk. |
+| Voice name `Puck` | A Gemini prebuilt voice; confirm it exists. |
 
 ## Task 8: decide and eval
 
@@ -155,5 +167,6 @@ If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` fir
 - Task 5 step 4: `python -m app.matching.cli judge R151 R153`, plus per-pair cost and latency from `usage_log`, and `cli brief R153`.
 - Task 6 step 4: `PYTHONPATH=backend python eval/persona_interview.py R153`.
 - Task 7 steps 1, 2 and 5: create the LiveKit Cloud free project, get a Gemini key and the Live API price, take the spike measurements, do manual voice runs in ES and EN, record a backup. Ask Part 4 to pin `livekit-agents`, `livekit-plugins-google` and `livekit-api`.
+- Task 7 spike: measure whether the last answer's transcript arrives before `end_interview` is called (else `can_end` undercounts), and whether input transcription is on by default.
 - Task 8 step 4: `PYTHONPATH=backend python eval/run_eval.py --methods all`, then copy the table here.
 - A second teammate fills `label_blind` in `eval/pairs.json`.

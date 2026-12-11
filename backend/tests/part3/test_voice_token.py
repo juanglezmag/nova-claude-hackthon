@@ -29,6 +29,7 @@ def install_fake_livekit(monkeypatch):
     class Dispatch:
         async def create_dispatch(self, req):
             calls["dispatch"] = req
+            calls["dispatches"] = calls.get("dispatches", 0) + 1
 
     class LiveKitAPI:
         def __init__(self, url, key, secret):
@@ -46,12 +47,17 @@ def install_fake_livekit(monkeypatch):
             calls["identity"] = identity
             return self
 
+        def with_ttl(self, ttl):
+            calls["ttl"] = ttl
+            return self
+
         def with_grants(self, grants):
             calls["grants"] = grants
             return self
 
         def to_jwt(self):
-            return "jwt-token"
+            calls["jwts"] = calls.get("jwts", 0) + 1
+            return f"jwt-token-{calls['jwts']}"
 
     api = types.ModuleType("livekit.api")
     api.LiveKitAPI, api.AccessToken = LiveKitAPI, AccessToken
@@ -93,7 +99,7 @@ def test_voice_endpoint_puts_config_in_dispatch_not_room(client, monkeypatch):
     iid = start(client, "es")
     r = client.post(f"/interviews/{iid}/voice", headers=OWNER)
     assert r.status_code == 200, r.text
-    assert r.json() == {"url": "wss://lk.example", "token": "jwt-token", "room": f"interview-{iid}"}
+    assert r.json() == {"url": "wss://lk.example", "token": "jwt-token-1", "room": f"interview-{iid}"}
     assert calls["room"].name == f"interview-{iid}"
     assert not getattr(calls["room"], "metadata", "")  # room metadata is readable by every participant
     d = calls["dispatch"]
@@ -101,6 +107,7 @@ def test_voice_endpoint_puts_config_in_dispatch_not_room(client, monkeypatch):
     assert json.loads(d.metadata) == {"interview_id": iid, "language": "es"}
     assert calls["grants"].room_join is True and calls["grants"].room == f"interview-{iid}"
     assert calls["closed"]
+    assert calls["ttl"].total_seconds() == 15 * 60
 
 
 def test_voice_requires_owner_and_known_interview(client, monkeypatch):
@@ -119,7 +126,7 @@ def test_voice_503_when_env_missing(client, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     iid = start(client)
     r = client.post(f"/interviews/{iid}/voice", headers=OWNER)
-    assert r.status_code == 503 and "LIVEKIT" in r.json()["detail"]
+    assert r.status_code == 503 and r.json()["detail"] == "voice unavailable, use text"
 
 
 def test_voice_503_when_livekit_api_not_installed(client, monkeypatch):
@@ -128,7 +135,7 @@ def test_voice_503_when_livekit_api_not_installed(client, monkeypatch):
     monkeypatch.setitem(sys.modules, "livekit.api", None)
     iid = start(client)
     r = client.post(f"/interviews/{iid}/voice", headers=OWNER)
-    assert r.status_code == 503 and "livekit-api" in r.json()["detail"]
+    assert r.status_code == 503 and r.json()["detail"] == "voice unavailable, use text"
 
 
 def test_voice_503_when_livekit_call_fails(client, monkeypatch):
@@ -138,3 +145,36 @@ def test_voice_503_when_livekit_call_fails(client, monkeypatch):
     iid = start(client)
     r = client.post(f"/interviews/{iid}/voice", headers=OWNER)
     assert r.status_code == 503 and "boom" not in r.text
+
+
+def test_voice_twice_dispatches_once_and_mints_two_tokens(client, monkeypatch):
+    set_env(monkeypatch)
+    install_fake_livekit(monkeypatch)
+    iid = start(client)
+    a = client.post(f"/interviews/{iid}/voice", headers=OWNER).json()
+    b = client.post(f"/interviews/{iid}/voice", headers=OWNER).json()
+    assert calls["dispatches"] == 1
+    assert a["room"] == b["room"] and a["token"] != b["token"]
+
+
+def test_failed_first_voice_call_can_be_retried(client, monkeypatch):
+    set_env(monkeypatch)
+    install_fake_livekit(monkeypatch)
+    iid = start(client)
+    api = sys.modules["livekit.api"]
+    good_init = api.LiveKitAPI.__init__
+    api.LiveKitAPI.__init__ = lambda self, *a: (_ for _ in ()).throw(RuntimeError("boom"))
+    assert client.post(f"/interviews/{iid}/voice", headers=OWNER).status_code == 503
+    api.LiveKitAPI.__init__ = good_init
+    assert client.post(f"/interviews/{iid}/voice", headers=OWNER).status_code == 200
+    assert calls["dispatches"] == 1
+
+
+def test_transcript_ignores_user_turns_beyond_the_cap(client, monkeypatch):
+    monkeypatch.setenv("WORKER_TOKEN", "w")
+    iid = start(client)
+    for _ in range(router_mod.MAX_USER_TURNS + 3):
+        r = client.post(f"/interviews/{iid}/transcript", json={"role": "user", "text": "x"},
+                        headers={"X-Worker-Token": "w"})
+        assert r.status_code == 204
+    assert router_mod._answered(router_mod._interviews[iid]) == router_mod.MAX_USER_TURNS
