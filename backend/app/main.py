@@ -1,34 +1,62 @@
 """Part 4. HTTP API. Run: uvicorn app.main:app --reload"""
 from __future__ import annotations
 
-import json
+import hashlib
 import logging
 import os
-import queue
+import re
 import secrets
 import threading
 import uuid
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app import agents, interview, people
-from app.contracts import DEFAULT_EVENT, RunEvent
+from app.contracts import DEFAULT_EVENT
 from app.platform import intros, parts, pipeline
+from app.platform import runs as runlog
+from app.platform.runs import RunBusy, runs
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Agent networking API")
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
+                   expose_headers=["X-Run-Id"])
 parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
-pipeline.seed()
+runlog.recover()         # close runs that were in flight when the process died
+runlog.prune_events()    # drop saved conversation text older than RUN_EVENTS_TTL_H
+
+
+def _seed_in_background() -> None:
+    try:
+        pipeline.seed()
+    except Exception:
+        logger.exception("background seed failed")
+
+
+BACKGROUND_SEED = os.getenv("SEED_MODE", "sync").strip().lower() == "background"
+if BACKGROUND_SEED:                 # the port opens at once; /ready says when the seed is done
+    pipeline.seed_state["status"] = "running"
+    threading.Thread(target=_seed_in_background, daemon=True, name="seed").start()
+else:
+    pipeline.seed()
 
 
 @app.get("/health")
 def health():
     return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active()}
+
+
+@app.get("/ready")
+def ready():
+    st = pipeline.seed_state
+    body = {"status": st["status"], "db": "memory" if store.db.path == ":memory:" else "file",
+            "people": len(store.people), "cards": len(store.cards), "cards_built": st["cards_built"],
+            "cards_reused": st["cards_reused"], "errors": len(st["errors"])}
+    return JSONResponse(body, status_code=200 if st["status"] == "done" else 503)
 
 
 @app.get("/event")
@@ -38,7 +66,8 @@ def event():
 
 @app.get("/event/attendees")
 def attendees():
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in store.people.values()]
+    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in store.people.values()
+            if p.source != "nova"]                   # real Nova people are not at the event
 
 
 MAX_UPLOAD = 10 * 1024 * 1024
@@ -56,9 +85,13 @@ def _read_upload(f: UploadFile) -> bytes:
     return data
 
 
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
 def _owner(pid: str, token: str | None) -> bool:
-    saved = store.edit_tokens.get(pid)
-    return bool(saved and token and secrets.compare_digest(saved.encode(), token.encode()))
+    saved = store.edit_tokens.get(pid)                     # only the hash is stored
+    return bool(saved and token and secrets.compare_digest(saved, _token_hash(token)))
 
 
 @app.post("/profiles")
@@ -89,7 +122,7 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.people[pid] = p
     store.cards[pid] = card_
     token = secrets.token_urlsafe(16)
-    store.edit_tokens[pid] = token
+    store.edit_tokens[pid] = _token_hash(token)
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 
@@ -122,7 +155,8 @@ def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None 
 @app.get("/profiles/{pid}/card")
 def card(pid: str, x_edit_token: str | None = Header(None)):
     """Full card only for the owner (edit token). Everyone else gets the public fields."""
-    if pid not in store.cards:
+    p = store.people.get(pid)
+    if pid not in store.cards or (p is not None and p.source == "nova"):   # no card for real Nova people
         raise HTTPException(404)
     c = store.cards[pid]
     if _owner(pid, x_edit_token):
@@ -130,47 +164,83 @@ def card(pid: str, x_edit_token: str | None = Header(None)):
     return _public_card(c)
 
 
-@app.get("/profiles/{pid}/run")
-def run_stream(pid: str):
-    """Server-sent events: shortlist, turn, verdict, result, done."""
+SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}     # compared literally by a test
+
+
+def _check_runnable(pid: str) -> None:
+    if pipeline.seed_state["status"] not in ("done", "error") and BACKGROUND_SEED:
+        raise HTTPException(503, "warming up")
     if pid not in store.cards:
         raise HTTPException(404)
-    q: queue.Queue = queue.Queue()
+
+
+def _event_pos(last_event_id: str | None) -> int:
+    """Last-Event-ID as a position. Anything that is not a plain, short ASCII number counts as 0."""
+    v = (last_event_id or "").strip()
+    return int(v) if re.fullmatch(r"[0-9]{1,9}", v) else 0
+
+
+def _stream(state: runlog.RunState, last_event_id: str | None, after: int | None):
+    """Events after `after` (or Last-Event-ID), then the live ones. Closing the connection never cancels the run."""
+    pos = max(0, after) if after is not None else _event_pos(last_event_id)
+    if not state.running and (not state.events or 0 < pos >= len(state.events)):
+        return Response(status_code=204)               # nothing left: tells EventSource to stop reconnecting
+    return StreamingResponse(state.stream(after=pos), media_type="text/event-stream",
+                             headers={**SSE_HEADERS, "X-Run-Id": state.id})
+
+
+@app.get("/profiles/{pid}/run")
+def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | None = Header(None)):
+    """Server-sent events: shortlist, turn, verdict, result, error, done. Joins the run in flight or starts one.
+    A reconnect (Last-Event-ID or after) never starts a run: it follows the profile's latest run, or answers 204 if the
+    profile has none. An id beyond the end of that run cannot belong to it (another tab started a newer one), so it is
+    ignored and the stream starts from the beginning of the latest run."""
+    _check_runnable(pid)
+    if last_event_id or after is not None:
+        state = runs.latest(pid)
+        if state is None:
+            return Response(status_code=204)
+        raw = after if after is not None else _event_pos(last_event_id)
+        if raw > len(state.events):
+            after, last_event_id = 0, None
+        return _stream(state, last_event_id, after)
     try:
-        heartbeat = float(os.getenv("SSE_HEARTBEAT_SECONDS", "15"))
-    except ValueError:
-        heartbeat = 15.0
-    if not heartbeat > 0 or heartbeat == float("inf"):
-        heartbeat = 15.0
-    cancel = threading.Event()
+        return _stream(runs.attach_or_start(pid), None, None)
+    except RunBusy:
+        raise HTTPException(429, "busy, try again")
 
-    def work():
-        try:
-            pipeline.run(pid, emit=q.put, cancel=cancel)
-        except Exception:
-            logger.exception("run failed for %s", pid)
-            q.put(RunEvent(type="error", data={"stage": "run", "message": "run failed"}))
-            q.put(RunEvent(type="done", data={"matches": 0, "errors": 1}))
-        q.put(None)
 
-    threading.Thread(target=work, daemon=True).start()
+@app.post("/profiles/{pid}/runs")
+def start_run(pid: str):
+    """Creates the run of this profile, or returns the one in flight (one at a time per profile)."""
+    _check_runnable(pid)
+    try:
+        state = runs.start(pid)
+    except RunBusy:
+        raise HTTPException(429, "busy, try again")
+    return {"run_id": state.id, "status": "running" if state.running else state.status,
+            "stream": f"/runs/{state.id}/stream"}
 
-    def gen():
-        try:
-            while True:
-                try:
-                    ev = q.get(timeout=heartbeat)
-                except queue.Empty:
-                    yield ": ping\n\n"
-                    continue
-                if ev is None:
-                    break
-                yield f"event: {ev.type}\ndata: {json.dumps(ev.data, default=str)}\n\n"
-        finally:
-            cancel.set()
 
-    return StreamingResponse(gen(), media_type="text/event-stream",
-                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+@app.get("/runs/{rid}/stream")
+def run_events(rid: str, after: int | None = Query(None), last_event_id: str | None = Header(None)):
+    state = runs.get(rid)
+    if state is None:
+        raise HTTPException(404, "run not found")
+    return _stream(state, last_event_id, after)
+
+
+@app.get("/runs/{rid}")
+def run_summary(rid: str):
+    s = runlog.summary(rid)
+    if s is None:
+        raise HTTPException(404, "run not found")
+    return s
+
+
+@app.get("/metrics")
+def metrics():
+    return runlog.metrics()
 
 
 @app.get("/profiles/{pid}/matches")
