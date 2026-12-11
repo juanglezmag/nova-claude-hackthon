@@ -4,12 +4,15 @@ from __future__ import annotations
 import logging
 import os
 import threading
-from concurrent.futures import ThreadPoolExecutor
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor, wait
 from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import cache
+from app.platform import cache, settings, usage
+from app.platform import runs as runlog
 from app.platform.store import store
 
 Emit = Callable[[RunEvent], None]
@@ -26,6 +29,42 @@ def _int_env(name: str, default: int) -> int:
 
 
 MAX_PARALLEL = _int_env("PIPELINE_MAX_PARALLEL", 5)
+
+
+class PartTimeout(Exception):
+    """A part did not answer within PART_TIMEOUT_S."""
+
+
+class ConversationCancelled(Exception):
+    """Raised inside on_turn once the run stopped waiting for that conversation, so a late one stops spending."""
+
+
+def _ms(t0: float) -> int:
+    return int((time.perf_counter() - t0) * 1000)
+
+
+def _call_part(fn, timeout: float, *args, **kwargs):
+    """Call a part in a helper daemon thread and wait at most `timeout` seconds. Returns (value, usage tally).
+    Raises PartTimeout when it takes longer (the thread cannot be killed; its result is dropped); an exception
+    of the part itself is re-raised here. The usage tally is opened in the helper thread, where the part runs."""
+    box: dict = {}
+    finished = threading.Event()
+
+    def target() -> None:
+        with usage.stage() as u:
+            box["u"] = u
+            try:
+                box["v"] = fn(*args, **kwargs)
+            except BaseException as e:           # handed to the caller's thread
+                box["e"] = e
+        finished.set()
+
+    threading.Thread(target=target, daemon=True, name="part").start()
+    if not finished.wait(timeout):
+        raise PartTimeout(getattr(fn, "__name__", "part"))
+    if "e" in box:
+        raise box["e"]
+    return box["v"], box["u"]
 
 
 seed_state = {"status": "pending", "people": 0, "cards_built": 0, "cards_reused": 0, "errors": []}
@@ -57,6 +96,8 @@ def seed() -> None:
 
         def build(p: Person):
             try:
+                if p.source == "nova":             # build plan section 0: never an agent for a real Nova person
+                    raise ValueError("real Nova profile in the event seed")
                 return (p, *card_for(p))       # always the card cached for THIS data, never whatever store.cards holds
             except Exception as e:
                 logger.exception("seed: build_card failed for %s", p.id)
@@ -75,88 +116,218 @@ def seed() -> None:
         seed_state.update(status="done", people=len(store.people))
 
 
+NOVA_OUTSIDE = 3                                 # people from Nova shown outside the room, per run
+
+
+def _has_agent(pid: str) -> bool:
+    """Build plan section 0: real Nova profiles never get an agent. Cards saved for them by older versions are skipped."""
+    p = store.people.get(pid)
+    return not (p and p.source == "nova")
+
+
+OUTSIDE_MAX_CHARS = 200
+
+
+def _clip(v) -> str:
+    return v.strip()[:OUTSIDE_MAX_CHARS] if isinstance(v, str) else ""
+
+
+def _outside_item(p) -> dict:
+    """Public fields only, shaped like contracts.OutsideItem (#63) so it moves to Brief.outside unchanged.
+    Text from an outside service: plain strings, clipped; anything odd is dropped. The front shows it as text."""
+    why = (p.extra or {}).get("why")
+    why = [why] if isinstance(why, str) else why if isinstance(why, list) else []
+    why = [w for w in (_clip(x) for x in why) if w][:3]
+    return {"person_id": _clip(p.id), "display_name": _clip(p.display_name) or "Nova profile",
+            "headline": _clip(p.headline), "why": why}
+
+
+def _nova_outside(query: str) -> list[dict]:
+    """Runs in a part thread. Builds its own list and returns it, so a late return can never change an emitted event."""
+    items: list[dict] = []
+    seen: set[str] = set()
+    for p in people.search_nova(query, limit=NOVA_OUTSIDE):
+        if getattr(p, "source", None) != "nova":
+            logger.warning("search_nova returned a %r person (%s); skipped", getattr(p, "source", None), getattr(p, "id", "?"))
+            continue
+        if p.id in seen or p.id in store.people:            # duplicate, or someone already at the event
+            continue
+        try:
+            items.append(_outside_item(p))
+            seen.add(p.id)
+        except Exception:
+            logger.exception("skipping one Nova profile")
+    return items
+
+
 def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool = True,
-        cancel: threading.Event | None = None) -> list[MatchResult]:
-    lock = threading.Lock()
+        cancel: threading.Event | None = None, *, run_id: str | None = None) -> list[MatchResult]:
+    """Joins the parts. One deadline (RUN_TIMEOUT_S from the start) covers everything: the Nova search, the shortlist and
+    all candidates; every call to a part also has PART_TIMEOUT_S (or what is left of the deadline if less).
+    Each candidate ends in exactly one `result` or one `error`. Whatever happens, `done` is the last event."""
+    deadline = time.monotonic() + settings.run_timeout_s()
+    lock = threading.RLock()
+    run_id = run_id or "run_" + uuid.uuid4().hex[:12]
+    db = store.db
+    abandoned = threading.Event()                # the run stopped waiting: late conversations stop at their next turn
+    outcome: dict[str, str] = {}                 # candidate id to "result" or "error": first one wins, under `lock`
+    got: dict[str, MatchResult] = {}
+    stage_of: dict[str, str] = {}                # candidate id to the stage it is in, for the timeout error
+    closed = False
+
+    def remaining() -> float:
+        return max(0.0, deadline - time.monotonic())
+
+    def part_t() -> float:
+        return min(settings.part_timeout_s(), remaining())
 
     def cancelled() -> bool:
         return cancel is not None and cancel.is_set()
 
     def safe_emit(ev: RunEvent) -> None:
         with lock:
+            if closed or ev.data.get("with") in outcome:      # nothing after done or after a candidate settled
+                return
             emit(ev)
+
+    def settle(cid: str, kind: str, ev: RunEvent, r: MatchResult | None = None) -> bool:
+        """The one event that closes a candidate. False if it already had one (or the run is over)."""
+        with lock:
+            if closed or cid in outcome:
+                return False
+            emit(ev)
+            outcome[cid] = kind
+            if r is not None:
+                got[cid] = r
+            return True
+
+    def log(fn, *a, **kw) -> None:
+        try:
+            fn(db, run_id, *a, **kw)
+        except Exception:
+            logger.exception("run log write failed (run=%s)", run_id)
 
     def error(with_id: str | None, stage: str, e: Exception) -> None:
         logger.exception("pipeline %s failed (with=%s)", stage, with_id, exc_info=e)
-        data = {"stage": stage, "message": f"{stage} failed"}
+        data = {"stage": stage, "message": f"{stage} timed out" if isinstance(e, PartTimeout) else f"{stage} failed"}
         if with_id is not None:
             data["with"] = with_id
         try:
-            safe_emit(RunEvent(type="error", data=data))
+            ev = RunEvent(type="error", data=data)
+            if with_id is None:
+                safe_emit(ev)
+            else:
+                settle(with_id, "error", ev)
         except Exception:
             logger.exception("emit of error event failed (stage=%s, with=%s)", stage, with_id)
 
+    def finish(errors_base: int) -> list[MatchResult]:
+        """Saves the results, writes the run row, and only then emits done (the last event)."""
+        nonlocal closed
+        with lock:
+            results = sorted(got.values(), key=lambda r: (r.is_match, r.score), reverse=True)
+            errors = errors_base + sum(1 for v in outcome.values() if v == "error")
+            store.results[person_id] = results
+            matches = sum(r.is_match for r in results)
+            log(runlog.end, "done", conversations=len(results), errors=errors, matches=matches)
+            if not closed:
+                emit(RunEvent(type="done", data={"matches": matches, "errors": errors}))
+                closed = True
+            return results
+
+    log(runlog.begin, person_id, k, with_nova)
     errors = 0
     try:
         me = store.cards[person_id]
     except Exception as e:
         error(None, "shortlist", e)
-        store.results[person_id] = []
-        safe_emit(RunEvent(type="done", data={"matches": 0, "errors": 1}))
-        return []
+        return finish(1)
+    outside: list[dict] = []                    # real Nova people: never an agent, a card or a conversation
     if with_nova and " ".join(me.wants).strip():
-        try:
-            for p in people.search_nova(" ".join(me.wants), limit=2):
-                store.people[p.id] = p
-                store.cards[p.id] = card_for(p)[0]
+        try:   # Nova never eats the whole budget; only a finished search is used
+            outside, _ = _call_part(_nova_outside, min(part_t(), remaining() * settings.nova_share()), " ".join(me.wants))
         except Exception as e:
             errors += 1
             error(None, "nova", e)
+    t0 = time.perf_counter()
     try:
-        pool = [c for pid, c in list(store.cards.items()) if pid != person_id]
-        cands = matching.shortlist(me, pool, k=k)
+        pool = [c for pid, c in list(store.cards.items()) if pid != person_id and _has_agent(pid)]
+        cands, u = _call_part(matching.shortlist, part_t(), me, pool, k=k)
+        log(runlog.stage, "shortlist", _ms(t0), model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
     except Exception as e:
+        log(runlog.stage, "shortlist", _ms(t0), ok=False, error=type(e).__name__)
         error(None, "shortlist", e)
-        store.results[person_id] = []
-        safe_emit(RunEvent(type="done", data={"matches": 0, "errors": errors + 1}))
-        return []
-    safe_emit(RunEvent(type="shortlist", data={"candidates": [c.model_dump() for c in cands]}))
+        return finish(errors + 1)
+    log(runlog.candidates, len(cands))
+    safe_emit(RunEvent(type="shortlist", data={"candidates": [c.model_dump() for c in cands], "outside": outside}))
 
-    def task(c) -> tuple[MatchResult | None, bool]:
-        """Returns (result, failed). A cancelled task is (None, False)."""
-        if cancelled():
-            return None, False
+    def task(c) -> None:
+        """Ends with one result or one error for the candidate, or with nothing if the run was cancelled or abandoned."""
+        if cancelled() or abandoned.is_set():
+            return
         cid = c.person_id
-        stage = "converse"
+        stage = stage_of[cid] = "converse"
+        stale = threading.Event()                # this conversation timed out: its turns stop
+        t0 = time.perf_counter()
+
+        def stop() -> bool:
+            return cancelled() or abandoned.is_set() or stale.is_set() or cid in outcome
+
         try:
             other = store.cards[cid]
 
             def on_turn(t):
+                if abandoned.is_set() or stale.is_set():
+                    raise ConversationCancelled(cid)
                 if not cancelled():
                     safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
 
-            conv = agents.converse(me, other, on_turn=on_turn)
+            try:
+                conv, u = _call_part(agents.converse, part_t(), me, other, on_turn=on_turn)
+            except PartTimeout:
+                stale.set()
+                raise
+            if stop():
+                return
+            log(runlog.stage, "converse", _ms(t0), cid, model=conv.model or u.model,
+                input_tokens=u.input_tokens or conv.input_tokens, output_tokens=u.output_tokens or conv.output_tokens)
             store.conversations[conv.id] = conv
-            if cancelled():
-                return None, False
-            stage = "judge"
-            v = matching.judge(conv, me, other)
+            stage = stage_of[cid] = "judge"
+            t0 = time.perf_counter()
+            try:
+                v, u = _call_part(matching.judge, part_t(), conv, me, other)
+            except PartTimeout:
+                stale.set()
+                raise
+            if stop():
+                return
+            log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
             safe_emit(RunEvent(type="verdict", data={**v.model_dump(), "with": cid}))
-            if cancelled():
-                return None, False
-            stage = "decide"
-            r = matching.decide(v, conv.id)
-            safe_emit(RunEvent(type="result", data={**r.model_dump(), "with": cid}))
-            return r, False
+            stage = stage_of[cid] = "decide"
+            t0 = time.perf_counter()
+            try:
+                r, _ = _call_part(matching.decide, part_t(), v, conv.id)
+            except PartTimeout:
+                stale.set()
+                raise
+            if stop():
+                return
+            log(runlog.stage, "decide", _ms(t0), cid)
+            settle(cid, "result", RunEvent(type="result", data={**r.model_dump(), "with": cid}), r)
+        except ConversationCancelled:
+            return
         except Exception as e:
-            error(cid, stage, e)
-            return None, True
+            if not abandoned.is_set():
+                log(runlog.stage, stage, _ms(t0), cid, ok=False, error=type(e).__name__)
+                error(cid, stage, e)
 
-    with ThreadPoolExecutor(max_workers=max(1, MAX_PARALLEL)) as pool_ex:
-        outcomes = list(pool_ex.map(task, cands))
-    results = [r for r, _ in outcomes if r is not None]
-    errors += sum(1 for _, failed in outcomes if failed)
-    results.sort(key=lambda r: (r.is_match, r.score), reverse=True)
-    store.results[person_id] = results
-    safe_emit(RunEvent(type="done", data={"matches": sum(r.is_match for r in results), "errors": errors}))
-    return results
+    ex = ThreadPoolExecutor(max_workers=max(1, min(len(cands), MAX_PARALLEL)), thread_name_prefix=run_id)
+    futs = {ex.submit(task, c): c for c in cands}
+    _, late = wait(futs, timeout=remaining())
+    abandoned.set()                                           # late tasks stop at their next turn
+    ex.shutdown(wait=False, cancel_futures=True)              # no `with`: its exit would wait for hung threads
+    for f in late:
+        cid = futs[f].person_id
+        st = stage_of.get(cid, "converse")
+        settle(cid, "error", RunEvent(type="error", data={"stage": st, "message": f"{st} timed out", "with": cid}))
+    return finish(errors)
