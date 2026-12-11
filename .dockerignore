@@ -1,0 +1,10 @@
+# Build context is the repo root (see backend/Dockerfile). Send only what the image needs.
+*
+!backend/requirements.txt
+!backend/app/**
+!kit_hackathon_networking/csv/**
+!kit_hackathon_networking/json/**
+!kit_hackathon_networking/prompt_entrevista.txt
+**/__pycache__
+**/*.pyc
+**/.env
