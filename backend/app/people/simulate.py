@@ -12,6 +12,9 @@ Privacy, in code, not only in the prompt:
   more words from the source text; a rejected output is retried, then dropped (`SimulationLeak`).
 - logs carry model and token counts only, never profile data.
 
+Second source (`simulate_from_archetype`): anonymous archetypes of the real hackathon attendees,
+built in app.people.archetypes with k-anonymity; extra.derived_from="hackathon_archetype".
+
 `MOCK_LLM=1` or no `ANTHROPIC_API_KEY`: a fixed example, no network.
 """
 from __future__ import annotations
@@ -33,7 +36,9 @@ MODEL = "claude-haiku-5-5"
 MAX_ATTEMPTS = 3
 SHINGLE = 6  # words: no run this long from the source may appear in the output
 PROMPT_FILE = Path(__file__).parent / "prompts" / "simulate.md"
-DATA_FILE = Path(__file__).parent / "data" / "simulated_attendees.json"
+ARCHETYPE_PROMPT_FILE = Path(__file__).parent / "prompts" / "simulate_archetype.md"
+DATA_FILE = Path(__file__).parent / "data" / "simulated_attendees.json"            # derived from Nova
+HACKATHON_FILE = Path(__file__).parent / "data" / "simulated_hackathon.json"       # derived from archetypes
 
 
 class SimulationLeak(RuntimeError):
@@ -117,23 +122,35 @@ def person_text(p: Person) -> str:
                       *(str(v) for v in p.extra.values())])
 
 
-def leaks(simulated: Person, source: Person) -> list[str]:
-    """Kinds of leak found (never the leaked text itself): 'name', 'company', 'school', 'phrase'."""
+def find_leaks(text: str, *, names: list[str] = (), terms: list[tuple[str, str]] = (),
+               sources: list[str] = ()) -> list[str]:
+    """Kinds of leak in `text` (never the leaked text itself).
+
+    'name': any word (3+ letters) of a source name; each (kind, term): the term as whole words;
+    'phrase': any run of SHINGLE words from a source text. Case and punctuation are ignored.
+    """
     out: list[str] = []
-    text = person_text(simulated)
     low = " " + " ".join(_words(text)) + " "
-    name_words = [w for w in re.findall(r"[^\W\d_]+", source.display_name) if len(w) >= 3]
-    if any(f" {w.lower()} " in low for w in name_words):
+    name_words = {w.lower() for n in names for w in re.findall(r"[^\W\d_]+", n) if len(w) >= 3}
+    if any(f" {w} " in low for w in name_words):
         out.append("name")
-    for kind, term in (("company", str(source.extra.get("company") or "")), ("school", school_of(source))):
+    for kind, term in terms:
         tw = " ".join(_words(term))
-        if len(tw) >= 3 and f" {tw} " in low:
+        if len(tw) >= 3 and f" {tw} " in low and kind not in out:
             out.append(kind)
-    src = _words(source_text(source))
-    grams = {" ".join(src[i:i + SHINGLE]) for i in range(len(src) - SHINGLE + 1)}
-    if any(f" {g} " in low for g in grams):
-        out.append("phrase")
+    for src in sources:
+        w = _words(src)
+        if any(f" {' '.join(w[i:i + SHINGLE])} " in low for i in range(len(w) - SHINGLE + 1)):
+            out.append("phrase")
+            break
     return out
+
+
+def leaks(simulated: Person, source: Person) -> list[str]:
+    """Kinds of leak of a Nova source in a simulated person: 'name', 'company', 'school', 'phrase'."""
+    return find_leaks(person_text(simulated), names=[source.display_name],
+                      terms=[("company", str(source.extra.get("company") or "")), ("school", school_of(source))],
+                      sources=[source_text(source)])
 
 
 # ---------- model call ----------
@@ -161,20 +178,19 @@ def to_person(sim: SimulatedProfile, index: int) -> Person:
     )
 
 
-def system_prompt() -> str:
-    return PROMPT_FILE.read_text(encoding="utf-8").format(
+def system_prompt(file: Path = PROMPT_FILE) -> str:
+    return file.read_text(encoding="utf-8").format(
         event_name=DEFAULT_EVENT.name, event_city=DEFAULT_EVENT.city, event_theme=DEFAULT_EVENT.theme)
 
 
-def _call(client, view: dict, retry_note: str) -> SimulatedProfile:
-    user = ("<perfil_origen>\n" + json.dumps(view, ensure_ascii=False, indent=1) + "\n</perfil_origen>\n\n"
-            "Crea la persona ficticia." + retry_note)
+def parse(client, system: str, user: str, schema: type[BaseModel], max_tokens: int = 4000):
+    """One structured-output call. Logs model and tokens only."""
     response = client.messages.parse(
         model=MODEL,
-        max_tokens=4000,
-        system=system_prompt(),
+        max_tokens=max_tokens,
+        system=system,
         messages=[{"role": "user", "content": user}],
-        output_format=SimulatedProfile,
+        output_format=schema,
     )
     u = response.usage
     log.info("simulate: model=%s input_tokens=%s output_tokens=%s stop=%s",
@@ -184,35 +200,78 @@ def _call(client, view: dict, retry_note: str) -> SimulatedProfile:
     return response.parsed_output
 
 
+def _client(client):
+    if client is not None:
+        return client
+    import anthropic
+    return anthropic.Anthropic()
+
+
+def _retry_note(found: list[str]) -> str:
+    return ("\n\nTu intento anterior se rechazo por copiar del origen (" + ", ".join(found) +
+            "). Inventa de nuevo nombre y apellidos (poco comunes), empresas y estudios, y redacta todo con otras palabras.")
+
+
 def simulate_from_nova(profile: Person, *, index: int | None = None, client=None) -> Person:
     """A fictional attendee with the professional pattern of a Nova profile. See the module docstring."""
     idx = default_index(profile) if index is None else index
     if _mock():
         return to_person(MOCK, idx)
-    if client is None:
-        import anthropic
-        client = anthropic.Anthropic()
+    client = _client(client)
     view = source_view(profile)
     note = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        person = to_person(_call(client, view, note), idx)
+        user = ("<perfil_origen>\n" + json.dumps(view, ensure_ascii=False, indent=1) + "\n</perfil_origen>\n\n"
+                "Crea la persona ficticia." + note)
+        person = to_person(parse(client, system_prompt(), user, SimulatedProfile), idx)
         found = leaks(person, profile)
         if not found:
             return person
         log.warning("simulate: attempt %d rejected, leak kinds=%s", attempt, found)
-        note = ("\n\nTu intento anterior se rechazo por copiar del origen (" + ", ".join(found) +
-                "). Inventa de nuevo nombre, empresas y estudios, y redacta todo con otras palabras.")
+        note = _retry_note(found)
     raise SimulationLeak(f"simulate: output kept leaking after {MAX_ATTEMPTS} attempts")
+
+
+def simulate_from_archetype(archetype, *, index: int, variant: int = 1, avoid_names: list[str] = (),
+                            forbidden=None, client=None) -> Person:
+    """A fictional attendee from a hackathon archetype (app.people.archetypes.Archetype).
+
+    The model sees only the archetype, which holds no personal data. `forbidden` (an
+    archetypes.Forbidden built from the local inputs, never stored) re-checks the output anyway.
+    """
+    if _mock():
+        p = to_person(MOCK, index)
+    else:
+        client = _client(client)
+        view = archetype.model_dump(exclude={"id", "size"})
+        note = ""
+        avoid = ("\nNo uses estos nombres, ya estan cogidos: " + ", ".join(avoid_names) + ".") if avoid_names else ""
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            user = ("<arquetipo>\n" + json.dumps(view, ensure_ascii=False, indent=1) + "\n</arquetipo>\n\n"
+                    f"Crea la variante {variant}: una persona concreta y distinta de las otras variantes de este arquetipo."
+                    + avoid + note)
+            p = to_person(parse(client, system_prompt(ARCHETYPE_PROMPT_FILE), user, SimulatedProfile), index)
+            found = forbidden.check(person_text(p)) if forbidden is not None else []
+            if not found:
+                break
+            log.warning("simulate: archetype attempt %d rejected, leak kinds=%s", attempt, found)
+            note = _retry_note(found)
+        else:
+            raise SimulationLeak(f"simulate: output kept leaking after {MAX_ATTEMPTS} attempts")
+    p.extra.update({"derived_from": "hackathon_archetype", "archetype_id": archetype.id})
+    return p
 
 
 # ---------- committed fictional attendees ----------
 
-def load_simulated(path: Path = DATA_FILE) -> list[Person]:
-    """Simulated attendees from the committed json, [] if it is missing or invalid."""
-    if not path.exists():
-        return []
-    try:
-        return [Person.model_validate(x) for x in json.loads(path.read_text(encoding="utf-8"))]
-    except (ValueError, ValidationError):
-        log.warning("simulate: %s is not a valid list[Person], ignored", path.name)
-        return []
+def load_simulated(*paths: Path) -> list[Person]:
+    """Simulated attendees from the committed json files; a missing or invalid file adds nothing."""
+    out: list[Person] = []
+    for path in paths or (DATA_FILE, HACKATHON_FILE):
+        if not path.exists():
+            continue
+        try:
+            out += [Person.model_validate(x) for x in json.loads(path.read_text(encoding="utf-8"))]
+        except (ValueError, ValidationError):
+            log.warning("simulate: %s is not a valid list[Person], ignored", path.name)
+    return out
