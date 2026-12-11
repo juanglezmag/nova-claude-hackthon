@@ -80,5 +80,15 @@ def test_seed_maps_fields_by_id_and_keeps_private_info_in_extra():
         assert not row["p12_mayor_frustracion"] or row["p12_mayor_frustracion"] not in p.cv_text
 
 
+def test_seed_keeps_goal_and_networking_hours_for_the_agent_card():
+    rows = kit_rows()
+    people = load_event_attendees(EVENT)
+    for p in people:
+        assert p.extra["p09_reto_profesional"] == rows[p.id].get("p09_reto_profesional", "")
+        assert p.extra["p16_horas_mes_networking"] == rows[p.id].get("p16_horas_mes_networking")
+        assert not p.extra["p09_reto_profesional"] or p.extra["p09_reto_profesional"] not in p.cv_text
+    assert any(p.extra["p09_reto_profesional"] for p in people)
+
+
 def test_seed_never_includes_nova_profiles():
     assert all(p.source == "dataset" for p in load_event_attendees(EVENT))
