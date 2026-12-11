@@ -240,7 +240,7 @@ export function RunView({ pid }: { pid: string }) {
         </Empty>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {state.order.map((id) => (
           <ConversationCard
             key={id}
