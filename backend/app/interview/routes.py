@@ -119,6 +119,7 @@ def start(body: Start, x_edit_token: str | None = Header(None)):
     with _lock:
         for old_id in [k for k, v in _interviews.items() if v.person_id == body.person_id]:
             del _interviews[old_id]  # one open interview per person
+            _voice_started.discard(old_id)
         _interviews[iv.id] = iv
     _persist()
     return {"interview_id": iv.id, "question": question}
@@ -137,7 +138,11 @@ def _answered(iv: Interview) -> int:
 @router.post("/{iid}/turns")
 def turns(iid: str, body: Turn, x_edit_token: str | None = Header(None)):
     iv = _get(iid, x_edit_token)
+    if not body.text.strip():
+        raise HTTPException(422, "text must not be blank")
     with _lock:
+        if _interviews.get(iid) is not iv:  # replaced by a newer start while we were reading
+            raise HTTPException(404, "unknown interview")
         if _answered(iv) >= MAX_USER_TURNS:  # bound cost and storage: close without calling the model
             return {"question": script.CLOSING[iv.language], "can_end": True}
         iv.turns.append(("user", body.text))
@@ -176,6 +181,8 @@ def transcript(iid: str, body: Transcript, x_worker_token: str | None = Header(N
 def start_voice(iid: str, x_edit_token: str | None = Header(None)):
     iv = _get(iid, x_edit_token)
     with _lock:  # claim the dispatch: a second call (reload, retry) only gets a fresh token for the same room
+        if _interviews.get(iid) is not iv:
+            raise HTTPException(404, "unknown interview")
         first = iid not in _voice_started
         _voice_started.add(iid)
     try:
