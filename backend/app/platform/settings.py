@@ -26,3 +26,46 @@ def fake_turn_delay_s() -> float:
     except ValueError:
         return 0.0
     return ms / 1000 if 0 < ms < 60_000 else 0.0
+
+
+def _pos_float(name: str, default: float) -> float:
+    """Positive finite float from env; anything else (empty, text, nan, inf, zero, negative) means the default."""
+    try:
+        v = float(os.getenv(name, "") or default)
+    except ValueError:
+        return default
+    return v if 0 < v < float("inf") else default
+
+
+def part_timeout_s() -> float:
+    """PART_TIMEOUT_S: longest one call to converse, judge or decide may take for one candidate."""
+    return _pos_float("PART_TIMEOUT_S", 60.0)
+
+
+def nova_share() -> float:
+    """NOVA_TIMEOUT_SHARE: share of the run budget the Nova search may use, so event candidates always get time."""
+    return min(1.0, _pos_float("NOVA_TIMEOUT_SHARE", 0.25))
+
+
+def run_timeout_s() -> float:
+    """RUN_TIMEOUT_S: longest the whole run waits for its candidates."""
+    return _pos_float("RUN_TIMEOUT_S", 150.0)
+
+
+def heartbeat_s() -> float:
+    """SSE_HEARTBEAT_SECONDS: pause between ': ping' comment lines on an idle stream."""
+    return _pos_float("SSE_HEARTBEAT_SECONDS", 15.0)
+
+
+def max_runs() -> int:
+    """MAX_RUNS: runs in flight at the same time, all profiles together. More get 429 busy."""
+    try:
+        v = int(os.getenv("MAX_RUNS", "") or 4)
+    except ValueError:
+        return 4
+    return v if v > 0 else 4
+
+
+def run_events_ttl_h() -> float:
+    """RUN_EVENTS_TTL_H: hours the saved event log (conversation text) is kept."""
+    return _pos_float("RUN_EVENTS_TTL_H", 24.0)
