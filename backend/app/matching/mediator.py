@@ -73,9 +73,18 @@ def debrief_text(conv: Conversation) -> str:
     return defang("\n".join(lines))
 
 
-def _ask_texts(person_id: str) -> list[str]:
-    entry = vault.get(person_id)
+def _ask_texts(card: AgentCard, use_vault: bool = True) -> list[str]:
+    """The card's own `ask` tier (Part 2, from Person.extra["ask"]) when it has one, else the vault's ask items."""
+    if card.ask:
+        return list(card.ask)
+    entry = vault.get(card.person_id) if use_vault else None
     return [i.text for i in entry.ask] if entry else []
+
+
+def said_in(texts: list[str], conv: Conversation) -> list[str]:
+    """The texts whose normalized form appears, on word boundaries, in the normalized transcript."""
+    spoken = f" {normalize(' '.join(t.text for t in conv.turns))} "
+    return [t for t in texts if normalize(t) and f" {normalize(t)} " in spoken]
 
 
 def writer_input(public_a: str, public_b: str, transcript: str) -> str:
@@ -94,8 +103,7 @@ def _private_notes(card: AgentCard, entry: "vault.VaultEntry | None") -> str:
 def scorer_input(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool = True) -> str:
     ea = vault.get(a.person_id) if use_vault else None
     eb = vault.get(b.person_id) if use_vault else None
-    ask_a = _ask_texts(a.person_id) if use_vault else []
-    ask_b = _ask_texts(b.person_id) if use_vault else []
+    ask_a, ask_b = _ask_texts(a, use_vault), _ask_texts(b, use_vault)
     out = f"<card_a>\n{public_card(a, ask_a)}\n</card_a>\n<card_b>\n{public_card(b, ask_b)}\n</card_b>\n"
     out += f"<private_a>\n{_private_notes(a, ea)}\n</private_a>\n<private_b>\n{_private_notes(b, eb)}\n</private_b>\n"
     out += f"<transcript>\n{transcript_text(conv)}\n</transcript>"
@@ -109,8 +117,10 @@ def score_pair(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool =
 
 
 def write_pair(conv: Conversation, a: AgentCard, b: AgentCard) -> Words:
-    """Sonnet. Public cards, ask items and the transcript. Never a vault object, secret or private note."""
-    user = writer_input(public_card(a, _ask_texts(a.person_id)), public_card(b, _ask_texts(b.person_id)), transcript_text(conv))
+    """Sonnet. Public cards, ask items actually said in the transcript, and the transcript. Never a vault object,
+    secret, private note or an ask item that was not said (the other side never shared it)."""
+    ask_a, ask_b = said_in(_ask_texts(a), conv), said_in(_ask_texts(b), conv)
+    user = writer_input(public_card(a, ask_a), public_card(b, ask_b), transcript_text(conv))
     return claude_client.ask(claude_client.SONNET, _prompt("write.v1.md"), user, Words)
 
 
