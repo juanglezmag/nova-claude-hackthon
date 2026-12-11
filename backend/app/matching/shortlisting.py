@@ -71,11 +71,25 @@ def hard_excluded(me_id: str, other_id: str) -> bool:
     return bool(other and _names_in_do_not_tell(other.do_not_tell, me_id))
 
 
+MIN_MARKER = 3  # shorter normalized exclusion markers ("ai", "x") would exclude far too much
+
+
+def _markers_hit(entry: "vault.VaultEntry | None", other: AgentCard, other_entry: "vault.VaultEntry | None") -> bool:
+    """One side's exclusion markers, on word boundaries, in the other's display name, headline, public text or summary."""
+    markers = [m for m in (entry.do_not_tell_markers if entry else []) if len(normalize(m)) >= MIN_MARKER]
+    if not markers:
+        return False
+    texts = [*_public_identity(other.person_id), other_entry.public_text if other_entry else "", other.summary]
+    return any(_contains(t, markers) for t in texts if t)
+
+
 def _excluded(me: AgentCard, other: AgentCard) -> bool:
     if hard_excluded(me.person_id, other.person_id):
         return True
-    # A side with no vault entry (live sign-up) has only its card: check the other's do_not_tell against its summary.
     me_e, other_e = vault.get(me.person_id), vault.get(other.person_id)
+    if _markers_hit(me_e, other, other_e) or _markers_hit(other_e, me, me_e):
+        return True
+    # A side with no vault entry (live sign-up) has only its card: check the other's do_not_tell against its summary.
     if me_e is None and other_e is not None and _contains(me.summary, other_e.do_not_tell):
         return True
     if other_e is None and me_e is not None and _contains(other.summary, me_e.do_not_tell):
