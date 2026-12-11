@@ -56,12 +56,12 @@ Branches and PRs, one per issue: Tasks 1 to 3 in `a3-foundation` (`Part of #6`);
 
 ---
 
-### Task 0: One coordination post (before any code)
+### Task 0: One coordination post (done Fri night: board #47, PR #60)
 
 **Files:** none (team board #47).
 
-- [ ] **Step 1: Draft a `[decision]` post** for #47 and show it to Álvaro. One line each: (1) merge `jgm/develop` into `main` so we build on one backend; (2) Part 1: remove job-change values (`p10 "Cambiar de trabajo"`, `p01 "buscando cambio"`) from public `Person.interests` for dataset people, add the demo cluster and `R023` to the seed even if outside 25-44, and `extra["employer_ids"]`; (3) Part 2: the agent reads `public` + `Person.extra["ask"]`, nothing else private; (4) Part 4: stream only an allowlist of verdict fields (`a_id, b_id, value_for_a, value_for_b, outcome, reasons, first_question`), add `revealed_item_ids` to the accept body, include the interview router, run the voice worker as a second process; (5) Front: an owner for the interview screen, the card review and the reveal tick boxes.
-- [ ] **Step 2: Post it after Álvaro's OK** and copy the decision into `docs/part3/README.md` under Decisions.
+- [x] **Step 1: Draft a `[decision]` post** for #47 and show it to Álvaro. One line each: (1) merge `jgm/develop` into `main` so we build on one backend; (2) Part 1: remove job-change values (`p10 "Cambiar de trabajo"`, `p01 "buscando cambio"`) from public `Person.interests` for dataset people, add the demo cluster and `R023` to the seed even if outside 25-44, and `extra["employer_ids"]`; (3) Part 2: the agent reads `public` + `Person.extra["ask"]`, nothing else private; (4) Part 4: stream only an allowlist of verdict fields (`a_id, b_id, value_for_a, value_for_b, outcome, reasons, first_question`), add `revealed_item_ids` to the accept body, include the interview router, run the voice worker as a second process; (5) Front: an owner for the interview screen, the card review and the reveal tick boxes.
+- [x] **Step 2: Post it after Álvaro's OK** and copy the decision into `docs/part3/README.md` under Decisions.
 
 ### Task 1: Claude helper
 
