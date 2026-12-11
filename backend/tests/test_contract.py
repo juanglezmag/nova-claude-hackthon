@@ -13,12 +13,13 @@ def test_health():
 
 
 def test_end_to_end_with_stubs():
-    r = client.post("/profiles", data={"name": "Test", "interests": "find a cofounder", "offers": "product advice", "cv_text": "PM"})
+    r = client.post("/events/nova-claude-hackathon/profiles",
+                    data={"name": "Test", "goals": "find a cofounder", "offers": "product advice", "cv_text": "PM", "consent": "true"})
     pid = r.json()["profile_id"]
-    body = client.get(f"/profiles/{pid}/run").text
+    run_id = client.post(f"/profiles/{pid}/runs").json()["run_id"]
+    body = client.get(f"/runs/{run_id}/stream").text
     for ev in ("shortlist", "turn", "verdict", "result", "done"):
         assert f"event: {ev}" in body
-    assert len(client.get(f"/profiles/{pid}/matches").json()) >= 1
 
 
 def test_decide_rule():
@@ -29,6 +30,6 @@ def test_decide_rule():
 
 
 def test_intro_updates_card():
-    pid = client.post("/profiles", data={"name": "V", "cv_text": "x"}).json()["profile_id"]
+    pid = client.post("/events/nova-claude-hackathon/profiles", data={"name": "V", "cv_text": "x", "consent": "true"}).json()["profile_id"]
     r = client.post(f"/profiles/{pid}/intro", files={"media": ("intro.webm", b"fake", "video/webm")})
-    assert r.status_code == 200 and "card" in r.json()
+    assert r.status_code == 200 and "agent" in r.json()

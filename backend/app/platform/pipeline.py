@@ -34,6 +34,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         emit(RunEvent(type="verdict", data=v.model_dump()))
         r = matching.decide(v, conv.id)
         emit(RunEvent(type="result", data=r.model_dump()))
+        store.matches[r.id] = r
         results.append(r)
     results.sort(key=lambda r: (r.is_match, r.score), reverse=True)
     store.results[person_id] = results
