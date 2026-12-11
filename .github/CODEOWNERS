@@ -1,0 +1,8 @@
+# Each part reviews changes to its own folder. Contract changes need everyone.
+/backend/app/contracts.py   @juanglezmag @alvarotorro @ZhengJinFa168 @emiliomolinaroman
+/backend/app/people/        @juanglezmag
+/backend/app/agents/        @ZhengJinFa168
+/backend/app/matching/      @alvarotorro
+/backend/app/main.py        @emiliomolinaroman
+/backend/app/platform/      @emiliomolinaroman
+/backend/app/interview/     @alvarotorro
