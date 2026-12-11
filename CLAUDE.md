@@ -38,7 +38,7 @@ pytest -q                                    # tests
 ruff check .                                 # lint (real errors only, see ruff.toml)
 ```
 
-**Before opening a pull request, `pytest -q` and `ruff check .` must both pass in `backend/`.** CI (`.github/workflows/ci.yml`) runs the same two plus a Docker build that calls `/health`; a red check blocks the merge.
+**Before opening a pull request, `pytest -q` and `ruff check .` must both pass in `backend/`.** CI runs the same two (`.github/workflows/backend-ci.yml`, on changes to `backend/`) plus a Docker build that calls `/health` (`.github/workflows/ci.yml`); a red check blocks the merge.
 
 - Tests run on stubs with no API key: never make a test call Claude or the Nova MCP.
 - Read the dataset through `app.platform.paths` (`CSV_DIR`, `JSON_DIR`), never with `../` paths.

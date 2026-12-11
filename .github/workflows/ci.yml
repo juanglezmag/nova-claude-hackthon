@@ -1,4 +1,5 @@
-name: CI
+# Backend ruff + pytest live in backend-ci.yml (Part 4). This one checks the image Railway builds.
+name: docker
 
 on:
   pull_request:
@@ -10,28 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: Backend (ruff + pytest)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version-file: .python-version
-          cache: pip
-          cache-dependency-path: |
-            backend/requirements.txt
-            backend/requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
-      - run: ruff check .
-      - name: pytest (stubs only, no API key)
-        run: pytest -q
-        env:
-          ANTHROPIC_API_KEY: ""
-
   docker:
     name: Docker image builds and serves /health
     runs-on: ubuntu-latest

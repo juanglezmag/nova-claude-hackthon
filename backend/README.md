@@ -50,7 +50,7 @@ Data flows one way: **Part 1** produces `Person` → **Part 2** produces `AgentC
 - **Done when:** the classifier gets most labelled pairs right and the eval prints its table, and a 30-second recording changes the agent card.
 
 ## Part 4. Platform
-- **Tonight:** deploy this skeleton to Railway (repo root, `railway.toml`, env from `.env.example`), share the URL. CI (ruff, pytest, Docker build and `/health`) is in `.github/workflows/ci.yml`.
+- **Tonight:** deploy this skeleton to Railway (repo root, `railway.toml`, env from `.env.example`), share the URL. CI: ruff and pytest in `.github/workflows/backend-ci.yml`, Docker build and `/health` in `.github/workflows/ci.yml`.
 - **Tonight:** run conversations in parallel in `pipeline.run` (thread pool or asyncio, at most 5 at a time) without changing the parts' signatures.
 - **Saturday 9:00:** persistence (SQLite on a Railway volume, same `Store` interface), cache of seeded conversations, token and time logging per run, `/matches/{id}/request|accept|decline` with a cap of 4 pending per person.
 - **Saturday 10:30:** integration: swap stubs for real parts one by one, `pytest` green after each.
