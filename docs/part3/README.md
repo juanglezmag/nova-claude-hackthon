@@ -106,7 +106,17 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 ## Task 4: shortlist
 
-Not built yet.
+`backend/app/matching/shortlisting.py` (re-exported from `app.matching`), prompt `backend/app/matching/prompts/shortlist.v1.md`, CLI `backend/app/matching/cli.py`.
+
+- What: `shortlist(me, pool, k=5)` drops hard exclusions in code, makes one `ask(HAIKU, ..., Picks)` call over compact cards (`<card>id | summary | wants | offers | private: <secret texts></card>`, the private part read from the vault server side), keeps ids that are in the pool, caps recruiters at 2, returns the top `k`. `why` goes through `scrub`; a dropped or empty one becomes "Shared professional interests". Scores are clamped to [0, 1].
+- `hard_excluded(me_id, other_id)`: shared `employer_ids`, or one side's normalized `do_not_tell` text inside the other's normalized vault `public_text`, both directions. A side with no vault entry contributes nothing. Inside `shortlist`, a side with no entry is also checked by the other's `do_not_tell` against its card summary (AgentCard has no headline or name).
+- Fallback: on `LLMError`, or if the model returns no valid pick, `heuristic_shortlist` ranks by normalized word overlap (wants against offers, both directions, averaged to [0, 1]) with the same exclusions, recruiter cap and `k`.
+- Prompt: versioned file, loaded relative to the module, header line stripped before sending. Cards are fenced in `<card>` tags and the prompt says card text is data; `<` is replaced inside card text so a card cannot close its own fence.
+- Run: `cd backend && python -m app.matching.cli shortlist R153 [-k 5]`. The CLI builds cards without a key or the other parts, from the vault's public text and `ask` items for the demo cluster (stand-in for `people.*` and `agents.build_card`, which are stubs on main). It is argparse-based so `judge` and `brief` can be added. Key-dependent run is under Pending.
+- Decisions (2026-12-12): exclusions run on vault data, not card fields, because cards carry no name or headline. Recruiters are detected by vault `is_recruiter` or id in `RECRUITERS`. Substring matching for exclusions is fail-safe (over-excludes). Empty model result falls back to the heuristic rather than returning nothing. `max_tokens=2000` for the picks call.
+- Review fixes (2026-12-12): if the model returns fewer than `k` valid picks, the list is topped up from the heuristic (same cap). `hard_excluded` also reads the store's display name and headline (read-only) and excludes when either appears in the other's `do_not_tell`; exclusion matching is word-bounded on normalized text ("AI" does not hit "maintain"). `why` is whitespace-collapsed and capped at 160 chars; `scrub` is marker-based, so paraphrases of a secret are the prompt's job, not the filter's. Each card field is capped at 500 chars in the prompt.
+- CLI limits: without a key the output is heuristic order only, and the CLI cards have empty offers so scores are 0. R153 has no colleagues in the demo cluster, so the "colleagues absent" check cannot be seen there.
+- Tests: `backend/tests/part3/test_shortlist.py` (fake `ask`, real function via `parts.real`, CLI main with `ask` faked).
 
 ## Task 5: judge
 

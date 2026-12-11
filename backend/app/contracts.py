@@ -14,7 +14,10 @@ from typing import Callable, Literal
 
 from pydantic import BaseModel, Field
 
-Source = Literal["dataset", "nova", "live"]
+# simulated: fictional attendees derived from Nova profiles; they get an agent.
+# nova: real people found through Nova; they never get an agent.
+Source = Literal["dataset", "nova", "live", "simulated"]
+Outcome = Literal["yes", "yes_if", "no"]   # how a conversation ends: yes / yes, if... / no
 
 
 def now() -> datetime:
@@ -54,6 +57,8 @@ class Person(BaseModel):
     extra: dict = {}                # anything source-specific (seniority, dataset answers...)
     intro_transcript: str = ""      # from the video or audio interview (interview/)
     intro_style: str = ""           # how they talk, from the interview
+    email: str = ""                 # live attendees only; the brief is sent here. Private: never log or expose it
+    consent_at: datetime | None = None  # when a live attendee accepted the terms; None means no consent
 
 
 class AgentCard(BaseModel):
@@ -65,6 +70,7 @@ class AgentCard(BaseModel):
     style: str = ""                 # how I talk
     private_goal: str = ""          # never shown to the other agent
     dealbreakers: list[str] = []    # never shown to the other agent
+    ask: list[str] = []             # the "ask" tier: my own agent may say these if asked; never public, never private_goal
 
 
 class Turn(BaseModel):
@@ -80,6 +86,7 @@ class Conversation(BaseModel):
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
+    debrief: dict[str, dict] = {}   # person_id -> that agent's post-call answers (Part 2); read by the judge (Part 3)
 
 
 class IntroResult(BaseModel):
@@ -106,6 +113,7 @@ class Verdict(BaseModel):
     evidence: list[str]             # quotes from the conversation
     first_question: str             # what A should ask B when they meet
     reasons: list[str]
+    outcome: Outcome = "no"         # negotiated result; the "no" default keeps older verdicts valid
 
 
 class MatchResult(BaseModel):
@@ -116,6 +124,33 @@ class MatchResult(BaseModel):
     score: int = Field(ge=0, le=100)
     verdict: Verdict
     conversation_id: str
+
+
+class BriefItem(BaseModel):
+    """One person to meet at the event, as shown in an attendee's brief. Built from a MatchResult."""
+    person_id: str
+    display_name: str
+    headline: str = ""
+    source: Source                  # lets the front tell live attendees from simulated ones
+    score: int = Field(ge=0, le=100)  # same scale as MatchResult.score; orders the brief
+    why: list[str]                  # public reasons to meet; never private goals or secrets
+    first_question: str             # what to ask them first, from the Verdict
+    conversation_id: str            # the agent conversation behind this item
+
+
+class OutsideItem(BaseModel):
+    """A real person found through Nova, outside the event. No agent, so no score or conversation."""
+    person_id: str
+    display_name: str
+    headline: str = ""
+    why: list[str]                  # why they are worth contacting
+
+
+class Brief(BaseModel):
+    """What an attendee receives: people to meet at the event, plus people outside it."""
+    person_id: str                  # whose brief this is
+    items: list[BriefItem]          # top 3 to 5 matches, best first
+    outside: list[OutsideItem] = []  # source="nova" people; empty when Nova is off
 
 
 class RunEvent(BaseModel):
