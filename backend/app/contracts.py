@@ -137,10 +137,20 @@ class BriefItem(BaseModel):
     is_match: bool
 
 
+class OutsideItem(BaseModel):
+    """Someone outside the room worth inviting (from Nova Recruiter). No agent, conversation or score."""
+    person_id: str
+    display_name: str
+    headline: str = ""
+    why: str = ""
+    source: Literal["nova"] = "nova"
+
+
 class Brief(BaseModel):
     """Top 3 to 5 by score for one person. Low scores are included too (not filtered by is_match)."""
     person_id: str
     items: list[BriefItem]
+    outside: list[OutsideItem] = []
 
 
 class RunEvent(BaseModel):
