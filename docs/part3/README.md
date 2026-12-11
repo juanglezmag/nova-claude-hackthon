@@ -1,0 +1,123 @@
+# Part 3: matching and interview
+
+## Overview
+
+Part 3 turns two agents' conversation into a verdict (shortlist, judge, decide) and runs the owner interview (text and voice) that builds the private card behind each agent. Code lives in `backend/app/matching/`, `backend/app/interview/` and `eval/`; tests in `backend/tests/part3/`.
+
+## How to run
+
+- Tests (no key, no network): `cd backend && pytest -q && ruff check .`
+- Manual runs with a key: set `ANTHROPIC_API_KEY` and `PART3_MODEL=claude-haiku-5-5` first (about 20 times cheaper than Sonnet). Sonnet only for the eval and the demo.
+- Offline mode is the platform's `MOCK_PARTS`; Part 3 adds none of its own. Tests of the real functions use the `real_parts` fixture.
+
+## Env vars
+
+Credentials only from the environment, never in code, tests, docs or prompts.
+
+- `ANTHROPIC_API_KEY`
+- `GOOGLE_API_KEY`
+- `LIVEKIT_URL`
+- `LIVEKIT_API_KEY`
+- `LIVEKIT_API_SECRET`
+- `API_BASE_URL` (worker to API)
+- `WORKER_TOKEN` (worker to API shared secret)
+- `PART3_MODEL` (optional: forces every Part 3 Claude call to this model)
+- `PART3_STATE` (optional: path of the JSON snapshot file)
+
+## Accounts and costs
+
+- LiveKit Cloud: free Build plan only (1,000 agent minutes a month, hard cap, no overage, 5 concurrent sessions). The worker runs on our side.
+- Gemini Live: check the price before the first call and write it here. Not checked yet.
+- Claude: Haiku 5.5 for shortlist and text-mode questions, Sonnet 5.5 for scorer, writer and card writer. Per-call tokens and latency go to `claude_client.usage_log`.
+
+## Measured numbers
+
+None yet (no keys at the time of writing). Measure per-call latency on the first real run; revisit the 20 s timeout if scorer or writer calls time out.
+
+## Decisions
+
+- 2026-12-12: no API keys during the first build session, so every test uses fakes; every real call is listed under "Pending for Álvaro".
+- 2026-12-12: `Verdict.outcome` is not on `main` (#48 is only on `jgm/develop`). Part 3 never edits `contracts.py`. `judge` computes the outcome and sets it only if `Verdict` has the field; `decide` reads `getattr(v, "outcome", "yes")`. Why: no contract change from Part 3, and the code works before and after #48 lands.
+- 2026-12-12: offline mode is the platform's `MOCK_PARTS` and `conftest.py` sets it to `all`. Tests of real functions use the `real_parts` fixture or `parts.real(group, name)`. Why: one mock mechanism for the whole repo; Part 3 adds none.
+- 2026-12-12: owner checks in the interview router will copy the logic of `main.py` `_owner` (`store.edit_tokens` plus `secrets.compare_digest`, header `X-Edit-Token`). Why: `_owner` is not importable from outside `main.py` and `main.py` belongs to Part 4; see the open ask.
+- 2026-12-12: the snapshot file (`PART3_STATE`) is one JSON object with sections. `vault.py` will expose `save_section(name, data)` and `load_section(name)` (read-merge-write); the vault will use section `vault`, the interview router `interviews`. Why: two writers, one file, no clobbering.
+- 2026-12-12: `livekit` is not installed, so it will be imported lazily inside functions and tests will inject fakes. Why: Dockerfile and requirements belong to Part 4.
+- 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
+- 2026-12-12: the people seed (Part 1) does not exist on `main` (`people/__init__.py` has 3 stub fixtures), so the vault's default seed ids are the demo cluster plus `R023`, a fallback. Revisit when Part 1 lands a seed list. Why: the brief says "every id in the people seed" and there is none to read.
+
+## Open asks to other parts
+
+| To | Ask | Where |
+|---|---|---|
+| Part 4 | Fake judge must set `outcome="yes"` once #48 lands, or `decide` rejects every fake pair | #40 |
+| Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
+| Part 4 | Pin `livekit-agents`, `livekit-plugins-google`, `livekit-api` in requirements | Part 4 issue |
+| Part 4 | Point `PART3_STATE` at the Railway volume | persistence across redeploys |
+
+## Task 1: Claude helper
+
+`backend/app/matching/claude_client.py`.
+
+- `HAIKU = "claude-haiku-5-5"`, `SONNET = "claude-sonnet-5-5"`, `LLMError`.
+- `ask(model, system, user, schema, max_tokens=8000) -> schema instance`. Calls `client.messages.parse(..., output_format=schema, output_config={"effort": "low"})`. No `temperature`, no forced `tool_choice`, no `thinking` (all 400 on Sonnet 5.5).
+- The client is created lazily (`anthropic.Anthropic(timeout=20.0, max_retries=1)`) inside the `try`, so a missing key raises `LLMError`, not a crash.
+- `LLMError` is raised on any SDK error, `stop_reason` of `refusal` or `max_tokens`, or a `None` `parsed_output`.
+- `PART3_MODEL` overrides the `model` argument.
+- `usage_log` gets one dict per call that reaches a response (including `refusal` and `max_tokens`; not when the SDK raises): `model`, `input_tokens`, `output_tokens`, `ms`.
+- `LLMError` carries only the exception type name, never the exception text (prompts can hold secrets and pydantic errors echo input).
+- Tests: `backend/tests/part3/test_claude_client.py` (fake client via the module-level `_make_client`).
+
+## Task 2: Tiered card
+
+`backend/app/interview/card.py`.
+
+- Tiers are exactly `public`, `ask`, `secret`. Categories: goal, offer, constraint, exclusion, timing, contact, background, other. Agents see `public` + `ask` (`agent_view`); only the scorer reads `secret` (`secret_items`).
+- `validate_card(card, user_turns)` keeps an item only if at least one evidence quote appears in a user turn, matched on word boundaries after `normalize` (lowercase, no accents, no punctuation). Unsupported evidence is dropped; an item left with none is dropped; a card with zero items is valid.
+- Sensitive check (`SENSITIVE_PATTERNS`, job search, company sale, money, health) is a plain substring on the item text and its evidence, and every `exclusion` is secret. It is fail-safe on purpose: accepted over-demotion, e.g. "saludos" contains "salud" and becomes secret.
+- Tests: `backend/tests/part3/test_card.py`.
+
+## Task 3: Vault and leak filter
+
+`backend/app/matching/vault.py` and `leak.py`.
+
+- `VaultEntry` per person: secrets, ask items, `public_text`, `employer_ids`, `do_not_tell`, `is_recruiter`, `revealed` (intro id to item ids). Recruiters: `R151`, `R170`, `R198`.
+- Lazy seed on first `get` in a process, from `respuestas.json` and `historial_laboral.json` via `JSON_DIR`. Default ids: demo cluster `R151 R152 R153 R170 R171 R172 R198` plus `R023`. Anyone else (`L123`, QR sign-ups, Nova, simulated) gets `None`.
+- Employer ids are `empresa_id` of rows with `actual == "Sí"` and `empresa != "Por cuenta propia"`, so self-employed gives `[]` and several current jobs give several ids.
+- Seeded secrets: `job_change` (p01 "Empleado/a y buscando cambio", or "Cambiar de trabajo" in p10 and employed, meaning p01 starts with "Empleado/a" or "Funcionario/a") and `hiring` (p23 starts with "Sí"; tier `ask` for recruiters, `secret` for the rest). `p26_empresas_objetivo` is an `ask` item, "would like contacts at: <names>", ids removed.
+- Snapshot: `save_section(name, data)` / `load_section(name)` read-merge-write one JSON object at `PART3_STATE` (unset means no-op), atomic via temp file and `os.replace`, under the vault lock. The vault uses section `vault` (`save()` / `load()`); the interview router will use `interviews`. If a `vault` section exists at first use it is the full state (no re-seed), so a deleted person stays deleted after a restart. A corrupt file falls back to the seed. `put_card`, `record_reveal` and `delete` save. Ask for Part 4: point `PART3_STATE` at the Railway volume.
+- `find_leaks(text, entries)` returns `"<person_id>:<item_id>"` for each secret whose normalized marker is a substring of the normalized text, ignoring markers present in any entry's `public_text`. Substring is fail-safe (over-drops rather than leaks). `scrub` returns the texts with no leak and logs only the count.
+- Failure handling: an absent snapshot is normal; an unreadable one is logged (path and exception type, never content) and renamed to `<path>.corrupt-<timestamp>` before any write, so other sections are never clobbered. A failed write is logged and not raised; memory stays authoritative. A failed kit seed is logged and retried on the next call.
+- Rules for other code: the interview router must refuse vault entries for `simulated` and `nova` people. Changing the seed logic requires wiping the snapshot (a stored `vault` section wins over the seed). One writer process is assumed for `PART3_STATE`. Secret items need `markers`, or the leak filter cannot protect them: the card writer must emit markers.
+- Tests: `backend/tests/part3/test_vault.py`, `test_leak.py` (read the committed kit, reset module state per test, snapshots in `tmp_path`).
+
+## Task 4: shortlist
+
+Not built yet.
+
+## Task 5: judge
+
+Not built yet.
+
+## Task 6: Text interview
+
+Not built yet.
+
+## Task 7: Voice worker
+
+Not built yet.
+
+## Task 8: decide and eval
+
+Not built yet.
+
+## Pending for Álvaro (needs keys or accounts)
+
+If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
+
+- Task 1 step 4: one real call to confirm `messages.parse` with `anthropic==2.20.0` (a two-field schema; expect a parsed object and `stop_reason == "end_turn"`). The signature was checked from the installed source only.
+- Task 4 step 4: `python -m app.matching.cli shortlist R153`.
+- Task 5 step 4: `python -m app.matching.cli judge R151 R153`, plus per-pair cost and latency from `usage_log`, and `cli brief R153`.
+- Task 6 step 4: `PYTHONPATH=backend python eval/persona_interview.py R153`.
+- Task 7 steps 1, 2 and 5: create the LiveKit Cloud free project, get a Gemini key and the Live API price, take the spike measurements, do manual voice runs in ES and EN, record a backup. Ask Part 4 to pin `livekit-agents`, `livekit-plugins-google` and `livekit-api`.
+- Task 8 step 4: `PYTHONPATH=backend python eval/run_eval.py --methods all`, then copy the table here.
+- A second teammate fills `label_blind` in `eval/pairs.json`.
