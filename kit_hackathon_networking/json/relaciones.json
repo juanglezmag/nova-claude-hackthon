@@ -1,0 +1,4152 @@
+[
+  {
+    "persona_a": "R001",
+    "persona_b": "R060",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R001",
+    "persona_b": "R061",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de arquitectura",
+    "desde": 2013,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R002",
+    "persona_b": "R063",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de arquitectura",
+    "desde": 2008,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R002",
+    "persona_b": "R157",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R003",
+    "persona_b": "R140",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Sevilla",
+    "desde": 2011,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R004",
+    "persona_b": "R010",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Indarta (E002), otra oficina",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R004",
+    "persona_b": "R017",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R004",
+    "persona_b": "R019",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Indarta (E002)",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R004",
+    "persona_b": "R022",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R004",
+    "persona_b": "R114",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R004",
+    "persona_b": "R190",
+    "tipo_relacion": "Compañeros/as de trabajo ahora",
+    "contexto": "Indarta (E002), otra oficina",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R005",
+    "persona_b": "R062",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Nerea R.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R005",
+    "persona_b": "R082",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R005",
+    "persona_b": "R151",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R005",
+    "persona_b": "R196",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Retail y moda en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R021",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R029",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R033",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Norvia (E014), otra oficina",
+    "desde": 2021,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R036",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R037",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R046",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R047",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R076",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2016,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R097",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R006",
+    "persona_b": "R185",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R007",
+    "persona_b": "R018",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R007",
+    "persona_b": "R032",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Barcelona",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R007",
+    "persona_b": "R096",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R007",
+    "persona_b": "R107",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R007",
+    "persona_b": "R155",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R007",
+    "persona_b": "R173",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R007",
+    "persona_b": "R182",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2011,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R008",
+    "persona_b": "R018",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Barcelona",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R008",
+    "persona_b": "R056",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Barcelona",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R008",
+    "persona_b": "R057",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Barcelona",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R008",
+    "persona_b": "R077",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R008",
+    "persona_b": "R168",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2015,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R008",
+    "persona_b": "R186",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Agustina S.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R009",
+    "persona_b": "R010",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Valencia",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R009",
+    "persona_b": "R011",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Valencia",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R009",
+    "persona_b": "R054",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2011,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R009",
+    "persona_b": "R080",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R009",
+    "persona_b": "R157",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Pablo R.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R009",
+    "persona_b": "R167",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Florencia D.",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R010",
+    "persona_b": "R011",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Valencia",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R010",
+    "persona_b": "R075",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2017,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R010",
+    "persona_b": "R081",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R011",
+    "persona_b": "R074",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2017,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R011",
+    "persona_b": "R157",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Valencia",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R011",
+    "persona_b": "R198",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Beatriz V.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R012",
+    "persona_b": "R013",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Málaga",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R012",
+    "persona_b": "R142",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R012",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R013",
+    "persona_b": "R190",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R014",
+    "persona_b": "R122",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de informática",
+    "desde": 2015,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R015",
+    "persona_b": "R074",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R015",
+    "persona_b": "R118",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R016",
+    "persona_b": "R095",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R016",
+    "persona_b": "R168",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R016",
+    "persona_b": "R169",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2025,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R016",
+    "persona_b": "R173",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R016",
+    "persona_b": "R182",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R016",
+    "persona_b": "R197",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R017",
+    "persona_b": "R033",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R017",
+    "persona_b": "R037",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R017",
+    "persona_b": "R091",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R017",
+    "persona_b": "R096",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2012,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R017",
+    "persona_b": "R119",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R017",
+    "persona_b": "R154",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Marketing y RR. HH. en Barcelona",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R017",
+    "persona_b": "R175",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R019",
+    "persona_b": "R037",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R019",
+    "persona_b": "R185",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R020",
+    "persona_b": "R051",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2017,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R020",
+    "persona_b": "R066",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2015,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R020",
+    "persona_b": "R157",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Pablo R.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R022",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R044",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R102",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R106",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de administración de empresas",
+    "desde": 2010,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R151",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2014,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R152",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R153",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R171",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R185",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R196",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R021",
+    "persona_b": "R198",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2018,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R022",
+    "persona_b": "R028",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R022",
+    "persona_b": "R037",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R022",
+    "persona_b": "R083",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R022",
+    "persona_b": "R114",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R022",
+    "persona_b": "R152",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Bransera (E107)",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R022",
+    "persona_b": "R153",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R022",
+    "persona_b": "R193",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Enercia (E022)",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R023",
+    "persona_b": "R053",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R023",
+    "persona_b": "R067",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R023",
+    "persona_b": "R198",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R024",
+    "persona_b": "R025",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Teselia (E003)",
+    "desde": 2021,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R024",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R025",
+    "persona_b": "R157",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Pablo R.",
+    "desde": 2024,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R025",
+    "persona_b": "R164",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Bilbao",
+    "desde": 2017,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R026",
+    "persona_b": "R029",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Derecho y consultoría en Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R026",
+    "persona_b": "R046",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2017,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R026",
+    "persona_b": "R082",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R026",
+    "persona_b": "R097",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R026",
+    "persona_b": "R153",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R026",
+    "persona_b": "R170",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R026",
+    "persona_b": "R171",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Derecho y consultoría en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R027",
+    "persona_b": "R031",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Derecho y consultoría en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R027",
+    "persona_b": "R196",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R027",
+    "persona_b": "R197",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R028",
+    "persona_b": "R030",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Derecho y consultoría en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R028",
+    "persona_b": "R067",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R028",
+    "persona_b": "R082",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R028",
+    "persona_b": "R151",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R029",
+    "persona_b": "R030",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de derecho",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R029",
+    "persona_b": "R151",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2011,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R030",
+    "persona_b": "R041",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de derecho",
+    "desde": 2018,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R031",
+    "persona_b": "R037",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R031",
+    "persona_b": "R067",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R031",
+    "persona_b": "R133",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2011,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R031",
+    "persona_b": "R151",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2017,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R031",
+    "persona_b": "R196",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R032",
+    "persona_b": "R089",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R032",
+    "persona_b": "R096",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R032",
+    "persona_b": "R155",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Barcelona",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R032",
+    "persona_b": "R181",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R033",
+    "persona_b": "R091",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R033",
+    "persona_b": "R183",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R034",
+    "persona_b": "R083",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R035",
+    "persona_b": "R095",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R036",
+    "persona_b": "R038",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R036",
+    "persona_b": "R046",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R036",
+    "persona_b": "R067",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R036",
+    "persona_b": "R171",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2018,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R036",
+    "persona_b": "R185",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R036",
+    "persona_b": "R198",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2011,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R037",
+    "persona_b": "R046",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R037",
+    "persona_b": "R051",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2012,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R037",
+    "persona_b": "R071",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R037",
+    "persona_b": "R082",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R037",
+    "persona_b": "R083",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2016,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R037",
+    "persona_b": "R180",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R037",
+    "persona_b": "R185",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R038",
+    "persona_b": "R131",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R038",
+    "persona_b": "R133",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R039",
+    "persona_b": "R084",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Valencia",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R040",
+    "persona_b": "R085",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2012,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R040",
+    "persona_b": "R163",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Grupo Tornal (E029), otra oficina",
+    "desde": 2016,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R040",
+    "persona_b": "R185",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Grupo Tornal (E029), otra oficina",
+    "desde": 2018,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R041",
+    "persona_b": "R042",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Sevilla",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R041",
+    "persona_b": "R062",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Sevilla",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R041",
+    "persona_b": "R097",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R041",
+    "persona_b": "R157",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Pablo R.",
+    "desde": 2024,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R042",
+    "persona_b": "R062",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Nerea R.",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R043",
+    "persona_b": "R044",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Finanzas y seguros en Murcia",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R045",
+    "persona_b": "R170",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Julián V.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R046",
+    "persona_b": "R067",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R046",
+    "persona_b": "R180",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2017,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R048",
+    "persona_b": "R129",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Zaragoza",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R050",
+    "persona_b": "R129",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Zaragoza",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R051",
+    "persona_b": "R052",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Hospital público · Madrid (E169)",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R051",
+    "persona_b": "R053",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2026,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R051",
+    "persona_b": "R059",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R051",
+    "persona_b": "R067",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R051",
+    "persona_b": "R082",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R051",
+    "persona_b": "R198",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R052",
+    "persona_b": "R053",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R052",
+    "persona_b": "R067",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R052",
+    "persona_b": "R083",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2013,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R052",
+    "persona_b": "R115",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R052",
+    "persona_b": "R170",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R052",
+    "persona_b": "R196",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2011,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R053",
+    "persona_b": "R066",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R053",
+    "persona_b": "R067",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R053",
+    "persona_b": "R077",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2012,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R053",
+    "persona_b": "R082",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R054",
+    "persona_b": "R055",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Grupo Sanare (E021)",
+    "desde": 2021,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R054",
+    "persona_b": "R101",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R054",
+    "persona_b": "R116",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Valencia",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R054",
+    "persona_b": "R157",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2015,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R054",
+    "persona_b": "R176",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2015,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R055",
+    "persona_b": "R075",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Valencia",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R056",
+    "persona_b": "R127",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R056",
+    "persona_b": "R181",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2016,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R057",
+    "persona_b": "R128",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R057",
+    "persona_b": "R169",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R057",
+    "persona_b": "R173",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2025,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R059",
+    "persona_b": "R060",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Granada",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R059",
+    "persona_b": "R189",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Ciencia e investigación en Granada",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R060",
+    "persona_b": "R098",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Granada",
+    "desde": 2023,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R060",
+    "persona_b": "R113",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2026,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R062",
+    "persona_b": "R092",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Nerea R.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R062",
+    "persona_b": "R108",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Nerea R.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R062",
+    "persona_b": "R134",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Nerea R.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R062",
+    "persona_b": "R136",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Nerea R.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R062",
+    "persona_b": "R163",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Nerea R.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R063",
+    "persona_b": "R198",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Beatriz V.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R066",
+    "persona_b": "R067",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R066",
+    "persona_b": "R114",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R066",
+    "persona_b": "R153",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R066",
+    "persona_b": "R176",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R066",
+    "persona_b": "R196",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R066",
+    "persona_b": "R198",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R067",
+    "persona_b": "R076",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2016,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R067",
+    "persona_b": "R077",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R067",
+    "persona_b": "R095",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R067",
+    "persona_b": "R172",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R070",
+    "persona_b": "R072",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Sector público y tercer sector en Valladolid",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R073",
+    "persona_b": "R084",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R074",
+    "persona_b": "R075",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Salud en Valencia",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R075",
+    "persona_b": "R084",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Valencia",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R075",
+    "persona_b": "R128",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R075",
+    "persona_b": "R167",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Florencia D.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R076",
+    "persona_b": "R078",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R076",
+    "persona_b": "R081",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R076",
+    "persona_b": "R082",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R076",
+    "persona_b": "R095",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R076",
+    "persona_b": "R097",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R076",
+    "persona_b": "R198",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R077",
+    "persona_b": "R080",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R077",
+    "persona_b": "R082",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R077",
+    "persona_b": "R083",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R077",
+    "persona_b": "R095",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R077",
+    "persona_b": "R115",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2014,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R077",
+    "persona_b": "R187",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R078",
+    "persona_b": "R082",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R078",
+    "persona_b": "R083",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R078",
+    "persona_b": "R095",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R079",
+    "persona_b": "R080",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Barcelona",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R080",
+    "persona_b": "R091",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Barcelona",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R080",
+    "persona_b": "R092",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Barcelona",
+    "desde": 2025,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R080",
+    "persona_b": "R096",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Barcelona",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R080",
+    "persona_b": "R155",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de periodismo",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R081",
+    "persona_b": "R082",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R081",
+    "persona_b": "R083",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R081",
+    "persona_b": "R095",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R081",
+    "persona_b": "R097",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R081",
+    "persona_b": "R114",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R081",
+    "persona_b": "R124",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R081",
+    "persona_b": "R198",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2014,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R083",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R097",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R114",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R131",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2013,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R151",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R167",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R171",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R082",
+    "persona_b": "R198",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R083",
+    "persona_b": "R095",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R083",
+    "persona_b": "R132",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Cimenta Global (E030)",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R086",
+    "persona_b": "R156",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2026,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R087",
+    "persona_b": "R163",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Bilbao",
+    "desde": 2024,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R088",
+    "persona_b": "R139",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Sevilla",
+    "desde": 2013,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R090",
+    "persona_b": "R128",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R091",
+    "persona_b": "R092",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Barcelona",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R091",
+    "persona_b": "R096",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Barcelona",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R091",
+    "persona_b": "R143",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R092",
+    "persona_b": "R096",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Barcelona",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R092",
+    "persona_b": "R102",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R092",
+    "persona_b": "R155",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de periodismo",
+    "desde": 2013,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R092",
+    "persona_b": "R157",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R092",
+    "persona_b": "R186",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R092",
+    "persona_b": "R187",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R093",
+    "persona_b": "R094",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Palma",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R094",
+    "persona_b": "R142",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R095",
+    "persona_b": "R097",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R096",
+    "persona_b": "R173",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2017,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R096",
+    "persona_b": "R181",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R096",
+    "persona_b": "R183",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2024,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R096",
+    "persona_b": "R197",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R097",
+    "persona_b": "R171",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R097",
+    "persona_b": "R197",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R098",
+    "persona_b": "R173",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R099",
+    "persona_b": "R188",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Cultura, medios y diseño en Granada",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R100",
+    "persona_b": "R180",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R100",
+    "persona_b": "R187",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R104",
+    "persona_b": "R105",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Agroalimentación en Logroño",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R105",
+    "persona_b": "R145",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R105",
+    "persona_b": "R178",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R106",
+    "persona_b": "R107",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Marenta Hoteles (E036), otra oficina",
+    "desde": 2018,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R106",
+    "persona_b": "R116",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R106",
+    "persona_b": "R186",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Agustina S.",
+    "desde": 2024,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R107",
+    "persona_b": "R166",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R107",
+    "persona_b": "R170",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Julián V.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R108",
+    "persona_b": "R128",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R109",
+    "persona_b": "R175",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R110",
+    "persona_b": "R186",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Agustina S.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R111",
+    "persona_b": "R112",
+    "tipo_relacion": "Compañeros/as de trabajo ahora",
+    "contexto": "Grupo Telar (E033)",
+    "desde": 2023,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Fuerte",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R111",
+    "persona_b": "R113",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Retail y moda en A Coruña",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R111",
+    "persona_b": "R196",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Grupo Telar (E033), otra oficina",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R112",
+    "persona_b": "R194",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R113",
+    "persona_b": "R151",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R114",
+    "persona_b": "R115",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Retail y moda en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R114",
+    "persona_b": "R186",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R114",
+    "persona_b": "R196",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Retail y moda en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R114",
+    "persona_b": "R198",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R115",
+    "persona_b": "R143",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R115",
+    "persona_b": "R196",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Retail y moda en Madrid",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R116",
+    "persona_b": "R134",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2026,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R116",
+    "persona_b": "R146",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R116",
+    "persona_b": "R156",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Valencia",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R116",
+    "persona_b": "R163",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R117",
+    "persona_b": "R121",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R118",
+    "persona_b": "R119",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Hostelería, turismo y ocio en Barcelona",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R118",
+    "persona_b": "R121",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R118",
+    "persona_b": "R146",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R118",
+    "persona_b": "R173",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2013,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R118",
+    "persona_b": "R175",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R118",
+    "persona_b": "R181",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R118",
+    "persona_b": "R183",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R119",
+    "persona_b": "R169",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R119",
+    "persona_b": "R173",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2016,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R120",
+    "persona_b": "R121",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Hostelería, turismo y ocio en Málaga",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R120",
+    "persona_b": "R122",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Hostelería, turismo y ocio en Málaga",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R120",
+    "persona_b": "R144",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Málaga",
+    "desde": 2022,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R120",
+    "persona_b": "R159",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Málaga",
+    "desde": 2012,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R121",
+    "persona_b": "R144",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Málaga",
+    "desde": 2013,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R122",
+    "persona_b": "R135",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R122",
+    "persona_b": "R141",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R122",
+    "persona_b": "R162",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R124",
+    "persona_b": "R198",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R126",
+    "persona_b": "R128",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Vigo",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R126",
+    "persona_b": "R198",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Beatriz V.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R127",
+    "persona_b": "R128",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Vigo",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R127",
+    "persona_b": "R194",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Motoria (E024), otra oficina",
+    "desde": 1996,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R127",
+    "persona_b": "R198",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Motoria (E024), otra oficina",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R128",
+    "persona_b": "R173",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R129",
+    "persona_b": "R130",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Zaragoza",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R129",
+    "persona_b": "R198",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Beatriz V.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R131",
+    "persona_b": "R132",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R131",
+    "persona_b": "R133",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R131",
+    "persona_b": "R148",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Trazalia Ingeniería (E031), otra oficina",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R131",
+    "persona_b": "R151",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2017,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R132",
+    "persona_b": "R198",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Cimenta Global (E030)",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R133",
+    "persona_b": "R170",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Julián V.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R134",
+    "persona_b": "R135",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Logística en Valencia",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R134",
+    "persona_b": "R163",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R134",
+    "persona_b": "R189",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R134",
+    "persona_b": "R191",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Logiva (E040), otra oficina",
+    "desde": 2023,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R135",
+    "persona_b": "R193",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R135",
+    "persona_b": "R199",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2017,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R136",
+    "persona_b": "R143",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R136",
+    "persona_b": "R183",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Motoria (E024), otra oficina",
+    "desde": 2018,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R136",
+    "persona_b": "R198",
+    "tipo_relacion": "Excompañeros/as",
+    "contexto": "Motoria (E024), otra oficina",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R137",
+    "persona_b": "R172",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R138",
+    "persona_b": "R139",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de ingeniería aeronáutica",
+    "desde": 2015,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R138",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R140",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R142",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R142",
+    "persona_b": "R167",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R142",
+    "persona_b": "R177",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R143",
+    "persona_b": "R144",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Málaga",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R143",
+    "persona_b": "R159",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Málaga",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R143",
+    "persona_b": "R160",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Málaga",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R144",
+    "persona_b": "R159",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Málaga",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R144",
+    "persona_b": "R160",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Construcción e inmobiliaria en Málaga",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R144",
+    "persona_b": "R179",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R144",
+    "persona_b": "R186",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R148",
+    "persona_b": "R149",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R148",
+    "persona_b": "R156",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2026,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R148",
+    "persona_b": "R163",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2021,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R148",
+    "persona_b": "R165",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2025,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R149",
+    "persona_b": "R165",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R150",
+    "persona_b": "R164",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2024,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R150",
+    "persona_b": "R165",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R151",
+    "persona_b": "R170",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Marketing y RR. HH. en Madrid",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R151",
+    "persona_b": "R171",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Álvaro M.",
+    "desde": 2025,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R151",
+    "persona_b": "R190",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R151",
+    "persona_b": "R198",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Marketing y RR. HH. en Madrid",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R152",
+    "persona_b": "R185",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2016,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R154",
+    "persona_b": "R155",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R154",
+    "persona_b": "R182",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2018,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R155",
+    "persona_b": "R175",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Barcelona",
+    "desde": 2019,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R155",
+    "persona_b": "R182",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R156",
+    "persona_b": "R175",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R156",
+    "persona_b": "R177",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2016,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R156",
+    "persona_b": "R187",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Iryna L.",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R157",
+    "persona_b": "R169",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Pablo R.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R157",
+    "persona_b": "R176",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Valencia",
+    "desde": 2017,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R157",
+    "persona_b": "R183",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Pablo R.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R157",
+    "persona_b": "R187",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Pablo R.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R159",
+    "persona_b": "R167",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Florencia D.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R161",
+    "persona_b": "R183",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de marketing",
+    "desde": 2009,
+    "ultimo_contacto": "Hace más de 3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R162",
+    "persona_b": "R198",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Beatriz V.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R163",
+    "persona_b": "R164",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R163",
+    "persona_b": "R165",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Industria y energía en Bilbao",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R164",
+    "persona_b": "R186",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Agustina S.",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R167",
+    "persona_b": "R187",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Florencia D.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R167",
+    "persona_b": "R190",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Florencia D.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R169",
+    "persona_b": "R173",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R170",
+    "persona_b": "R171",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Madrid",
+    "desde": 2015,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R170",
+    "persona_b": "R185",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2022,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R170",
+    "persona_b": "R198",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Marketing y RR. HH. en Madrid",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R171",
+    "persona_b": "R198",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R173",
+    "persona_b": "R174",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R173",
+    "persona_b": "R175",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R173",
+    "persona_b": "R181",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R173",
+    "persona_b": "R182",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2020,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R173",
+    "persona_b": "R197",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2025,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R175",
+    "persona_b": "R181",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R175",
+    "persona_b": "R182",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R175",
+    "persona_b": "R183",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2026,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R176",
+    "persona_b": "R177",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Sector público y tercer sector en Valencia",
+    "desde": 2020,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R176",
+    "persona_b": "R178",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Sector público y tercer sector en Valencia",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R181",
+    "persona_b": "R197",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R182",
+    "persona_b": "R183",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R183",
+    "persona_b": "R197",
+    "tipo_relacion": "Se conocieron en eventos o comunidades del sector",
+    "contexto": "Tecnología en Barcelona",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R186",
+    "persona_b": "R198",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Agustina S.",
+    "desde": 2023,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "Quizá"
+  },
+  {
+    "persona_a": "R187",
+    "persona_b": "R198",
+    "tipo_relacion": "Contacto online sin trato",
+    "contexto": "LinkedIn u otra red",
+    "desde": 2022,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R188",
+    "persona_b": "R189",
+    "tipo_relacion": "Amigos/as o conocidos/as de la ciudad",
+    "contexto": "Granada",
+    "desde": 2011,
+    "ultimo_contacto": "Hace 6-12 meses",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R191",
+    "persona_b": "R198",
+    "tipo_relacion": "Recruiter y candidato/a",
+    "contexto": "Proceso de selección de Beatriz V.",
+    "desde": 2024,
+    "ultimo_contacto": "Hace 1-3 años",
+    "cercania": "Débil",
+    "confianza_para_pedir_ayuda": "No"
+  },
+  {
+    "persona_a": "R193",
+    "persona_b": "R197",
+    "tipo_relacion": "Compañeros/as de estudios",
+    "contexto": "Estudios de marketing",
+    "desde": 2019,
+    "ultimo_contacto": "Hace 1-6 meses",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  },
+  {
+    "persona_a": "R196",
+    "persona_b": "R198",
+    "tipo_relacion": "Cliente o proveedor",
+    "contexto": "Encargos en Madrid",
+    "desde": 2021,
+    "ultimo_contacto": "Este mes",
+    "cercania": "Media",
+    "confianza_para_pedir_ayuda": "Sí"
+  }
+]

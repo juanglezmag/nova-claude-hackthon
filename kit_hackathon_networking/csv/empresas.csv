@@ -1,0 +1,656 @@
+﻿empresa_id,nombre,descripcion,area,tamano,ciudad,tipo
+E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Gran empresa (250+),Varias ciudades,Privada
+E002,Indarta,Consultora tecnológica española grande,Tecnología,Gran empresa (250+),Varias ciudades,Privada
+E003,Teselia,Consultora de software y datos de tamaño medio,Tecnología,Pyme (50-250),Varias ciudades,Privada
+E004,Vortel,Operadora de telecomunicaciones,Tecnología,Gran empresa (250+),Varias ciudades,Privada
+E005,Kubbo,Gran tecnológica multinacional (oficinas en España),Tecnología,Gran empresa (250+),Varias ciudades,Privada
+E006,Pagaro,Scale-up de pagos y fintech,Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E007,Rutalia,Scale-up tecnológica de marketplace y movilidad,Tecnología,Gran empresa (250+),Varias ciudades,Privada
+E008,Lumio,Empresa de software empresarial (SaaS B2B),Tecnología,Pyme (50-250),Varias ciudades,Privada
+E009,Banco Alcor,Gran banco español,Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E010,Banco Meridia,Gran banco español,Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E011,Banco Ribera,Banco regional,Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E012,Amparia Seguros,Aseguradora grande,Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E013,Vantel,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E014,Norvia,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E015,Quadra,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Gran empresa (250+),Varias ciudades,Privada
+E016,Oriel Partners,Consultora de estrategia internacional,Derecho y consultoría,Gran empresa (250+),Varias ciudades,Privada
+E017,Lexum,Gran despacho de abogados,Derecho y consultoría,Gran empresa (250+),Varias ciudades,Privada
+E018,Fuero Abogados,Despacho de abogados mediano,Derecho y consultoría,Pyme (50-250),Varias ciudades,Privada
+E019,Farmavía,Farmacéutica multinacional,Salud,Gran empresa (250+),Varias ciudades,Privada
+E020,Biolinde,Farmacéutica y biotecnológica española,Salud,Gran empresa (250+),Varias ciudades,Privada
+E021,Grupo Sanare,Grupo hospitalario privado,Salud,Gran empresa (250+),Varias ciudades,Privada
+E022,Enercia,Gran eléctrica,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E023,Solenta,Empresa de energías renovables,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E025,Ferronor,Siderúrgica y acería,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E026,Aerovant,Fabricante aeroespacial,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E027,Polimera,Empresa química industrial,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E028,Astimar,Astillero e ingeniería naval,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E029,Grupo Tornal,Fabricante de bienes de equipo y maquinaria,Industria y energía,Gran empresa (250+),Varias ciudades,Privada
+E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Gran empresa (250+),Varias ciudades,Privada
+E031,Trazalia Ingeniería,Consultora de ingeniería e infraestructuras,Construcción e inmobiliaria,Gran empresa (250+),Varias ciudades,Privada
+E032,Viventa,Promotora inmobiliaria,Construcción e inmobiliaria,Pyme (50-250),Varias ciudades,Privada
+E033,Grupo Telar,Gran grupo de moda,Retail y moda,Gran empresa (250+),Varias ciudades,Privada
+E034,Mercanta,Cadena de supermercados,Retail y moda,Gran empresa (250+),Varias ciudades,Privada
+E035,Domenia,Cadena de tiendas de hogar y bricolaje,Retail y moda,Gran empresa (250+),Varias ciudades,Privada
+E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Gran empresa (250+),Varias ciudades,Privada
+E037,Grupo Fogón,Grupo de restauración,"Hostelería, turismo y ocio",Gran empresa (250+),Varias ciudades,Privada
+E038,Vuelia,Aerolínea,"Hostelería, turismo y ocio",Gran empresa (250+),Varias ciudades,Privada
+E039,Viajes Estela,Agencia de viajes y eventos corporativos,"Hostelería, turismo y ocio",Pyme (50-250),Varias ciudades,Privada
+E040,Logiva,Operador logístico,Logística,Gran empresa (250+),Varias ciudades,Privada
+E041,Grupo Atalaya,Grupo de medios de comunicación,"Cultura, medios y diseño",Gran empresa (250+),Varias ciudades,Privada
+E042,Brújula Media,Televisión y productora audiovisual,"Cultura, medios y diseño",Gran empresa (250+),Varias ciudades,Privada
+E043,Meridiano,Agencia de publicidad multinacional,"Cultura, medios y diseño",Gran empresa (250+),Varias ciudades,Privada
+E044,Editorial Páramo,Grupo editorial grande,"Cultura, medios y diseño",Gran empresa (250+),Varias ciudades,Privada
+E045,Pléyade Games,Estudio de videojuegos mediano,"Cultura, medios y diseño",Pyme (50-250),Varias ciudades,Privada
+E046,Aulea,Escuela de negocios y grupo de educación privada,Educación,Gran empresa (250+),Varias ciudades,Privada
+E047,Talvora,Consultora de selección y headhunting,Marketing y RR. HH.,Pyme (50-250),Varias ciudades,Privada
+E048,Andamio Empleo,Empresa de trabajo temporal (ETT),Marketing y RR. HH.,Gran empresa (250+),Varias ciudades,Privada
+E049,Grupo Nutralia,Multinacional de alimentación y bebidas,Agroalimentación,Gran empresa (250+),Varias ciudades,Privada
+E050,Cooperativa Vega Alta,Cooperativa agroalimentaria grande,Agroalimentación,Gran empresa (250+),Varias ciudades,Privada
+E051,Construcciones Nonluta,Constructora de proyectos comerciales y residenciales,Construcción e inmobiliaria,Pyme (50-250),Extranjero (Latinoamérica),Privada
+E052,Construcciones Gransedia,Constructora estadounidense de hoteles,Construcción e inmobiliaria,Gran empresa (250+),Sevilla,Privada
+E053,Construcciones Felera,Constructora estadounidense de hoteles y reformas,Construcción e inmobiliaria,Pyme (50-250),Sevilla,Privada
+E054,Flarruto Consultores,Consultora de calidad y medio ambiente,Derecho y consultoría,Pyme (50-250),Sevilla,Privada
+E055,Estudio Mulvena,Estudio de arquitectura de cinco personas,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Sevilla,Privada
+E056,Diario Tipuris,Diario local,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Sevilla,Privada
+E057,Restaurante Memiris,Bar restaurante,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Sevilla,Privada
+E058,Dergoto,Empresa pública de software,Tecnología,Gran empresa (250+),Extranjero (Latinoamérica),Privada
+E059,Talleres Lebolo,Cadena de talleres y recambios del automóvil,Retail y moda,Gran empresa (250+),Madrid,Privada
+E060,Palteris,Fintech de inversión,Finanzas y seguros,Pyme (50-250),Madrid,Privada
+E061,Venmemar,Gran banco,Finanzas y seguros,Gran empresa (250+),Extranjero (Europa del Este),Privada
+E062,Crarsana,Plataforma de pagos,Finanzas y seguros,Pyme (50-250),Extranjero (Europa del Este),Privada
+E063,Tunduris,Fintech de pagos con sede fuera de España,Finanzas y seguros,Pyme (50-250),Barcelona,Privada
+E064,Varnaris,Startup fintech de pagos con equipo internacional,Finanzas y seguros,Pequeña empresa o startup (<50),Barcelona,Privada
+E065,Hospital público · Barcelona,Hospital público,Salud,Sector público,Barcelona,Pública
+E066,Estudio Relporo,Estudio de diseño e innovación de producto,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Extranjero (Reino Unido),Privada
+E067,Dolemar,Startup de dispositivos médicos,Salud,Pequeña empresa o startup (<50),Barcelona,Privada
+E068,Quolsedia,Multinacional de datos de salud,Salud,Gran empresa (250+),Barcelona,Privada
+E069,Crenbasa,Startup de software de gestión para restaurantes,Tecnología,Pequeña empresa o startup (<50),Valencia,Privada
+E070,Administración autonómica · Valencia,Administración autonómica,Sector público y tercer sector,Sector público,Valencia,Pública
+E071,Agencia Tilmorel,Agencia web,Tecnología,Pequeña empresa o startup (<50),Extranjero (Francia),Privada
+E072,Pannulia,Empresa de ocio digital,"Cultura, medios y diseño",Gran empresa (250+),Extranjero (Reino Unido),Privada
+E073,Sarsavia,Empresa de software,Tecnología,Pyme (50-250),Extranjero (Bélgica),Privada
+E074,Queriris,Empresa de software,Tecnología,Pyme (50-250),Málaga,Privada
+E075,Agencia Rornata,Agencia de publicidad y diseño,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Extranjero (Argentina),Privada
+E076,Molvesa,Empresa de telecomunicaciones,Tecnología,Gran empresa (250+),Extranjero (Argentina),Privada
+E077,Cunsuris,Marca de papelería (cofundadora),Retail y moda,Pequeña empresa o startup (<50),Extranjero (Argentina),Privada
+E078,Vunfira,Copistería,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Málaga,Privada
+E079,Bolnemar,Distribuidora,Logística,Pyme (50-250),Málaga,Privada
+E080,Donlalo Consultores,Consultora de gestión documental,Tecnología,Pyme (50-250),Madrid,Privada
+E081,Mennelena Consultores,Consultora tecnológica,Tecnología,Gran empresa (250+),Extranjero (Reino Unido),Privada
+E082,Cirgeta,Administración pública (servicios digitales),Sector público y tercer sector,Gran empresa (250+),Extranjero (Reino Unido),Privada
+E083,Taldeta,Banco digital,Finanzas y seguros,Gran empresa (250+),Extranjero (Reino Unido),Privada
+E084,Flardisol,Plataforma de inversión en criptoactivos,Finanzas y seguros,Gran empresa (250+),Zaragoza,Privada
+E085,Crarcona,Multinacional de artículos deportivos,Retail y moda,Gran empresa (250+),Zaragoza,Privada
+E086,Agencia Quolloris,Agencia de marketing,Marketing y RR. HH.,Pyme (50-250),Extranjero (Reino Unido),Privada
+E087,Talpora,Incubadora de empresas de internet,Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E088,Flunpalia,"Empresa de software B2B (cofundador, vendida a un grupo internacional)",Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E089,Persolia,Startup de software B2B (cofundador),Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E090,Vanosol,Grupo de medios,"Cultura, medios y diseño",Gran empresa (250+),Extranjero (Europa del Este),Privada
+E091,Brarnito,Empresa de publicidad digital,Marketing y RR. HH.,Pyme (50-250),Extranjero (Europa del Este),Privada
+E092,Lunmidia,Empresa de publicidad digital (vendida a un gran grupo),Marketing y RR. HH.,Pyme (50-250),Extranjero (Europa del Este),Privada
+E093,Cendivia,Plataforma que conecta marcas con creadores de contenido (cofundadora),Marketing y RR. HH.,Pequeña empresa o startup (<50),Barcelona,Privada
+E094,Gamolia,Pyme de servicios de hostelería (comprada con otros socios),"Hostelería, turismo y ocio",Pyme (50-250),Barcelona,Privada
+E095,Flilmoto,Startup de moda,Retail y moda,Pequeña empresa o startup (<50),Barcelona,Privada
+E096,Sargero,Startup de bienestar emocional para colegios y familias,Salud,Pequeña empresa o startup (<50),Barcelona,Privada
+E097,Universidad pública · Madrid,Universidad pública,Educación,Sector público,Madrid,Pública
+E098,Senvilia,Empresas de servicios (contratos temporales),Derecho y consultoría,Pyme (50-250),Madrid,Privada
+E099,Gortusa,Residencia de mayores,Salud,Pyme (50-250),Extranjero (Reino Unido),Privada
+E100,Grevana,Empresa de servicios,Derecho y consultoría,Pequeña empresa o startup (<50),Madrid,Privada
+E101,Branpira,Universidad,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Alemania),Privada
+E102,Gelgalena,Startup de salud digital,Salud,Pequeña empresa o startup (<50),Madrid,Privada
+E103,Plulbania,Startup de software científico,Ciencia e investigación,Pequeña empresa o startup (<50),Madrid,Privada
+E104,Hotel Rerdorel,Hotel,"Hostelería, turismo y ocio",Pyme (50-250),Extranjero (Reino Unido),Privada
+E105,Asesoría Peltalena,Asesoría contable,Derecho y consultoría,Pequeña empresa o startup (<50),Madrid,Privada
+E106,Qualdania,Proyecto deportivo pequeño,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Madrid,Privada
+E107,Bransera,Startup de software e IA,Tecnología,Pequeña empresa o startup (<50),Madrid,Privada
+E108,Tallosol,Empresa de software,Tecnología,Pyme (50-250),Madrid,Privada
+E109,Solverel,Gran tecnológica,Tecnología,Gran empresa (250+),Extranjero (Norte de Europa),Privada
+E110,Bunonia,Insurtech en crecimiento,Finanzas y seguros,Pyme (50-250),Madrid,Privada
+E111,Vulnelia,Startup de IA,Tecnología,Pequeña empresa o startup (<50),Madrid,Privada
+E112,Tuldovia,Empresa de IA aplicada a salud,Salud,Pyme (50-250),Madrid,Privada
+E113,Agencia Gerbadia,Agencia de desarrollo web,Tecnología,Pequeña empresa o startup (<50),Bilbao,Privada
+E114,Leltura,Empresa de tecnología educativa,Educación,Pyme (50-250),Bilbao,Privada
+E115,Barbisol,Gestora inmobiliaria de centros comerciales,Construcción e inmobiliaria,Gran empresa (250+),Extranjero (Estados Unidos),Privada
+E116,Lenbedia Consultores,Consultora especializada en regulación financiera,Derecho y consultoría,Pyme (50-250),Madrid,Privada
+E117,Brolelia,Empresa pequeña de servicios de marketing digital,Marketing y RR. HH.,Pequeña empresa o startup (<50),Madrid,Privada
+E118,Felleris Consultores,Consultora especializada en banca y riesgos,Derecho y consultoría,Gran empresa (250+),Madrid,Privada
+E119,Lanmalia Abogados,Despacho pequeño de abogados,Derecho y consultoría,Pequeña empresa o startup (<50),Madrid,Privada
+E120,Crebilo Abogados,Despacho boutique de derecho concursal,Derecho y consultoría,Pequeña empresa o startup (<50),Madrid,Privada
+E121,Nentaro Abogados,Oficina de un despacho internacional de abogados,Derecho y consultoría,Pyme (50-250),Barcelona,Privada
+E122,Construcciones Pleltelia,Constructora mediana,Construcción e inmobiliaria,Pyme (50-250),Barcelona,Privada
+E123,Academia Fonnesa,Academia de idiomas,Educación,Pequeña empresa o startup (<50),Barcelona,Privada
+E124,Tornoto,Empresa de distribución de productos de consumo,Retail y moda,Pyme (50-250),Barcelona,Privada
+E125,Mornenia,Firma de auditoría mediana,Finanzas y seguros,Pyme (50-250),Barcelona,Privada
+E126,Academia Nurgeris,Academia de idiomas,Educación,Pequeña empresa o startup (<50),Sevilla,Privada
+E127,Instituto o colegio público · Extranjero (Reino Unido),Instituto o colegio público,Educación,Sector público,Extranjero (Reino Unido),Pública
+E128,Administración autonómica · Bilbao,Administración autonómica,Sector público y tercer sector,Sector público,Bilbao,Pública
+E129,Nervidia Abogados,Despacho pequeño de abogados,Derecho y consultoría,Pequeña empresa o startup (<50),Bilbao,Privada
+E130,Asesoría Berlomar,Asesoría jurídica de empresas,Derecho y consultoría,Pequeña empresa o startup (<50),Bilbao,Privada
+E131,Brengena,Banco de inversión,Finanzas y seguros,Gran empresa (250+),Extranjero (Francia),Privada
+E132,Quincomar,Grupo industrial,Industria y energía,Gran empresa (250+),Extranjero (Francia),Privada
+E133,Administración General del Estado · Extranjero (Asia),Administración General del Estado,Sector público y tercer sector,Sector público,Extranjero (Asia),Pública
+E134,Finlusol,Gestora francesa de private equity mid-market,Finanzas y seguros,Pyme (50-250),Extranjero (Francia),Privada
+E135,Dulnevia,Gestora francesa de private equity mid-market,Finanzas y seguros,Pyme (50-250),Madrid,Privada
+E136,Sensisa,Boutique de asesoramiento en fusiones y adquisiciones,Finanzas y seguros,Pequeña empresa o startup (<50),Barcelona,Privada
+E137,Parferel,Fondo de private equity mid-market,Finanzas y seguros,Pyme (50-250),Madrid,Privada
+E138,Estudio Plapelena,Estudios pequeños de arquitectura,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Madrid,Privada
+E139,Grintalena,Empresa de project management de obras,Construcción e inmobiliaria,Pyme (50-250),Madrid,Privada
+E140,Crarcato,Boutique de asesoramiento en activos inmobiliarios alternativos,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Madrid,Privada
+E141,Flegolia,Plataforma de inversión inmobiliaria online,Construcción e inmobiliaria,Pyme (50-250),Madrid,Privada
+E142,Administración General del Estado · Extranjero (Argentina),Administración General del Estado,Sector público y tercer sector,Sector público,Extranjero (Argentina),Pública
+E143,Gondiro,Banco,Finanzas y seguros,Gran empresa (250+),Extranjero (Argentina),Privada
+E144,Agencia Lelvulia,Agencia de marketing,Marketing y RR. HH.,Pequeña empresa o startup (<50),Extranjero (Alemania),Privada
+E145,Nelpesa,Empresa industrial,Industria y energía,Pyme (50-250),Valencia,Privada
+E146,Construcciones Tasedia,Constructora valenciana,Construcción e inmobiliaria,Pyme (50-250),Valencia,Privada
+E147,Denderel,Empresa familiar industrial,Industria y energía,Pyme (50-250),Valencia,Privada
+E148,Meveris,Pyme industrial,Industria y energía,Pyme (50-250),Valencia,Privada
+E149,Conbudia,Centro de formación para asesores financieros,Educación,Pequeña empresa o startup (<50),Sevilla,Privada
+E150,Sermemar,Empresa comercial de distribución,Retail y moda,Pyme (50-250),Murcia,Privada
+E151,Floncinia,Pequeña empresa agroalimentaria,Agroalimentación,Pequeña empresa o startup (<50),Murcia,Privada
+E152,Asesoría Nensania,Asesoría contable y fiscal,Finanzas y seguros,Pequeña empresa o startup (<50),Murcia,Privada
+E153,Asesoría Nelgolo,Asesoría de pymes y autónomos,Finanzas y seguros,Pyme (50-250),Murcia,Privada
+E154,Asesoría Girfesol,Gestoría administrativa,Finanzas y seguros,Pequeña empresa o startup (<50),Murcia,Privada
+E155,Asesoría Flisasa,Asesoría fiscal y contable propia,Finanzas y seguros,Pyme (50-250),Murcia,Privada
+E156,Girpumar,Empresa pequeña de servicios financieros,Finanzas y seguros,Pequeña empresa o startup (<50),Madrid,Privada
+E157,Bonderel Abogados,Despacho de abogados de empresa,Derecho y consultoría,Pequeña empresa o startup (<50),Valencia,Privada
+E158,Trelpalo,Empresa de investigación clínica,Salud,Pyme (50-250),Madrid,Privada
+E159,Nellulia Abogados,Despachos de abogados,Derecho y consultoría,Pequeña empresa o startup (<50),Zaragoza,Privada
+E160,Asesoría Trenlera,Gestoría,Finanzas y seguros,Pequeña empresa o startup (<50),Zaragoza,Privada
+E161,Cegilena Abogados,Despacho laboralista,Derecho y consultoría,Pyme (50-250),Madrid,Privada
+E162,Moredia Abogados,Despacho laboralista,Derecho y consultoría,Pequeña empresa o startup (<50),Zaragoza,Privada
+E163,Corgera Abogados,Servicios jurídicos de un sindicato,Sector público y tercer sector,ONG / tercer sector,Zaragoza,Tercer sector
+E164,Asesoría Sinlilia,Asesoría de empresas con cientos de clientes,Derecho y consultoría,Pyme (50-250),Zaragoza,Privada
+E165,Asesoría Fedadia,Asesoría laboral,Derecho y consultoría,Pequeña empresa o startup (<50),Zaragoza,Privada
+E166,Asesoría Tonbomar,Asesoría laboral y de empresas,Derecho y consultoría,Pequeña empresa o startup (<50),Zaragoza,Privada
+E167,Asesoría Mibevia,Asesoría laboral,Derecho y consultoría,Pyme (50-250),Zaragoza,Privada
+E168,Tinrasa,Mutua colaboradora con la Seguridad Social,Salud,Gran empresa (250+),Madrid,Privada
+E169,Hospital público · Madrid,Hospital público,Salud,Sector público,Madrid,Pública
+E170,Centro de salud · Madrid,Centro de salud,Salud,Sector público,Madrid,Pública
+E171,Hospital público · Valencia,Hospital público,Salud,Sector público,Valencia,Pública
+E172,Troldulia,Hospital privado de cuidados paliativos,Salud,Pyme (50-250),Valencia,Privada
+E173,Clínica Grilvarel,Clínica privada,Salud,Pequeña empresa o startup (<50),Valencia,Privada
+E174,Laboratorios Broldinia,Laboratorio de reproducción asistida,Salud,Pyme (50-250),Barcelona,Privada
+E175,Durfulo,Farmacéutica de salud femenina,Salud,Pyme (50-250),Barcelona,Privada
+E176,Farmacia Croncera,Oficina de farmacia,Salud,Pequeña empresa o startup (<50),Barcelona,Privada
+E177,Sivota,Farmacéutica multinacional de atención primaria,Salud,Gran empresa (250+),Barcelona,Privada
+E178,Pertodia,Farmacéutica europea con área de oncología,Salud,Gran empresa (250+),Barcelona,Privada
+E179,Centro de investigación público · Barcelona,Centro de investigación público,Ciencia e investigación,Sector público,Barcelona,Pública
+E180,Brilpina,Instituto de investigación,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Francia),Privada
+E181,Universidad pública · Barcelona,Universidad pública,Educación,Sector público,Barcelona,Pública
+E182,Laboratorios Goncito,Laboratorio universitario de productos naturales,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Marruecos),Privada
+E183,Laboratorios Lemelena,Laboratorio de virología,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Marruecos),Privada
+E184,Universidad pública · Granada,Universidad pública,Educación,Sector público,Granada,Pública
+E185,Bomunia,Centro de investigación europeo,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Europa),Privada
+E186,Centro de investigación público · Granada,Centro de investigación público,Ciencia e investigación,Sector público,Granada,Pública
+E187,Girgalena,Universidad,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Reino Unido),Privada
+E188,Quertunia,Instituto de biología vegetal,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Norte de Europa),Privada
+E189,Estudio Lofasol,Estudio de arquitectura pequeño,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Sevilla,Privada
+E190,Lenmara,Empresa de talleres educativos infantiles,Educación,Pequeña empresa o startup (<50),Sevilla,Privada
+E191,Instituto o colegio público · Murcia,Instituto o colegio público,Educación,Sector público,Murcia,Pública
+E192,Asesoría Tonvonia,Gestoría laboral,Derecho y consultoría,Pequeña empresa o startup (<50),Sevilla,Privada
+E193,Instituto o colegio público · Madrid,Instituto o colegio público,Educación,Sector público,Madrid,Pública
+E194,Construcciones Flarberel,Constructora mediana,Construcción e inmobiliaria,Pyme (50-250),Sevilla,Privada
+E195,Flurdolo,Empresa de contact center,Marketing y RR. HH.,Gran empresa (250+),Sevilla,Privada
+E196,Instituto o colegio público · Huelva,Instituto o colegio público,Educación,Sector público,Huelva,Pública
+E197,Universidad pública · Salamanca,Universidad pública,Educación,Sector público,Salamanca,Pública
+E198,Centro de investigación público · Salamanca,Centro de investigación público,Ciencia e investigación,Sector público,Salamanca,Pública
+E199,Cercalia,Instituto de investigación biomédica,Ciencia e investigación,Universidad / centro de investigación,Extranjero (Francia),Privada
+E200,Cortulena,Servicio de atención psicológica a domicilio,Salud,Pequeña empresa o startup (<50),Madrid,Privada
+E201,Curpeta,Servicio de atención psicológica telefónica,Salud,ONG / tercer sector,Madrid,Tercer sector
+E202,Golguro,Centro de atención a adicciones,Salud,ONG / tercer sector,Madrid,Tercer sector
+E203,Flanlamar,Centro de atención a personas con daño neurológico,Salud,ONG / tercer sector,A Coruña,Tercer sector
+E204,Asociación Quepesol,Asociación de pacientes crónicos,Salud,ONG / tercer sector,A Coruña,Tercer sector
+E205,Centro de salud · A Coruña,Centro de salud,Salud,Sector público,A Coruña,Pública
+E206,Salnera,Hospital privado,Salud,Pyme (50-250),A Coruña,Privada
+E207,Hospital público · A Coruña,Hospital público,Salud,Sector público,A Coruña,Pública
+E208,Plenlisol,Cadena de residencias de mayores,Salud,Gran empresa (250+),A Coruña,Privada
+E209,Golbenia,Pyme de muebles,Retail y moda,Pyme (50-250),Madrid,Privada
+E210,Saralena,Empresa de servicios digitales,Tecnología,Pequeña empresa o startup (<50),Madrid,Privada
+E211,Tiendas Gomolo,Comercio,Retail y moda,Pequeña empresa o startup (<50),Valladolid,Privada
+E212,Grontevia,Empresa de contact center,Marketing y RR. HH.,Gran empresa (250+),Valladolid,Privada
+E213,Administración autonómica · Valladolid,Administración autonómica,Sector público y tercer sector,Sector público,Valladolid,Pública
+E214,Ayuntamiento · Valladolid,Ayuntamiento,Sector público y tercer sector,Sector público,Valladolid,Pública
+E215,Universidad pública · Valladolid,Universidad pública,Educación,Sector público,Valladolid,Pública
+E216,Tronlumar,Empresa pública de servicios ambientales,Sector público y tercer sector,Gran empresa (250+),Valladolid,Privada
+E217,Lercelia,Empresa de reciclaje,Industria y energía,Pyme (50-250),Valladolid,Privada
+E218,Crantira,Empresa de reciclaje,Industria y energía,Pyme (50-250),Extranjero (Latinoamérica),Privada
+E219,Administración General del Estado · Valladolid,Administración General del Estado,Sector público y tercer sector,Sector público,Valladolid,Pública
+E220,Moralia,Pequeña empresa de gestión de proyectos,Derecho y consultoría,Pequeña empresa o startup (<50),Valladolid,Privada
+E221,Brelbosa Consultores,Consultora de proyectos europeos de I+D,Derecho y consultoría,Pequeña empresa o startup (<50),Valladolid,Privada
+E222,Administración General del Estado · Madrid,Administración General del Estado,Sector público y tercer sector,Sector público,Madrid,Pública
+E223,Tolpelena,Multinacional de tecnología sanitaria,Salud,Gran empresa (250+),Valencia,Privada
+E224,Universidad pública · Valencia,Universidad pública,Educación,Sector público,Valencia,Pública
+E225,Turpimar,Farmacéutica multinacional,Salud,Gran empresa (250+),Extranjero (Argentina),Privada
+E226,Trurferel,CRO internacional mediana,Salud,Gran empresa (250+),Extranjero (Argentina),Privada
+E227,Galvorel,CRO multinacional,Salud,Gran empresa (250+),Extranjero (Argentina),Privada
+E228,Linvania,CRO multinacional,Salud,Gran empresa (250+),Valencia,Privada
+E229,Serota,CRO internacional grande,Salud,Gran empresa (250+),Valencia,Privada
+E230,Centro de investigación público · Madrid,Centro de investigación público,Ciencia e investigación,Sector público,Madrid,Pública
+E231,Gildania,Empresa de ciberseguridad,Tecnología,Pyme (50-250),Madrid,Privada
+E232,Curtasa,Startup de IA aplicada a cardiología,Salud,Pequeña empresa o startup (<50),Madrid,Privada
+E233,Cellelia,Startup de salud materna,Salud,Pequeña empresa o startup (<50),Valencia,Privada
+E234,Fordena Producciones,Productora pequeña de eventos y contenidos,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E235,Estudio Linmovia,Estudio de audio y podcasts,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E236,Fundación Bansuro,ONG de cooperación internacional,Sector público y tercer sector,ONG / tercer sector,Madrid,Tercer sector
+E237,Fundación Sonmenia,ONG de cooperación internacional,Sector público y tercer sector,ONG / tercer sector,Extranjero (Latinoamérica),Tercer sector
+E238,Fundación Qualgesol,ONG de proyectos sociales,Sector público y tercer sector,ONG / tercer sector,Madrid,Tercer sector
+E239,Crurtaris,Festival de cine temático,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E240,Vorsedia,Programa de residencias de cine,"Cultura, medios y diseño",ONG / tercer sector,Madrid,Tercer sector
+E241,Plontasa,Televisión pública,"Cultura, medios y diseño",Gran empresa (250+),Madrid,Privada
+E242,Farlemar Producciones,Productora de programas y giras de teatro,"Cultura, medios y diseño",Pyme (50-250),Madrid,Privada
+E243,Brolbina Producciones,Productoras de televisión y eventos (contratos por obra),"Cultura, medios y diseño",Pyme (50-250),Madrid,Privada
+E244,Punposa Producciones,Productora pequeña de contenidos,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E245,Bolredia,Proyecto formativo de fotografía,Educación,ONG / tercer sector,Extranjero (Latinoamérica),Tercer sector
+E246,Cribonia,Pequeño negocio de audio y locuciones (socio),"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E247,Agencia Grorralia,Agencia de comunicación deportiva,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E248,Agencia Brorfata,Agencia de noticias,"Cultura, medios y diseño",Gran empresa (250+),Barcelona,Privada
+E249,Agencia Cinrulia,Agencia creativa de publicidad y vídeo,"Cultura, medios y diseño",Pyme (50-250),Extranjero (Reino Unido),Privada
+E250,Ninsamar Producciones,Productora pequeña de vídeo y foto,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E251,Diario Tracavia,Diario de información general,"Cultura, medios y diseño",Pyme (50-250),Extranjero (Argentina),Privada
+E252,Panbarel Producciones,Productora de serie documental,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E253,Fundación Planfuro,Fundación del sector energético,Sector público y tercer sector,ONG / tercer sector,Madrid,Tercer sector
+E254,Agencia Sulvorel,Agencia de relaciones públicas,Marketing y RR. HH.,Pequeña empresa o startup (<50),Madrid,Privada
+E255,Agencia Feverel,Agencia de comunicación de gastronomía y turismo,Marketing y RR. HH.,Pequeña empresa o startup (<50),Madrid,Privada
+E256,Diario Nasedia,Diario regional,"Cultura, medios y diseño",Pyme (50-250),Bilbao,Privada
+E257,Galpelo,Revista económica,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E258,Estudio Sirnera,Estudio de grabación grande,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E259,Estudio Quurfito,Estudio de grabación,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Extranjero (Europa),Privada
+E260,Lonsana,Empresa de sonido para giras y festivales,"Cultura, medios y diseño",Pyme (50-250),Extranjero (Europa),Privada
+E261,Merboto,Orquesta de verbenas,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Valencia,Privada
+E262,Pildero,Orquesta de fiestas y verbenas,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Valencia,Privada
+E263,Plalpato Consultores,Consultora pequeña,Derecho y consultoría,Pequeña empresa o startup (<50),Bilbao,Privada
+E264,Flilfelia,Revista cultural,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Bilbao,Privada
+E265,Estudio Plonveto,Estudio de diseño industrial y mobiliario,Industria y energía,Pequeña empresa o startup (<50),Barcelona,Privada
+E266,Estudio Quildaris,Estudio de diseño editorial y web,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E267,Agencia Flolsalo,Agencia de publicidad y diseño,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Bilbao,Privada
+E268,Ayuntamiento · Sevilla,Ayuntamiento,Sector público y tercer sector,Sector público,Sevilla,Pública
+E269,Ayuntamiento · Córdoba,Ayuntamiento,Sector público y tercer sector,Sector público,Córdoba,Pública
+E270,Trolbelia,Empresa de gestión de piscinas,"Hostelería, turismo y ocio",Pyme (50-250),Sevilla,Privada
+E271,Rememar,Club de atletismo,"Hostelería, turismo y ocio",ONG / tercer sector,Sevilla,Tercer sector
+E272,Cerbolo,Biblioteca y centro social de barrio,Sector público y tercer sector,ONG / tercer sector,Sevilla,Tercer sector
+E273,Datolia,Empresa de gestión de patrimonio y museografía,"Cultura, medios y diseño",Pyme (50-250),Sevilla,Privada
+E274,Forcavia,Empresa de diseño de museos y exposiciones,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Sevilla,Privada
+E275,Gardara,Empresa de servicios culturales (contrata en una fundación),"Cultura, medios y diseño",Pyme (50-250),Sevilla,Privada
+E276,Diario Malfoto,Diario de información general,"Cultura, medios y diseño",Pyme (50-250),Extranjero (Latinoamérica),Privada
+E277,Ediciones Giseta,Editorial independiente pequeña,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E278,Agencia Velpilia,Agencia de corrección y edición académica,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E279,Trilnovia,Empresa de simulación,Tecnología,Pyme (50-250),Madrid,Privada
+E280,Estudio Quarnovia,Estudio indie de videojuegos (cofundado),"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E281,Agencia Lolrunia,Agencia de desarrollo web,Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E282,Restaurante Crorgemar,Restaurante,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Madrid,Privada
+E283,Estudio Cadelo,Estudio pequeño de videojuegos e IA,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada
+E284,Agencia Plollera,Agencia de interpretación para servicios públicos,"Cultura, medios y diseño",Pyme (50-250),Granada,Privada
+E285,Semenia,Empresa adjudicataria de interpretación para servicios públicos,"Cultura, medios y diseño",Pyme (50-250),Granada,Privada
+E286,Ediciones Bervaris,Editorial de guías de viaje,"Cultura, medios y diseño",Pyme (50-250),Extranjero (Estados Unidos),Privada
+E287,Restaurante Ganmasol,Bar de pintxos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),San Sebastián,Privada
+E288,Grorlaro,Asador,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),San Sebastián,Privada
+E289,Restaurante Fleparis,Restaurante tradicional del centro,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),San Sebastián,Privada
+E290,Restaurante Trolcosa,Restaurante de cocina latina,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),San Sebastián,Privada
+E291,Restaurante Grolfuro,Restaurante de cocina de fusión en el casco viejo,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),San Sebastián,Privada
+E292,Restaurante Gruntasa,Restaurante de alta cocina,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),San Sebastián,Privada
+E293,Restaurante Garvita,Restaurante junto a la playa,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),San Sebastián,Privada
+E294,Bodegas Beviro,Bodega familiar,Agroalimentación,Pequeña empresa o startup (<50),Logroño,Privada
+E295,Birmilena,Distribuidora de productos de consumo,Retail y moda,Pyme (50-250),Extranjero (Venezuela),Privada
+E296,Laldodia,Pequeño negocio propio de distribución,Retail y moda,Pequeña empresa o startup (<50),Extranjero (Venezuela),Privada
+E297,Quontovia,Oficina técnica de ingeniería,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Valladolid,Privada
+E298,Plalvodia,Importadora de vinos,Agroalimentación,Pequeña empresa o startup (<50),Valladolid,Privada
+E299,Bodegas Trasenia,Bodega,Agroalimentación,Pyme (50-250),Logroño,Privada
+E300,Restaurante Quedena,Bar de vinos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Logroño,Privada
+E301,Hotel Rovera,Cadena hotelera internacional,"Hostelería, turismo y ocio",Gran empresa (250+),Extranjero (Europa),Privada
+E302,Nopadia,Startup propia de tecnología para alojamientos,Tecnología,Pequeña empresa o startup (<50),Madrid,Privada
+E303,Hotel Bronpoto,Grupo de hoteles urbanos,"Hostelería, turismo y ocio",Pyme (50-250),Madrid,Privada
+E304,Hotel Dalfara,Cadena hotelera internacional de resorts,"Hostelería, turismo y ocio",Gran empresa (250+),Palma,Privada
+E305,Hotel Pinfalia,Cadena hotelera mallorquina,"Hostelería, turismo y ocio",Pyme (50-250),Palma,Privada
+E306,Hotel Lurrito,Complejo hotelero vacacional,"Hostelería, turismo y ocio",Pyme (50-250),Las Palmas de Gran Canaria,Privada
+E307,Darforel,Turoperador,"Hostelería, turismo y ocio",Gran empresa (250+),Las Palmas de Gran Canaria,Privada
+E308,Delgara,Turoperador,"Hostelería, turismo y ocio",Gran empresa (250+),Extranjero (Alemania),Privada
+E309,Agencia Cerbudia,Agencia de viajes receptiva,"Hostelería, turismo y ocio",Pyme (50-250),Las Palmas de Gran Canaria,Privada
+E310,Plalsalena,Empresa de turismo activo,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Las Palmas de Gran Canaria,Privada
+E311,Asociación Plorero,Asociación de intervención social con jóvenes,Sector público y tercer sector,ONG / tercer sector,Las Palmas de Gran Canaria,Tercer sector
+E312,Tiendas Gonvuna,Tienda de material deportivo,Retail y moda,Pequeña empresa o startup (<50),Extranjero (Reino Unido),Privada
+E313,Agencia Flulrevia,Agencia de circuitos turísticos por Europa,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Las Palmas de Gran Canaria,Privada
+E314,Instituto o colegio público · Las Palmas de Gran Canaria,Instituto o colegio público,Educación,Sector público,Las Palmas de Gran Canaria,Pública
+E315,Lerdota,Empresa de gestión de cobros,Finanzas y seguros,Pyme (50-250),Las Palmas de Gran Canaria,Privada
+E316,Agencia Berlonia,Agencia de viajes pequeña,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Las Palmas de Gran Canaria,Privada
+E317,Talleres Surmemar,Taller de diseñador independiente,Retail y moda,Pequeña empresa o startup (<50),Extranjero (Reino Unido),Privada
+E318,Talleres Lulero,Taller de diseño de autor,Retail y moda,Pequeña empresa o startup (<50),Extranjero (Reino Unido),Privada
+E319,Tiendas Flolmaro,Tienda de moda,Retail y moda,Pequeña empresa o startup (<50),A Coruña,Privada
+E320,Talleres Quolbera,Taller textil proveedor de un gran grupo,Retail y moda,Pyme (50-250),A Coruña,Privada
+E321,Estudio Cilrara,Estudio de arquitectura,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Bilbao,Privada
+E322,Quofelo,Empresa de servicios técnicos para arquitectos,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Oviedo,Privada
+E323,Torrodia,Firma de moda nupcial,Retail y moda,Pyme (50-250),Madrid,Privada
+E324,Lorpemar,Marca de moda premium,Retail y moda,Gran empresa (250+),Madrid,Privada
+E325,Lerdoris,Firma de moda de lujo,Retail y moda,Gran empresa (250+),Madrid,Privada
+E326,Bongelo,Firma internacional de moda,Retail y moda,Gran empresa (250+),Madrid,Privada
+E327,Grortusol,Marca internacional de material deportivo,Retail y moda,Gran empresa (250+),Madrid,Privada
+E328,Asociación Tabiro,Asociación de apoyo al emprendimiento,Sector público y tercer sector,ONG / tercer sector,Madrid,Tercer sector
+E329,Gongelo,Club de fútbol base,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Extranjero (Colombia),Privada
+E330,Lepoto,Cadena de gimnasios,"Hostelería, turismo y ocio",Gran empresa (250+),Extranjero (Colombia),Privada
+E331,Dunruta,Club de fútbol,"Hostelería, turismo y ocio",Pyme (50-250),Valencia,Privada
+E332,Braldinia,Club de fútbol de barrio,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Valencia,Privada
+E333,Mantamar,Programa deportivo universitario,Educación,Universidad / centro de investigación,Extranjero (Estados Unidos),Privada
+E334,Quenralo,Club de baloncesto profesional,"Hostelería, turismo y ocio",Pyme (50-250),Extranjero (Asia),Privada
+E335,Garfevia,Centro de entrenamiento,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Valencia,Privada
+E336,Firtodia,Club de baloncesto profesional,"Hostelería, turismo y ocio",Pyme (50-250),Extranjero (Oriente Medio),Privada
+E337,Mevonia,Empresa de servicios de mantenimiento y limpieza,Construcción e inmobiliaria,Pyme (50-250),Barcelona,Privada
+E338,Tiendas Busisa,Red de franquicias de comercio,Retail y moda,Pyme (50-250),Barcelona,Privada
+E339,Notelia,Empresa de organización de eventos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Málaga,Privada
+E340,Restaurante Crelmesol,Restaurante propio,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Extranjero (Europa),Privada
+E341,Restaurante Cralorel,Restaurante en apertura (proyecto propio),"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Málaga,Privada
+E342,Restaurante Paldalo,Bar restaurante propio,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Extranjero (Argentina),Privada
+E343,Rallilia,Franquicia de comida rápida,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Málaga,Privada
+E344,Restaurante Pondilena,Restaurante de cocina mediterránea,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Málaga,Privada
+E345,Nerfelo,Empresa de servicios informáticos,Tecnología,Pyme (50-250),Málaga,Privada
+E346,Trallelo,Distribuidora de software,Tecnología,Pyme (50-250),Málaga,Privada
+E347,Birrera,Distribuidora de alimentación para hostelería,Agroalimentación,Pequeña empresa o startup (<50),Málaga,Privada
+E348,Grerfisa Consultores,Consultora para restaurantes y desarrollo de franquicias,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Málaga,Privada
+E349,Crantolo,Startup de comida para llevar con tecnología propia,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Málaga,Privada
+E350,Asociación Cenlora,Asociación de agricultura ecológica,Agroalimentación,ONG / tercer sector,Almería,Tercer sector
+E351,Menana,Empresa de producción y comercialización de hortalizas ecológicas,Agroalimentación,Pyme (50-250),Almería,Privada
+E352,Roncolia,Empresa de inspección y control de calidad hortícola,Agroalimentación,Pequeña empresa o startup (<50),Almería,Privada
+E353,Fifedia,Distribuidora de fitosanitarios,Agroalimentación,Pyme (50-250),Murcia,Privada
+E354,Bogota,Comercializadora de hortalizas,Agroalimentación,Pyme (50-250),Almería,Privada
+E355,Larsasa,Multinacional de semillas hortícolas,Agroalimentación,Gran empresa (250+),Almería,Privada
+E356,Menfinia,Centro tecnológico de automoción,Ciencia e investigación,Universidad / centro de investigación,Vigo,Privada
+E357,Fenravia,Empresa de servicios de ingeniería industrial,Industria y energía,Gran empresa (250+),Vigo,Privada
+E358,Calvadia,Compañía eléctrica (central hidroeléctrica),Industria y energía,Gran empresa (250+),Extranjero (Centroamérica),Privada
+E359,Certerel,Promotora de plantas solares,Industria y energía,Pequeña empresa o startup (<50),Zaragoza,Privada
+E360,Gurlona,Ingeniería de proyectos fotovoltaicos,Industria y energía,Pyme (50-250),Zaragoza,Privada
+E361,Volbona,Subcontrata de instalaciones de telefonía,Tecnología,Pyme (50-250),Bilbao,Privada
+E362,Pulpidia,Subcontrata de despliegue de redes de telecomunicaciones,Tecnología,Gran empresa (250+),Pamplona,Privada
+E363,Trancana,Subcontrata de despliegue de redes de telecomunicaciones,Tecnología,Gran empresa (250+),Zaragoza,Privada
+E364,Nonmasa,Empresa de instalaciones eléctricas,Industria y energía,Pyme (50-250),Zaragoza,Privada
+E365,Ayuntamiento · Las Palmas de Gran Canaria,Ayuntamiento,Sector público y tercer sector,Sector público,Las Palmas de Gran Canaria,Pública
+E366,Bredemar,Ingeniería de infraestructuras aeroportuarias,Construcción e inmobiliaria,Pyme (50-250),Madrid,Privada
+E367,Benmalo Consultores,Consultora de asistencia técnica a la Administración,Construcción e inmobiliaria,Pyme (50-250),Madrid,Privada
+E368,Trilmaro,Empresa de paquetería,Logística,Pequeña empresa o startup (<50),Valencia,Privada
+E369,Flonmedia,Distribuidora de material eléctrico,Logística,Pequeña empresa o startup (<50),Valencia,Privada
+E370,Belferel,Distribuidora de bebidas,Logística,Pequeña empresa o startup (<50),Valencia,Privada
+E371,Fercania,Distribuidora de climatización,Logística,Pyme (50-250),Valencia,Privada
+E372,Flelcedia,Transitaria del puerto,Logística,Pyme (50-250),Valencia,Privada
+E373,Raltora,Distribuidora farmacéutica,Logística,Pyme (50-250),Pamplona,Privada
+E374,Quamisol,Central térmica,Industria y energía,Gran empresa (250+),Extranjero (Argentina),Privada
+E375,Crartovia,Empresa de operación y mantenimiento de parques eólicos,Industria y energía,Pyme (50-250),Extranjero (Argentina),Privada
+E376,Trelparel,Empresa de servicios de mantenimiento industrial,Industria y energía,Pyme (50-250),Pamplona,Privada
+E377,Crilparel,Centro tecnológico aeroespacial,Ciencia e investigación,Universidad / centro de investigación,Sevilla,Privada
+E378,Vebulia,Empresa de simulación de vuelo,Tecnología,Pyme (50-250),Madrid,Privada
+E379,Galpemar,Empresa de aeroestructuras,Industria y energía,Gran empresa (250+),Sevilla,Privada
+E380,Fafona,Empresa de aeroestructuras,Industria y energía,Pyme (50-250),Sevilla,Privada
+E381,Flalmidia,Operador de trabajos aéreos,Industria y energía,Pyme (50-250),Sevilla,Privada
+E382,Crarcamar,Empresa de mantenimiento aeronáutico,Industria y energía,Pyme (50-250),Extranjero (Irlanda),Privada
+E383,Dontulo,Ingeniería EPC multinacional de refino y química,Industria y energía,Gran empresa (250+),Tarragona,Privada
+E384,Gronvulo,Empresa de tratamiento de superficies metálicas,Industria y energía,Pyme (50-250),Extranjero (Caribe),Privada
+E385,Gitolo,Empresa de mantenimiento industrial para refinerías,Industria y energía,Gran empresa (250+),Tarragona,Privada
+E386,Trapelo,Fabricante de adhesivos,Industria y energía,Pyme (50-250),Tarragona,Privada
+E387,Milbolia,Gimnasio,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Málaga,Privada
+E388,Construcciones Planaro,Constructora de villas de lujo,Construcción e inmobiliaria,Pyme (50-250),Málaga,Privada
+E389,Administración General del Estado · Extranjero (Sudamérica),Administración General del Estado,Sector público y tercer sector,Sector público,Extranjero (Sudamérica),Pública
+E390,Gilfavia,Empresa de acondicionamiento acústico,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Extranjero (Sudamérica),Privada
+E391,Construcciones Marbesa,Constructora de villas y urbanizaciones,Construcción e inmobiliaria,Pyme (50-250),Málaga,Privada
+E392,Administración General del Estado · Cádiz,Administración General del Estado,Sector público y tercer sector,Sector público,Cádiz,Pública
+E393,Buldovia,Oficina técnica de ingeniería naval,Industria y energía,Pequeña empresa o startup (<50),Cádiz,Privada
+E394,Flelbato,Empresa de ingeniería naval,Industria y energía,Pyme (50-250),Cádiz,Privada
+E395,Velraris,Ingeniería de proyectos navales y offshore,Industria y energía,Pyme (50-250),Cádiz,Privada
+E396,Universidad pública · Cádiz,Universidad pública,Educación,Sector público,Cádiz,Pública
+E397,Pirtora,Naviera de ferris,Logística,Gran empresa (250+),Cádiz,Privada
+E398,Grelcelia,Naviera de cabotaje,Logística,Pyme (50-250),Cádiz,Privada
+E399,Instituto o colegio público · Cádiz,Instituto o colegio público,Educación,Sector público,Cádiz,Pública
+E400,Bronreta,Naviera de carga,Logística,Gran empresa (250+),Cádiz,Privada
+E401,Dunvaris,Empresa de recubrimientos metálicos,Industria y energía,Pequeña empresa o startup (<50),Bilbao,Privada
+E402,Plardilena,Ingeniería de subestaciones eléctricas,Industria y energía,Pyme (50-250),Bilbao,Privada
+E403,Brorluvia,Gran ingeniería de plantas de energía,Industria y energía,Gran empresa (250+),Bilbao,Privada
+E404,Talmesol,Contratista EPC de plantas de generación,Industria y energía,Gran empresa (250+),Bilbao,Privada
+E405,Cooperativa Solbemar,Cooperativa industrial,Industria y energía,Gran empresa (250+),Bilbao,Privada
+E406,Foguto,Gran ingeniería de oil & gas,Industria y energía,Gran empresa (250+),Madrid,Privada
+E407,Fargamar,Startup de eólica flotante,Industria y energía,Pequeña empresa o startup (<50),Bilbao,Privada
+E408,Cranvesol,Fabricante de equipos para oil & gas,Industria y energía,Pyme (50-250),Bilbao,Privada
+E409,Estudio Flincera,Estudio de diseño gráfico,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Bilbao,Privada
+E410,Celgena Consultores,Consultora de financiación de I+D,Derecho y consultoría,Pyme (50-250),Madrid,Privada
+E411,Ediciones Plernolena,Editorial jurídica con software para despachos,Derecho y consultoría,Gran empresa (250+),Madrid,Privada
+E412,Ralvemar,Empresa de software para despachos,Tecnología,Pyme (50-250),Madrid,Privada
+E413,Nofirel,Boutique de headhunting de perfiles comerciales,Marketing y RR. HH.,Pequeña empresa o startup (<50),Madrid,Privada
+E414,Tiendas Planmania,Comercio minorista,Retail y moda,Pequeña empresa o startup (<50),Extranjero (Venezuela),Privada
+E415,Agencia Ternisa,Agencia de marketing digital,Marketing y RR. HH.,Pequeña empresa o startup (<50),Extranjero (Venezuela),Privada
+E416,Plerdisa,Empresa de organización de eventos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Madrid,Privada
+E417,Agencia Lirbalo,Agencia inmobiliaria de lujo,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Madrid,Privada
+E418,Nellinia,Plataforma de inversión online,Finanzas y seguros,Pyme (50-250),Madrid,Privada
+E419,Vultita,Empresa de software de gestión de alquileres de un grupo inmobiliario,Tecnología,Gran empresa (250+),Madrid,Privada
+E420,Tiendas Duldina,Pequeña empresa portuguesa de comercio online,Retail y moda,Pequeña empresa o startup (<50),Barcelona,Privada
+E421,Diario Quidomar,Periódico digital,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E422,Punsilena,Startup de comercio electrónico,Retail y moda,Pequeña empresa o startup (<50),Barcelona,Privada
+E423,Brelguta,Startup de comercio electrónico de viajes,"Hostelería, turismo y ocio",Pyme (50-250),Barcelona,Privada
+E424,Manbusol,Banco comercial,Finanzas y seguros,Gran empresa (250+),Extranjero (Ucrania),Privada
+E425,Agencia Nonvenia,Agencia de publicidad,"Cultura, medios y diseño",Pyme (50-250),Extranjero (Ucrania),Privada
+E426,Gersivia,Startup tecnológica estadounidense,Tecnología,Pequeña empresa o startup (<50),Valencia,Privada
+E427,Taltasa,Empresa de servicios de limpieza y mantenimiento,Construcción e inmobiliaria,Gran empresa (250+),Valencia,Privada
+E428,Bragelia,Proyecto de reclutamiento tecnológico con socios,Marketing y RR. HH.,Pequeña empresa o startup (<50),Valencia,Privada
+E429,Derporis,Scale-up de software,Tecnología,Pyme (50-250),Valencia,Privada
+E430,Tarpedia,Empresa tecnológica,Tecnología,Gran empresa (250+),Extranjero (Norteamérica),Privada
+E431,Palbato,Empresa de software,Tecnología,Pyme (50-250),Extranjero (Norteamérica),Privada
+E432,Agencia Trenvisol,Agencia inmobiliaria de gama alta,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Marbella,Privada
+E433,Agencia Ferfedia,Agencia inmobiliaria de gama alta,Construcción e inmobiliaria,Pyme (50-250),Marbella,Privada
+E434,Brormelena,Inmobiliaria pequeña del centro,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Málaga,Privada
+E435,Toltara,Empresa de servicios de mantenimiento industrial,Industria y energía,Gran empresa (250+),Madrid,Privada
+E436,Fundación Sogara,Recinto de congresos y eventos,"Hostelería, turismo y ocio",Pyme (50-250),Sevilla,Privada
+E437,Restaurante Collorel,Restaurante,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Sevilla,Privada
+E438,Agencia Gilmalena,Agencia inmobiliaria,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Sevilla,Privada
+E439,Gardulena,Pequeña empresa de alimentación,Agroalimentación,Pequeña empresa o startup (<50),Sevilla,Privada
+E440,Universidad pública · Sevilla,Universidad pública,Educación,Sector público,Sevilla,Pública
+E441,Grennavia,Almacén de suministros industriales,Industria y energía,Pequeña empresa o startup (<50),Bilbao,Privada
+E442,Trelera,Empresa vasca de equipamiento industrial,Industria y energía,Gran empresa (250+),Bilbao,Privada
+E443,Sincesa,Empresa vasca de equipamiento industrial,Industria y energía,Gran empresa (250+),Extranjero (Europa del Este),Privada
+E444,Lolnita,Fabricante de material eléctrico,Industria y energía,Pyme (50-250),Bilbao,Privada
+E445,Talleres Venrania,Taller de transformación metálica,Industria y energía,Pyme (50-250),Bilbao,Privada
+E446,Sentolena,Empresa de estructuras metálicas,Industria y energía,Pequeña empresa o startup (<50),Bilbao,Privada
+E447,Lolovia,Fabricante de componentes metálicos,Industria y energía,Pyme (50-250),Bilbao,Privada
+E448,Vumera,Fabricante de equipos para instalaciones,Industria y energía,Pyme (50-250),Bilbao,Privada
+E449,Tonvesa,Conservera,Agroalimentación,Pyme (50-250),Murcia,Privada
+E450,Rumorel,Empresa de servicios de limpieza,Construcción e inmobiliaria,Gran empresa (250+),Murcia,Privada
+E451,Asesoría Groldesa,Asesoría de empresas,Derecho y consultoría,Pequeña empresa o startup (<50),Murcia,Privada
+E452,Talleres Lanena,Taller de automóviles,Industria y energía,Pequeña empresa o startup (<50),Murcia,Privada
+E453,Crantinia,Centro de formación,Educación,Pequeña empresa o startup (<50),Murcia,Privada
+E454,Ayuntamiento · Murcia,Ayuntamiento,Sector público y tercer sector,Sector público,Murcia,Pública
+E455,Administración autonómica · Extranjero (Argentina),Administración autonómica,Sector público y tercer sector,Sector público,Extranjero (Argentina),Pública
+E456,Universidad pública · Extranjero (Argentina),Universidad pública,Educación,Sector público,Extranjero (Argentina),Pública
+E457,Fundación Brolcisa,ONG de cooperación,Sector público y tercer sector,ONG / tercer sector,Murcia,Tercer sector
+E458,Mernoro,Empresa de software,Tecnología,Pyme (50-250),Murcia,Privada
+E459,Rendolo,Empresa de investigación de mercados,Marketing y RR. HH.,Pyme (50-250),Barcelona,Privada
+E460,Bonrasol,Empresa de software de encuestas,Tecnología,Pyme (50-250),Barcelona,Privada
+E461,Grenbavia,Scale-up alemana de software de investigación de mercados,Tecnología,Pyme (50-250),Barcelona,Privada
+E462,Brenposol,Multinacional de software empresarial,Tecnología,Gran empresa (250+),Barcelona,Privada
+E463,Dolminia,Empresa europea de software,Tecnología,Gran empresa (250+),Barcelona,Privada
+E464,Salladia,Empresa propia de importación y distribución mayorista,Logística,Pequeña empresa o startup (<50),Madrid,Privada
+E465,Grermato,Pyme de material de telecomunicaciones,Tecnología,Pyme (50-250),Madrid,Privada
+E466,Agencia Tonboris,Agencia de marketing,Marketing y RR. HH.,Pyme (50-250),Bilbao,Privada
+E467,Quollelia,Empresa de productos de diseño,Retail y moda,Pyme (50-250),Bilbao,Privada
+E468,Trorrarel Consultores,Consultora jurídica especializada en automoción,Derecho y consultoría,Pyme (50-250),Madrid,Privada
+E469,Vurveris,Concesionario de coches,Industria y energía,Pequeña empresa o startup (<50),Madrid,Privada
+E470,Quipona,Concesionario de coches,Industria y energía,Pyme (50-250),Madrid,Privada
+E471,Dalsivia,Grupo de concesionarios,Industria y energía,Pyme (50-250),Madrid,Privada
+E472,Sabalo,Concesionario de una marca de coches recién llegada a España,Industria y energía,Pyme (50-250),Madrid,Privada
+E473,Asociación Quontita,Asociación de pacientes,Sector público y tercer sector,ONG / tercer sector,Valencia,Tercer sector
+E474,Quetesol,Empresa de cuidados a domicilio para mayores y dependientes,Sector público y tercer sector,Pyme (50-250),Valencia,Privada
+E475,Quunsadia,Vehículo de inversión en startups,Finanzas y seguros,Pequeña empresa o startup (<50),Valencia,Privada
+E476,Volrelia,Pyme industrial familiar,Industria y energía,Pyme (50-250),Extranjero (Latinoamérica),Privada
+E477,Celladia Consultores,Consultora de sostenibilidad,Derecho y consultoría,Pequeña empresa o startup (<50),Extranjero (Latinoamérica),Privada
+E478,Bencuto,Startup climática,Industria y energía,Pequeña empresa o startup (<50),Valencia,Privada
+E479,Plirnata,Entidad social con programa de incubación para emprendedores migrantes,Sector público y tercer sector,ONG / tercer sector,Valencia,Tercer sector
+E480,Fundación Tupito,Fundación de emprendimiento,Sector público y tercer sector,ONG / tercer sector,Valencia,Tercer sector
+E481,Universidad pública · Extranjero (Venezuela),Universidad pública,Educación,Sector público,Extranjero (Venezuela),Pública
+E482,Relgusa,Entidad social de inserción laboral,Sector público y tercer sector,ONG / tercer sector,Madrid,Tercer sector
+E483,Fundación Grersuvia,Fundación de apoyo al emprendimiento inclusivo,Sector público y tercer sector,ONG / tercer sector,Valencia,Tercer sector
+E484,Asociación Nentidia,Asociación de apoyo al emprendimiento femenino,Sector público y tercer sector,ONG / tercer sector,Valencia,Tercer sector
+E485,Docidia,Pequeña empresa de inserción,Sector público y tercer sector,Pequeña empresa o startup (<50),Valencia,Privada
+E486,Fundación Malneta,ONG de cooperación al desarrollo,Sector público y tercer sector,ONG / tercer sector,Extranjero (Centroamérica),Tercer sector
+E487,Fundación Ralnesol,ONG internacional de educación,Sector público y tercer sector,ONG / tercer sector,Extranjero (Caribe),Tercer sector
+E488,Fundación Rerdumar,Fundación de una gran empresa,Sector público y tercer sector,ONG / tercer sector,Extranjero (Latinoamérica),Tercer sector
+E489,Fundación Rarlana,ONG de desarrollo grande,Sector público y tercer sector,ONG / tercer sector,Madrid,Tercer sector
+E490,Ayuntamiento · Barcelona,Ayuntamiento,Sector público y tercer sector,Sector público,Barcelona,Pública
+E491,Fundación Tenrelena,Fundación de acción social,Sector público y tercer sector,ONG / tercer sector,Barcelona,Tercer sector
+E492,Fundación Lurvoto,Fundación social grande,Sector público y tercer sector,ONG / tercer sector,Barcelona,Tercer sector
+E493,Fundación Belmilo,Fundación de inclusión digital,Sector público y tercer sector,ONG / tercer sector,Madrid,Tercer sector
+E494,Diario Quonfusa,Periódico regional,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Extranjero (Reino Unido),Privada
+E495,Agencia Dorgoro,Agencia de marketing digital,Marketing y RR. HH.,Pequeña empresa o startup (<50),Extranjero (Reino Unido),Privada
+E496,Lollosa,Startup de comercio electrónico,Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E497,Cunbilia,Startup de viajes,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Extranjero (India),Privada
+E498,Agencia Querleto,Agencia de diseño,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Bilbao,Privada
+E499,Estudio Brerfera,Estudio creativo,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Barcelona,Privada
+E500,Crirlalo,Startup tecnológica,Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E501,Renpomar,Fabricante de automóviles,Industria y energía,Gran empresa (250+),Extranjero (Latinoamérica),Privada
+E502,Dalgoto,Fabricante de automóviles,Industria y energía,Gran empresa (250+),Extranjero (Francia),Privada
+E503,Mallalia,Startup europea de software B2B,Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E504,Estudio Qualrovia,Estudio de arquitectura,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Extranjero (Países Bajos),Privada
+E505,Estudio Donlota,Estudio de arquitectura grande,Construcción e inmobiliaria,Gran empresa (250+),Extranjero (Reino Unido),Privada
+E506,Estudio Delsara,Estudio de arquitectura grande,Construcción e inmobiliaria,Gran empresa (250+),Oviedo,Privada
+E507,Qualcota,Banco extranjero,Finanzas y seguros,Gran empresa (250+),Madrid,Privada
+E508,Planferel,Banco extranjero,Finanzas y seguros,Gran empresa (250+),Extranjero (Reino Unido),Privada
+E509,Plonfodia,Banco extranjero,Finanzas y seguros,Gran empresa (250+),Extranjero (Suecia),Privada
+E510,Asesoría Napita,Gestoría,Derecho y consultoría,Pequeña empresa o startup (<50),Murcia,Privada
+E511,Malcadia,Empresa local de servicios turísticos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Santa Cruz de Tenerife,Privada
+E512,Nannero Consultores,Consultora de selección internacional,Marketing y RR. HH.,Pequeña empresa o startup (<50),Santa Cruz de Tenerife,Privada
+E513,Dabonia,Empresa de ciberseguridad,Tecnología,Pyme (50-250),Santa Cruz de Tenerife,Privada
+E514,Restaurante Troloris,Restaurante,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Granada,Privada
+E515,Trelsaro,Empresa biotecnológica pequeña,Ciencia e investigación,Pequeña empresa o startup (<50),Granada,Privada
+E516,Restaurante Trelvito,Bar-restaurante,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),León,Privada
+E517,Hospital público · León,Hospital público,Salud,Sector público,León,Pública
+E518,Gurdulo,Industria cárnica,Agroalimentación,Pyme (50-250),Teruel,Privada
+E519,Asesoría Vilnasol,Asesoría fiscal y contable,Derecho y consultoría,Pequeña empresa o startup (<50),Teruel,Privada
+E520,Administración autonómica · Teruel,Administración autonómica,Sector público y tercer sector,Sector público,Teruel,Pública
+E521,Mannina,Empresa de distribución,Logística,Pequeña empresa o startup (<50),Cáceres,Privada
+E522,Hotel Quarcosa,Alojamiento rural,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Cáceres,Privada
+E523,Lerdelia,Startup de herramientas digitales para ganadería,Agroalimentación,Pequeña empresa o startup (<50),Lugo,Privada
+E524,Brarseta,Empresa de talleres educativos de ciencia y tecnología,Educación,Pequeña empresa o startup (<50),Lugo,Privada
+E525,Pibeto,Marca de moda española mediana,Retail y moda,Pyme (50-250),Madrid,Privada
+E526,Tiendas Fatoris,Cadena de tiendas de material deportivo,Retail y moda,Gran empresa (250+),Vigo,Privada
+E527,Grartalo,Cadena de librerías,"Cultura, medios y diseño",Gran empresa (250+),Barcelona,Privada
+E528,Fernonia,Cadena de electrónica y telefonía,Retail y moda,Gran empresa (250+),Barcelona,Privada
+E529,Agencia Brendovia,Agencia de diseño web,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Valencia,Privada
+E530,Coboris,Cadena de moda infantil,Retail y moda,Gran empresa (250+),Valencia,Privada
+E531,Agencia Bundamar,Agencia de marketing,Marketing y RR. HH.,Pequeña empresa o startup (<50),Alicante,Privada
+E532,Gondaro,Startup de equipamiento deportivo,Retail y moda,Pequeña empresa o startup (<50),Alicante,Privada
+E533,Rabero,Empresa de stands y eventos,Marketing y RR. HH.,Pyme (50-250),Alicante,Privada
+E534,Sinsosol,Empresa de rehabilitación energética de edificios,Construcción e inmobiliaria,Pyme (50-250),Sevilla,Privada
+E535,Forsana,Empresa de viajes online,"Hostelería, turismo y ocio",Gran empresa (250+),Barcelona,Privada
+E536,Normena,Empresa de datos y scouting deportivo,Tecnología,Pequeña empresa o startup (<50),Madrid,Privada
+E537,Agencia Farcelo,Agencia digital,Tecnología,Pequeña empresa o startup (<50),Málaga,Privada
+E538,Agencia Narlasa,Agencia de diseño y desarrollo web,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Málaga,Privada
+E539,Burnuvia,Startup tecnológica,Tecnología,Pequeña empresa o startup (<50),Málaga,Privada
+E540,Demeris,Fondo de capital riesgo en fase semilla,Finanzas y seguros,Pequeña empresa o startup (<50),Barcelona,Privada
+E541,Talvovia,Fondo de capital riesgo europeo de serie A,Finanzas y seguros,Pequeña empresa o startup (<50),Extranjero (Europa),Privada
+E542,Nervira,Family office con inversión de impacto,Finanzas y seguros,Pequeña empresa o startup (<50),Barcelona,Privada
+E543,Ponasa,Empresa de software,Tecnología,Pyme (50-250),San Sebastián,Privada
+E544,Vinnevia,Empresa tecnológica internacional con equipo remoto en España,Tecnología,Gran empresa (250+),Bilbao,Privada
+E545,Lorvana,Startup de autoconsumo solar,Industria y energía,Pequeña empresa o startup (<50),Madrid,Privada
+E546,Quolbudia,Servicer de carteras de préstamos,Finanzas y seguros,Gran empresa (250+),Madrid,Privada
+E547,Naldenia,Marca de mobiliario de diseño,Retail y moda,Pyme (50-250),Barcelona,Privada
+E548,Dorfarel,Empresa extranjera que contrata asistentes de dirección en remoto,Tecnología,Pyme (50-250),Bilbao,Privada
+E549,Solgilo,Startup de seguros digitales,Finanzas y seguros,Pequeña empresa o startup (<50),Bilbao,Privada
+E550,Dobero,Firma de interim management y CFO externalizado,Derecho y consultoría,Pequeña empresa o startup (<50),Valencia,Privada
+E551,Termalena Abogados,Despacho de abogados de familia y herencias,Derecho y consultoría,Pequeña empresa o startup (<50),Sevilla,Privada
+E552,Asesoría Bucevia,Asesoría fiscal para particulares,Finanzas y seguros,Pequeña empresa o startup (<50),Sevilla,Privada
+E553,Tulenia,Notaría,Derecho y consultoría,Pequeña empresa o startup (<50),Sevilla,Privada
+E554,Flicosa Abogados,Despacho de graduado social,Derecho y consultoría,Pequeña empresa o startup (<50),Murcia,Privada
+E555,Asesoría Flunfena,Asesoría fiscal y contable sin departamento laboral,Finanzas y seguros,Pequeña empresa o startup (<50),Zaragoza,Privada
+E556,Senporis,Pyme industrial con departamento de recursos humanos,Industria y energía,Pyme (50-250),Zaragoza,Privada
+E557,Rersalia,Empresa de dispositivos médicos,Salud,Gran empresa (250+),Madrid,Privada
+E558,Carsera,Empresa de wearables de salud,Tecnología,Pyme (50-250),Barcelona,Privada
+E559,Academia Pillara,Academia de formación profesional sanitaria,Educación,Pequeña empresa o startup (<50),Valencia,Privada
+E560,Grelvolia Consultores,Consultora de acceso al mercado farmacéutico,Derecho y consultoría,Pequeña empresa o startup (<50),Barcelona,Privada
+E561,Plulcora,Biotech americana con filial en España,Salud,Pyme (50-250),Barcelona,Privada
+E562,Ternuna,Startup de diseño de proteínas,Ciencia e investigación,Pequeña empresa o startup (<50),Barcelona,Privada
+E563,Quelcidia,Empresa de nutracéuticos y extractos naturales,Agroalimentación,Pyme (50-250),Granada,Privada
+E564,Laboratorios Dandata,Laboratorio farmacéutico mediano,Salud,Pyme (50-250),Granada,Privada
+E565,Tondudia,Empresa de biocontrol de plagas,Agroalimentación,Pyme (50-250),Almería,Privada
+E566,Grarurel,Plataforma de cursos online,Educación,Pequeña empresa o startup (<50),Sevilla,Privada
+E567,Rurgira,Empresa de software de gestión de obra,Tecnología,Pyme (50-250),Sevilla,Privada
+E568,Ferbadia,Pyme de componentes metálicos,Industria y energía,Pyme (50-250),Valladolid,Privada
+E569,Netomar,Industria agroalimentaria regional,Agroalimentación,Pyme (50-250),Salamanca,Privada
+E570,Rotasa,Empresa de diagnóstico in vitro,Salud,Pyme (50-250),Madrid,Privada
+E571,Escuela Corrania,Colegio concertado con departamento de orientación,Educación,Pyme (50-250),Madrid,Privada
+E572,Clínica Dusiris,Clínica de fisioterapia deportiva,Salud,Pequeña empresa o startup (<50),A Coruña,Privada
+E573,Trarmasa,Cadena de gimnasios,"Hostelería, turismo y ocio",Pyme (50-250),A Coruña,Privada
+E574,Plisalia,Empresa de genómica,Salud,Pyme (50-250),Valencia,Privada
+E575,Clínica Plecalo,Grupo de clínicas de reproducción asistida,Salud,Gran empresa (250+),Valencia,Privada
+E576,Centro de investigación público · Valencia,Centro de investigación público,Ciencia e investigación,Sector público,Valencia,Pública
+E577,Escuela Perbolia,Escuela de cine y audiovisual,Educación,Pequeña empresa o startup (<50),Barcelona,Privada
+E578,Tiendas Dirmurel,Pymes de hostelería y comercio,"Hostelería, turismo y ocio",Pyme (50-250),Madrid,Privada
+E579,Trirlita Producciones,Productora de cine independiente,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Valencia,Privada
+E580,Larnato,Promotora de conciertos y salas,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Valencia,Privada
+E581,Ayuntamiento · Valencia,Ayuntamiento,Sector público y tercer sector,Sector público,Valencia,Pública
+E582,Granrolo,Empresa de eventos de empresa,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Valencia,Privada
+E583,Fundación Bavera,Fundación cultural privada,"Cultura, medios y diseño",ONG / tercer sector,Sevilla,Tercer sector
+E584,Administración autonómica · Sevilla,Administración autonómica,Sector público y tercer sector,Sector público,Sevilla,Pública
+E585,Administración autonómica · Barcelona,Administración autonómica,Sector público y tercer sector,Sector público,Barcelona,Pública
+E586,Gurtaro,Empresa de compraventa de barcos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Palma,Privada
+E587,Filvevia,Inmobiliaria de vivienda de alto nivel,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Palma,Privada
+E588,Agencia Quolsena,Agencia de comunicación,Marketing y RR. HH.,Pequeña empresa o startup (<50),Palma,Privada
+E589,Ridarel Abogados,Despacho de abogados de extranjería,Derecho y consultoría,Pequeña empresa o startup (<50),Granada,Privada
+E590,Fundación Greveto,ONG de atención a migrantes,Sector público y tercer sector,ONG / tercer sector,Granada,Tercer sector
+E591,Fundación Telmuvia,Museo o fundación con departamento de publicaciones,"Cultura, medios y diseño",ONG / tercer sector,Granada,Tercer sector
+E592,Administración autonómica · Granada,Administración autonómica,Sector público y tercer sector,Sector público,Granada,Pública
+E593,Ayuntamiento · San Sebastián,Ayuntamiento,Sector público y tercer sector,Sector público,San Sebastián,Pública
+E594,Saldemar,Inmobiliaria especializada en traspasos de locales de hostelería,Construcción e inmobiliaria,Pequeña empresa o startup (<50),San Sebastián,Privada
+E595,Pesonia,Residencia de mayores,Salud,Pyme (50-250),San Sebastián,Privada
+E596,Bodegas Tolduris,Importador de vinos que trabaja con bodegas pequeñas,Agroalimentación,Pequeña empresa o startup (<50),Extranjero (Escandinavia),Privada
+E597,Restaurante Sorpidia,Distribuidor de vino para restaurantes,Agroalimentación,Pyme (50-250),Extranjero (Estados Unidos),Privada
+E598,Noldomar,Grupo bodeguero con varias denominaciones de origen,Agroalimentación,Gran empresa (250+),Logroño,Privada
+E599,Plenderel,Turoperador con mucho peso en Baleares,"Hostelería, turismo y ocio",Gran empresa (250+),Palma,Privada
+E600,Instituto o colegio público · Palma,Instituto o colegio público,Educación,Sector público,Palma,Pública
+E601,Escuela Guncena,Escuela de formación de guías y animadores turísticos,Educación,Pequeña empresa o startup (<50),Las Palmas de Gran Canaria,Privada
+E602,Escuela Gancasa,Escuela de deportes náuticos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Las Palmas de Gran Canaria,Privada
+E603,Asesoría Dermira,Gestoría y asesoría contable,Derecho y consultoría,Pequeña empresa o startup (<50),Las Palmas de Gran Canaria,Privada
+E604,Dunvania,Marca de moda gallega mediana,Retail y moda,Pyme (50-250),Vigo,Privada
+E605,Crorgosol,Marca de moda sostenible,Retail y moda,Pequeña empresa o startup (<50),Extranjero (Portugal),Privada
+E606,Tiendas Volpelena,Tienda multimarca de diseño de autor,Retail y moda,Pequeña empresa o startup (<50),Madrid,Privada
+E607,Dolpalia,Finca para bodas y eventos,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Barcelona,Privada
+E608,Bongolia,Empresa mediana de productos sanitarios,Salud,Pyme (50-250),Barcelona,Privada
+E609,Flonfesa,Family office que invierte en hostelería independiente,Finanzas y seguros,Pequeña empresa o startup (<50),Málaga,Privada
+E610,Centro de investigación público · Almería,Centro de investigación público,Ciencia e investigación,Sector público,Almería,Pública
+E611,Rondeto,Startup de agricultura de precisión,Tecnología,Pequeña empresa o startup (<50),Almería,Privada
+E612,Universidad pública · Almería,Universidad pública,Educación,Sector público,Almería,Pública
+E613,Branseto,Ingeniería de eólica marina,Industria y energía,Pyme (50-250),A Coruña,Privada
+E614,Talleres Quopalo,Taller de calderería para eólica marina,Industria y energía,Pyme (50-250),Vigo,Privada
+E615,Dolalo,Startup de hidrógeno verde,Industria y energía,Pequeña empresa o startup (<50),Vigo,Privada
+E616,Ayuntamiento · Madrid,Ayuntamiento,Sector público y tercer sector,Sector público,Madrid,Pública
+E617,Carrana,Empresa de transporte por carretera,Logística,Pyme (50-250),Valencia,Privada
+E618,Bimerel,Fabricante de cerámica,Industria y energía,Gran empresa (250+),Castellón de la Plana,Privada
+E619,Bilvana,Startup de drones,Industria y energía,Pequeña empresa o startup (<50),Málaga,Privada
+E620,Melnara,Empresa del sector espacial,Industria y energía,Pyme (50-250),Sevilla,Privada
+E621,Plavelena,Empresa de defensa y sistemas electrónicos,Industria y energía,Gran empresa (250+),Sevilla,Privada
+E622,Plergesol,Centro de mantenimiento de aviones,Industria y energía,Gran empresa (250+),Sevilla,Privada
+E623,Fliramar,Empresa de hidrógeno verde,Industria y energía,Pyme (50-250),Tarragona,Privada
+E624,Estudio Numonia,Estudio de arquitectura extranjero con proyectos en la costa,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Málaga,Privada
+E625,Nartelia,Empresa de gestión de obra para clientes extranjeros,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Málaga,Privada
+E626,Vinmera,Promotora de eólica marina,Industria y energía,Gran empresa (250+),Extranjero (Norte de Europa),Privada
+E627,Soburel,Astillero,Industria y energía,Gran empresa (250+),Extranjero (Noruega),Privada
+E628,Crortona,Gestora de patrimonios,Finanzas y seguros,Pyme (50-250),Extranjero (Canadá),Privada
+E629,Asesoría Trelcara,Asesoría fiscal para no residentes,Derecho y consultoría,Pequeña empresa o startup (<50),Málaga,Privada
+E630,Agencia Fennevia,Agencia inmobiliaria escandinava con clientes en la Costa del Sol,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Extranjero (Escandinavia),Privada
+E631,Ponvoro,Broker inmobiliario internacional,Construcción e inmobiliaria,Pequeña empresa o startup (<50),Extranjero (Países Bajos),Privada
+E632,Clínica Flalnelena,Clínica dental con varias sedes,Salud,Pequeña empresa o startup (<50),Sevilla,Privada
+E633,Agencia Plerrolo,Agencia de publicidad y redes sociales,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Sevilla,Privada
+E634,Construcciones Nerperis,Distribuidor de automatismos y material de construcción,Construcción e inmobiliaria,Pyme (50-250),Extranjero (México),Privada
+E635,Sulperis,Distribuidor de material industrial,Industria y energía,Pyme (50-250),Extranjero (Colombia),Privada
+E636,Forfesa,Importador de automatismos,Industria y energía,Pequeña empresa o startup (<50),Extranjero (Chile),Privada
+E637,Flisomar,Distribuidor de equipos de climatización,Construcción e inmobiliaria,Pyme (50-250),Extranjero (Marruecos),Privada
+E638,Crarmeto,Importador de material para instalaciones,Construcción e inmobiliaria,Pyme (50-250),Extranjero (Oriente Medio),Privada
+E639,Administración autonómica · Murcia,Administración autonómica,Sector público y tercer sector,Sector público,Murcia,Pública
+E640,Grerrimar,Distribuidor de recambios de automóvil,Logística,Pequeña empresa o startup (<50),Madrid,Privada
+E641,Landoro,Empresa de formación técnica,Educación,Pyme (50-250),Barcelona,Privada
+E642,Estudio Flalcana,Estudio de diseño de producto digital,Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E643,Asesoría Romoto,Gestoría con muchos clientes pyme,Derecho y consultoría,Pequeña empresa o startup (<50),Barcelona,Privada
+E644,Lormito,Aceleradora de startups,Tecnología,Pequeña empresa o startup (<50),Barcelona,Privada
+E645,Flarduta,Centro de atención al cliente multilingüe,Tecnología,Gran empresa (250+),Santa Cruz de Tenerife,Privada
+E646,Leltodia,Empresa de gestión cultural y visitas guiadas a patrimonio,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Granada,Privada
+E647,Vulolo,Empresa con equipo de control de gestión en remoto,Finanzas y seguros,Gran empresa (250+),Zaragoza,Privada
+E648,Bunsonia,Empresa de turismo activo y actividades de montaña,"Hostelería, turismo y ocio",Pequeña empresa o startup (<50),Huesca,Privada
+E649,Flircovia,Fabricante de electrodomésticos,Industria y energía,Gran empresa (250+),Madrid,Privada
+E650,Plarero,Distribuidor de soluciones de telecomunicaciones para empresas,Tecnología,Pyme (50-250),Barcelona,Privada
+E651,Vorroto,Pyme de fabricación de componentes metálicos,Industria y energía,Pyme (50-250),Madrid,Privada
+E652,Instituto o colegio público · Valencia,Instituto o colegio público,Educación,Sector público,Valencia,Pública
+E653,Censuta,Empresa de juguetes y producto infantil,Retail y moda,Pyme (50-250),Alicante,Privada
+E654,Grefaro,Pyme industrial de la provincia que está renovando marca,Industria y energía,Pyme (50-250),Alicante,Privada
+E655,Agencia Flalmota,Agencia creativa que trabaja en remoto,"Cultura, medios y diseño",Pequeña empresa o startup (<50),Madrid,Privada

@@ -1,0 +1,789 @@
+﻿persona_id,orden,empresa_id,empresa,descripcion,area,ciudad,puesto,inicio,fin,actual
+R001,1,E051,Construcciones Nonluta,Constructora de proyectos comerciales y residenciales,Construcción e inmobiliaria,Extranjero (Latinoamérica),Jefa de proyectos,2013-01,2021-04,No
+R001,2,E052,Construcciones Gransedia,Constructora estadounidense de hoteles,Construcción e inmobiliaria,Sevilla,Coordinadora de diseño y compras (en remoto),2021-05,2025-12,No
+R001,3,E053,Construcciones Felera,Constructora estadounidense de hoteles y reformas,Construcción e inmobiliaria,Sevilla,Arquitecta de proyectos (en remoto),2026-01,,Sí
+R002,1,,Por cuenta propia,Trabajo por cuenta propia,Construcción e inmobiliaria,Sevilla,Arquitecta (proyectos y dirección de obra),2001-10,2012-12,No
+R002,2,E054,Flarruto Consultores,Consultora de calidad y medio ambiente,Derecho y consultoría,Sevilla,Responsable de consultoría,2013-01,2013-12,No
+R002,3,,Por cuenta propia,Trabajo por cuenta propia,Construcción e inmobiliaria,Sevilla,Arquitecta autónoma (certificación energética y proyectos),2014-01,,Sí
+R003,1,E055,Estudio Mulvena,Estudio de arquitectura de cinco personas,Construcción e inmobiliaria,Sevilla,Arquitecta en prácticas,2020-10,2021-06,No
+R003,2,E055,Estudio Mulvena,Estudio de arquitectura de cinco personas,Construcción e inmobiliaria,Sevilla,Arquitecta (BIM y sostenibilidad),2021-07,,Sí
+R004,1,E056,Diario Tipuris,Diario local,"Cultura, medios y diseño",Sevilla,Periodista,2017-02,2021-12,No
+R004,2,E057,Restaurante Memiris,Bar restaurante,"Hostelería, turismo y ocio",Sevilla,Camarero,2022-01,2024-01,No
+R004,3,E002,Indarta,Consultora tecnológica española grande,Tecnología,Madrid,Desarrollador backend en prácticas,2024-03,2024-08,No
+R004,4,E002,Indarta,Consultora tecnológica española grande,Tecnología,Madrid,Desarrollador backend Java,2024-09,,Sí
+R005,1,E058,Dergoto,Empresa pública de software,Tecnología,Extranjero (Latinoamérica),Desarrolladora,2020-07,2021-05,No
+R005,2,E059,Talleres Lebolo,Cadena de talleres y recambios del automóvil,Retail y moda,Madrid,Desarrolladora backend,2021-12,,Sí
+R006,1,E014,Norvia,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Madrid,Desarrollador en prácticas,2020-09,2021-06,No
+R006,2,E060,Palteris,Fintech de inversión,Finanzas y seguros,Madrid,Desarrollador backend,2021-07,,Sí
+R007,1,E061,Venmemar,Gran banco,Finanzas y seguros,Extranjero (Europa del Este),Comercial de productos digitales,2012-09,2014-12,No
+R007,2,E061,Venmemar,Gran banco,Finanzas y seguros,Extranjero (Europa del Este),Jefa de proyectos digitales,2015-01,2016-12,No
+R007,3,E062,Crarsana,Plataforma de pagos,Finanzas y seguros,Extranjero (Europa del Este),Product manager,2017-01,2022-03,No
+R007,4,E063,Tunduris,Fintech de pagos con sede fuera de España,Finanzas y seguros,Barcelona,Senior product manager (en remoto),2022-05,2024-05,No
+R007,5,E064,Varnaris,Startup fintech de pagos con equipo internacional,Finanzas y seguros,Barcelona,Senior product manager (en remoto),2024-06,,Sí
+R008,1,E065,Hospital público · Barcelona,Hospital público,Salud,Barcelona,Investigador en ingeniería biomédica,2019-09,2021-08,No
+R008,2,E066,Estudio Relporo,Estudio de diseño e innovación de producto,"Cultura, medios y diseño",Extranjero (Reino Unido),Diseñador de innovación de producto y profesor de taller,2022-01,2023-04,No
+R008,3,E067,Dolemar,Startup de dispositivos médicos,Salud,Barcelona,Product manager junior,2023-05,2026-04,No
+R008,4,E068,Quolsedia,Multinacional de datos de salud,Salud,Barcelona,Senior product manager,2026-05,,Sí
+R009,1,E069,Crenbasa,Startup de software de gestión para restaurantes,Tecnología,Valencia,Analista de datos en prácticas,2024-09,2025-01,No
+R009,2,E069,Crenbasa,Startup de software de gestión para restaurantes,Tecnología,Valencia,Analista de datos junior,2025-02,,Sí
+R010,1,E002,Indarta,Consultora tecnológica española grande,Tecnología,Valencia,Consultor de business intelligence,2023-09,2025-01,No
+R010,2,E070,Administración autonómica · Valencia,Administración autonómica,Sector público y tercer sector,Valencia,Analista de datos,2025-02,2025-07,No
+R010,3,E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Valencia,Analista de datos / BI,2025-09,,Sí
+R011,1,E049,Grupo Nutralia,Multinacional de alimentación y bebidas,Agroalimentación,Valencia,Programa de talento joven (área comercial),2024-01,2026-01,No
+R011,2,E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Valencia,Analista de datos junior,2026-09,,Sí
+R012,1,E071,Agencia Tilmorel,Agencia web,Tecnología,Extranjero (Francia),Diseñador web,2001-09,2005-08,No
+R012,2,E072,Pannulia,Empresa de ocio digital,"Cultura, medios y diseño",Extranjero (Reino Unido),Diseñador UX,2005-09,2014-06,No
+R012,3,E073,Sarsavia,Empresa de software,Tecnología,Extranjero (Bélgica),Diseñador UX sénior,2014-07,2024-12,No
+R012,4,E074,Queriris,Empresa de software,Tecnología,Málaga,Diseñador UX,2025-02,2025-05,No
+R012,5,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Málaga,Diseñador UX y consultor de accesibilidad,2025-07,,Sí
+R013,1,E075,Agencia Rornata,Agencia de publicidad y diseño,"Cultura, medios y diseño",Extranjero (Argentina),Diseñadora gráfica,2009-03,2013-12,No
+R013,2,E076,Molvesa,Empresa de telecomunicaciones,Tecnología,Extranjero (Argentina),Diseñadora de comunicación interna,2014-01,2018-06,No
+R013,3,E077,Cunsuris,Marca de papelería (cofundadora),Retail y moda,Extranjero (Argentina),Cofundadora y diseñadora,2018-07,2023-06,No
+R013,4,E078,Vunfira,Copistería,"Cultura, medios y diseño",Málaga,Diseñadora y atención al público,2023-11,2024-05,No
+R013,5,E079,Bolnemar,Distribuidora,Logística,Málaga,Diseñadora (media jornada),2024-07,,Sí
+R013,6,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Málaga,Diseñadora gráfica y UX/UI freelance,2025-01,,Sí
+R014,1,E080,Donlalo Consultores,Consultora de gestión documental,Tecnología,Madrid,Consultor de gestión documental,2006-09,2012-03,No
+R014,2,E081,Mennelena Consultores,Consultora tecnológica,Tecnología,Extranjero (Reino Unido),Consultor técnico,2012-05,2014-08,No
+R014,3,E082,Cirgeta,Administración pública (servicios digitales),Sector público y tercer sector,Extranjero (Reino Unido),Ingeniero de sistemas,2014-09,2017-02,No
+R014,4,E083,Taldeta,Banco digital,Finanzas y seguros,Extranjero (Reino Unido),Ingeniero de fiabilidad (SRE),2017-03,2020-04,No
+R014,5,E084,Flardisol,Plataforma de inversión en criptoactivos,Finanzas y seguros,Zaragoza,SRE sénior (en remoto),2020-05,2023-08,No
+R014,6,E084,Flardisol,Plataforma de inversión en criptoactivos,Finanzas y seguros,Zaragoza,Staff SRE (en remoto),2023-09,,Sí
+R015,1,E004,Vortel,Operadora de telecomunicaciones,Tecnología,Zaragoza,Desarrolladora en prácticas,2014-09,2015-06,No
+R015,2,E015,Quadra,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Zaragoza,Desarrolladora,2015-07,2018-03,No
+R015,3,E038,Vuelia,Aerolínea,"Hostelería, turismo y ocio",Zaragoza,Desarrolladora y DevOps,2018-04,2022-02,No
+R015,4,E085,Crarcona,Multinacional de artículos deportivos,Retail y moda,Zaragoza,Platform engineer,2022-03,,Sí
+R016,1,E086,Agencia Quolloris,Agencia de marketing,Marketing y RR. HH.,Extranjero (Reino Unido),Ejecutivo de marketing,1999-09,2001-12,No
+R016,2,E087,Talpora,Incubadora de empresas de internet,Tecnología,Barcelona,Responsable de marketing,2002-02,2005-12,No
+R016,3,E088,Flunpalia,"Empresa de software B2B (cofundador, vendida a un grupo internacional)",Tecnología,Barcelona,Cofundador y responsable de producto,2006-01,2021-12,No
+R016,4,E089,Persolia,Startup de software B2B (cofundador),Tecnología,Barcelona,Cofundador y CEO,2022-02,,Sí
+R017,1,E090,Vanosol,Grupo de medios,"Cultura, medios y diseño",Extranjero (Europa del Este),Comercial de publicidad,2006-09,2011-08,No
+R017,2,E091,Brarnito,Empresa de publicidad digital,Marketing y RR. HH.,Extranjero (Europa del Este),Responsable de ventas,2011-09,2015-12,No
+R017,3,E092,Lunmidia,Empresa de publicidad digital (vendida a un gran grupo),Marketing y RR. HH.,Extranjero (Europa del Este),Directora de operaciones,2016-01,2021-12,No
+R017,4,E093,Cendivia,Plataforma que conecta marcas con creadores de contenido (cofundadora),Marketing y RR. HH.,Barcelona,Cofundadora y CEO,2022-06,,Sí
+R018,1,E094,Gamolia,Pyme de servicios de hostelería (comprada con otros socios),"Hostelería, turismo y ocio",Barcelona,Socia y directora de gestión,2014-10,2019-12,No
+R018,2,E095,Flilmoto,Startup de moda,Retail y moda,Barcelona,Directora de operaciones,2020-02,2022-11,No
+R018,3,E096,Sargero,Startup de bienestar emocional para colegios y familias,Salud,Barcelona,Cofundadora,2023-01,2024-12,No
+R018,4,E096,Sargero,Startup de bienestar emocional para colegios y familias,Salud,Barcelona,Cofundadora y CEO,2025-01,,Sí
+R019,1,E097,Universidad pública · Madrid,Universidad pública,Educación,Madrid,Investigadora (bases de datos geográficas),2000-10,2005-09,No
+R019,2,E098,Senvilia,Empresas de servicios (contratos temporales),Derecho y consultoría,Madrid,Auxiliar administrativa,2005-11,2011-03,No
+R019,3,E099,Gortusa,Residencia de mayores,Salud,Extranjero (Reino Unido),Auxiliar de residencia,2011-05,2014-06,No
+R019,4,E100,Grevana,Empresa de servicios,Derecho y consultoría,Madrid,Administrativa,2014-09,2017-09,No
+R019,5,E002,Indarta,Consultora tecnológica española grande,Tecnología,Madrid,Desarrolladora front-end (externa en un banco),2018-03,2025-11,No
+R019,6,E010,Banco Meridia,Gran banco español,Finanzas y seguros,Madrid,Desarrolladora front-end,2025-12,,Sí
+R020,1,E101,Branpira,Universidad,Ciencia e investigación,Extranjero (Alemania),Investigador y profesor de química,2017-03,2021-03,No
+R020,2,E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Madrid,Desarrollador front-end,2021-11,2023-03,No
+R020,3,E102,Gelgalena,Startup de salud digital,Salud,Madrid,Desarrollador front-end,2023-04,2024-01,No
+R020,4,E103,Plulbania,Startup de software científico,Ciencia e investigación,Madrid,Desarrollador front-end,2024-02,,Sí
+R021,1,E104,Hotel Rerdorel,Hotel,"Hostelería, turismo y ocio",Extranjero (Reino Unido),Jefe de equipo,2019-09,2021-03,No
+R021,2,E040,Logiva,Operador logístico,Logística,Madrid,Operario de almacén,2021-06,2023-06,No
+R021,3,E105,Asesoría Peltalena,Asesoría contable,Derecho y consultoría,Madrid,Auxiliar contable en prácticas,2023-09,2024-01,No
+R021,4,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Madrid,Desarrollador full stack freelance,2025-03,,Sí
+R021,5,E106,Qualdania,Proyecto deportivo pequeño,"Hostelería, turismo y ocio",Madrid,Desarrollador (colaboración),2025-09,,Sí
+R022,1,E013,Vantel,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Madrid,Científico de datos,2018-07,2020-06,No
+R022,2,E022,Enercia,Gran eléctrica,Industria y energía,Madrid,Científico de datos,2020-07,2022-09,No
+R022,3,E004,Vortel,Operadora de telecomunicaciones,Tecnología,Madrid,Líder de equipo de ciencia de datos,2022-10,2024-12,No
+R022,4,E107,Bransera,Startup de software e IA,Tecnología,Madrid,CTO,2025-01,,Sí
+R023,1,E108,Tallosol,Empresa de software,Tecnología,Madrid,Ingeniero de software,2001-09,2005-12,No
+R023,2,E109,Solverel,Gran tecnológica,Tecnología,Extranjero (Norte de Europa),Ingeniero de software sénior,2006-01,2014-06,No
+R023,3,E110,Bunonia,Insurtech en crecimiento,Finanzas y seguros,Madrid,Director de ingeniería,2014-07,2018-06,No
+R023,4,E005,Kubbo,Gran tecnológica multinacional (oficinas en España),Tecnología,Madrid,Engineering manager,2018-07,2021-12,No
+R023,5,E111,Vulnelia,Startup de IA,Tecnología,Madrid,CTO,2022-01,2024-12,No
+R023,6,E112,Tuldovia,Empresa de IA aplicada a salud,Salud,Madrid,VP de ingeniería (CTO desde 2026),2025-01,,Sí
+R024,1,E113,Agencia Gerbadia,Agencia de desarrollo web,Tecnología,Bilbao,Desarrolladora web,2013-09,2019-08,No
+R024,2,E003,Teselia,Consultora de software y datos de tamaño medio,Tecnología,Bilbao,QA / tester,2019-09,2023-02,No
+R024,3,E114,Leltura,Empresa de tecnología educativa,Educación,Bilbao,QA automation engineer,2023-03,,Sí
+R025,1,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Bilbao,Webs y redes sociales para pequeños negocios,2014-09,2021-05,No
+R025,2,E037,Grupo Fogón,Grupo de restauración,"Hostelería, turismo y ocio",Bilbao,Empleado de comida rápida (media jornada),2014-09,2023-03,No
+R025,3,E003,Teselia,Consultora de software y datos de tamaño medio,Tecnología,Bilbao,QA automation engineer,2021-06,,Sí
+R026,1,E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Madrid,Analista de consultoría tecnológica (sector energía),2020-09,2023-01,No
+R026,2,E115,Barbisol,Gestora inmobiliaria de centros comerciales,Construcción e inmobiliaria,Extranjero (Estados Unidos),Analista de operaciones y sostenibilidad,2023-02,2025-11,No
+R026,3,E116,Lenbedia Consultores,Consultora especializada en regulación financiera,Derecho y consultoría,Madrid,Consultora de estrategia y operaciones,2025-12,,Sí
+R027,1,E117,Brolelia,Empresa pequeña de servicios de marketing digital,Marketing y RR. HH.,Madrid,Analista de marketing digital,2023-07,2024-08,No
+R027,2,E014,Norvia,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Madrid,Consultora de estrategia de marketing,2024-09,,Sí
+R028,1,E118,Felleris Consultores,Consultora especializada en banca y riesgos,Derecho y consultoría,Madrid,Consultor senior de riesgos y regulación,2021-09,,Sí
+R029,1,E022,Enercia,Gran eléctrica,Industria y energía,Madrid,Prácticas en la asesoría jurídica,2020-09,2021-02,No
+R029,2,E119,Lanmalia Abogados,Despacho pequeño de abogados,Derecho y consultoría,Madrid,Abogada en prácticas,2021-03,2021-08,No
+R029,3,E018,Fuero Abogados,Despacho de abogados mediano,Derecho y consultoría,Madrid,Asociada de público y regulatorio,2021-09,2026-06,No
+R029,4,E015,Quadra,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Madrid,Abogada asociada senior de derecho público y regulatorio,2026-07,,Sí
+R030,1,E120,Crebilo Abogados,Despacho boutique de derecho concursal,Derecho y consultoría,Madrid,Becario y después abogado trainee,2022-06,2023-10,No
+R030,2,E013,Vantel,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Madrid,Abogado asociado de reestructuraciones e insolvencias,2023-11,,Sí
+R031,1,E121,Nentaro Abogados,Oficina de un despacho internacional de abogados,Derecho y consultoría,Barcelona,Abogado asociado,2008-09,2013-08,No
+R031,2,E017,Lexum,Gran despacho de abogados,Derecho y consultoría,Madrid,Senior associate de litigación y arbitraje,2013-09,,Sí
+R032,1,E122,Construcciones Pleltelia,Constructora mediana,Construcción e inmobiliaria,Barcelona,Administrativa,2019-09,2020-08,No
+R032,2,E123,Academia Fonnesa,Academia de idiomas,Educación,Barcelona,Profesora de inglés a media jornada,2020-09,2021-06,No
+R032,3,E124,Tornoto,Empresa de distribución de productos de consumo,Retail y moda,Barcelona,Analista de ventas,2021-07,2022-08,No
+R032,4,E014,Norvia,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Barcelona,Auditora junior,2022-09,2024-08,No
+R032,5,E125,Mornenia,Firma de auditoría mediana,Finanzas y seguros,Barcelona,Auditora senior,2025-09,,Sí
+R033,1,E040,Logiva,Operador logístico,Logística,Barcelona,Comercial,2018-07,2018-12,No
+R033,2,E125,Mornenia,Firma de auditoría mediana,Finanzas y seguros,Barcelona,Auditor,2019-01,2020-12,No
+R033,3,E014,Norvia,Firma de auditoría y consultoría (Big Four),Finanzas y seguros,Barcelona,Gerente de auditoría,2021-01,,Sí
+R034,1,E126,Academia Nurgeris,Academia de idiomas,Educación,Sevilla,Profesora de idiomas,2001-09,2004-06,No
+R034,2,E127,Instituto o colegio público · Extranjero (Reino Unido),Instituto o colegio público,Educación,Extranjero (Reino Unido),Auxiliar de conversación,2004-09,2005-06,No
+R034,3,E010,Banco Meridia,Gran banco español,Finanzas y seguros,Sevilla,Gestora comercial,2005-10,2014-12,No
+R034,4,E010,Banco Meridia,Gran banco español,Finanzas y seguros,Bilbao,Gestora comercial y después de banca personal,2015-01,,Sí
+R035,1,E128,Administración autonómica · Bilbao,Administración autonómica,Sector público y tercer sector,Bilbao,Prácticas en juzgado,2019-03,2019-06,No
+R035,2,E129,Nervidia Abogados,Despacho pequeño de abogados,Derecho y consultoría,Bilbao,Abogado en prácticas,2019-07,2019-12,No
+R035,3,E130,Asesoría Berlomar,Asesoría jurídica de empresas,Derecho y consultoría,Bilbao,Asesor jurídico,2020-01,2020-06,No
+R035,4,E011,Banco Ribera,Banco regional,Finanzas y seguros,Bilbao,Gestor comercial,2020-07,2023-03,No
+R035,5,E010,Banco Meridia,Gran banco español,Finanzas y seguros,Bilbao,Gestor comercial,2023-04,2025-08,No
+R035,6,E010,Banco Meridia,Gran banco español,Finanzas y seguros,Bilbao,Gestor de banca personal,2025-09,,Sí
+R036,1,E131,Brengena,Banco de inversión,Finanzas y seguros,Extranjero (Francia),Becario de banca,2019-06,2019-11,No
+R036,2,E132,Quincomar,Grupo industrial,Industria y energía,Extranjero (Francia),Becario de estrategia,2020-01,2020-06,No
+R036,3,E133,Administración General del Estado · Extranjero (Asia),Administración General del Estado,Sector público y tercer sector,Extranjero (Asia),Becario en organismo público,2020-07,2020-12,No
+R036,4,E134,Finlusol,Gestora francesa de private equity mid-market,Finanzas y seguros,Extranjero (Francia),Analista de private equity,2021-01,2024-08,No
+R036,5,E135,Dulnevia,Gestora francesa de private equity mid-market,Finanzas y seguros,Madrid,Asociado de private equity (equipo ibérico),2024-09,,Sí
+R037,1,E136,Sensisa,Boutique de asesoramiento en fusiones y adquisiciones,Finanzas y seguros,Barcelona,Becaria de M&A,2020-06,2020-12,No
+R037,2,E009,Banco Alcor,Gran banco español,Finanzas y seguros,Madrid,Analista de banca de inversión,2021-01,2024-10,No
+R037,3,E137,Parferel,Fondo de private equity mid-market,Finanzas y seguros,Madrid,Analista y después asociada de private equity,2024-11,,Sí
+R038,1,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Madrid,Coordinador de eventos (mientras estudiaba),2018-01,2019-12,No
+R038,2,E138,Estudio Plapelena,Estudios pequeños de arquitectura,Construcción e inmobiliaria,Madrid,Arquitecto,2020-01,2021-02,No
+R038,3,E139,Grintalena,Empresa de project management de obras,Construcción e inmobiliaria,Madrid,Project manager,2021-03,2022-08,No
+R038,4,E140,Crarcato,Boutique de asesoramiento en activos inmobiliarios alternativos,Construcción e inmobiliaria,Madrid,Analista de inversiones,2023-09,2025-02,No
+R038,5,E141,Flegolia,Plataforma de inversión inmobiliaria online,Construcción e inmobiliaria,Madrid,Asociado de inversiones,2025-03,,Sí
+R039,1,E142,Administración General del Estado · Extranjero (Argentina),Administración General del Estado,Sector público y tercer sector,Extranjero (Argentina),Administrativa contable,2010-03,2013-02,No
+R039,2,E143,Gondiro,Banco,Finanzas y seguros,Extranjero (Argentina),Analista de banca,2013-03,2016-06,No
+R039,3,E144,Agencia Lelvulia,Agencia de marketing,Marketing y RR. HH.,Extranjero (Alemania),Asistente de marketing,2016-10,2017-03,No
+R039,4,,Por cuenta propia,Trabajo por cuenta propia,Finanzas y seguros,Extranjero (Alemania),Responsable de administración y finanzas para una pequeña empresa alemana de servicios,2017-04,2024-10,No
+R039,5,,Por cuenta propia,Trabajo por cuenta propia,Finanzas y seguros,Valencia,Responsable de administración y finanzas (en remoto para la misma empresa alemana),2024-11,,Sí
+R040,1,E145,Nelpesa,Empresa industrial,Industria y energía,Valencia,Contable,2002-09,2007-06,No
+R040,2,E146,Construcciones Tasedia,Constructora valenciana,Construcción e inmobiliaria,Valencia,Técnico de tesorería,2007-07,2014-08,No
+R040,3,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Extranjero (Estados Unidos),Controller,2014-09,2016-09,No
+R040,4,E029,Grupo Tornal,Fabricante de bienes de equipo y maquinaria,Industria y energía,Valencia,Responsable de control financiero,2016-10,2024-07,No
+R040,5,E147,Denderel,Empresa familiar industrial,Industria y energía,Valencia,Director financiero,2024-09,2025-12,No
+R040,6,E148,Meveris,Pyme industrial,Industria y energía,Valencia,Director financiero,2026-01,,Sí
+R041,1,,Por cuenta propia,Trabajo por cuenta propia,Finanzas y seguros,Sevilla,Asesora financiera (agente de una entidad),2022-10,,Sí
+R042,1,,Por cuenta propia,Trabajo por cuenta propia,Finanzas y seguros,Sevilla,Banquero privado (agente de una red de banca personal),2006-11,,Sí
+R042,2,E149,Conbudia,Centro de formación para asesores financieros,Educación,Sevilla,Profesor de cursos de certificación,2014-09,,Sí
+R043,1,E150,Sermemar,Empresa comercial de distribución,Retail y moda,Murcia,Prácticas comerciales,2020-09,2021-02,No
+R043,2,E151,Floncinia,Pequeña empresa agroalimentaria,Agroalimentación,Murcia,Responsable financiera,2021-03,2021-11,No
+R043,3,E152,Asesoría Nensania,Asesoría contable y fiscal,Finanzas y seguros,Murcia,Asesora contable,2021-12,2023-12,No
+R043,4,E153,Asesoría Nelgolo,Asesoría de pymes y autónomos,Finanzas y seguros,Murcia,Asesora contable y fiscal,2024-01,,Sí
+R044,1,E154,Asesoría Girfesol,Gestoría administrativa,Finanzas y seguros,Murcia,Asesor fiscal,2022-12,2023-09,No
+R044,2,,Por cuenta propia,Trabajo por cuenta propia,Finanzas y seguros,Murcia,Asesor fiscal y gestor administrativo,2023-10,,Sí
+R045,1,E155,Asesoría Flisasa,Asesoría fiscal y contable propia,Finanzas y seguros,Murcia,Socia fundadora y directora,1997-10,,Sí
+R046,1,E156,Girpumar,Empresa pequeña de servicios financieros,Finanzas y seguros,Madrid,Responsable de cumplimiento normativo,2022-09,,Sí
+R047,1,E157,Bonderel Abogados,Despacho de abogados de empresa,Derecho y consultoría,Valencia,Abogada,2002-09,2010-06,No
+R047,2,E070,Administración autonómica · Valencia,Administración autonómica,Sector público y tercer sector,Valencia,Interina en la administración de justicia,2010-07,2011-09,No
+R047,3,,Por cuenta propia,Trabajo por cuenta propia,Derecho y consultoría,Alicante,Abogada asesora externa de empresas industriales,2011-10,2022-09,No
+R047,4,E158,Trelpalo,Empresa de investigación clínica,Salud,Madrid,Compliance officer,2022-10,2024-10,No
+R047,5,E158,Trelpalo,Empresa de investigación clínica,Salud,Madrid,Responsable de cumplimiento normativo,2024-11,,Sí
+R048,1,E159,Nellulia Abogados,Despachos de abogados,Derecho y consultoría,Zaragoza,Abogada en prácticas,2018-10,2020-06,No
+R048,2,E160,Asesoría Trenlera,Gestoría,Finanzas y seguros,Zaragoza,Asesora fiscal y laboral,2020-07,2021-07,No
+R048,3,E161,Cegilena Abogados,Despacho laboralista,Derecho y consultoría,Madrid,Abogada laboralista,2021-09,2023-07,No
+R048,4,,Por cuenta propia,Trabajo por cuenta propia,Derecho y consultoría,Zaragoza,Abogada laboralista y gestión administrativa (despacho propio),2023-10,,Sí
+R049,1,E162,Moredia Abogados,Despacho laboralista,Derecho y consultoría,Zaragoza,Abogado pasante,1998-09,2000-08,No
+R049,2,E163,Corgera Abogados,Servicios jurídicos de un sindicato,Sector público y tercer sector,Zaragoza,Abogado laboralista,2000-09,2012-06,No
+R049,3,E164,Asesoría Sinlilia,Asesoría de empresas con cientos de clientes,Derecho y consultoría,Zaragoza,Director del departamento laboral,2012-07,2021-08,No
+R049,4,,Por cuenta propia,Trabajo por cuenta propia,Derecho y consultoría,Zaragoza,Abogado laboralista,2021-09,,Sí
+R050,1,E165,Asesoría Fedadia,Asesoría laboral,Derecho y consultoría,Zaragoza,Graduado social,2010-09,2015-06,No
+R050,2,E166,Asesoría Tonbomar,Asesoría laboral y de empresas,Derecho y consultoría,Zaragoza,Graduado social,2015-07,2019-12,No
+R050,3,E167,Asesoría Mibevia,Asesoría laboral,Derecho y consultoría,Zaragoza,Graduado social y abogado laboralista,2020-01,,Sí
+R051,1,E168,Tinrasa,Mutua colaboradora con la Seguridad Social,Salud,Madrid,Auxiliar de gestión sanitaria,2016-12,2019-05,No
+R051,2,E169,Hospital público · Madrid,Hospital público,Salud,Madrid,Médico residente de Medicina Familiar y Comunitaria,2020-05,2024-05,No
+R051,3,E170,Centro de salud · Madrid,Centro de salud,Salud,Madrid,Médico de familia,2024-06,,Sí
+R052,1,E169,Hospital público · Madrid,Hospital público,Salud,Madrid,Médica residente de Anestesiología,2001-05,2005-05,No
+R052,2,E169,Hospital público · Madrid,Hospital público,Salud,Madrid,Adjunta de Anestesiología (contratos eventuales),2005-06,2009-09,No
+R052,3,E169,Hospital público · Madrid,Hospital público,Salud,Madrid,Adjunta de Anestesiología,2009-10,2013-08,No
+R052,4,E169,Hospital público · Madrid,Hospital público,Salud,Madrid,Adjunta de Anestesiología en hospital universitario,2013-09,,Sí
+R053,1,E169,Hospital público · Madrid,Hospital público,Salud,Madrid,Médico residente de Medicina Física y Rehabilitación,2021-05,2025-05,No
+R053,2,E169,Hospital público · Madrid,Hospital público,Salud,Madrid,Médico adjunto eventual de Rehabilitación,2025-06,,Sí
+R054,1,E171,Hospital público · Valencia,Hospital público,Salud,Valencia,Enfermera de reanimación y urgencias (contratos eventuales),2019-06,2021-06,No
+R054,2,E021,Grupo Sanare,Grupo hospitalario privado,Salud,Valencia,Enfermera de UCI,2021-07,2022-10,No
+R054,3,E172,Troldulia,Hospital privado de cuidados paliativos,Salud,Valencia,Enfermera de cuidados paliativos,2022-11,2024-01,No
+R054,4,E012,Amparia Seguros,Aseguradora grande,Finanzas y seguros,Valencia,Gestora de casos,2024-02,2024-08,No
+R054,5,E171,Hospital público · Valencia,Hospital público,Salud,Valencia,Enfermera de urgencias,2024-09,2026-09,No
+R054,6,E171,Hospital público · Valencia,Hospital público,Salud,Valencia,Enfermera de quirófano,2026-10,,Sí
+R055,1,E021,Grupo Sanare,Grupo hospitalario privado,Salud,Valencia,Enfermera de planta,2021-06,2023-01,No
+R055,2,E171,Hospital público · Valencia,Hospital público,Salud,Valencia,Enfermera de banco de sangre,2023-02,,Sí
+R055,3,E173,Clínica Grilvarel,Clínica privada,Salud,Valencia,Enfermera (turnos sueltos),2024-04,,Sí
+R056,1,E174,Laboratorios Broldinia,Laboratorio de reproducción asistida,Salud,Barcelona,Becaria de laboratorio (prácticas),2022-02,2022-07,No
+R056,2,E175,Durfulo,Farmacéutica de salud femenina,Salud,Barcelona,Medical advisor y MSL,2023-10,2026-09,No
+R056,3,E019,Farmavía,Farmacéutica multinacional,Salud,Barcelona,Medical Science Liaison (MSL),2026-10,,Sí
+R057,1,E176,Farmacia Croncera,Oficina de farmacia,Salud,Barcelona,Farmacéutica adjunta,1996-06,2001-03,No
+R057,2,E019,Farmavía,Farmacéutica multinacional,Salud,Barcelona,Visitadora médica,2001-04,2007-12,No
+R057,3,E177,Sivota,Farmacéutica multinacional de atención primaria,Salud,Barcelona,Visitadora médica,2008-01,2013-06,No
+R057,4,E178,Pertodia,Farmacéutica europea con área de oncología,Salud,Barcelona,MSL de oncología,2013-07,2020-02,No
+R057,5,E178,Pertodia,Farmacéutica europea con área de oncología,Salud,Barcelona,Medical manager de oncología,2020-03,,Sí
+R058,1,E176,Farmacia Croncera,Oficina de farmacia,Salud,Barcelona,Farmacéutica adjunta,2017-07,2020-09,No
+R058,2,E179,Centro de investigación público · Barcelona,Centro de investigación público,Ciencia e investigación,Barcelona,Investigadora predoctoral,2020-10,2023-02,No
+R058,3,E180,Brilpina,Instituto de investigación,Ciencia e investigación,Extranjero (Francia),Estancia predoctoral,2023-03,2023-07,No
+R058,4,E179,Centro de investigación público · Barcelona,Centro de investigación público,Ciencia e investigación,Barcelona,Investigadora predoctoral,2023-08,2025-12,No
+R058,5,E181,Universidad pública · Barcelona,Universidad pública,Educación,Barcelona,Investigadora postdoctoral en biología computacional,2026-01,,Sí
+R059,1,E182,Laboratorios Goncito,Laboratorio universitario de productos naturales,Ciencia e investigación,Extranjero (Marruecos),Investigadora,2018-10,2020-09,No
+R059,2,E183,Laboratorios Lemelena,Laboratorio de virología,Ciencia e investigación,Extranjero (Marruecos),Investigadora,2020-10,2022-08,No
+R059,3,E184,Universidad pública · Granada,Universidad pública,Educación,Granada,Investigadora predoctoral en bioquímica,2022-10,2025-10,No
+R059,4,E185,Bomunia,Centro de investigación europeo,Ciencia e investigación,Extranjero (Europa),Investigadora postdoctoral,2025-11,,Sí
+R060,1,E186,Centro de investigación público · Granada,Centro de investigación público,Ciencia e investigación,Granada,Investigadora predoctoral,2018-01,2019-08,No
+R060,2,E187,Girgalena,Universidad,Ciencia e investigación,Extranjero (Reino Unido),Estancia predoctoral,2019-09,2019-12,No
+R060,3,E186,Centro de investigación público · Granada,Centro de investigación público,Ciencia e investigación,Granada,Investigadora predoctoral,2020-01,2022-06,No
+R060,4,E186,Centro de investigación público · Granada,Centro de investigación público,Ciencia e investigación,Granada,Investigadora de proyecto (contrato puente),2022-07,2023-08,No
+R060,5,E188,Quertunia,Instituto de biología vegetal,Ciencia e investigación,Extranjero (Norte de Europa),Investigadora postdoctoral,2023-09,2026-06,No
+R061,1,E189,Estudio Lofasol,Estudio de arquitectura pequeño,Construcción e inmobiliaria,Sevilla,Arquitecta colaboradora,2008-09,2010-06,No
+R061,2,,Por cuenta propia,Trabajo por cuenta propia,Marketing y RR. HH.,Sevilla,Marketing digital para pequeñas tiendas online,2010-09,2018-06,No
+R061,3,E190,Lenmara,Empresa de talleres educativos infantiles,Educación,Sevilla,Monitora de talleres para niños,2013-10,2018-06,No
+R061,4,E191,Instituto o colegio público · Murcia,Instituto o colegio público,Educación,Murcia,Profesora de dibujo y plástica,2018-09,,Sí
+R062,1,E192,Asesoría Tonvonia,Gestoría laboral,Derecho y consultoría,Sevilla,Técnica de recursos humanos,2023-09,2024-06,No
+R062,2,E193,Instituto o colegio público · Madrid,Instituto o colegio público,Educación,Madrid,Profesora interina de FOL,2025-09,2026-06,No
+R062,3,E048,Andamio Empleo,Empresa de trabajo temporal (ETT),Marketing y RR. HH.,Sevilla,Técnica de selección,2026-10,,Sí
+R063,1,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Sevilla,Aparejador de obra,2005-09,2008-06,No
+R063,2,E194,Construcciones Flarberel,Constructora mediana,Construcción e inmobiliaria,Sevilla,Técnico de ejecución de obra,2008-07,2011-03,No
+R063,3,E195,Flurdolo,Empresa de contact center,Marketing y RR. HH.,Sevilla,Teleoperador,2011-04,2015-06,No
+R063,4,,Por cuenta propia,Trabajo por cuenta propia,Construcción e inmobiliaria,Sevilla,Aparejador (obras sueltas),2011-09,2015-06,No
+R063,5,E031,Trazalia Ingeniería,Consultora de ingeniería e infraestructuras,Construcción e inmobiliaria,Sevilla,Jefe de obra y project manager,2015-07,2021-08,No
+R063,6,E196,Instituto o colegio público · Huelva,Instituto o colegio público,Educación,Huelva,Profesor de FP de edificación,2021-09,,Sí
+R064,1,E197,Universidad pública · Salamanca,Universidad pública,Educación,Salamanca,Profesor ayudante de ingeniería mecánica,1987-10,1996-09,No
+R064,2,E197,Universidad pública · Salamanca,Universidad pública,Educación,Salamanca,Profesor titular de ingeniería mecánica y fabricación,1996-10,,Sí
+R065,1,E198,Centro de investigación público · Salamanca,Centro de investigación público,Ciencia e investigación,Salamanca,Investigador predoctoral,2008-10,2013-06,No
+R065,2,E199,Cercalia,Instituto de investigación biomédica,Ciencia e investigación,Extranjero (Francia),Investigador postdoctoral,2013-09,2015-08,No
+R065,3,E198,Centro de investigación público · Salamanca,Centro de investigación público,Ciencia e investigación,Salamanca,Investigador postdoctoral en inmunología clínica,2015-09,2025-10,No
+R065,4,E198,Centro de investigación público · Salamanca,Centro de investigación público,Ciencia e investigación,Salamanca,Investigador postdoctoral (contrato de red nacional),2025-11,,Sí
+R066,1,,Por cuenta propia,Trabajo por cuenta propia,Salud,Madrid,Psicólogo sanitario con consulta propia,2014-10,,Sí
+R066,2,E200,Cortulena,Servicio de atención psicológica a domicilio,Salud,Madrid,Psicólogo colaborador,2019-02,,Sí
+R067,1,E097,Universidad pública · Madrid,Universidad pública,Educación,Madrid,Psicóloga en prácticas (clínica universitaria),2023-10,2024-02,No
+R067,2,E201,Curpeta,Servicio de atención psicológica telefónica,Salud,Madrid,Psicóloga en prácticas,2024-03,2024-06,No
+R067,3,E202,Golguro,Centro de atención a adicciones,Salud,Madrid,Psicóloga en prácticas,2024-10,2025-06,No
+R067,4,,Por cuenta propia,Trabajo por cuenta propia,Salud,Madrid,Psicóloga general sanitaria colaboradora en varios centros,2025-09,,Sí
+R068,1,E203,Flanlamar,Centro de atención a personas con daño neurológico,Salud,A Coruña,Fisioterapeuta (media jornada),2022-06,2023-08,No
+R068,2,E021,Grupo Sanare,Grupo hospitalario privado,Salud,A Coruña,Fisioterapeuta,2023-09,2024-01,No
+R068,3,E204,Asociación Quepesol,Asociación de pacientes crónicos,Salud,A Coruña,Fisioterapeuta,2024-02,2025-01,No
+R068,4,E205,Centro de salud · A Coruña,Centro de salud,Salud,A Coruña,Fisioterapeuta (sustitución),2025-07,2025-09,No
+R068,5,,Por cuenta propia,Trabajo por cuenta propia,Salud,A Coruña,Fisioterapeuta a domicilio y en sala alquilada,2025-11,,Sí
+R069,1,E021,Grupo Sanare,Grupo hospitalario privado,Salud,A Coruña,Fisioterapeuta,2017-03,2017-07,No
+R069,2,E206,Salnera,Hospital privado,Salud,A Coruña,Fisioterapeuta,2017-08,2017-10,No
+R069,3,E207,Hospital público · A Coruña,Hospital público,Salud,A Coruña,Fisioterapeuta (sustitución),2017-11,2017-12,No
+R069,4,E208,Plenlisol,Cadena de residencias de mayores,Salud,A Coruña,Fisioterapeuta (a media jornada desde que abrió la clínica),2018-01,,Sí
+R069,5,,Por cuenta propia,Trabajo por cuenta propia,Salud,A Coruña,"Fisioterapeuta y osteópata, dueña de clínica",2024-11,,Sí
+R070,1,E209,Golbenia,Pyme de muebles,Retail y moda,Madrid,Técnico de marketing online,2015-09,2017-12,No
+R070,2,E210,Saralena,Empresa de servicios digitales,Tecnología,Madrid,Director adjunto,2018-01,2019-12,No
+R070,3,E211,Tiendas Gomolo,Comercio,Retail y moda,Valladolid,Dependiente,2020-02,2020-08,No
+R070,4,E212,Grontevia,Empresa de contact center,Marketing y RR. HH.,Valladolid,Teleoperador,2020-09,2021-06,No
+R070,5,E213,Administración autonómica · Valladolid,Administración autonómica,Sector público y tercer sector,Valladolid,Funcionario del cuerpo de gestión,2021-11,2023-09,No
+R070,6,E214,Ayuntamiento · Valladolid,Ayuntamiento,Sector público y tercer sector,Valladolid,Técnico de administración general (interino),2023-10,,Sí
+R071,1,E215,Universidad pública · Valladolid,Universidad pública,Educación,Valladolid,Investigadora en proyecto con empresa de residuos,2008-10,2010-09,No
+R071,2,E049,Grupo Nutralia,Multinacional de alimentación y bebidas,Agroalimentación,Valladolid,Técnica de procesos,2010-10,2013-06,No
+R071,3,E216,Tronlumar,Empresa pública de servicios ambientales,Sector público y tercer sector,Valladolid,Técnica de proyectos,2013-07,2016-02,No
+R071,4,E217,Lercelia,Empresa de reciclaje,Industria y energía,Valladolid,Project manager,2016-03,2016-12,No
+R071,5,E218,Crantira,Empresa de reciclaje,Industria y energía,Extranjero (Latinoamérica),Project manager en obra,2017-01,2018-08,No
+R071,6,E219,Administración General del Estado · Valladolid,Administración General del Estado,Sector público y tercer sector,Valladolid,Jefa de sección técnica,2018-10,,Sí
+R072,1,E213,Administración autonómica · Valladolid,Administración autonómica,Sector público y tercer sector,Valladolid,Becario en prácticas,2020-10,2021-03,No
+R072,2,E220,Moralia,Pequeña empresa de gestión de proyectos,Derecho y consultoría,Valladolid,Técnico de proyectos en prácticas,2021-04,2021-09,No
+R072,3,E221,Brelbosa Consultores,Consultora de proyectos europeos de I+D,Derecho y consultoría,Valladolid,Técnico junior de proyectos europeos (prácticas),2021-10,2022-06,No
+R072,4,E213,Administración autonómica · Valladolid,Administración autonómica,Sector público y tercer sector,Valladolid,Técnico de gestión de personal (interino),2023-03,2025-11,No
+R072,5,E222,Administración General del Estado · Madrid,Administración General del Estado,Sector público y tercer sector,Madrid,Técnico de gestión de fondos europeos,2026-04,,Sí
+R073,1,E223,Tolpelena,Multinacional de tecnología sanitaria,Salud,Valencia,Analista de datos clínicos (prácticas),2021-09,2022-06,No
+R073,2,E224,Universidad pública · Valencia,Universidad pública,Educación,Valencia,Técnico de investigación en biología de sistemas,2023-09,2025-08,No
+R073,3,,Por cuenta propia,Trabajo por cuenta propia,Ciencia e investigación,Valencia,Biólogo computacional independiente (proyectos propios y encargos sueltos),2025-09,,Sí
+R074,1,E225,Turpimar,Farmacéutica multinacional,Salud,Extranjero (Argentina),Data manager y codificación médica,2001-03,2006-06,No
+R074,2,E226,Trurferel,CRO internacional mediana,Salud,Extranjero (Argentina),Monitora de ensayos clínicos,2006-07,2010-12,No
+R074,3,E227,Galvorel,CRO multinacional,Salud,Extranjero (Argentina),Responsable de equipo de gestión de datos,2011-01,2016-08,No
+R074,4,E228,Linvania,CRO multinacional,Salud,Valencia,Responsable de equipo de gestión de datos (en remoto),2016-09,2020-12,No
+R074,5,E229,Serota,CRO internacional grande,Salud,Valencia,Lead clinical data manager (en remoto),2021-01,2025-12,No
+R074,6,E229,Serota,CRO internacional grande,Salud,Valencia,Principal clinical data scientist (en remoto),2026-01,,Sí
+R075,1,E230,Centro de investigación público · Madrid,Centro de investigación público,Ciencia e investigación,Madrid,Bioinformática,2018-09,2020-08,No
+R075,2,E231,Gildania,Empresa de ciberseguridad,Tecnología,Madrid,Data scientist,2020-09,2021-08,No
+R075,3,E002,Indarta,Consultora tecnológica española grande,Tecnología,Madrid,Data scientist en proyectos de salud,2021-09,2022-12,No
+R075,4,E232,Curtasa,Startup de IA aplicada a cardiología,Salud,Madrid,Data scientist,2023-01,2024-10,No
+R075,5,E046,Aulea,Escuela de negocios y grupo de educación privada,Educación,Madrid,Profesora a tiempo parcial de big data,2023-02,2024-06,No
+R075,6,E233,Cellelia,Startup de salud materna,Salud,Valencia,Responsable de equipo de ciencia de datos,2024-11,,Sí
+R076,1,E234,Fordena Producciones,Productora pequeña de eventos y contenidos,"Cultura, medios y diseño",Madrid,Ayudante de producción,2020-09,2023-01,No
+R076,2,E235,Estudio Linmovia,Estudio de audio y podcasts,"Cultura, medios y diseño",Madrid,Productor de podcasts y piezas sonoras (colaborador),2022-03,,Sí
+R076,3,E234,Fordena Producciones,Productora pequeña de eventos y contenidos,"Cultura, medios y diseño",Madrid,Jefe de producción,2023-02,,Sí
+R077,1,E236,Fundación Bansuro,ONG de cooperación internacional,Sector público y tercer sector,Madrid,Técnica de proyectos,2012-09,2015-02,No
+R077,2,E237,Fundación Sonmenia,ONG de cooperación internacional,Sector público y tercer sector,Extranjero (Latinoamérica),Coordinadora de proyectos y vídeos de campaña,2015-03,2017-12,No
+R077,3,E238,Fundación Qualgesol,ONG de proyectos sociales,Sector público y tercer sector,Madrid,Responsable de vídeo y campañas,2018-01,2020-03,No
+R077,4,E239,Crurtaris,Festival de cine temático,"Cultura, medios y diseño",Madrid,Directora de producción,2021-01,2023-09,No
+R077,5,E240,Vorsedia,Programa de residencias de cine,"Cultura, medios y diseño",Madrid,Ayudante de producción,2024-03,2026-05,No
+R077,6,E240,Vorsedia,Programa de residencias de cine,"Cultura, medios y diseño",Madrid,Jefa de producción,2026-09,,Sí
+R078,1,E241,Plontasa,Televisión pública,"Cultura, medios y diseño",Madrid,Auxiliar y ayudante de producción,2007-03,2010-06,No
+R078,2,E042,Brújula Media,Televisión y productora audiovisual,"Cultura, medios y diseño",Madrid,Ayudante de producción de entretenimiento,2010-07,2013-02,No
+R078,3,E242,Farlemar Producciones,Productora de programas y giras de teatro,"Cultura, medios y diseño",Madrid,Jefe de producción,2013-03,2020-04,No
+R078,4,E243,Brolbina Producciones,Productoras de televisión y eventos (contratos por obra),"Cultura, medios y diseño",Madrid,Ayudante de producción (media jornada),2021-03,,Sí
+R078,5,E244,Punposa Producciones,Productora pequeña de contenidos,"Cultura, medios y diseño",Madrid,Jefe de producción,2024-02,,Sí
+R079,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Barcelona,Operador de cámara y director de fotografía,1993-04,2008-08,No
+R079,2,E245,Bolredia,Proyecto formativo de fotografía,Educación,Extranjero (Latinoamérica),Profesor de fotografía,2008-09,2009-06,No
+R079,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Barcelona,Director de fotografía y operador de cámara,2009-07,,Sí
+R079,4,E246,Cribonia,Pequeño negocio de audio y locuciones (socio),"Cultura, medios y diseño",Barcelona,Socio,2016-01,,Sí
+R080,1,E247,Agencia Grorralia,Agencia de comunicación deportiva,"Cultura, medios y diseño",Barcelona,Redactora,2011-06,2016-05,No
+R080,2,E248,Agencia Brorfata,Agencia de noticias,"Cultura, medios y diseño",Barcelona,Corresponsal local (colaboradora),2014-01,2019-07,No
+R080,3,E249,Agencia Cinrulia,Agencia creativa de publicidad y vídeo,"Cultura, medios y diseño",Extranjero (Reino Unido),Montadora de vídeo,2019-09,2024-08,No
+R080,4,E250,Ninsamar Producciones,Productora pequeña de vídeo y foto,"Cultura, medios y diseño",Barcelona,Montadora y operadora de cámara,2024-10,,Sí
+R081,1,E251,Diario Tracavia,Diario de información general,"Cultura, medios y diseño",Extranjero (Argentina),Redactor,2007-03,2013-12,No
+R081,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Madrid,"Periodista freelance (política, energía y clima)",2014-02,,Sí
+R081,3,E252,Panbarel Producciones,Productora de serie documental,"Cultura, medios y diseño",Madrid,Documentalista de preproducción,2023-03,2023-10,No
+R081,4,E253,Fundación Planfuro,Fundación del sector energético,Sector público y tercer sector,Madrid,Responsable de comunicación,2026-04,,Sí
+R082,1,E254,Agencia Sulvorel,Agencia de relaciones públicas,Marketing y RR. HH.,Madrid,Asistente de cuentas,2017-09,2019-03,No
+R082,2,E041,Grupo Atalaya,Grupo de medios de comunicación,"Cultura, medios y diseño",Madrid,Colaboradora de la sección local,2019-04,,Sí
+R082,3,E255,Agencia Feverel,Agencia de comunicación de gastronomía y turismo,Marketing y RR. HH.,Madrid,Ejecutiva de prensa,2020-01,2024-10,No
+R082,4,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Madrid,Consultora de comunicación y redactora freelance,2024-11,,Sí
+R083,1,E256,Diario Nasedia,Diario regional,"Cultura, medios y diseño",Bilbao,Redactora,1998-06,2001-08,No
+R083,2,E257,Galpelo,Revista económica,"Cultura, medios y diseño",Madrid,Redactora y redactora jefe,2001-09,2006-12,No
+R083,3,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Madrid,Técnica de comunicación interna,2007-01,2013-12,No
+R083,4,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Madrid,Responsable de comunicación interna,2014-01,,Sí
+R084,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Extranjero (Europa del Este),Artista de efectos visuales freelance,2019-06,2023-08,No
+R084,2,E258,Estudio Sirnera,Estudio de grabación grande,"Cultura, medios y diseño",Barcelona,Técnico de estudio en prácticas,2024-03,2024-06,No
+R084,3,E259,Estudio Quurfito,Estudio de grabación,"Cultura, medios y diseño",Extranjero (Europa),Técnico de estudio en prácticas,2024-07,2024-09,No
+R084,4,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Valencia,"Técnico de sonido, mezcla y postproducción",2025-01,,Sí
+R084,5,E260,Lonsana,Empresa de sonido para giras y festivales,"Cultura, medios y diseño",Extranjero (Europa),Técnico de escenario (verano),2026-06,2026-09,No
+R085,1,E261,Merboto,Orquesta de verbenas,"Cultura, medios y diseño",Valencia,Técnico de sonido y montador,2001-04,2008-10,No
+R085,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Valencia,Técnico de sonido y bajista,2008-11,,Sí
+R085,3,E262,Pildero,Orquesta de fiestas y verbenas,"Cultura, medios y diseño",Valencia,Bajista,2012-05,2025-09,No
+R086,1,E004,Vortel,Operadora de telecomunicaciones,Tecnología,Bilbao,Comercial y atención al cliente,2024-01,2026-10,No
+R086,2,E263,Plalpato Consultores,Consultora pequeña,Derecho y consultoría,Bilbao,Diseñadora gráfica en prácticas,2025-03,2025-06,No
+R086,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Bilbao,Diseñadora gráfica e ilustradora freelance,2025-07,,Sí
+R086,4,E264,Flilfelia,Revista cultural,"Cultura, medios y diseño",Bilbao,Diseñadora en prácticas,2025-09,2025-12,No
+R087,1,E265,Estudio Plonveto,Estudio de diseño industrial y mobiliario,Industria y energía,Barcelona,Diseñador industrial,2006-03,2010-06,No
+R087,2,E266,Estudio Quildaris,Estudio de diseño editorial y web,"Cultura, medios y diseño",Barcelona,Diseñador editorial y web,2010-07,2018-08,No
+R087,3,E086,Agencia Quolloris,Agencia de marketing,Marketing y RR. HH.,Extranjero (Reino Unido),Diseñador gráfico y web,2018-09,2023-08,No
+R087,4,E267,Agencia Flolsalo,Agencia de publicidad y diseño,"Cultura, medios y diseño",Bilbao,Diseñador senior,2024-05,2025-05,No
+R087,5,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Bilbao,Diseñador gráfico y digital freelance,2025-06,,Sí
+R088,1,E268,Ayuntamiento · Sevilla,Ayuntamiento,Sector público y tercer sector,Sevilla,Becaria en museo municipal,2011-10,2012-06,No
+R088,2,E268,Ayuntamiento · Sevilla,Ayuntamiento,Sector público y tercer sector,Sevilla,Auxiliar de archivo (contrato temporal),2012-09,2015-06,No
+R088,3,E268,Ayuntamiento · Sevilla,Ayuntamiento,Sector público y tercer sector,Sevilla,Técnica de cultura (contratos cortos),2016-09,2019-12,No
+R088,4,E269,Ayuntamiento · Córdoba,Ayuntamiento,Sector público y tercer sector,Córdoba,Técnica de cultura interina,2020-02,,Sí
+R089,1,E270,Trolbelia,Empresa de gestión de piscinas,"Hostelería, turismo y ocio",Sevilla,Socorrista (verano),2023-06,2023-09,No
+R089,2,E271,Rememar,Club de atletismo,"Hostelería, turismo y ocio",Sevilla,Entrenador de atletismo de base,2023-10,2025-06,No
+R089,3,E033,Grupo Telar,Gran grupo de moda,Retail y moda,Sevilla,Dependiente,2025-07,2026-08,No
+R089,4,E272,Cerbolo,Biblioteca y centro social de barrio,Sector público y tercer sector,Sevilla,Gestor cultural (media jornada),2026-10,,Sí
+R090,1,E273,Datolia,Empresa de gestión de patrimonio y museografía,"Cultura, medios y diseño",Sevilla,Técnica de museografía,2007-03,2014-12,No
+R090,2,E274,Forcavia,Empresa de diseño de museos y exposiciones,"Cultura, medios y diseño",Sevilla,Museóloga y coordinadora de proyectos,2015-01,2021-06,No
+R090,3,E275,Gardara,Empresa de servicios culturales (contrata en una fundación),"Cultura, medios y diseño",Sevilla,Mediadora cultural,2021-09,,Sí
+R090,4,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Sevilla,Museóloga freelance,2021-09,,Sí
+R091,1,E044,Editorial Páramo,Grupo editorial grande,"Cultura, medios y diseño",Barcelona,Editora de libros de texto,2009-09,2014-06,No
+R091,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Barcelona,"Editora, correctora y traductora autónoma",2014-07,,Sí
+R092,1,E276,Diario Malfoto,Diario de información general,"Cultura, medios y diseño",Extranjero (Latinoamérica),Periodista,2015-03,2016-07,No
+R092,2,E277,Ediciones Giseta,Editorial independiente pequeña,"Cultura, medios y diseño",Barcelona,Editor comercial y de exportación (media jornada),2017-03,,Sí
+R092,3,E278,Agencia Velpilia,Agencia de corrección y edición académica,"Cultura, medios y diseño",Barcelona,Corrector y editor de textos académicos (colaborador),2019-01,,Sí
+R093,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Palma,Fotógrafo de prensa y de producto para agencias,1982-09,1996-12,No
+R093,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Palma,Fotógrafo aéreo,1997-01,2004-12,No
+R093,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Palma,Fotógrafo náutico y publicitario,2005-01,,Sí
+R094,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Palma,Fotógrafa freelance,2021-01,2024-10,No
+R094,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Palma,Fotógrafa y fundadora de estudio,2024-11,,Sí
+R095,1,E097,Universidad pública · Madrid,Universidad pública,Educación,Madrid,Programador en prácticas (laboratorio de realidad virtual),2023-02,2023-07,No
+R095,2,E279,Trilnovia,Empresa de simulación,Tecnología,Madrid,Programador de videojuegos,2023-09,2024-09,No
+R095,3,E280,Estudio Quarnovia,Estudio indie de videojuegos (cofundado),"Cultura, medios y diseño",Madrid,Cofundador y programador,2024-11,,Sí
+R096,1,E281,Agencia Lolrunia,Agencia de desarrollo web,Tecnología,Barcelona,Programador web,2009-06,2011-02,No
+R096,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Barcelona,Desarrollador de videojuegos independiente (sello propio),2011-03,,Sí
+R097,1,E282,Restaurante Crorgemar,Restaurante,"Hostelería, turismo y ocio",Madrid,Camarera,2018-06,2021-03,No
+R097,2,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Madrid,Recepcionista,2021-04,2025-10,No
+R097,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Madrid,Programadora de videojuegos freelance,2024-10,,Sí
+R097,4,E283,Estudio Cadelo,Estudio pequeño de videojuegos e IA,"Cultura, medios y diseño",Madrid,Programadora Unreal (media jornada),2025-11,,Sí
+R098,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Granada,Subtituladora para empresas de subtitulado,2014-09,2018-12,No
+R098,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Granada,Traductora y localizadora de videojuegos,2019-01,,Sí
+R099,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Granada,"Traductora autónoma (árabe, francés, español)",2017-09,,Sí
+R099,2,E284,Agencia Plollera,Agencia de interpretación para servicios públicos,"Cultura, medios y diseño",Granada,Intérprete de árabe,2019-03,2026-03,No
+R099,3,E285,Semenia,Empresa adjudicataria de interpretación para servicios públicos,"Cultura, medios y diseño",Granada,Intérprete de árabe,2026-04,,Sí
+R100,1,E286,Ediciones Bervaris,Editorial de guías de viaje,"Cultura, medios y diseño",Extranjero (Estados Unidos),Editor,1991-06,1994-08,No
+R100,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Extranjero (Alemania),Traductor autónomo al inglés,1994-09,2005-06,No
+R100,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Granada,Traductor autónomo al inglés,2005-07,,Sí
+R101,1,E287,Restaurante Ganmasol,Bar de pintxos,"Hostelería, turismo y ocio",San Sebastián,Ayudante de cocina,2001-09,2004-05,No
+R101,2,E288,Grorlaro,Asador,"Hostelería, turismo y ocio",San Sebastián,Cocinero,2004-06,2007-02,No
+R101,3,E289,Restaurante Fleparis,Restaurante tradicional del centro,"Hostelería, turismo y ocio",San Sebastián,Cocinero,2007-03,2023-05,No
+R101,4,E289,Restaurante Fleparis,Restaurante tradicional del centro,"Hostelería, turismo y ocio",San Sebastián,Jefe de cocina,2023-06,2025-08,No
+R101,5,E289,Restaurante Fleparis,Restaurante tradicional del centro,"Hostelería, turismo y ocio",San Sebastián,Cocinero,2025-09,,Sí
+R102,1,E287,Restaurante Ganmasol,Bar de pintxos,"Hostelería, turismo y ocio",San Sebastián,Cocinero,2018-03,2020-02,No
+R102,2,E290,Restaurante Trolcosa,Restaurante de cocina latina,"Hostelería, turismo y ocio",San Sebastián,Jefe de cocina,2020-03,2023-04,No
+R102,3,E291,Restaurante Grolfuro,Restaurante de cocina de fusión en el casco viejo,"Hostelería, turismo y ocio",San Sebastián,Jefe de cocina,2023-05,,Sí
+R103,1,E292,Restaurante Gruntasa,Restaurante de alta cocina,"Hostelería, turismo y ocio",San Sebastián,Jefa de partida,2006-04,2009-05,No
+R103,2,E293,Restaurante Garvita,Restaurante junto a la playa,"Hostelería, turismo y ocio",San Sebastián,Jefa de cocina,2009-06,2015-09,No
+R103,3,E288,Grorlaro,Asador,"Hostelería, turismo y ocio",San Sebastián,Jefa de partida,2015-10,,Sí
+R104,1,,Por cuenta propia,Trabajo por cuenta propia,Derecho y consultoría,Logroño,Abogada (civil y mercantil),2016-09,,Sí
+R104,2,E294,Bodegas Beviro,Bodega familiar,Agroalimentación,Logroño,Responsable de exportación (media jornada),2018-01,,Sí
+R105,1,E295,Birmilena,Distribuidora de productos de consumo,Retail y moda,Extranjero (Venezuela),Comercial y después gerente de ventas,2004-02,2015-12,No
+R105,2,E296,Laldodia,Pequeño negocio propio de distribución,Retail y moda,Extranjero (Venezuela),Dueño y gerente,2016-01,2019-11,No
+R105,3,E297,Quontovia,Oficina técnica de ingeniería,Construcción e inmobiliaria,Valladolid,Administrativo comercial,2020-03,2024-06,No
+R105,4,E298,Plalvodia,Importadora de vinos,Agroalimentación,Valladolid,Colaborador comercial,2021-03,2024-06,No
+R105,5,E299,Bodegas Trasenia,Bodega,Agroalimentación,Logroño,Operario de campaña,2024-09,2024-12,No
+R105,6,E300,Restaurante Quedena,Bar de vinos,"Hostelería, turismo y ocio",Logroño,Sumiller (media jornada),2025-01,,Sí
+R106,1,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Madrid,Analista de revenue,2016-07,2018-08,No
+R106,2,E301,Hotel Rovera,Cadena hotelera internacional,"Hostelería, turismo y ocio",Extranjero (Europa),Revenue manager,2018-09,2021-12,No
+R106,3,E302,Nopadia,Startup propia de tecnología para alojamientos,Tecnología,Madrid,Cofundador,2022-01,2023-12,No
+R106,4,E303,Hotel Bronpoto,Grupo de hoteles urbanos,"Hostelería, turismo y ocio",Madrid,Revenue manager,2024-01,2026-03,No
+R106,5,E304,Hotel Dalfara,Cadena hotelera internacional de resorts,"Hostelería, turismo y ocio",Palma,Revenue manager regional,2026-04,,Sí
+R107,1,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Palma,Atención al cliente,2014-05,2017-12,No
+R107,2,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Palma,Jefa de recepción,2018-01,2020-12,No
+R107,3,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Palma,Subdirectora de hotel,2021-01,2024-09,No
+R107,4,E305,Hotel Pinfalia,Cadena hotelera mallorquina,"Hostelería, turismo y ocio",Palma,Subdirectora de hotel,2024-10,2026-02,No
+R107,5,E305,Hotel Pinfalia,Cadena hotelera mallorquina,"Hostelería, turismo y ocio",Palma,Directora de hotel,2026-03,,Sí
+R108,1,E306,Hotel Lurrito,Complejo hotelero vacacional,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Animadora,1996-04,1999-10,No
+R108,2,E307,Darforel,Turoperador,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Guía responsable,1999-11,2005-04,No
+R108,3,E308,Delgara,Turoperador,"Hostelería, turismo y ocio",Extranjero (Alemania),Coordinadora de destinos,2005-05,2010-12,No
+R108,4,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Recepcionista,2011-02,2014-09,No
+R108,5,E309,Agencia Cerbudia,Agencia de viajes receptiva,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Guía turística,2014-10,,Sí
+R109,1,E310,Plalsalena,Empresa de turismo activo,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Monitor de aventura,2016-06,2018-08,No
+R109,2,E311,Asociación Plorero,Asociación de intervención social con jóvenes,Sector público y tercer sector,Las Palmas de Gran Canaria,Educador social,2018-09,2020-12,No
+R109,3,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Málaga,Camarero de temporada,2021-04,2022-10,No
+R109,4,E312,Tiendas Gonvuna,Tienda de material deportivo,Retail y moda,Extranjero (Reino Unido),Dependiente,2022-11,2024-03,No
+R109,5,E313,Agencia Flulrevia,Agencia de circuitos turísticos por Europa,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Guía acompañante de circuitos,2024-05,,Sí
+R109,6,E314,Instituto o colegio público · Las Palmas de Gran Canaria,Instituto o colegio público,Educación,Las Palmas de Gran Canaria,Profesor de educación física (sustituciones),2025-01,2026-06,No
+R110,1,E315,Lerdota,Empresa de gestión de cobros,Finanzas y seguros,Las Palmas de Gran Canaria,Gestora de cobros,2009-09,2012-06,No
+R110,2,E316,Agencia Berlonia,Agencia de viajes pequeña,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Administrativa y agente de viajes,2012-07,2017-09,No
+R110,3,E009,Banco Alcor,Gran banco español,Finanzas y seguros,Madrid,Gestora comercial (contrato temporal),2019-03,2019-09,No
+R110,4,E316,Agencia Berlonia,Agencia de viajes pequeña,"Hostelería, turismo y ocio",Las Palmas de Gran Canaria,Agente de viajes (media jornada),2024-10,,Sí
+R111,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Madrid,Estilista (vídeos y teatro),2019-06,2020-09,No
+R111,2,E317,Talleres Surmemar,Taller de diseñador independiente,Retail y moda,Extranjero (Reino Unido),Ayudante de patronaje,2020-10,2022-03,No
+R111,3,E318,Talleres Lulero,Taller de diseño de autor,Retail y moda,Extranjero (Reino Unido),Patronista creativa,2022-04,2023-09,No
+R111,4,E033,Grupo Telar,Gran grupo de moda,Retail y moda,A Coruña,Patronista,2023-10,,Sí
+R111,5,,Por cuenta propia,Trabajo por cuenta propia,Retail y moda,A Coruña,Patronista digital y 3D (freelance),2024-03,,Sí
+R112,1,E319,Tiendas Flolmaro,Tienda de moda,Retail y moda,A Coruña,Dependiente,2008-05,2011-09,No
+R112,2,E320,Talleres Quolbera,Taller textil proveedor de un gran grupo,Retail y moda,A Coruña,Diseñador,2011-10,2015-08,No
+R112,3,E033,Grupo Telar,Gran grupo de moda,Retail y moda,A Coruña,Diseñador senior (línea infantil),2015-09,,Sí
+R113,1,E321,Estudio Cilrara,Estudio de arquitectura,Construcción e inmobiliaria,Bilbao,Arquitecta,2001-10,2005-06,No
+R113,2,E031,Trazalia Ingeniería,Consultora de ingeniería e infraestructuras,Construcción e inmobiliaria,Bilbao,Arquitecta proyectista,2005-07,2009-03,No
+R113,3,E322,Quofelo,Empresa de servicios técnicos para arquitectos,Construcción e inmobiliaria,Oviedo,Arquitecta,2009-04,2011-12,No
+R113,4,,Por cuenta propia,Trabajo por cuenta propia,Retail y moda,Oviedo,Diseñadora con marca propia,2018-04,2021-08,No
+R113,5,,Por cuenta propia,Trabajo por cuenta propia,Retail y moda,A Coruña,Diseñadora con marca propia,2021-09,,Sí
+R114,1,E043,Meridiano,Agencia de publicidad multinacional,"Cultura, medios y diseño",Madrid,Planificadora de medios,2008-09,2011-12,No
+R114,2,E323,Torrodia,Firma de moda nupcial,Retail y moda,Madrid,Asesora de novias,2012-01,2018-02,No
+R114,3,E324,Lorpemar,Marca de moda premium,Retail y moda,Madrid,Directora de tienda,2018-03,2025-04,No
+R114,4,E325,Lerdoris,Firma de moda de lujo,Retail y moda,Madrid,Store manager,2025-05,2025-12,No
+R114,5,E326,Bongelo,Firma internacional de moda,Retail y moda,Madrid,Store manager,2026-01,,Sí
+R115,1,E033,Grupo Telar,Gran grupo de moda,Retail y moda,Madrid,Dependiente en prácticas,2016-03,2016-06,No
+R115,2,E327,Grortusol,Marca internacional de material deportivo,Retail y moda,Madrid,Dependiente y después encargado de tienda,2016-09,2024-10,No
+R115,3,E328,Asociación Tabiro,Asociación de apoyo al emprendimiento,Sector público y tercer sector,Madrid,Voluntario en eventos,2019-02,2020-12,No
+R115,4,E327,Grortusol,Marca internacional de material deportivo,Retail y moda,Madrid,Adjunto a dirección de tienda (tienda insignia),2024-11,,Sí
+R116,1,E329,Gongelo,Club de fútbol base,"Hostelería, turismo y ocio",Extranjero (Colombia),Entrenador y coordinador de fútbol base,2019-02,2022-07,No
+R116,2,E330,Lepoto,Cadena de gimnasios,"Hostelería, turismo y ocio",Extranjero (Colombia),Entrenador de sala,2020-01,2022-07,No
+R116,3,E331,Dunruta,Club de fútbol,"Hostelería, turismo y ocio",Valencia,Preparador físico en prácticas,2023-02,2023-06,No
+R116,4,E332,Braldinia,Club de fútbol de barrio,"Hostelería, turismo y ocio",Valencia,Coordinador de preparación física (media jornada),2023-09,,Sí
+R116,5,,Por cuenta propia,Trabajo por cuenta propia,"Hostelería, turismo y ocio",Valencia,Entrenador personal,2023-10,,Sí
+R117,1,E333,Mantamar,Programa deportivo universitario,Educación,Extranjero (Estados Unidos),Preparadora física en prácticas,2020-08,2021-05,No
+R117,2,E334,Quenralo,Club de baloncesto profesional,"Hostelería, turismo y ocio",Extranjero (Asia),Preparadora física,2021-08,2022-05,No
+R117,3,E335,Garfevia,Centro de entrenamiento,"Hostelería, turismo y ocio",Valencia,Entrenadora de fuerza,2022-06,2023-08,No
+R117,4,E336,Firtodia,Club de baloncesto profesional,"Hostelería, turismo y ocio",Extranjero (Oriente Medio),Preparadora física jefa,2023-09,2025-05,No
+R117,5,E334,Quenralo,Club de baloncesto profesional,"Hostelería, turismo y ocio",Extranjero (Asia),Preparadora física jefa,2025-08,2026-04,No
+R117,6,E335,Garfevia,Centro de entrenamiento,"Hostelería, turismo y ocio",Valencia,Preparadora física (media jornada),2026-06,,Sí
+R118,1,E337,Mevonia,Empresa de servicios de mantenimiento y limpieza,Construcción e inmobiliaria,Barcelona,Director comercial,2008-03,2016-06,No
+R118,2,E338,Tiendas Busisa,Red de franquicias de comercio,Retail y moda,Barcelona,Gerente de franquicias,2016-07,2021-12,No
+R118,3,,Por cuenta propia,Trabajo por cuenta propia,"Hostelería, turismo y ocio",Barcelona,Organizador de bodas y eventos,2022-03,,Sí
+R119,1,E039,Viajes Estela,Agencia de viajes y eventos corporativos,"Hostelería, turismo y ocio",Barcelona,Ejecutiva de cuentas (congresos),1999-03,2004-06,No
+R119,2,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Barcelona,Secretaria de dirección,2004-07,2007-02,No
+R119,3,E032,Viventa,Promotora inmobiliaria,Construcción e inmobiliaria,Barcelona,Directora comercial,2007-03,2011-10,No
+R119,4,,Por cuenta propia,Trabajo por cuenta propia,"Hostelería, turismo y ocio",Barcelona,Coordinadora de congresos e incentivos,2014-01,,Sí
+R120,1,E339,Notelia,Empresa de organización de eventos,"Hostelería, turismo y ocio",Málaga,Coordinadora de eventos y clientes internacionales,2010-06,2014-12,No
+R120,2,E340,Restaurante Crelmesol,Restaurante propio,"Hostelería, turismo y ocio",Extranjero (Europa),Fundadora y propietaria,2015-03,,Sí
+R120,3,E037,Grupo Fogón,Grupo de restauración,"Hostelería, turismo y ocio",Sevilla,Jefa de sala,2025-03,2025-10,No
+R120,4,E341,Restaurante Cralorel,Restaurante en apertura (proyecto propio),"Hostelería, turismo y ocio",Málaga,Fundadora,2025-11,,Sí
+R121,1,E342,Restaurante Paldalo,Bar restaurante propio,"Hostelería, turismo y ocio",Extranjero (Argentina),Dueño,2013-01,2019-12,No
+R121,2,E343,Rallilia,Franquicia de comida rápida,"Hostelería, turismo y ocio",Málaga,Franquiciado,2021-03,2024-03,No
+R121,3,E344,Restaurante Pondilena,Restaurante de cocina mediterránea,"Hostelería, turismo y ocio",Málaga,Director de restaurante,2024-09,,Sí
+R122,1,E002,Indarta,Consultora tecnológica española grande,Tecnología,Málaga,Técnico de sistemas,2001-09,2005-06,No
+R122,2,E345,Nerfelo,Empresa de servicios informáticos,Tecnología,Málaga,Responsable de sistemas,2005-07,2008-12,No
+R122,3,E346,Trallelo,Distribuidora de software,Tecnología,Málaga,Director general,2009-01,2014-06,No
+R122,4,E347,Birrera,Distribuidora de alimentación para hostelería,Agroalimentación,Málaga,Socio fundador,2014-09,2019-12,No
+R122,5,E348,Grerfisa Consultores,Consultora para restaurantes y desarrollo de franquicias,"Hostelería, turismo y ocio",Málaga,Fundador y consultor,2017-03,2025-09,No
+R122,6,E349,Crantolo,Startup de comida para llevar con tecnología propia,"Hostelería, turismo y ocio",Málaga,CEO y cofundador,2023-04,,Sí
+R123,1,E350,Asociación Cenlora,Asociación de agricultura ecológica,Agroalimentación,Almería,Técnica de certificación y asesoramiento,2012-09,2016-05,No
+R123,2,E351,Menana,Empresa de producción y comercialización de hortalizas ecológicas,Agroalimentación,Almería,Técnica de campo,2016-06,,Sí
+R124,1,E352,Roncolia,Empresa de inspección y control de calidad hortícola,Agroalimentación,Almería,Inspector de exportación (prácticas),2018-03,2018-08,No
+R124,2,E353,Fifedia,Distribuidora de fitosanitarios,Agroalimentación,Murcia,Técnico comercial,2018-09,2019-10,No
+R124,3,E050,Cooperativa Vega Alta,Cooperativa agroalimentaria grande,Agroalimentación,Almería,Asesor técnico,2019-11,2022-03,No
+R124,4,E354,Bogota,Comercializadora de hortalizas,Agroalimentación,Almería,Asesor técnico (certificación y control integrado),2022-04,,Sí
+R125,1,E355,Larsasa,Multinacional de semillas hortícolas,Agroalimentación,Almería,Mejorador de cultivos hortícolas,2001-10,2022-06,No
+R125,2,,Por cuenta propia,Trabajo por cuenta propia,Agroalimentación,Almería,Consultor independiente en mejora genética vegetal,2022-09,,Sí
+R126,1,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Vigo,Ingeniera de procesos,2016-11,,Sí
+R127,1,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Vigo,Ingeniero de procesos de fundición,1996-09,,Sí
+R128,1,E356,Menfinia,Centro tecnológico de automoción,Ciencia e investigación,Vigo,Becario en gemelos digitales,2025-02,2025-07,No
+R128,2,E357,Fenravia,Empresa de servicios de ingeniería industrial,Industria y energía,Vigo,Ingeniero junior de producto,2025-11,,Sí
+R129,1,E358,Calvadia,Compañía eléctrica (central hidroeléctrica),Industria y energía,Extranjero (Centroamérica),Supervisora de sala de control,2014-06,2016-07,No
+R129,2,E359,Certerel,Promotora de plantas solares,Industria y energía,Zaragoza,Becaria de ingeniería,2017-02,2018-10,No
+R129,3,E360,Gurlona,Ingeniería de proyectos fotovoltaicos,Industria y energía,Zaragoza,Ingeniera de proyectos fotovoltaicos,2018-11,,Sí
+R130,1,E361,Volbona,Subcontrata de instalaciones de telefonía,Tecnología,Bilbao,Técnico y después coordinador técnico,1999-09,2007-06,No
+R130,2,E362,Pulpidia,Subcontrata de despliegue de redes de telecomunicaciones,Tecnología,Pamplona,Coordinador técnico de subcontratas,2007-07,2013-12,No
+R130,3,E363,Trancana,Subcontrata de despliegue de redes de telecomunicaciones,Tecnología,Zaragoza,Coordinador técnico de zona,2014-01,2020-10,No
+R130,4,E364,Nonmasa,Empresa de instalaciones eléctricas,Industria y energía,Zaragoza,Ingeniero de proyectos de instalaciones eléctricas,2022-10,,Sí
+R131,1,,Por cuenta propia,Trabajo por cuenta propia,Construcción e inmobiliaria,Las Palmas de Gran Canaria,Ingeniero de caminos autónomo,2014-09,2017-02,No
+R131,2,E365,Ayuntamiento · Las Palmas de Gran Canaria,Ayuntamiento,Sector público y tercer sector,Las Palmas de Gran Canaria,Técnico de obras municipal,2017-03,2021-02,No
+R131,3,,Por cuenta propia,Trabajo por cuenta propia,Construcción e inmobiliaria,Las Palmas de Gran Canaria,Ingeniero de caminos autónomo,2021-03,2024-06,No
+R131,4,E031,Trazalia Ingeniería,Consultora de ingeniería e infraestructuras,Construcción e inmobiliaria,Madrid,Ingeniero de proyectos,2024-09,2025-05,No
+R131,5,E366,Bredemar,Ingeniería de infraestructuras aeroportuarias,Construcción e inmobiliaria,Madrid,Ingeniero de caminos,2025-06,,Sí
+R132,1,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Madrid,Becario de obra,2020-09,2021-06,No
+R132,2,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Madrid,Jefe de producción en obra industrial,2021-07,2024-02,No
+R132,3,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Extranjero (Reino Unido),Jefe de producción,2024-03,2025-08,No
+R132,4,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Madrid,Jefe de producción en obra residencial,2025-09,,Sí
+R133,1,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Extranjero (Sudamérica),Ingeniera de obra de carreteras,2008-06,2013-05,No
+R133,2,E367,Benmalo Consultores,Consultora de asistencia técnica a la Administración,Construcción e inmobiliaria,Madrid,Ingeniera de conservación de carreteras,2013-09,2025-10,No
+R133,3,E367,Benmalo Consultores,Consultora de asistencia técnica a la Administración,Construcción e inmobiliaria,Madrid,Responsable de proyectos de sostenibilidad,2025-11,,Sí
+R134,1,E368,Trilmaro,Empresa de paquetería,Logística,Valencia,Repartidor y coordinador de rutas y almacén,2009-03,2014-06,No
+R134,2,E040,Logiva,Operador logístico,Logística,Valencia,Mozo de almacén,2019-09,2024-01,No
+R134,3,E369,Flonmedia,Distribuidora de material eléctrico,Logística,Valencia,Jefe de almacén,2024-02,2024-10,No
+R134,4,E370,Belferel,Distribuidora de bebidas,Logística,Valencia,Jefe de almacén,2024-11,2025-07,No
+R134,5,E371,Fercania,Distribuidora de climatización,Logística,Valencia,Jefe de almacén,2025-08,,Sí
+R135,1,E372,Flelcedia,Transitaria del puerto,Logística,Valencia,Administrativa de importación,2006-09,2014-12,No
+R135,2,E372,Flelcedia,Transitaria del puerto,Logística,Valencia,Responsable de operaciones logísticas,2015-01,,Sí
+R136,1,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Pamplona,Operaria de montaje (contratos temporales),2017-09,2018-12,No
+R136,2,E373,Raltora,Distribuidora farmacéutica,Logística,Pamplona,Operaria de almacén,2019-01,2020-06,No
+R136,3,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Pamplona,Operaria de montaje (contratos temporales),2020-07,2021-05,No
+R136,4,E023,Solenta,Empresa de energías renovables,Industria y energía,Pamplona,Delineante,2021-06,2022-05,No
+R136,5,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Pamplona,Operaria de montaje (contratos temporales),2022-06,2024-10,No
+R136,6,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Pamplona,Operaria de producción en cadena de montaje,2024-11,,Sí
+R137,1,E374,Quamisol,Central térmica,Industria y energía,Extranjero (Argentina),Técnico de mantenimiento eléctrico,2014-03,2019-08,No
+R137,2,E375,Crartovia,Empresa de operación y mantenimiento de parques eólicos,Industria y energía,Extranjero (Argentina),Técnico e inspector de parques eólicos,2019-09,2025-12,No
+R137,3,E376,Trelparel,Empresa de servicios de mantenimiento industrial,Industria y energía,Pamplona,Técnico de mantenimiento electromecánico,2026-03,,Sí
+R138,1,E377,Crilparel,Centro tecnológico aeroespacial,Ciencia e investigación,Sevilla,Becario en proyectos de drones,2013-06,2014-02,No
+R138,2,E378,Vebulia,Empresa de simulación de vuelo,Tecnología,Madrid,Ingeniero de simulación de vuelo,2014-03,2016-05,No
+R138,3,E002,Indarta,Consultora tecnológica española grande,Tecnología,Madrid,Consultor de ingeniería aeronáutica,2016-06,2018-08,No
+R138,4,E026,Aerovant,Fabricante aeroespacial,Industria y energía,Sevilla,Ingeniero aeronáutico,2018-09,,Sí
+R139,1,E379,Galpemar,Empresa de aeroestructuras,Industria y energía,Sevilla,Becaria de ingeniería de procesos,2011-10,2012-06,No
+R139,2,E380,Fafona,Empresa de aeroestructuras,Industria y energía,Sevilla,Becaria de ingeniería de procesos,2012-09,2013-06,No
+R139,3,E040,Logiva,Operador logístico,Logística,Sevilla,Ingeniera de soporte,2013-09,2018-09,No
+R139,4,E381,Flalmidia,Operador de trabajos aéreos,Industria y energía,Sevilla,Responsable de calidad y seguridad,2018-10,,Sí
+R140,1,E382,Crarcamar,Empresa de mantenimiento aeronáutico,Industria y energía,Extranjero (Irlanda),Ingeniero mecánico,2008-09,2010-08,No
+R140,2,E026,Aerovant,Fabricante aeroespacial,Industria y energía,Sevilla,Ingeniero de ensayos en vuelo,2010-09,,Sí
+R141,1,E383,Dontulo,Ingeniería EPC multinacional de refino y química,Industria y energía,Tarragona,Ingeniera de procesos,2006-09,,Sí
+R142,1,E384,Gronvulo,Empresa de tratamiento de superficies metálicas,Industria y energía,Extranjero (Caribe),Ingeniero de procesos,2014-06,2018-05,No
+R142,2,E385,Gitolo,Empresa de mantenimiento industrial para refinerías,Industria y energía,Tarragona,Jefe de equipo de mantenimiento,2018-10,2024-09,No
+R142,3,E386,Trapelo,Fabricante de adhesivos,Industria y energía,Tarragona,Ingeniero de procesos,2024-10,,Sí
+R143,1,E033,Grupo Telar,Gran grupo de moda,Retail y moda,Málaga,Dependiente a tiempo parcial,2015-06,2016-08,No
+R143,2,E387,Milbolia,Gimnasio,"Hostelería, turismo y ocio",Málaga,Monitor deportivo,2016-09,2017-06,No
+R143,3,E388,Construcciones Planaro,Constructora de villas de lujo,Construcción e inmobiliaria,Málaga,Jefe de producción,2017-09,2020-12,No
+R143,4,E388,Construcciones Planaro,Constructora de villas de lujo,Construcción e inmobiliaria,Málaga,Jefe de obra,2021-01,2023-08,No
+R143,5,,Por cuenta propia,Trabajo por cuenta propia,Construcción e inmobiliaria,Málaga,Director de ejecución de obra (despacho propio),2023-09,,Sí
+R144,1,E389,Administración General del Estado · Extranjero (Sudamérica),Administración General del Estado,Sector público y tercer sector,Extranjero (Sudamérica),Inspectora de obra pública,2009-06,2015-03,No
+R144,2,E390,Gilfavia,Empresa de acondicionamiento acústico,Construcción e inmobiliaria,Extranjero (Sudamérica),Técnica de acústica,2015-04,2020-03,No
+R144,3,E035,Domenia,Cadena de tiendas de hogar y bricolaje,Retail y moda,Málaga,Coordinadora de reformas,2020-10,2023-09,No
+R144,4,E391,Construcciones Marbesa,Constructora de villas y urbanizaciones,Construcción e inmobiliaria,Málaga,Jefa de obra,2023-10,,Sí
+R145,1,E392,Administración General del Estado · Cádiz,Administración General del Estado,Sector público y tercer sector,Cádiz,Inspectora de buques,2006-10,,Sí
+R146,1,E393,Buldovia,Oficina técnica de ingeniería naval,Industria y energía,Cádiz,Ingeniero de detalle naval,2013-09,2016-02,No
+R146,2,E028,Astimar,Astillero e ingeniería naval,Industria y energía,A Coruña,Ingeniero de estructuras offshore,2016-03,2018-06,No
+R146,3,E028,Astimar,Astillero e ingeniería naval,Industria y energía,Cádiz,Ingeniero de estructuras para eólica marina,2018-07,2021-06,No
+R146,4,E394,Flelbato,Empresa de ingeniería naval,Industria y energía,Cádiz,Responsable de ingeniería,2021-07,2024-10,No
+R146,5,,Por cuenta propia,Trabajo por cuenta propia,Industria y energía,Cádiz,Consultor de ingeniería naval,2024-11,2025-04,No
+R146,6,E395,Velraris,Ingeniería de proyectos navales y offshore,Industria y energía,Cádiz,Responsable de desarrollo de negocio offshore,2025-05,,Sí
+R147,1,E028,Astimar,Astillero e ingeniería naval,Industria y energía,Cádiz,Becario de investigación,2011-10,2012-09,No
+R147,2,E396,Universidad pública · Cádiz,Universidad pública,Educación,Cádiz,Profesor de inglés técnico y técnico de investigación,2012-10,2015-06,No
+R147,3,E397,Pirtora,Naviera de ferris,Logística,Cádiz,Alumno y después oficial de máquinas,2015-07,2023-02,No
+R147,4,E398,Grelcelia,Naviera de cabotaje,Logística,Cádiz,Inspector de flota,2023-03,2024-05,No
+R147,5,E399,Instituto o colegio público · Cádiz,Instituto o colegio público,Educación,Cádiz,Profesor de FP náutica,2024-09,2026-06,No
+R147,6,E400,Bronreta,Naviera de carga,Logística,Cádiz,Jefe de máquinas,2026-09,,Sí
+R148,1,E401,Dunvaris,Empresa de recubrimientos metálicos,Industria y energía,Bilbao,Técnica de calidad,1999-09,2001-12,No
+R148,2,E402,Plardilena,Ingeniería de subestaciones eléctricas,Industria y energía,Bilbao,Ingeniera de proyectos de subestaciones,2002-01,2006-12,No
+R148,3,E403,Brorluvia,Gran ingeniería de plantas de energía,Industria y energía,Bilbao,Responsable de la especialidad eléctrica,2007-01,2012-08,No
+R148,4,E404,Talmesol,Contratista EPC de plantas de generación,Industria y energía,Bilbao,Jefa de especialidad eléctrica,2012-09,2022-08,No
+R148,5,E031,Trazalia Ingeniería,Consultora de ingeniería e infraestructuras,Construcción e inmobiliaria,Bilbao,Ingeniera eléctrica senior,2022-09,,Sí
+R149,1,E029,Grupo Tornal,Fabricante de bienes de equipo y maquinaria,Industria y energía,Bilbao,Becaria de ingeniería mecánica,2014-02,2014-12,No
+R149,2,E029,Grupo Tornal,Fabricante de bienes de equipo y maquinaria,Industria y energía,Extranjero (Latinoamérica),Ingeniera de diseño mecánico,2015-01,2015-12,No
+R149,3,E405,Cooperativa Solbemar,Cooperativa industrial,Industria y energía,Bilbao,Ingeniera de I+D,2016-01,2018-12,No
+R149,4,E406,Foguto,Gran ingeniería de oil & gas,Industria y energía,Madrid,Ingeniera de diseño mecánico,2019-01,2022-12,No
+R149,5,E407,Fargamar,Startup de eólica flotante,Industria y energía,Bilbao,Ingeniera de diseño mecánico,2023-01,2025-03,No
+R149,6,E408,Cranvesol,Fabricante de equipos para oil & gas,Industria y energía,Bilbao,Ingeniera de diseño mecánico,2025-10,,Sí
+R150,1,E049,Grupo Nutralia,Multinacional de alimentación y bebidas,Agroalimentación,Bilbao,Becaria de sostenibilidad (huella de carbono),2022-03,2022-08,No
+R150,2,E409,Estudio Flincera,Estudio de diseño gráfico,"Cultura, medios y diseño",Bilbao,Diseñadora gráfica,2022-09,2022-12,No
+R150,3,E016,Oriel Partners,Consultora de estrategia internacional,Derecho y consultoría,Madrid,Consultora de estrategia,2023-01,2023-09,No
+R150,4,E410,Celgena Consultores,Consultora de financiación de I+D,Derecho y consultoría,Madrid,Consultora de financiación de I+D,2023-10,2024-12,No
+R150,5,E025,Ferronor,Siderúrgica y acería,Industria y energía,Bilbao,Ingeniera de procesos,2025-01,,Sí
+R151,1,E009,Banco Alcor,Gran banco español,Finanzas y seguros,Madrid,Analista de cumplimiento normativo (KYC),2017-05,2019-02,No
+R151,2,E009,Banco Alcor,Gran banco español,Finanzas y seguros,Extranjero (Reino Unido),Analista de cumplimiento normativo (KYC),2019-03,2020-02,No
+R151,3,E107,Bransera,Startup de software e IA,Tecnología,Madrid,SDR,2020-06,2022-01,No
+R151,4,E411,Ediciones Plernolena,Editorial jurídica con software para despachos,Derecho y consultoría,Madrid,Account executive,2022-02,2025-03,No
+R151,5,E412,Ralvemar,Empresa de software para despachos,Tecnología,Madrid,Account executive,2025-04,2026-02,No
+R151,6,E413,Nofirel,Boutique de headhunting de perfiles comerciales,Marketing y RR. HH.,Madrid,Consultor de selección,2026-03,,Sí
+R152,1,E414,Tiendas Planmania,Comercio minorista,Retail y moda,Extranjero (Venezuela),Vendedor de tienda,2020-03,2022-04,No
+R152,2,E415,Agencia Ternisa,Agencia de marketing digital,Marketing y RR. HH.,Extranjero (Venezuela),Closer de ventas,2022-05,2023-10,No
+R152,3,E107,Bransera,Startup de software e IA,Tecnología,Madrid,SDR,2025-03,2025-12,No
+R152,4,E107,Bransera,Startup de software e IA,Tecnología,Madrid,Ejecutivo de cuentas,2026-01,,Sí
+R153,1,E416,Plerdisa,Empresa de organización de eventos,"Hostelería, turismo y ocio",Madrid,Coordinador de eventos,2011-06,2014-08,No
+R153,2,,Por cuenta propia,Trabajo por cuenta propia,"Hostelería, turismo y ocio",Extranjero (Latinoamérica),Socio de un pequeño negocio,2014-10,2017-06,No
+R153,3,E417,Agencia Lirbalo,Agencia inmobiliaria de lujo,Construcción e inmobiliaria,Madrid,Agente comercial,2017-09,2020-12,No
+R153,4,E418,Nellinia,Plataforma de inversión online,Finanzas y seguros,Madrid,Atención al cliente y ventas,2021-02,2024-03,No
+R153,5,E419,Vultita,Empresa de software de gestión de alquileres de un grupo inmobiliario,Tecnología,Madrid,BDR,2024-10,2026-05,No
+R153,6,E419,Vultita,Empresa de software de gestión de alquileres de un grupo inmobiliario,Tecnología,Madrid,Account executive,2026-06,,Sí
+R154,1,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Extranjero (México),Diseñadora gráfica y UX/UI con estudio propio,2010-01,2025-01,No
+R154,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Barcelona,Diseñadora freelance (clientes de México),2025-02,,Sí
+R154,3,E420,Tiendas Duldina,Pequeña empresa portuguesa de comercio online,Retail y moda,Barcelona,Responsable de marketing a media jornada (en remoto),2025-05,,Sí
+R155,1,E421,Diario Quidomar,Periódico digital,"Cultura, medios y diseño",Barcelona,Periodista y community manager,2012-09,2015-02,No
+R155,2,E422,Punsilena,Startup de comercio electrónico,Retail y moda,Barcelona,Responsable de captación de pago,2015-03,2018-06,No
+R155,3,E423,Brelguta,Startup de comercio electrónico de viajes,"Hostelería, turismo y ocio",Barcelona,Responsable de performance marketing,2018-07,2021-09,No
+R155,4,E012,Amparia Seguros,Aseguradora grande,Finanzas y seguros,Barcelona,Especialista en marketing digital,2021-10,2024-02,No
+R155,5,E012,Amparia Seguros,Aseguradora grande,Finanzas y seguros,Barcelona,Responsable de growth digital,2024-03,,Sí
+R156,1,E424,Manbusol,Banco comercial,Finanzas y seguros,Extranjero (Ucrania),Analista financiera,2012-01,2020-03,No
+R156,2,E425,Agencia Nonvenia,Agencia de publicidad,"Cultura, medios y diseño",Extranjero (Ucrania),Gestora de cuentas y generalista de RR. HH.,2020-04,2022-02,No
+R156,3,,Por cuenta propia,Trabajo por cuenta propia,Marketing y RR. HH.,Valencia,Recruiter freelance,2022-11,2026-01,No
+R156,4,E426,Gersivia,Startup tecnológica estadounidense,Tecnología,Valencia,Talent acquisition manager (en remoto),2026-02,,Sí
+R157,1,E427,Taltasa,Empresa de servicios de limpieza y mantenimiento,Construcción e inmobiliaria,Valencia,Supervisor y técnico de selección,2014-06,2017-09,No
+R157,2,E428,Bragelia,Proyecto de reclutamiento tecnológico con socios,Marketing y RR. HH.,Valencia,Cofundador,2017-10,2019-03,No
+R157,3,E047,Talvora,Consultora de selección y headhunting,Marketing y RR. HH.,Valencia,Consultor de selección IT,2019-04,2023-08,No
+R157,4,E429,Derporis,Scale-up de software,Tecnología,Valencia,Talent acquisition lead,2023-09,2025-12,No
+R157,5,E429,Derporis,Scale-up de software,Tecnología,Valencia,Talent acquisition manager,2026-01,,Sí
+R158,1,E430,Tarpedia,Empresa tecnológica,Tecnología,Extranjero (Norteamérica),Especialista en marketing digital,2001-06,2007-12,No
+R158,2,E431,Palbato,Empresa de software,Tecnología,Extranjero (Norteamérica),Desarrollo de negocio,2008-01,2013-02,No
+R158,3,,Por cuenta propia,Trabajo por cuenta propia,Marketing y RR. HH.,Extranjero (Canadá),Dueña de un pequeño negocio,2013-03,2023-04,No
+R158,4,E432,Agencia Trenvisol,Agencia inmobiliaria de gama alta,Construcción e inmobiliaria,Marbella,Asesora inmobiliaria,2023-09,2026-08,No
+R158,5,E433,Agencia Ferfedia,Agencia inmobiliaria de gama alta,Construcción e inmobiliaria,Marbella,Asesora inmobiliaria sénior,2026-09,,Sí
+R159,1,E034,Mercanta,Cadena de supermercados,Retail y moda,Barcelona,Atención al cliente,2022-01,2023-08,No
+R159,2,E434,Brormelena,Inmobiliaria pequeña del centro,Construcción e inmobiliaria,Málaga,Agente inmobiliaria,2023-10,,Sí
+R160,1,E040,Logiva,Operador logístico,Logística,Madrid,Jefe de proyectos,2001-09,2007-06,No
+R160,2,E435,Toltara,Empresa de servicios de mantenimiento industrial,Industria y energía,Madrid,Responsable de operaciones,2007-07,2012-12,No
+R160,3,E222,Administración General del Estado · Madrid,Administración General del Estado,Sector público y tercer sector,Madrid,Técnico del área comercial de un gestor de infraestructuras,2013-01,2017-10,No
+R160,4,E032,Viventa,Promotora inmobiliaria,Construcción e inmobiliaria,Málaga,Asesor comercial de obra nueva,2018-03,,Sí
+R161,1,E436,Fundación Sogara,Recinto de congresos y eventos,"Hostelería, turismo y ocio",Sevilla,Coordinador de comunicación de eventos,2018-09,2019-03,No
+R161,2,E437,Restaurante Collorel,Restaurante,"Hostelería, turismo y ocio",Sevilla,Camarero (con encargos de vídeo y dron),2019-04,2021-02,No
+R161,3,E438,Agencia Gilmalena,Agencia inmobiliaria,Construcción e inmobiliaria,Sevilla,Agente inmobiliario,2021-03,2021-07,No
+R161,4,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Sevilla,Creador de contenido y community manager,2021-08,,Sí
+R162,1,E439,Gardulena,Pequeña empresa de alimentación,Agroalimentación,Sevilla,Prácticas de redes sociales y diseño,2024-09,2025-03,No
+R162,2,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Sevilla,Diseñadora y creadora de contenido (encargos sueltos),2024-11,,Sí
+R162,3,E440,Universidad pública · Sevilla,Universidad pública,Educación,Sevilla,Prácticas de redes sociales,2026-09,,Sí
+R163,1,E441,Grennavia,Almacén de suministros industriales,Industria y energía,Bilbao,Administrativo,1996-03,1998-12,No
+R163,2,,Por cuenta propia,Trabajo por cuenta propia,Industria y energía,Bilbao,Comercial,1999-01,2000-12,No
+R163,3,E442,Trelera,Empresa vasca de equipamiento industrial,Industria y energía,Bilbao,Becario de comercio exterior,2001-01,2001-12,No
+R163,4,E443,Sincesa,Empresa vasca de equipamiento industrial,Industria y energía,Extranjero (Europa del Este),Director de filial comercial,2002-01,2006-06,No
+R163,5,E029,Grupo Tornal,Fabricante de bienes de equipo y maquinaria,Industria y energía,Bilbao,Area export manager,2006-07,,Sí
+R164,1,E444,Lolnita,Fabricante de material eléctrico,Industria y energía,Bilbao,Técnica de exportación,2016-07,2020-12,No
+R164,2,E444,Lolnita,Fabricante de material eléctrico,Industria y energía,Bilbao,Area export manager,2021-01,,Sí
+R165,1,E445,Talleres Venrania,Taller de transformación metálica,Industria y energía,Bilbao,Prácticas de marketing,2021-06,2021-12,No
+R165,2,E446,Sentolena,Empresa de estructuras metálicas,Industria y energía,Bilbao,Técnico de marketing,2022-01,2022-12,No
+R165,3,E447,Lolovia,Fabricante de componentes metálicos,Industria y energía,Bilbao,Ventas internas,2023-01,2024-03,No
+R165,4,E448,Vumera,Fabricante de equipos para instalaciones,Industria y energía,Bilbao,Ventas internas,2024-04,2025-08,No
+R165,5,E448,Vumera,Fabricante de equipos para instalaciones,Industria y energía,Bilbao,Area export manager EMEA,2025-09,,Sí
+R166,1,E449,Tonvesa,Conservera,Agroalimentación,Murcia,Administrativa,2005-03,2008-06,No
+R166,2,E450,Rumorel,Empresa de servicios de limpieza,Construcción e inmobiliaria,Murcia,Administrativa de personal y nóminas,2008-07,2016-06,No
+R166,3,E451,Asesoría Groldesa,Asesoría de empresas,Derecho y consultoría,Murcia,Administrativa,2016-09,2018-12,No
+R166,4,E452,Talleres Lanena,Taller de automóviles,Industria y energía,Murcia,Administrativa,2019-02,2020-03,No
+R166,5,E453,Crantinia,Centro de formación,Educación,Murcia,Administrativa (contratos temporales),2021-01,2023-06,No
+R166,6,E454,Ayuntamiento · Murcia,Ayuntamiento,Sector público y tercer sector,Murcia,Administrativa interina,2024-07,,Sí
+R167,1,E455,Administración autonómica · Extranjero (Argentina),Administración autonómica,Sector público y tercer sector,Extranjero (Argentina),Secretaria administrativa,2016-03,2020-08,No
+R167,2,E456,Universidad pública · Extranjero (Argentina),Universidad pública,Educación,Extranjero (Argentina),Apoyo docente,2017-03,2019-12,No
+R167,3,E457,Fundación Brolcisa,ONG de cooperación,Sector público y tercer sector,Murcia,Captadora de socios,2021-01,2021-08,No
+R167,4,E458,Mernoro,Empresa de software,Tecnología,Murcia,Administrativa a media jornada,2021-09,2026-05,No
+R167,5,E458,Mernoro,Empresa de software,Tecnología,Murcia,Talent sourcer,2026-06,,Sí
+R168,1,E043,Meridiano,Agencia de publicidad multinacional,"Cultura, medios y diseño",Barcelona,Ejecutiva de cuentas,2014-06,2015-09,No
+R168,2,E459,Rendolo,Empresa de investigación de mercados,Marketing y RR. HH.,Barcelona,Técnica de investigación,2015-10,2017-12,No
+R168,3,E460,Bonrasol,Empresa de software de encuestas,Tecnología,Barcelona,Customer success manager,2018-01,2021-12,No
+R168,4,E460,Bonrasol,Empresa de software de encuestas,Tecnología,Barcelona,Team lead de customer success EMEA,2022-01,2025-04,No
+R168,5,E461,Grenbavia,Scale-up alemana de software de investigación de mercados,Tecnología,Barcelona,Senior customer success manager (en remoto),2025-05,,Sí
+R169,1,E002,Indarta,Consultora tecnológica española grande,Tecnología,Barcelona,Administrador de sistemas,2001-03,2003-12,No
+R169,2,E005,Kubbo,Gran tecnológica multinacional (oficinas en España),Tecnología,Barcelona,Consultor técnico,2004-01,2012-06,No
+R169,3,E462,Brenposol,Multinacional de software empresarial,Tecnología,Barcelona,Arquitecto de servicios,2012-07,2021-03,No
+R169,4,E463,Dolminia,Empresa europea de software,Tecnología,Barcelona,Customer success manager (en remoto),2021-04,2025-12,No
+R169,5,E463,Dolminia,Empresa europea de software,Tecnología,Barcelona,Senior customer success manager (en remoto),2026-01,,Sí
+R170,1,E012,Amparia Seguros,Aseguradora grande,Finanzas y seguros,Madrid,Director de oficina comercial,1991-03,2003-06,No
+R170,2,E464,Salladia,Empresa propia de importación y distribución mayorista,Logística,Madrid,Fundador y gerente,2003-09,2015-06,No
+R170,3,E465,Grermato,Pyme de material de telecomunicaciones,Tecnología,Madrid,Director comercial,2015-09,2025-02,No
+R170,4,,Por cuenta propia,Trabajo por cuenta propia,Marketing y RR. HH.,Madrid,Headhunter independiente de directores comerciales,2025-11,,Sí
+R171,1,E010,Banco Meridia,Gran banco español,Finanzas y seguros,Madrid,Comercial de factoring,1994-09,2002-06,No
+R171,2,E466,Agencia Tonboris,Agencia de marketing,Marketing y RR. HH.,Bilbao,Directora de equipo comercial,2002-09,2009-12,No
+R171,3,E467,Quollelia,Empresa de productos de diseño,Retail y moda,Bilbao,Directora comercial,2010-01,2015-06,No
+R171,4,E468,Trorrarel Consultores,Consultora jurídica especializada en automoción,Derecho y consultoría,Madrid,Directora comercial,2015-09,,Sí
+R172,1,E469,Vurveris,Concesionario de coches,Industria y energía,Madrid,Comercial de ventas,1996-03,2004-12,No
+R172,2,E470,Quipona,Concesionario de coches,Industria y energía,Madrid,Responsable de marca,2005-01,2011-06,No
+R172,3,E471,Dalsivia,Grupo de concesionarios,Industria y energía,Madrid,Director de ventas,2011-07,2023-12,No
+R172,4,,Por cuenta propia,Trabajo por cuenta propia,Educación,Madrid,Formador de equipos comerciales,2024-01,2025-12,No
+R172,5,E472,Sabalo,Concesionario de una marca de coches recién llegada a España,Industria y energía,Madrid,Director de ventas,2026-01,,Sí
+R173,1,E011,Banco Ribera,Banco regional,Finanzas y seguros,Barcelona,Contable,1998-01,1999-09,No
+R173,2,E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Barcelona,Consultor SAP de finanzas y control,1999-10,2005-06,No
+R173,3,E002,Indarta,Consultora tecnológica española grande,Tecnología,Barcelona,Consultor SAP FI/CO sénior,2005-07,2012-02,No
+R173,4,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Barcelona,Consultor SAP de finanzas y control,2012-03,,Sí
+R174,1,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Extranjero (Norte de Europa),Consultor y formador SAP de mantenimiento y logística,1997-01,2010-06,No
+R174,2,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Barcelona,Consultor y formador SAP de mantenimiento y logística,2010-07,,Sí
+R175,1,E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Barcelona,Consultora SAP de finanzas,2014-10,2016-05,No
+R175,2,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Barcelona,Consultora SAP FICO (subcontratada por consultoras),2016-06,2025-02,No
+R175,3,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Barcelona,Consultora SAP FICO (subcontratada por consultoras),2025-09,,Sí
+R176,1,E473,Asociación Quontita,Asociación de pacientes,Sector público y tercer sector,Valencia,Trabajador social,2011-09,2015-06,No
+R176,2,E034,Mercanta,Cadena de supermercados,Retail y moda,Valencia,Encargado de tienda,2015-09,2016-09,No
+R176,3,E474,Quetesol,Empresa de cuidados a domicilio para mayores y dependientes,Sector público y tercer sector,Valencia,Fundador y CEO,2017-03,,Sí
+R176,4,E475,Quunsadia,Vehículo de inversión en startups,Finanzas y seguros,Valencia,Socio,2025-09,,Sí
+R177,1,E476,Volrelia,Pyme industrial familiar,Industria y energía,Extranjero (Latinoamérica),Responsable de administración y gestión,2006-07,2012-06,No
+R177,2,E477,Celladia Consultores,Consultora de sostenibilidad,Derecho y consultoría,Extranjero (Latinoamérica),Directora y socia (y profesora universitaria a tiempo parcial),2012-07,2023-06,No
+R177,3,E478,Bencuto,Startup climática,Industria y energía,Valencia,Cofundadora,2023-09,2025-03,No
+R177,4,E479,Plirnata,Entidad social con programa de incubación para emprendedores migrantes,Sector público y tercer sector,Valencia,Coordinadora del programa de incubación,2025-04,2026-01,No
+R177,5,E480,Fundación Tupito,Fundación de emprendimiento,Sector público y tercer sector,Valencia,Cofundadora y directora,2026-02,,Sí
+R177,6,E427,Taltasa,Empresa de servicios de limpieza y mantenimiento,Construcción e inmobiliaria,Valencia,Coordinadora de equipo,2026-03,,Sí
+R178,1,E481,Universidad pública · Extranjero (Venezuela),Universidad pública,Educación,Extranjero (Venezuela),Profesora de contabilidad y emprendimiento,2017-09,2020-02,No
+R178,2,E482,Relgusa,Entidad social de inserción laboral,Sector público y tercer sector,Madrid,Técnica de inserción laboral,2020-10,2022-06,No
+R178,3,E483,Fundación Grersuvia,Fundación de apoyo al emprendimiento inclusivo,Sector público y tercer sector,Valencia,Técnica de emprendimiento,2022-09,2025-06,No
+R178,4,E484,Asociación Nentidia,Asociación de apoyo al emprendimiento femenino,Sector público y tercer sector,Valencia,Cofundadora,2024-03,,Sí
+R178,5,E485,Docidia,Pequeña empresa de inserción,Sector público y tercer sector,Valencia,Responsable de finanzas,2025-07,2026-09,No
+R178,6,,Por cuenta propia,Trabajo por cuenta propia,Finanzas y seguros,Valencia,Asesora financiera por horas,2026-10,,Sí
+R179,1,E010,Banco Meridia,Gran banco español,Finanzas y seguros,Madrid,Técnico del área financiera de la obra social,1999-09,2003-06,No
+R179,2,E486,Fundación Malneta,ONG de cooperación al desarrollo,Sector público y tercer sector,Extranjero (Centroamérica),Coordinador de programas educativos,2003-09,2009-06,No
+R179,3,E487,Fundación Ralnesol,ONG internacional de educación,Sector público y tercer sector,Extranjero (Caribe),Coordinador de programas educativos,2009-07,2014-08,No
+R179,4,E488,Fundación Rerdumar,Fundación de una gran empresa,Sector público y tercer sector,Extranjero (Latinoamérica),Responsable de programas sociales,2015-09,2018-08,No
+R179,5,E489,Fundación Rarlana,ONG de desarrollo grande,Sector público y tercer sector,Madrid,Coordinador de proyectos regionales,2018-10,,Sí
+R180,1,E490,Ayuntamiento · Barcelona,Ayuntamiento,Sector público y tercer sector,Barcelona,Trabajadora social en prácticas,2021-09,2022-01,No
+R180,2,E491,Fundación Tenrelena,Fundación de acción social,Sector público y tercer sector,Barcelona,Trabajadora social en prácticas,2022-02,2022-06,No
+R180,3,E492,Fundación Lurvoto,Fundación social grande,Sector público y tercer sector,Barcelona,Trabajadora social y técnica de proyectos,2022-09,2024-09,No
+R180,4,E493,Fundación Belmilo,Fundación de inclusión digital,Sector público y tercer sector,Madrid,Coordinadora de proyectos de inclusión digital,2024-10,,Sí
+R181,1,E494,Diario Quonfusa,Periódico regional,"Cultura, medios y diseño",Extranjero (Reino Unido),Redactora,2019-09,2020-08,No
+R181,2,E127,Instituto o colegio público · Extranjero (Reino Unido),Instituto o colegio público,Educación,Extranjero (Reino Unido),Profesora de inglés,2020-09,2021-07,No
+R181,3,E495,Agencia Dorgoro,Agencia de marketing digital,Marketing y RR. HH.,Extranjero (Reino Unido),Especialista SEO,2021-09,2023-05,No
+R181,4,E495,Agencia Dorgoro,Agencia de marketing digital,Marketing y RR. HH.,Extranjero (Reino Unido),Diseñadora UX,2023-06,2025-12,No
+R181,5,E496,Lollosa,Startup de comercio electrónico,Tecnología,Barcelona,Diseñadora UX,2026-02,,Sí
+R182,1,E497,Cunbilia,Startup de viajes,"Hostelería, turismo y ocio",Extranjero (India),Diseñador gráfico y UX,2015-06,2018-06,No
+R182,2,E498,Agencia Querleto,Agencia de diseño,"Cultura, medios y diseño",Bilbao,Diseñador UX/UI,2018-09,2020-02,No
+R182,3,E499,Estudio Brerfera,Estudio creativo,"Cultura, medios y diseño",Barcelona,Diseñador de producto,2020-03,2021-12,No
+R182,4,E500,Crirlalo,Startup tecnológica,Tecnología,Barcelona,Diseñador de producto,2022-01,2023-10,No
+R182,5,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Barcelona,Diseñador de producto freelance,2023-11,,Sí
+R183,1,E501,Renpomar,Fabricante de automóviles,Industria y energía,Extranjero (Latinoamérica),Becaria de marketing de producto,2016-01,2016-07,No
+R183,2,E502,Dalgoto,Fabricante de automóviles,Industria y energía,Extranjero (Francia),Marketing de producto,2016-09,2018-02,No
+R183,3,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Madrid,Responsable de marketing de producto,2018-03,2019-06,No
+R183,4,E005,Kubbo,Gran tecnológica multinacional (oficinas en España),Tecnología,Extranjero (Francia),Gestora de cuentas de startups,2019-09,2024-12,No
+R183,5,E503,Mallalia,Startup europea de software B2B,Tecnología,Barcelona,Customer Success Manager senior,2025-01,,Sí
+R184,1,E504,Estudio Qualrovia,Estudio de arquitectura,Construcción e inmobiliaria,Extranjero (Países Bajos),Arquitecta,2016-03,2018-06,No
+R184,2,E505,Estudio Donlota,Estudio de arquitectura grande,Construcción e inmobiliaria,Extranjero (Reino Unido),Arquitecta,2018-07,2023-08,No
+R184,3,E506,Estudio Delsara,Estudio de arquitectura grande,Construcción e inmobiliaria,Oviedo,Arquitecta consultora en remoto,2023-09,,Sí
+R185,1,E027,Polimera,Empresa química industrial,Industria y energía,Madrid,Técnico de contabilidad,2017-07,2018-09,No
+R185,2,E029,Grupo Tornal,Fabricante de bienes de equipo y maquinaria,Industria y energía,Madrid,Contable,2018-10,2019-12,No
+R185,3,E507,Qualcota,Banco extranjero,Finanzas y seguros,Madrid,Analista financiero,2020-01,2021-03,No
+R185,4,E508,Planferel,Banco extranjero,Finanzas y seguros,Extranjero (Reino Unido),Analista de implantación de sistemas contables,2021-04,2022-10,No
+R185,5,E509,Plonfodia,Banco extranjero,Finanzas y seguros,Extranjero (Suecia),Analista de implantación de sistemas contables,2022-11,2024-04,No
+R185,6,E507,Qualcota,Banco extranjero,Finanzas y seguros,Madrid,Project manager de finanzas,2024-05,,Sí
+R186,1,,Por cuenta propia,Trabajo por cuenta propia,Educación,Granada,Cuidadora de niños,2017-10,2019-06,No
+R186,2,E510,Asesoría Napita,Gestoría,Derecho y consultoría,Murcia,Auxiliar administrativa,2019-09,2023-07,No
+R186,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Santa Cruz de Tenerife,Traductora en remoto,2023-09,2026-09,No
+R186,4,E036,Marenta Hoteles,Cadena hotelera,"Hostelería, turismo y ocio",Santa Cruz de Tenerife,Becaria de recursos humanos (selección),2024-02,2024-07,No
+R186,5,E511,Malcadia,Empresa local de servicios turísticos,"Hostelería, turismo y ocio",Santa Cruz de Tenerife,Community manager en prácticas y después coordinadora de proyectos,2025-09,2026-10,No
+R186,6,E512,Nannero Consultores,Consultora de selección internacional,Marketing y RR. HH.,Santa Cruz de Tenerife,Recruiter internacional en remoto,2026-10,,Sí
+R187,1,,Por cuenta propia,Trabajo por cuenta propia,Tecnología,Santa Cruz de Tenerife,Desarrollador y consultor de marketing online,2007-06,2018-03,No
+R187,2,E513,Dabonia,Empresa de ciberseguridad,Tecnología,Santa Cruz de Tenerife,Líder de equipo de desarrollo en remoto,2018-04,2022-09,No
+R187,3,E005,Kubbo,Gran tecnológica multinacional (oficinas en España),Tecnología,Santa Cruz de Tenerife,Ingeniero sénior de seguridad en remoto,2022-10,,Sí
+R188,1,E514,Restaurante Troloris,Restaurante,"Hostelería, turismo y ocio",Granada,Camarero (verano),2023-07,2023-09,No
+R188,2,E033,Grupo Telar,Gran grupo de moda,Retail y moda,Granada,Dependiente (verano),2024-07,2024-09,No
+R188,3,E514,Restaurante Troloris,Restaurante,"Hostelería, turismo y ocio",Granada,Camarero (verano),2025-07,2025-09,No
+R188,4,E184,Universidad pública · Granada,Universidad pública,Educación,Granada,Becario de archivo (media jornada),2026-01,,Sí
+R189,1,E184,Universidad pública · Granada,Universidad pública,Educación,Granada,Alumna en prácticas en el departamento de bioquímica,2023-02,2023-06,No
+R189,2,E186,Centro de investigación público · Granada,Centro de investigación público,Ciencia e investigación,Granada,Becaria de iniciación a la investigación en genómica,2024-10,2025-06,No
+R189,3,E515,Trelsaro,Empresa biotecnológica pequeña,Ciencia e investigación,Granada,Estudiante de máster en prácticas,2026-10,,Sí
+R190,1,E002,Indarta,Consultora tecnológica española grande,Tecnología,Granada,Desarrollador backend en prácticas,2025-02,2025-07,No
+R190,2,E002,Indarta,Consultora tecnológica española grande,Tecnología,Granada,Desarrollador backend junior,2025-07,,Sí
+R191,1,E040,Logiva,Operador logístico,Logística,León,Repartidor,2023-06,2023-12,No
+R191,2,E516,Restaurante Trelvito,Bar-restaurante,"Hostelería, turismo y ocio",León,Camarero,2024-01,2024-06,No
+R191,3,E517,Hospital público · León,Hospital público,Salud,León,Auxiliar administrativo (contrato temporal),2024-11,2025-09,No
+R191,4,E517,Hospital público · León,Hospital público,Salud,León,Auxiliar administrativo (contrato temporal),2026-07,,Sí
+R192,1,E011,Banco Ribera,Banco regional,Finanzas y seguros,Teruel,Administrativa y atención al cliente (contratos cortos),2016-06,2018-03,No
+R192,2,E518,Gurdulo,Industria cárnica,Agroalimentación,Teruel,Técnica de contabilidad,2018-04,2021-06,No
+R192,3,E519,Asesoría Vilnasol,Asesoría fiscal y contable,Derecho y consultoría,Teruel,Técnica de contabilidad,2021-07,2024-09,No
+R192,4,E520,Administración autonómica · Teruel,Administración autonómica,Sector público y tercer sector,Teruel,Auxiliar administrativa interina (área económica),2024-10,,Sí
+R193,1,E521,Mannina,Empresa de distribución,Logística,Cáceres,Administrativa,2012-09,2015-06,No
+R193,2,E035,Domenia,Cadena de tiendas de hogar y bricolaje,Retail y moda,Cáceres,Vendedora,2015-07,2017-12,No
+R193,3,E012,Amparia Seguros,Aseguradora grande,Finanzas y seguros,Madrid,Comercial de seguros,2018-01,2021-09,No
+R193,4,E022,Enercia,Gran eléctrica,Industria y energía,Madrid,Administrativa,2021-10,2023-12,No
+R193,5,E522,Hotel Quarcosa,Alojamiento rural,"Hostelería, turismo y ocio",Cáceres,Administrativa,2024-01,,Sí
+R194,1,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Zaragoza,Peón y oficial de calderería,1986-09,1999-05,No
+R194,2,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Extranjero (Francia),Técnico de desarrollo de producto,1999-06,2001-06,No
+R194,3,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Zaragoza,Jefe de sección de desarrollo de producto,2001-07,2016-03,No
+R194,4,,Por cuenta propia,Trabajo por cuenta propia,"Hostelería, turismo y ocio",Zaragoza,Socio de un bar (en paralelo),2006-01,2011-06,No
+R194,5,,Por cuenta propia,Trabajo por cuenta propia,"Hostelería, turismo y ocio",Huesca,Propietario,2016-05,,Sí
+R195,1,E523,Lerdelia,Startup de herramientas digitales para ganadería,Agroalimentación,Lugo,Fundadora,2024-11,,Sí
+R195,2,E524,Brarseta,Empresa de talleres educativos de ciencia y tecnología,Educación,Lugo,Dinamizadora de talleres,2026-10,,Sí
+R196,1,E525,Pibeto,Marca de moda española mediana,Retail y moda,Madrid,Compradora,2006-09,2011-06,No
+R196,2,E525,Pibeto,Marca de moda española mediana,Retail y moda,Madrid,Jefa de producto,2011-07,2016-12,No
+R196,3,E525,Pibeto,Marca de moda española mediana,Retail y moda,Madrid,Directora de compras,2017-01,2021-08,No
+R196,4,E033,Grupo Telar,Gran grupo de moda,Retail y moda,Madrid,Responsable de compras de línea,2021-09,2026-09,No
+R197,1,E526,Tiendas Fatoris,Cadena de tiendas de material deportivo,Retail y moda,Vigo,Vendedor,2009-06,2012-08,No
+R197,2,E527,Grartalo,Cadena de librerías,"Cultura, medios y diseño",Barcelona,Vendedor,2012-10,2015-12,No
+R197,3,E528,Fernonia,Cadena de electrónica y telefonía,Retail y moda,Barcelona,Comercial,2016-01,2019-06,No
+R197,4,E004,Vortel,Operadora de telecomunicaciones,Tecnología,Barcelona,Responsable de tienda,2019-07,2026-10,No
+R198,1,E029,Grupo Tornal,Fabricante de bienes de equipo y maquinaria,Industria y energía,Madrid,Técnica de selección,2011-09,2014-03,No
+R198,2,E001,Nubeca,Gran consultora tecnológica multinacional,Tecnología,Madrid,Técnica de selección IT,2014-04,2016-12,No
+R198,3,E008,Lumio,Empresa de software empresarial (SaaS B2B),Tecnología,Madrid,Responsable de RRHH de la oficina de Madrid,2017-01,2019-12,No
+R198,4,E030,Cimenta Global,Constructora grande,Construcción e inmobiliaria,Madrid,HR business partner (con soporte a proyectos en Norteamérica),2020-01,2026-03,No
+R198,5,E024,Motoria,Fabricante de automoción y componentes,Industria y energía,Madrid,HR business partner,2026-04,2026-10,No
+R198,6,,Por cuenta propia,Trabajo por cuenta propia,Marketing y RR. HH.,Madrid,Recruiter y consultora de RR. HH.,2026-10,,Sí
+R199,1,E529,Agencia Brendovia,Agencia de diseño web,"Cultura, medios y diseño",Valencia,Diseñadora web en prácticas,2006-03,2006-12,No
+R199,2,E530,Coboris,Cadena de moda infantil,Retail y moda,Valencia,Diseñadora textil,2007-01,2011-06,No
+R199,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Valencia,Ilustradora y diseñadora gráfica,2011-07,,Sí
+R200,1,E531,Agencia Bundamar,Agencia de marketing,Marketing y RR. HH.,Alicante,Diseñador gráfico,2001-09,2016-06,No
+R200,2,E023,Solenta,Empresa de energías renovables,Industria y energía,Alicante,Director de arte y responsable de marketing,2016-07,2021-06,No
+R200,3,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Alicante,Director de arte freelance,2021-07,2023-02,No
+R200,4,E532,Gondaro,Startup de equipamiento deportivo,Retail y moda,Alicante,Director de arte,2023-03,2024-02,No
+R200,5,E533,Rabero,Empresa de stands y eventos,Marketing y RR. HH.,Alicante,Director de arte,2025-03,2026-09,No
+R200,6,,Por cuenta propia,Trabajo por cuenta propia,"Cultura, medios y diseño",Alicante,Director de arte freelance,2026-09,,Sí

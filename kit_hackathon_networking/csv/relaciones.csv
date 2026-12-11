@@ -1,0 +1,416 @@
+﻿persona_a,persona_b,tipo_relacion,contexto,desde,ultimo_contacto,cercania,confianza_para_pedir_ayuda
+R001,R060,Contacto online sin trato,LinkedIn u otra red,2025,Hace más de 3 años,Débil,No
+R001,R061,Compañeros/as de estudios,Estudios de arquitectura,2013,Hace más de 3 años,Media,Quizá
+R002,R063,Compañeros/as de estudios,Estudios de arquitectura,2008,Hace más de 3 años,Media,Quizá
+R002,R157,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-3 años,Débil,Quizá
+R003,R140,Amigos/as o conocidos/as de la ciudad,Sevilla,2011,Hace 6-12 meses,Media,Quizá
+R004,R010,Excompañeros/as,"Indarta (E002), otra oficina",2024,Hace 1-3 años,Débil,No
+R004,R017,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R004,R019,Excompañeros/as,Indarta (E002),2024,Hace 6-12 meses,Media,Quizá
+R004,R022,Se conocieron en eventos o comunidades del sector,Tecnología en Madrid,2020,Hace 1-3 años,Débil,No
+R004,R114,Amigos/as o conocidos/as de la ciudad,Madrid,2023,Hace 1-6 meses,Media,Sí
+R004,R190,Compañeros/as de trabajo ahora,"Indarta (E002), otra oficina",2025,Hace 1-6 meses,Débil,No
+R005,R062,Recruiter y candidato/a,Proceso de selección de Nerea R.,2023,Hace 6-12 meses,Débil,Quizá
+R005,R082,Cliente o proveedor,Encargos en Madrid,2021,Hace 1-6 meses,Débil,Quizá
+R005,R151,Amigos/as o conocidos/as de la ciudad,Madrid,2014,Hace 1-6 meses,Débil,Quizá
+R005,R196,Se conocieron en eventos o comunidades del sector,Retail y moda en Madrid,2023,Hace 6-12 meses,Débil,Quizá
+R006,R021,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-6 meses,Débil,Quizá
+R006,R029,Amigos/as o conocidos/as de la ciudad,Madrid,2022,Hace 6-12 meses,Media,No
+R006,R033,Excompañeros/as,"Norvia (E014), otra oficina",2021,Hace más de 3 años,Débil,No
+R006,R036,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2021,Hace 6-12 meses,Débil,No
+R006,R037,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2024,Hace 1-6 meses,Débil,Quizá
+R006,R046,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2025,Hace 6-12 meses,Débil,Quizá
+R006,R047,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2020,Hace 6-12 meses,Media,Quizá
+R006,R076,Amigos/as o conocidos/as de la ciudad,Madrid,2016,Hace 1-6 meses,Media,Sí
+R006,R097,Amigos/as o conocidos/as de la ciudad,Madrid,2014,Hace 6-12 meses,Débil,No
+R006,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2025,Hace 6-12 meses,Débil,No
+R006,R185,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2025,Hace 1-6 meses,Media,Quizá
+R007,R018,Amigos/as o conocidos/as de la ciudad,Barcelona,2025,Hace 1-6 meses,Débil,Quizá
+R007,R032,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Barcelona,2021,Hace 1-3 años,Débil,No
+R007,R096,Amigos/as o conocidos/as de la ciudad,Barcelona,2024,Hace 1-6 meses,Media,Quizá
+R007,R107,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-6 meses,Débil,Quizá
+R007,R155,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Barcelona,2023,Hace 1-6 meses,Débil,No
+R007,R173,Amigos/as o conocidos/as de la ciudad,Barcelona,2018,Hace 1-6 meses,Media,Sí
+R007,R182,Amigos/as o conocidos/as de la ciudad,Barcelona,2011,Este mes,Media,Quizá
+R008,R018,Se conocieron en eventos o comunidades del sector,Salud en Barcelona,2024,Hace 1-3 años,Media,Quizá
+R008,R056,Se conocieron en eventos o comunidades del sector,Salud en Barcelona,2024,Hace 1-3 años,Débil,No
+R008,R057,Se conocieron en eventos o comunidades del sector,Salud en Barcelona,2020,Hace 1-3 años,Débil,Quizá
+R008,R077,Contacto online sin trato,LinkedIn u otra red,2024,Hace más de 3 años,Débil,No
+R008,R168,Amigos/as o conocidos/as de la ciudad,Barcelona,2015,Hace 1-6 meses,Débil,Quizá
+R008,R186,Recruiter y candidato/a,Proceso de selección de Agustina S.,2025,Hace 1-6 meses,Débil,Quizá
+R009,R010,Se conocieron en eventos o comunidades del sector,Tecnología en Valencia,2025,Hace 1-6 meses,Media,Sí
+R009,R011,Se conocieron en eventos o comunidades del sector,Tecnología en Valencia,2019,Hace 1-3 años,Débil,No
+R009,R054,Amigos/as o conocidos/as de la ciudad,Valencia,2011,Hace 1-6 meses,Débil,No
+R009,R080,Contacto online sin trato,LinkedIn u otra red,2024,Hace 6-12 meses,Débil,No
+R009,R157,Recruiter y candidato/a,Proceso de selección de Pablo R.,2023,Hace 1-6 meses,Débil,Quizá
+R009,R167,Recruiter y candidato/a,Proceso de selección de Florencia D.,2026,Hace 1-3 años,Débil,No
+R010,R011,Se conocieron en eventos o comunidades del sector,Tecnología en Valencia,2023,Hace 6-12 meses,Débil,Quizá
+R010,R075,Amigos/as o conocidos/as de la ciudad,Valencia,2017,Este mes,Débil,Quizá
+R010,R081,Contacto online sin trato,LinkedIn u otra red,2023,Hace 1-3 años,Débil,No
+R011,R074,Amigos/as o conocidos/as de la ciudad,Valencia,2017,Hace 6-12 meses,Débil,No
+R011,R157,Se conocieron en eventos o comunidades del sector,Tecnología en Valencia,2025,Hace 6-12 meses,Débil,No
+R011,R198,Recruiter y candidato/a,Proceso de selección de Beatriz V.,2023,Hace 1-6 meses,Débil,No
+R012,R013,Cliente o proveedor,Encargos en Málaga,2026,Hace 6-12 meses,Débil,No
+R012,R142,Contacto online sin trato,LinkedIn u otra red,2023,Hace 6-12 meses,Débil,No
+R012,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2025,Hace 1-6 meses,Débil,Quizá
+R013,R190,Contacto online sin trato,LinkedIn u otra red,2022,Hace 1-6 meses,Débil,No
+R014,R122,Compañeros/as de estudios,Estudios de informática,2015,Hace más de 3 años,Débil,No
+R015,R074,Contacto online sin trato,LinkedIn u otra red,2022,Hace más de 3 años,Débil,No
+R015,R118,Contacto online sin trato,LinkedIn u otra red,2022,Hace 1-3 años,Débil,Quizá
+R016,R095,Contacto online sin trato,LinkedIn u otra red,2021,Hace 1-3 años,Débil,No
+R016,R168,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2019,Hace 1-6 meses,Media,Sí
+R016,R169,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2025,Este mes,Media,Sí
+R016,R173,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2022,Hace 1-6 meses,Media,Quizá
+R016,R182,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2019,Hace 1-6 meses,Media,Sí
+R016,R197,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2023,Hace 6-12 meses,Débil,No
+R017,R033,Amigos/as o conocidos/as de la ciudad,Barcelona,2014,Hace 1-6 meses,Media,Quizá
+R017,R037,Contacto online sin trato,LinkedIn u otra red,2025,Hace 6-12 meses,Débil,No
+R017,R091,Amigos/as o conocidos/as de la ciudad,Barcelona,2022,Hace 6-12 meses,Débil,No
+R017,R096,Amigos/as o conocidos/as de la ciudad,Barcelona,2012,Este mes,Media,Sí
+R017,R119,Cliente o proveedor,Encargos en Barcelona,2026,Hace 6-12 meses,Media,Quizá
+R017,R154,Se conocieron en eventos o comunidades del sector,Marketing y RR. HH. en Barcelona,2021,Hace 6-12 meses,Débil,No
+R017,R175,Amigos/as o conocidos/as de la ciudad,Barcelona,2018,Hace 6-12 meses,Débil,No
+R019,R037,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2024,Hace 1-3 años,Media,Quizá
+R019,R185,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2024,Hace 1-3 años,Débil,No
+R020,R051,Amigos/as o conocidos/as de la ciudad,Madrid,2017,Este mes,Media,Quizá
+R020,R066,Amigos/as o conocidos/as de la ciudad,Madrid,2015,Este mes,Débil,Quizá
+R020,R157,Recruiter y candidato/a,Proceso de selección de Pablo R.,2023,Hace 1-3 años,Débil,No
+R021,R022,Se conocieron en eventos o comunidades del sector,Tecnología en Madrid,2023,Hace 1-6 meses,Débil,No
+R021,R044,Contacto online sin trato,LinkedIn u otra red,2020,Hace 6-12 meses,Débil,Quizá
+R021,R102,Contacto online sin trato,LinkedIn u otra red,2022,Hace 6-12 meses,Débil,No
+R021,R106,Compañeros/as de estudios,Estudios de administración de empresas,2010,Hace 1-3 años,Débil,No
+R021,R151,Amigos/as o conocidos/as de la ciudad,Madrid,2014,Este mes,Media,Sí
+R021,R152,Se conocieron en eventos o comunidades del sector,Tecnología en Madrid,2020,Hace 1-6 meses,Débil,Quizá
+R021,R153,Se conocieron en eventos o comunidades del sector,Tecnología en Madrid,2021,Hace 1-6 meses,Débil,Quizá
+R021,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2024,Hace 6-12 meses,Débil,No
+R021,R171,Amigos/as o conocidos/as de la ciudad,Madrid,2018,Hace 1-6 meses,Media,Sí
+R021,R185,Amigos/as o conocidos/as de la ciudad,Madrid,2024,Hace 6-12 meses,Débil,Quizá
+R021,R196,Amigos/as o conocidos/as de la ciudad,Madrid,2025,Hace 6-12 meses,Débil,No
+R021,R198,Amigos/as o conocidos/as de la ciudad,Madrid,2018,Este mes,Débil,Quizá
+R022,R028,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R022,R037,Amigos/as o conocidos/as de la ciudad,Madrid,2020,Este mes,Media,Quizá
+R022,R083,Amigos/as o conocidos/as de la ciudad,Madrid,2025,Hace 6-12 meses,Débil,No
+R022,R114,Amigos/as o conocidos/as de la ciudad,Madrid,2020,Hace 1-6 meses,Débil,Quizá
+R022,R152,Excompañeros/as,Bransera (E107),2025,Hace 1-6 meses,Débil,Quizá
+R022,R153,Se conocieron en eventos o comunidades del sector,Tecnología en Madrid,2022,Hace 6-12 meses,Débil,No
+R022,R193,Excompañeros/as,Enercia (E022),2021,Hace 1-3 años,Débil,No
+R023,R053,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2019,Este mes,Media,Sí
+R023,R067,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2020,Hace 6-12 meses,Media,Quizá
+R023,R198,Cliente o proveedor,Encargos en Madrid,2022,Hace 1-6 meses,Débil,Quizá
+R024,R025,Excompañeros/as,Teselia (E003),2021,Hace más de 3 años,Débil,No
+R024,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2025,Hace 1-3 años,Débil,No
+R025,R157,Recruiter y candidato/a,Proceso de selección de Pablo R.,2024,Este mes,Débil,Quizá
+R025,R164,Amigos/as o conocidos/as de la ciudad,Bilbao,2017,Hace 6-12 meses,Media,No
+R026,R029,Se conocieron en eventos o comunidades del sector,Derecho y consultoría en Madrid,2019,Hace 1-6 meses,Media,Sí
+R026,R046,Amigos/as o conocidos/as de la ciudad,Madrid,2017,Hace 6-12 meses,Débil,Quizá
+R026,R082,Amigos/as o conocidos/as de la ciudad,Madrid,2019,Este mes,Débil,Quizá
+R026,R097,Amigos/as o conocidos/as de la ciudad,Madrid,2024,Hace 1-6 meses,Débil,No
+R026,R153,Amigos/as o conocidos/as de la ciudad,Madrid,2014,Hace 1-6 meses,Débil,Quizá
+R026,R170,Cliente o proveedor,Encargos en Madrid,2023,Este mes,Media,Sí
+R026,R171,Se conocieron en eventos o comunidades del sector,Derecho y consultoría en Madrid,2025,Hace 6-12 meses,Débil,Quizá
+R027,R031,Se conocieron en eventos o comunidades del sector,Derecho y consultoría en Madrid,2023,Hace 1-3 años,Débil,Quizá
+R027,R196,Amigos/as o conocidos/as de la ciudad,Madrid,2021,Hace 1-6 meses,Media,Sí
+R027,R197,Contacto online sin trato,LinkedIn u otra red,2022,Hace 6-12 meses,Débil,Quizá
+R028,R030,Se conocieron en eventos o comunidades del sector,Derecho y consultoría en Madrid,2021,Hace 6-12 meses,Débil,No
+R028,R067,Cliente o proveedor,Encargos en Madrid,2024,Hace 1-3 años,Débil,No
+R028,R082,Cliente o proveedor,Encargos en Madrid,2021,Hace 1-3 años,Media,Quizá
+R028,R151,Amigos/as o conocidos/as de la ciudad,Madrid,2020,Hace 6-12 meses,Débil,No
+R029,R030,Compañeros/as de estudios,Estudios de derecho,2020,Hace 1-3 años,Débil,No
+R029,R151,Amigos/as o conocidos/as de la ciudad,Madrid,2011,Hace 6-12 meses,Media,No
+R030,R041,Compañeros/as de estudios,Estudios de derecho,2018,Hace más de 3 años,Media,Quizá
+R031,R037,Amigos/as o conocidos/as de la ciudad,Madrid,2024,Hace 1-3 años,Débil,No
+R031,R067,Cliente o proveedor,Encargos en Madrid,2021,Hace 6-12 meses,Débil,No
+R031,R133,Amigos/as o conocidos/as de la ciudad,Madrid,2011,Hace 6-12 meses,Media,Quizá
+R031,R151,Amigos/as o conocidos/as de la ciudad,Madrid,2017,Hace 1-6 meses,Media,Sí
+R031,R196,Amigos/as o conocidos/as de la ciudad,Madrid,2018,Hace 6-12 meses,Media,Quizá
+R032,R089,Contacto online sin trato,LinkedIn u otra red,2021,Hace más de 3 años,Débil,No
+R032,R096,Cliente o proveedor,Encargos en Barcelona,2023,Hace 6-12 meses,Débil,No
+R032,R155,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Barcelona,2020,Hace 1-6 meses,Media,Sí
+R032,R181,Contacto online sin trato,LinkedIn u otra red,2025,Hace 1-3 años,Débil,Quizá
+R033,R091,Amigos/as o conocidos/as de la ciudad,Barcelona,2014,Hace 1-6 meses,Débil,Quizá
+R033,R183,Amigos/as o conocidos/as de la ciudad,Barcelona,2023,Hace 1-3 años,Débil,No
+R034,R083,Contacto online sin trato,LinkedIn u otra red,2021,Hace 1-3 años,Débil,No
+R035,R095,Contacto online sin trato,LinkedIn u otra red,2022,Hace 6-12 meses,Débil,No
+R036,R038,Amigos/as o conocidos/as de la ciudad,Madrid,2020,Hace 1-6 meses,Débil,Quizá
+R036,R046,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2019,Hace 6-12 meses,Débil,Quizá
+R036,R067,Cliente o proveedor,Encargos en Madrid,2022,Hace 6-12 meses,Débil,Quizá
+R036,R171,Amigos/as o conocidos/as de la ciudad,Madrid,2018,Este mes,Media,Sí
+R036,R185,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2024,Hace 1-3 años,Media,Quizá
+R036,R198,Amigos/as o conocidos/as de la ciudad,Madrid,2011,Este mes,Media,Sí
+R037,R046,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2024,Hace 1-3 años,Débil,Quizá
+R037,R051,Amigos/as o conocidos/as de la ciudad,Madrid,2012,Hace 1-6 meses,Media,Quizá
+R037,R071,Contacto online sin trato,LinkedIn u otra red,2022,Hace 6-12 meses,Débil,Quizá
+R037,R082,Amigos/as o conocidos/as de la ciudad,Madrid,2022,Hace 6-12 meses,Débil,Quizá
+R037,R083,Amigos/as o conocidos/as de la ciudad,Madrid,2016,Este mes,Media,Sí
+R037,R180,Amigos/as o conocidos/as de la ciudad,Madrid,2021,Hace 1-6 meses,Media,Sí
+R037,R185,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Madrid,2021,Hace 6-12 meses,Débil,Quizá
+R038,R131,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Madrid,2023,Hace 6-12 meses,Débil,Quizá
+R038,R133,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Madrid,2022,Hace 6-12 meses,Media,Quizá
+R039,R084,Cliente o proveedor,Encargos en Valencia,2025,Hace 6-12 meses,Media,Quizá
+R040,R085,Amigos/as o conocidos/as de la ciudad,Valencia,2012,Hace 6-12 meses,Media,No
+R040,R163,Excompañeros/as,"Grupo Tornal (E029), otra oficina",2016,Hace 6-12 meses,Débil,No
+R040,R185,Excompañeros/as,"Grupo Tornal (E029), otra oficina",2018,Hace más de 3 años,Débil,No
+R041,R042,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Sevilla,2019,Hace 1-3 años,Media,Quizá
+R041,R062,Cliente o proveedor,Encargos en Sevilla,2025,Hace 6-12 meses,Media,Quizá
+R041,R097,Contacto online sin trato,LinkedIn u otra red,2023,Hace 6-12 meses,Débil,No
+R041,R157,Recruiter y candidato/a,Proceso de selección de Pablo R.,2024,Este mes,Débil,Quizá
+R042,R062,Recruiter y candidato/a,Proceso de selección de Nerea R.,2026,Hace 1-3 años,Débil,No
+R043,R044,Se conocieron en eventos o comunidades del sector,Finanzas y seguros en Murcia,2024,Hace 1-3 años,Débil,Quizá
+R045,R170,Recruiter y candidato/a,Proceso de selección de Julián V.,2024,Hace 6-12 meses,Débil,Quizá
+R046,R067,Cliente o proveedor,Encargos en Madrid,2021,Este mes,Media,Sí
+R046,R180,Amigos/as o conocidos/as de la ciudad,Madrid,2017,Hace 1-3 años,Débil,No
+R048,R129,Cliente o proveedor,Encargos en Zaragoza,2026,Hace 1-6 meses,Media,Sí
+R050,R129,Amigos/as o conocidos/as de la ciudad,Zaragoza,2014,Hace 1-6 meses,Media,Sí
+R051,R052,Excompañeros/as,Hospital público · Madrid (E169),2020,Hace 6-12 meses,Media,Quizá
+R051,R053,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2026,Hace más de 3 años,Débil,No
+R051,R059,Contacto online sin trato,LinkedIn u otra red,2021,Hace 1-3 años,Débil,No
+R051,R067,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2024,Hace 6-12 meses,Media,Quizá
+R051,R082,Amigos/as o conocidos/as de la ciudad,Madrid,2025,Hace 1-6 meses,Débil,Quizá
+R051,R198,Amigos/as o conocidos/as de la ciudad,Madrid,2024,Hace 1-6 meses,Media,Sí
+R052,R053,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2024,Hace 6-12 meses,Débil,No
+R052,R067,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2021,Hace 6-12 meses,Media,Quizá
+R052,R083,Amigos/as o conocidos/as de la ciudad,Madrid,2013,Hace 1-6 meses,Media,Sí
+R052,R115,Amigos/as o conocidos/as de la ciudad,Madrid,2024,Hace 1-6 meses,Media,Quizá
+R052,R170,Cliente o proveedor,Encargos en Madrid,2024,Hace 1-6 meses,Débil,Quizá
+R052,R196,Amigos/as o conocidos/as de la ciudad,Madrid,2011,Hace 6-12 meses,Débil,No
+R053,R066,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2020,Hace 6-12 meses,Débil,Quizá
+R053,R067,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2025,Hace 1-3 años,Débil,No
+R053,R077,Amigos/as o conocidos/as de la ciudad,Madrid,2012,Este mes,Media,Sí
+R053,R082,Cliente o proveedor,Encargos en Madrid,2025,Hace 1-6 meses,Débil,No
+R054,R055,Excompañeros/as,Grupo Sanare (E021),2021,Hace más de 3 años,Media,Quizá
+R054,R101,Contacto online sin trato,LinkedIn u otra red,2020,Hace más de 3 años,Débil,No
+R054,R116,Cliente o proveedor,Encargos en Valencia,2025,Hace 1-3 años,Media,Quizá
+R054,R157,Amigos/as o conocidos/as de la ciudad,Valencia,2015,Hace 1-6 meses,Débil,Quizá
+R054,R176,Amigos/as o conocidos/as de la ciudad,Valencia,2015,Hace 6-12 meses,Media,No
+R055,R075,Se conocieron en eventos o comunidades del sector,Salud en Valencia,2019,Hace 6-12 meses,Media,Quizá
+R056,R127,Contacto online sin trato,LinkedIn u otra red,2020,Hace más de 3 años,Débil,Quizá
+R056,R181,Amigos/as o conocidos/as de la ciudad,Barcelona,2016,Hace 1-6 meses,Débil,No
+R057,R128,Contacto online sin trato,LinkedIn u otra red,2022,Hace 1-3 años,Débil,No
+R057,R169,Amigos/as o conocidos/as de la ciudad,Barcelona,2024,Hace 1-3 años,Media,No
+R057,R173,Cliente o proveedor,Encargos en Barcelona,2025,Este mes,Media,Sí
+R059,R060,Amigos/as o conocidos/as de la ciudad,Granada,2018,Hace 1-6 meses,Media,Sí
+R059,R189,Se conocieron en eventos o comunidades del sector,Ciencia e investigación en Granada,2020,Hace 1-3 años,Débil,No
+R060,R098,Amigos/as o conocidos/as de la ciudad,Granada,2023,Este mes,Media,Sí
+R060,R113,Contacto online sin trato,LinkedIn u otra red,2026,Hace más de 3 años,Débil,No
+R062,R092,Recruiter y candidato/a,Proceso de selección de Nerea R.,2024,Hace 1-3 años,Débil,No
+R062,R108,Recruiter y candidato/a,Proceso de selección de Nerea R.,2023,Hace más de 3 años,Débil,Quizá
+R062,R134,Recruiter y candidato/a,Proceso de selección de Nerea R.,2024,Hace 1-3 años,Débil,Quizá
+R062,R136,Recruiter y candidato/a,Proceso de selección de Nerea R.,2023,Hace 6-12 meses,Débil,No
+R062,R163,Recruiter y candidato/a,Proceso de selección de Nerea R.,2025,Hace 6-12 meses,Débil,Quizá
+R063,R198,Recruiter y candidato/a,Proceso de selección de Beatriz V.,2023,Hace 6-12 meses,Débil,No
+R066,R067,Se conocieron en eventos o comunidades del sector,Salud en Madrid,2025,Hace 6-12 meses,Débil,No
+R066,R114,Amigos/as o conocidos/as de la ciudad,Madrid,2018,Hace 1-6 meses,Débil,No
+R066,R153,Amigos/as o conocidos/as de la ciudad,Madrid,2022,Hace 6-12 meses,Media,No
+R066,R176,Contacto online sin trato,LinkedIn u otra red,2021,Hace 1-3 años,Débil,No
+R066,R196,Cliente o proveedor,Encargos en Madrid,2021,Hace 1-6 meses,Media,Sí
+R066,R198,Amigos/as o conocidos/as de la ciudad,Madrid,2022,Hace 1-6 meses,Media,Sí
+R067,R076,Amigos/as o conocidos/as de la ciudad,Madrid,2016,Hace 1-6 meses,Media,Sí
+R067,R077,Contacto online sin trato,LinkedIn u otra red,2020,Hace más de 3 años,Débil,No
+R067,R095,Amigos/as o conocidos/as de la ciudad,Madrid,2014,Hace 1-6 meses,Débil,No
+R067,R172,Cliente o proveedor,Encargos en Madrid,2025,Hace 6-12 meses,Media,Quizá
+R070,R072,Se conocieron en eventos o comunidades del sector,Sector público y tercer sector en Valladolid,2019,Hace 1-3 años,Media,Quizá
+R073,R084,Amigos/as o conocidos/as de la ciudad,Valencia,2018,Hace 1-6 meses,Débil,Quizá
+R074,R075,Se conocieron en eventos o comunidades del sector,Salud en Valencia,2020,Hace 1-3 años,Débil,No
+R075,R084,Cliente o proveedor,Encargos en Valencia,2023,Hace 6-12 meses,Débil,Quizá
+R075,R128,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R075,R167,Recruiter y candidato/a,Proceso de selección de Florencia D.,2025,Hace 6-12 meses,Débil,No
+R076,R078,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2022,Hace 6-12 meses,Débil,No
+R076,R081,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2020,Hace 1-6 meses,Media,Sí
+R076,R082,Cliente o proveedor,Encargos en Madrid,2021,Este mes,Media,Sí
+R076,R095,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2020,Hace 1-6 meses,Media,Sí
+R076,R097,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2019,Este mes,Media,Sí
+R076,R198,Cliente o proveedor,Encargos en Madrid,2021,Este mes,Media,Sí
+R077,R080,Contacto online sin trato,LinkedIn u otra red,2023,Hace 1-3 años,Débil,No
+R077,R082,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2023,Hace 6-12 meses,Débil,No
+R077,R083,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2021,Hace 1-6 meses,Media,Sí
+R077,R095,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2023,Este mes,Media,Sí
+R077,R115,Amigos/as o conocidos/as de la ciudad,Madrid,2014,Hace 1-6 meses,Débil,Quizá
+R077,R187,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R078,R082,Cliente o proveedor,Encargos en Madrid,2022,Hace 1-6 meses,Media,Quizá
+R078,R083,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2023,Hace 1-3 años,Débil,No
+R078,R095,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2019,Hace 6-12 meses,Débil,No
+R079,R080,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Barcelona",2021,Hace 1-6 meses,Media,Sí
+R080,R091,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Barcelona",2022,Hace 1-3 años,Débil,No
+R080,R092,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Barcelona",2025,Este mes,Media,Sí
+R080,R096,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Barcelona",2026,Hace 6-12 meses,Débil,No
+R080,R155,Compañeros/as de estudios,Estudios de periodismo,2018,Hace 1-3 años,Débil,No
+R081,R082,Cliente o proveedor,Encargos en Madrid,2022,Hace 6-12 meses,Débil,Quizá
+R081,R083,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2021,Hace 1-3 años,Débil,No
+R081,R095,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2025,Hace 1-6 meses,Débil,Quizá
+R081,R097,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2020,Hace 1-6 meses,Débil,Quizá
+R081,R114,Amigos/as o conocidos/as de la ciudad,Madrid,2021,Hace 6-12 meses,Media,Quizá
+R081,R124,Contacto online sin trato,LinkedIn u otra red,2022,Hace 6-12 meses,Débil,No
+R081,R198,Amigos/as o conocidos/as de la ciudad,Madrid,2014,Este mes,Débil,No
+R082,R083,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2024,Hace 1-6 meses,Media,Sí
+R082,R097,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2019,Hace 6-12 meses,Débil,No
+R082,R114,Cliente o proveedor,Encargos en Madrid,2023,Hace 1-6 meses,Débil,No
+R082,R131,Amigos/as o conocidos/as de la ciudad,Madrid,2013,Hace 1-6 meses,Media,Sí
+R082,R151,Cliente o proveedor,Encargos en Madrid,2023,Este mes,Media,Sí
+R082,R167,Contacto online sin trato,LinkedIn u otra red,2025,Hace 6-12 meses,Débil,No
+R082,R171,Cliente o proveedor,Encargos en Madrid,2025,Hace 1-6 meses,Media,Sí
+R082,R198,Cliente o proveedor,Encargos en Madrid,2021,Hace 1-6 meses,Débil,No
+R083,R095,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2022,Hace 1-6 meses,Media,Sí
+R083,R132,Excompañeros/as,Cimenta Global (E030),2021,Hace 6-12 meses,Media,Quizá
+R086,R156,Contacto online sin trato,LinkedIn u otra red,2026,Hace más de 3 años,Débil,No
+R087,R163,Cliente o proveedor,Encargos en Bilbao,2024,Este mes,Media,Quizá
+R088,R139,Amigos/as o conocidos/as de la ciudad,Sevilla,2013,Hace 6-12 meses,Débil,No
+R090,R128,Contacto online sin trato,LinkedIn u otra red,2023,Hace más de 3 años,Débil,Quizá
+R091,R092,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Barcelona",2021,Hace 6-12 meses,Débil,No
+R091,R096,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Barcelona",2020,Hace 6-12 meses,Media,Quizá
+R091,R143,Contacto online sin trato,LinkedIn u otra red,2022,Hace más de 3 años,Débil,No
+R092,R096,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Barcelona",2019,Hace 6-12 meses,Débil,Quizá
+R092,R102,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R092,R155,Compañeros/as de estudios,Estudios de periodismo,2013,Hace 1-3 años,Débil,Quizá
+R092,R157,Contacto online sin trato,LinkedIn u otra red,2023,Hace 6-12 meses,Débil,Quizá
+R092,R186,Contacto online sin trato,LinkedIn u otra red,2023,Hace 1-3 años,Débil,Quizá
+R092,R187,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R093,R094,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Palma",2019,Hace 1-3 años,Débil,Quizá
+R094,R142,Contacto online sin trato,LinkedIn u otra red,2024,Hace más de 3 años,Débil,No
+R095,R097,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Madrid",2023,Hace 6-12 meses,Débil,Quizá
+R096,R173,Amigos/as o conocidos/as de la ciudad,Barcelona,2017,Hace 1-3 años,Débil,Quizá
+R096,R181,Cliente o proveedor,Encargos en Barcelona,2026,Hace 1-6 meses,Media,Sí
+R096,R183,Amigos/as o conocidos/as de la ciudad,Barcelona,2024,Este mes,Débil,Quizá
+R096,R197,Cliente o proveedor,Encargos en Barcelona,2025,Hace 1-3 años,Débil,No
+R097,R171,Amigos/as o conocidos/as de la ciudad,Madrid,2024,Este mes,Media,Sí
+R097,R197,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-3 años,Débil,No
+R098,R173,Contacto online sin trato,LinkedIn u otra red,2022,Hace 1-3 años,Débil,No
+R099,R188,Se conocieron en eventos o comunidades del sector,"Cultura, medios y diseño en Granada",2025,Hace 1-3 años,Débil,No
+R100,R180,Contacto online sin trato,LinkedIn u otra red,2024,Hace más de 3 años,Débil,No
+R100,R187,Contacto online sin trato,LinkedIn u otra red,2025,Hace más de 3 años,Débil,No
+R104,R105,Se conocieron en eventos o comunidades del sector,Agroalimentación en Logroño,2026,Hace 6-12 meses,Media,Quizá
+R105,R145,Contacto online sin trato,LinkedIn u otra red,2021,Hace más de 3 años,Débil,No
+R105,R178,Contacto online sin trato,LinkedIn u otra red,2025,Hace 1-3 años,Débil,No
+R106,R107,Excompañeros/as,"Marenta Hoteles (E036), otra oficina",2018,Hace más de 3 años,Débil,No
+R106,R116,Contacto online sin trato,LinkedIn u otra red,2026,Hace 1-3 años,Débil,No
+R106,R186,Recruiter y candidato/a,Proceso de selección de Agustina S.,2024,Este mes,Débil,Quizá
+R107,R166,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-3 años,Débil,No
+R107,R170,Recruiter y candidato/a,Proceso de selección de Julián V.,2024,Hace más de 3 años,Débil,No
+R108,R128,Contacto online sin trato,LinkedIn u otra red,2020,Hace más de 3 años,Débil,No
+R109,R175,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-3 años,Débil,Quizá
+R110,R186,Recruiter y candidato/a,Proceso de selección de Agustina S.,2025,Hace 6-12 meses,Débil,No
+R111,R112,Compañeros/as de trabajo ahora,Grupo Telar (E033),2023,Este mes,Fuerte,Sí
+R111,R113,Se conocieron en eventos o comunidades del sector,Retail y moda en A Coruña,2026,Hace 1-6 meses,Media,Sí
+R111,R196,Excompañeros/as,"Grupo Telar (E033), otra oficina",2023,Hace 1-6 meses,Débil,Quizá
+R112,R194,Contacto online sin trato,LinkedIn u otra red,2025,Hace más de 3 años,Débil,No
+R113,R151,Contacto online sin trato,LinkedIn u otra red,2022,Hace 1-6 meses,Débil,Quizá
+R114,R115,Se conocieron en eventos o comunidades del sector,Retail y moda en Madrid,2023,Hace 1-6 meses,Débil,Quizá
+R114,R186,Contacto online sin trato,LinkedIn u otra red,2024,Hace más de 3 años,Débil,No
+R114,R196,Se conocieron en eventos o comunidades del sector,Retail y moda en Madrid,2020,Hace 6-12 meses,Débil,No
+R114,R198,Cliente o proveedor,Encargos en Madrid,2024,Hace 1-3 años,Débil,No
+R115,R143,Contacto online sin trato,LinkedIn u otra red,2025,Hace 6-12 meses,Débil,No
+R115,R196,Se conocieron en eventos o comunidades del sector,Retail y moda en Madrid,2023,Hace 6-12 meses,Débil,No
+R116,R134,Contacto online sin trato,LinkedIn u otra red,2026,Hace más de 3 años,Débil,No
+R116,R146,Contacto online sin trato,LinkedIn u otra red,2025,Hace 6-12 meses,Débil,Quizá
+R116,R156,Cliente o proveedor,Encargos en Valencia,2025,Hace 6-12 meses,Débil,No
+R116,R163,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-3 años,Débil,Quizá
+R117,R121,Contacto online sin trato,LinkedIn u otra red,2023,Hace 1-3 años,Débil,Quizá
+R118,R119,Se conocieron en eventos o comunidades del sector,"Hostelería, turismo y ocio en Barcelona",2022,Hace 6-12 meses,Débil,No
+R118,R121,Contacto online sin trato,LinkedIn u otra red,2024,Hace más de 3 años,Débil,No
+R118,R146,Contacto online sin trato,LinkedIn u otra red,2026,Hace 1-6 meses,Débil,Quizá
+R118,R173,Amigos/as o conocidos/as de la ciudad,Barcelona,2013,Hace 6-12 meses,Débil,No
+R118,R175,Cliente o proveedor,Encargos en Barcelona,2026,Hace 1-6 meses,Débil,Quizá
+R118,R181,Cliente o proveedor,Encargos en Barcelona,2022,Hace 1-3 años,Débil,No
+R118,R183,Cliente o proveedor,Encargos en Barcelona,2023,Este mes,Media,Sí
+R119,R169,Cliente o proveedor,Encargos en Barcelona,2024,Hace 1-3 años,Media,Quizá
+R119,R173,Amigos/as o conocidos/as de la ciudad,Barcelona,2016,Hace 1-6 meses,Media,Quizá
+R120,R121,Se conocieron en eventos o comunidades del sector,"Hostelería, turismo y ocio en Málaga",2025,Hace 6-12 meses,Débil,No
+R120,R122,Se conocieron en eventos o comunidades del sector,"Hostelería, turismo y ocio en Málaga",2023,Hace 6-12 meses,Débil,No
+R120,R144,Amigos/as o conocidos/as de la ciudad,Málaga,2022,Este mes,Media,Quizá
+R120,R159,Amigos/as o conocidos/as de la ciudad,Málaga,2012,Hace 1-6 meses,Media,Sí
+R121,R144,Amigos/as o conocidos/as de la ciudad,Málaga,2013,Hace 1-6 meses,Media,Sí
+R122,R135,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R122,R141,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,Quizá
+R122,R162,Contacto online sin trato,LinkedIn u otra red,2026,Hace 1-6 meses,Débil,Quizá
+R124,R198,Contacto online sin trato,LinkedIn u otra red,2024,Hace 1-3 años,Débil,No
+R126,R128,Se conocieron en eventos o comunidades del sector,Industria y energía en Vigo,2023,Hace 1-3 años,Débil,No
+R126,R198,Recruiter y candidato/a,Proceso de selección de Beatriz V.,2025,Hace 1-6 meses,Débil,Quizá
+R127,R128,Se conocieron en eventos o comunidades del sector,Industria y energía en Vigo,2020,Hace 1-3 años,Débil,No
+R127,R194,Excompañeros/as,"Motoria (E024), otra oficina",1996,Hace más de 3 años,Débil,Quizá
+R127,R198,Excompañeros/as,"Motoria (E024), otra oficina",2026,Hace 6-12 meses,Débil,No
+R128,R173,Contacto online sin trato,LinkedIn u otra red,2025,Hace más de 3 años,Débil,No
+R129,R130,Se conocieron en eventos o comunidades del sector,Industria y energía en Zaragoza,2020,Hace 1-6 meses,Media,Quizá
+R129,R198,Recruiter y candidato/a,Proceso de selección de Beatriz V.,2024,Hace 1-6 meses,Débil,Quizá
+R131,R132,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Madrid,2022,Hace más de 3 años,Débil,No
+R131,R133,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Madrid,2021,Hace 1-3 años,Media,No
+R131,R148,Excompañeros/as,"Trazalia Ingeniería (E031), otra oficina",2024,Hace 1-3 años,Débil,Quizá
+R131,R151,Amigos/as o conocidos/as de la ciudad,Madrid,2017,Hace 1-6 meses,Débil,Quizá
+R132,R198,Excompañeros/as,Cimenta Global (E030),2021,Hace 1-3 años,Débil,No
+R133,R170,Recruiter y candidato/a,Proceso de selección de Julián V.,2023,Hace 6-12 meses,Débil,No
+R134,R135,Se conocieron en eventos o comunidades del sector,Logística en Valencia,2026,Hace 6-12 meses,Débil,No
+R134,R163,Contacto online sin trato,LinkedIn u otra red,2025,Hace 6-12 meses,Débil,No
+R134,R189,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,Quizá
+R134,R191,Excompañeros/as,"Logiva (E040), otra oficina",2023,Hace más de 3 años,Débil,No
+R135,R193,Contacto online sin trato,LinkedIn u otra red,2021,Hace 1-3 años,Débil,No
+R135,R199,Amigos/as o conocidos/as de la ciudad,Valencia,2017,Este mes,Media,Sí
+R136,R143,Contacto online sin trato,LinkedIn u otra red,2024,Hace 6-12 meses,Débil,No
+R136,R183,Excompañeros/as,"Motoria (E024), otra oficina",2018,Hace más de 3 años,Débil,No
+R136,R198,Excompañeros/as,"Motoria (E024), otra oficina",2026,Hace 6-12 meses,Débil,No
+R137,R172,Contacto online sin trato,LinkedIn u otra red,2026,Hace 1-3 años,Débil,No
+R138,R139,Compañeros/as de estudios,Estudios de ingeniería aeronáutica,2015,Hace 1-3 años,Débil,No
+R138,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2026,Hace 6-12 meses,Débil,No
+R140,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2025,Hace 1-6 meses,Débil,Quizá
+R142,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2026,Hace 1-3 años,Débil,No
+R142,R167,Contacto online sin trato,LinkedIn u otra red,2021,Hace 6-12 meses,Débil,No
+R142,R177,Contacto online sin trato,LinkedIn u otra red,2023,Hace 1-3 años,Débil,No
+R143,R144,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Málaga,2020,Hace 1-3 años,Débil,Quizá
+R143,R159,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Málaga,2021,Hace 6-12 meses,Débil,Quizá
+R143,R160,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Málaga,2026,Hace 1-3 años,Débil,No
+R144,R159,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Málaga,2022,Hace 1-6 meses,Media,Sí
+R144,R160,Se conocieron en eventos o comunidades del sector,Construcción e inmobiliaria en Málaga,2022,Hace 6-12 meses,Débil,No
+R144,R179,Contacto online sin trato,LinkedIn u otra red,2021,Hace 1-3 años,Débil,No
+R144,R186,Contacto online sin trato,LinkedIn u otra red,2022,Hace 6-12 meses,Débil,No
+R148,R149,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2019,Hace 1-6 meses,Media,Quizá
+R148,R156,Recruiter y candidato/a,Proceso de selección de Iryna L.,2026,Hace más de 3 años,Débil,Quizá
+R148,R163,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2021,Hace 6-12 meses,Débil,No
+R148,R165,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2025,Este mes,Media,Sí
+R149,R165,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2024,Hace 1-3 años,Débil,No
+R150,R164,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2024,Hace más de 3 años,Débil,No
+R150,R165,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2023,Hace 6-12 meses,Débil,No
+R151,R170,Se conocieron en eventos o comunidades del sector,Marketing y RR. HH. en Madrid,2019,Hace 1-3 años,Débil,No
+R151,R171,Recruiter y candidato/a,Proceso de selección de Álvaro M.,2025,Este mes,Débil,Quizá
+R151,R190,Contacto online sin trato,LinkedIn u otra red,2020,Hace 1-3 años,Débil,No
+R151,R198,Se conocieron en eventos o comunidades del sector,Marketing y RR. HH. en Madrid,2024,Hace 6-12 meses,Débil,Quizá
+R152,R185,Amigos/as o conocidos/as de la ciudad,Madrid,2016,Este mes,Media,Sí
+R154,R155,Amigos/as o conocidos/as de la ciudad,Barcelona,2023,Hace 1-6 meses,Media,Sí
+R154,R182,Amigos/as o conocidos/as de la ciudad,Barcelona,2018,Hace 1-6 meses,Media,Sí
+R155,R175,Amigos/as o conocidos/as de la ciudad,Barcelona,2019,Este mes,Media,Quizá
+R155,R182,Cliente o proveedor,Encargos en Barcelona,2026,Hace 1-6 meses,Media,Sí
+R156,R175,Recruiter y candidato/a,Proceso de selección de Iryna L.,2024,Hace 1-3 años,Débil,No
+R156,R177,Amigos/as o conocidos/as de la ciudad,Valencia,2016,Hace 1-3 años,Débil,No
+R156,R187,Recruiter y candidato/a,Proceso de selección de Iryna L.,2026,Hace 1-3 años,Débil,No
+R157,R169,Recruiter y candidato/a,Proceso de selección de Pablo R.,2023,Hace 1-6 meses,Débil,Quizá
+R157,R176,Amigos/as o conocidos/as de la ciudad,Valencia,2017,Este mes,Media,Sí
+R157,R183,Recruiter y candidato/a,Proceso de selección de Pablo R.,2024,Hace 1-3 años,Débil,Quizá
+R157,R187,Recruiter y candidato/a,Proceso de selección de Pablo R.,2025,Hace 6-12 meses,Débil,No
+R159,R167,Recruiter y candidato/a,Proceso de selección de Florencia D.,2023,Hace 1-3 años,Débil,No
+R161,R183,Compañeros/as de estudios,Estudios de marketing,2009,Hace más de 3 años,Débil,Quizá
+R162,R198,Recruiter y candidato/a,Proceso de selección de Beatriz V.,2023,Hace 1-6 meses,Débil,Quizá
+R163,R164,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2020,Hace 1-3 años,Media,Quizá
+R163,R165,Se conocieron en eventos o comunidades del sector,Industria y energía en Bilbao,2024,Hace 6-12 meses,Débil,No
+R164,R186,Recruiter y candidato/a,Proceso de selección de Agustina S.,2025,Hace 1-6 meses,Débil,Quizá
+R167,R187,Recruiter y candidato/a,Proceso de selección de Florencia D.,2023,Hace 1-3 años,Débil,No
+R167,R190,Recruiter y candidato/a,Proceso de selección de Florencia D.,2024,Hace 6-12 meses,Débil,No
+R169,R173,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2020,Hace 1-3 años,Débil,No
+R170,R171,Amigos/as o conocidos/as de la ciudad,Madrid,2015,Hace 6-12 meses,Media,Quizá
+R170,R185,Cliente o proveedor,Encargos en Madrid,2022,Este mes,Media,Quizá
+R170,R198,Se conocieron en eventos o comunidades del sector,Marketing y RR. HH. en Madrid,2020,Hace 1-3 años,Débil,Quizá
+R171,R198,Cliente o proveedor,Encargos en Madrid,2025,Hace 6-12 meses,Débil,No
+R173,R174,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2019,Hace 1-3 años,Débil,No
+R173,R175,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2020,Hace 6-12 meses,Débil,No
+R173,R181,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2019,Hace 1-6 meses,Débil,Quizá
+R173,R182,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2020,Hace 1-3 años,Media,No
+R173,R197,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2025,Hace 1-6 meses,Débil,No
+R175,R181,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2023,Hace 6-12 meses,Débil,No
+R175,R182,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2022,Hace 6-12 meses,Débil,No
+R175,R183,Cliente o proveedor,Encargos en Barcelona,2026,Hace 1-6 meses,Media,Sí
+R176,R177,Se conocieron en eventos o comunidades del sector,Sector público y tercer sector en Valencia,2020,Este mes,Media,Quizá
+R176,R178,Se conocieron en eventos o comunidades del sector,Sector público y tercer sector en Valencia,2023,Hace 1-6 meses,Débil,Quizá
+R181,R197,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2019,Hace 1-6 meses,Débil,No
+R182,R183,Cliente o proveedor,Encargos en Barcelona,2023,Hace 6-12 meses,Débil,Quizá
+R183,R197,Se conocieron en eventos o comunidades del sector,Tecnología en Barcelona,2023,Hace 6-12 meses,Débil,No
+R186,R198,Recruiter y candidato/a,Proceso de selección de Agustina S.,2023,Hace 1-6 meses,Débil,Quizá
+R187,R198,Contacto online sin trato,LinkedIn u otra red,2022,Hace 6-12 meses,Débil,No
+R188,R189,Amigos/as o conocidos/as de la ciudad,Granada,2011,Hace 6-12 meses,Débil,No
+R191,R198,Recruiter y candidato/a,Proceso de selección de Beatriz V.,2024,Hace 1-3 años,Débil,No
+R193,R197,Compañeros/as de estudios,Estudios de marketing,2019,Hace 1-6 meses,Media,Sí
+R196,R198,Cliente o proveedor,Encargos en Madrid,2021,Este mes,Media,Sí

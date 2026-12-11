@@ -1,0 +1,5897 @@
+[
+  {
+    "empresa_id": "E001",
+    "nombre": "Nubeca",
+    "descripcion": "Gran consultora tecnológica multinacional",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E002",
+    "nombre": "Indarta",
+    "descripcion": "Consultora tecnológica española grande",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E003",
+    "nombre": "Teselia",
+    "descripcion": "Consultora de software y datos de tamaño medio",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E004",
+    "nombre": "Vortel",
+    "descripcion": "Operadora de telecomunicaciones",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E005",
+    "nombre": "Kubbo",
+    "descripcion": "Gran tecnológica multinacional (oficinas en España)",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E006",
+    "nombre": "Pagaro",
+    "descripcion": "Scale-up de pagos y fintech",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E007",
+    "nombre": "Rutalia",
+    "descripcion": "Scale-up tecnológica de marketplace y movilidad",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E008",
+    "nombre": "Lumio",
+    "descripcion": "Empresa de software empresarial (SaaS B2B)",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E009",
+    "nombre": "Banco Alcor",
+    "descripcion": "Gran banco español",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E010",
+    "nombre": "Banco Meridia",
+    "descripcion": "Gran banco español",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E011",
+    "nombre": "Banco Ribera",
+    "descripcion": "Banco regional",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E012",
+    "nombre": "Amparia Seguros",
+    "descripcion": "Aseguradora grande",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E013",
+    "nombre": "Vantel",
+    "descripcion": "Firma de auditoría y consultoría (Big Four)",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E014",
+    "nombre": "Norvia",
+    "descripcion": "Firma de auditoría y consultoría (Big Four)",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E015",
+    "nombre": "Quadra",
+    "descripcion": "Firma de auditoría y consultoría (Big Four)",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E016",
+    "nombre": "Oriel Partners",
+    "descripcion": "Consultora de estrategia internacional",
+    "area": "Derecho y consultoría",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E017",
+    "nombre": "Lexum",
+    "descripcion": "Gran despacho de abogados",
+    "area": "Derecho y consultoría",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E018",
+    "nombre": "Fuero Abogados",
+    "descripcion": "Despacho de abogados mediano",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E019",
+    "nombre": "Farmavía",
+    "descripcion": "Farmacéutica multinacional",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E020",
+    "nombre": "Biolinde",
+    "descripcion": "Farmacéutica y biotecnológica española",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E021",
+    "nombre": "Grupo Sanare",
+    "descripcion": "Grupo hospitalario privado",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E022",
+    "nombre": "Enercia",
+    "descripcion": "Gran eléctrica",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E023",
+    "nombre": "Solenta",
+    "descripcion": "Empresa de energías renovables",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E024",
+    "nombre": "Motoria",
+    "descripcion": "Fabricante de automoción y componentes",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E025",
+    "nombre": "Ferronor",
+    "descripcion": "Siderúrgica y acería",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E026",
+    "nombre": "Aerovant",
+    "descripcion": "Fabricante aeroespacial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E027",
+    "nombre": "Polimera",
+    "descripcion": "Empresa química industrial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E028",
+    "nombre": "Astimar",
+    "descripcion": "Astillero e ingeniería naval",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E029",
+    "nombre": "Grupo Tornal",
+    "descripcion": "Fabricante de bienes de equipo y maquinaria",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E030",
+    "nombre": "Cimenta Global",
+    "descripcion": "Constructora grande",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E031",
+    "nombre": "Trazalia Ingeniería",
+    "descripcion": "Consultora de ingeniería e infraestructuras",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E032",
+    "nombre": "Viventa",
+    "descripcion": "Promotora inmobiliaria",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E033",
+    "nombre": "Grupo Telar",
+    "descripcion": "Gran grupo de moda",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E034",
+    "nombre": "Mercanta",
+    "descripcion": "Cadena de supermercados",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E035",
+    "nombre": "Domenia",
+    "descripcion": "Cadena de tiendas de hogar y bricolaje",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E036",
+    "nombre": "Marenta Hoteles",
+    "descripcion": "Cadena hotelera",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E037",
+    "nombre": "Grupo Fogón",
+    "descripcion": "Grupo de restauración",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E038",
+    "nombre": "Vuelia",
+    "descripcion": "Aerolínea",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E039",
+    "nombre": "Viajes Estela",
+    "descripcion": "Agencia de viajes y eventos corporativos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E040",
+    "nombre": "Logiva",
+    "descripcion": "Operador logístico",
+    "area": "Logística",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E041",
+    "nombre": "Grupo Atalaya",
+    "descripcion": "Grupo de medios de comunicación",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E042",
+    "nombre": "Brújula Media",
+    "descripcion": "Televisión y productora audiovisual",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E043",
+    "nombre": "Meridiano",
+    "descripcion": "Agencia de publicidad multinacional",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E044",
+    "nombre": "Editorial Páramo",
+    "descripcion": "Grupo editorial grande",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E045",
+    "nombre": "Pléyade Games",
+    "descripcion": "Estudio de videojuegos mediano",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E046",
+    "nombre": "Aulea",
+    "descripcion": "Escuela de negocios y grupo de educación privada",
+    "area": "Educación",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E047",
+    "nombre": "Talvora",
+    "descripcion": "Consultora de selección y headhunting",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E048",
+    "nombre": "Andamio Empleo",
+    "descripcion": "Empresa de trabajo temporal (ETT)",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E049",
+    "nombre": "Grupo Nutralia",
+    "descripcion": "Multinacional de alimentación y bebidas",
+    "area": "Agroalimentación",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E050",
+    "nombre": "Cooperativa Vega Alta",
+    "descripcion": "Cooperativa agroalimentaria grande",
+    "area": "Agroalimentación",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Varias ciudades",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E051",
+    "nombre": "Construcciones Nonluta",
+    "descripcion": "Constructora de proyectos comerciales y residenciales",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E052",
+    "nombre": "Construcciones Gransedia",
+    "descripcion": "Constructora estadounidense de hoteles",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E053",
+    "nombre": "Construcciones Felera",
+    "descripcion": "Constructora estadounidense de hoteles y reformas",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E054",
+    "nombre": "Flarruto Consultores",
+    "descripcion": "Consultora de calidad y medio ambiente",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E055",
+    "nombre": "Estudio Mulvena",
+    "descripcion": "Estudio de arquitectura de cinco personas",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E056",
+    "nombre": "Diario Tipuris",
+    "descripcion": "Diario local",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E057",
+    "nombre": "Restaurante Memiris",
+    "descripcion": "Bar restaurante",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E058",
+    "nombre": "Dergoto",
+    "descripcion": "Empresa pública de software",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E059",
+    "nombre": "Talleres Lebolo",
+    "descripcion": "Cadena de talleres y recambios del automóvil",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E060",
+    "nombre": "Palteris",
+    "descripcion": "Fintech de inversión",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E061",
+    "nombre": "Venmemar",
+    "descripcion": "Gran banco",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Europa del Este)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E062",
+    "nombre": "Crarsana",
+    "descripcion": "Plataforma de pagos",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Europa del Este)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E063",
+    "nombre": "Tunduris",
+    "descripcion": "Fintech de pagos con sede fuera de España",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E064",
+    "nombre": "Varnaris",
+    "descripcion": "Startup fintech de pagos con equipo internacional",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E065",
+    "nombre": "Hospital público · Barcelona",
+    "descripcion": "Hospital público",
+    "area": "Salud",
+    "tamano": "Sector público",
+    "ciudad": "Barcelona",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E066",
+    "nombre": "Estudio Relporo",
+    "descripcion": "Estudio de diseño e innovación de producto",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E067",
+    "nombre": "Dolemar",
+    "descripcion": "Startup de dispositivos médicos",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E068",
+    "nombre": "Quolsedia",
+    "descripcion": "Multinacional de datos de salud",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E069",
+    "nombre": "Crenbasa",
+    "descripcion": "Startup de software de gestión para restaurantes",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E070",
+    "nombre": "Administración autonómica · Valencia",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Valencia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E071",
+    "nombre": "Agencia Tilmorel",
+    "descripcion": "Agencia web",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Francia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E072",
+    "nombre": "Pannulia",
+    "descripcion": "Empresa de ocio digital",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E073",
+    "nombre": "Sarsavia",
+    "descripcion": "Empresa de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Bélgica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E074",
+    "nombre": "Queriris",
+    "descripcion": "Empresa de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E075",
+    "nombre": "Agencia Rornata",
+    "descripcion": "Agencia de publicidad y diseño",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E076",
+    "nombre": "Molvesa",
+    "descripcion": "Empresa de telecomunicaciones",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E077",
+    "nombre": "Cunsuris",
+    "descripcion": "Marca de papelería (cofundadora)",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E078",
+    "nombre": "Vunfira",
+    "descripcion": "Copistería",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E079",
+    "nombre": "Bolnemar",
+    "descripcion": "Distribuidora",
+    "area": "Logística",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E080",
+    "nombre": "Donlalo Consultores",
+    "descripcion": "Consultora de gestión documental",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E081",
+    "nombre": "Mennelena Consultores",
+    "descripcion": "Consultora tecnológica",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E082",
+    "nombre": "Cirgeta",
+    "descripcion": "Administración pública (servicios digitales)",
+    "area": "Sector público y tercer sector",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E083",
+    "nombre": "Taldeta",
+    "descripcion": "Banco digital",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E084",
+    "nombre": "Flardisol",
+    "descripcion": "Plataforma de inversión en criptoactivos",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E085",
+    "nombre": "Crarcona",
+    "descripcion": "Multinacional de artículos deportivos",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E086",
+    "nombre": "Agencia Quolloris",
+    "descripcion": "Agencia de marketing",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E087",
+    "nombre": "Talpora",
+    "descripcion": "Incubadora de empresas de internet",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E088",
+    "nombre": "Flunpalia",
+    "descripcion": "Empresa de software B2B (cofundador, vendida a un grupo internacional)",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E089",
+    "nombre": "Persolia",
+    "descripcion": "Startup de software B2B (cofundador)",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E090",
+    "nombre": "Vanosol",
+    "descripcion": "Grupo de medios",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Europa del Este)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E091",
+    "nombre": "Brarnito",
+    "descripcion": "Empresa de publicidad digital",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Europa del Este)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E092",
+    "nombre": "Lunmidia",
+    "descripcion": "Empresa de publicidad digital (vendida a un gran grupo)",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Europa del Este)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E093",
+    "nombre": "Cendivia",
+    "descripcion": "Plataforma que conecta marcas con creadores de contenido (cofundadora)",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E094",
+    "nombre": "Gamolia",
+    "descripcion": "Pyme de servicios de hostelería (comprada con otros socios)",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E095",
+    "nombre": "Flilmoto",
+    "descripcion": "Startup de moda",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E096",
+    "nombre": "Sargero",
+    "descripcion": "Startup de bienestar emocional para colegios y familias",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E097",
+    "nombre": "Universidad pública · Madrid",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Madrid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E098",
+    "nombre": "Senvilia",
+    "descripcion": "Empresas de servicios (contratos temporales)",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E099",
+    "nombre": "Gortusa",
+    "descripcion": "Residencia de mayores",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E100",
+    "nombre": "Grevana",
+    "descripcion": "Empresa de servicios",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E101",
+    "nombre": "Branpira",
+    "descripcion": "Universidad",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Alemania)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E102",
+    "nombre": "Gelgalena",
+    "descripcion": "Startup de salud digital",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E103",
+    "nombre": "Plulbania",
+    "descripcion": "Startup de software científico",
+    "area": "Ciencia e investigación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E104",
+    "nombre": "Hotel Rerdorel",
+    "descripcion": "Hotel",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E105",
+    "nombre": "Asesoría Peltalena",
+    "descripcion": "Asesoría contable",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E106",
+    "nombre": "Qualdania",
+    "descripcion": "Proyecto deportivo pequeño",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E107",
+    "nombre": "Bransera",
+    "descripcion": "Startup de software e IA",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E108",
+    "nombre": "Tallosol",
+    "descripcion": "Empresa de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E109",
+    "nombre": "Solverel",
+    "descripcion": "Gran tecnológica",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Norte de Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E110",
+    "nombre": "Bunonia",
+    "descripcion": "Insurtech en crecimiento",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E111",
+    "nombre": "Vulnelia",
+    "descripcion": "Startup de IA",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E112",
+    "nombre": "Tuldovia",
+    "descripcion": "Empresa de IA aplicada a salud",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E113",
+    "nombre": "Agencia Gerbadia",
+    "descripcion": "Agencia de desarrollo web",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E114",
+    "nombre": "Leltura",
+    "descripcion": "Empresa de tecnología educativa",
+    "area": "Educación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E115",
+    "nombre": "Barbisol",
+    "descripcion": "Gestora inmobiliaria de centros comerciales",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Estados Unidos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E116",
+    "nombre": "Lenbedia Consultores",
+    "descripcion": "Consultora especializada en regulación financiera",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E117",
+    "nombre": "Brolelia",
+    "descripcion": "Empresa pequeña de servicios de marketing digital",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E118",
+    "nombre": "Felleris Consultores",
+    "descripcion": "Consultora especializada en banca y riesgos",
+    "area": "Derecho y consultoría",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E119",
+    "nombre": "Lanmalia Abogados",
+    "descripcion": "Despacho pequeño de abogados",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E120",
+    "nombre": "Crebilo Abogados",
+    "descripcion": "Despacho boutique de derecho concursal",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E121",
+    "nombre": "Nentaro Abogados",
+    "descripcion": "Oficina de un despacho internacional de abogados",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E122",
+    "nombre": "Construcciones Pleltelia",
+    "descripcion": "Constructora mediana",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E123",
+    "nombre": "Academia Fonnesa",
+    "descripcion": "Academia de idiomas",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E124",
+    "nombre": "Tornoto",
+    "descripcion": "Empresa de distribución de productos de consumo",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E125",
+    "nombre": "Mornenia",
+    "descripcion": "Firma de auditoría mediana",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E126",
+    "nombre": "Academia Nurgeris",
+    "descripcion": "Academia de idiomas",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E127",
+    "nombre": "Instituto o colegio público · Extranjero (Reino Unido)",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E128",
+    "nombre": "Administración autonómica · Bilbao",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Bilbao",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E129",
+    "nombre": "Nervidia Abogados",
+    "descripcion": "Despacho pequeño de abogados",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E130",
+    "nombre": "Asesoría Berlomar",
+    "descripcion": "Asesoría jurídica de empresas",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E131",
+    "nombre": "Brengena",
+    "descripcion": "Banco de inversión",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Francia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E132",
+    "nombre": "Quincomar",
+    "descripcion": "Grupo industrial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Francia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E133",
+    "nombre": "Administración General del Estado · Extranjero (Asia)",
+    "descripcion": "Administración General del Estado",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Extranjero (Asia)",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E134",
+    "nombre": "Finlusol",
+    "descripcion": "Gestora francesa de private equity mid-market",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Francia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E135",
+    "nombre": "Dulnevia",
+    "descripcion": "Gestora francesa de private equity mid-market",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E136",
+    "nombre": "Sensisa",
+    "descripcion": "Boutique de asesoramiento en fusiones y adquisiciones",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E137",
+    "nombre": "Parferel",
+    "descripcion": "Fondo de private equity mid-market",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E138",
+    "nombre": "Estudio Plapelena",
+    "descripcion": "Estudios pequeños de arquitectura",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E139",
+    "nombre": "Grintalena",
+    "descripcion": "Empresa de project management de obras",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E140",
+    "nombre": "Crarcato",
+    "descripcion": "Boutique de asesoramiento en activos inmobiliarios alternativos",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E141",
+    "nombre": "Flegolia",
+    "descripcion": "Plataforma de inversión inmobiliaria online",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E142",
+    "nombre": "Administración General del Estado · Extranjero (Argentina)",
+    "descripcion": "Administración General del Estado",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E143",
+    "nombre": "Gondiro",
+    "descripcion": "Banco",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E144",
+    "nombre": "Agencia Lelvulia",
+    "descripcion": "Agencia de marketing",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Alemania)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E145",
+    "nombre": "Nelpesa",
+    "descripcion": "Empresa industrial",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E146",
+    "nombre": "Construcciones Tasedia",
+    "descripcion": "Constructora valenciana",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E147",
+    "nombre": "Denderel",
+    "descripcion": "Empresa familiar industrial",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E148",
+    "nombre": "Meveris",
+    "descripcion": "Pyme industrial",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E149",
+    "nombre": "Conbudia",
+    "descripcion": "Centro de formación para asesores financieros",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E150",
+    "nombre": "Sermemar",
+    "descripcion": "Empresa comercial de distribución",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E151",
+    "nombre": "Floncinia",
+    "descripcion": "Pequeña empresa agroalimentaria",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E152",
+    "nombre": "Asesoría Nensania",
+    "descripcion": "Asesoría contable y fiscal",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E153",
+    "nombre": "Asesoría Nelgolo",
+    "descripcion": "Asesoría de pymes y autónomos",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E154",
+    "nombre": "Asesoría Girfesol",
+    "descripcion": "Gestoría administrativa",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E155",
+    "nombre": "Asesoría Flisasa",
+    "descripcion": "Asesoría fiscal y contable propia",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E156",
+    "nombre": "Girpumar",
+    "descripcion": "Empresa pequeña de servicios financieros",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E157",
+    "nombre": "Bonderel Abogados",
+    "descripcion": "Despacho de abogados de empresa",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E158",
+    "nombre": "Trelpalo",
+    "descripcion": "Empresa de investigación clínica",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E159",
+    "nombre": "Nellulia Abogados",
+    "descripcion": "Despachos de abogados",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E160",
+    "nombre": "Asesoría Trenlera",
+    "descripcion": "Gestoría",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E161",
+    "nombre": "Cegilena Abogados",
+    "descripcion": "Despacho laboralista",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E162",
+    "nombre": "Moredia Abogados",
+    "descripcion": "Despacho laboralista",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E163",
+    "nombre": "Corgera Abogados",
+    "descripcion": "Servicios jurídicos de un sindicato",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Zaragoza",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E164",
+    "nombre": "Asesoría Sinlilia",
+    "descripcion": "Asesoría de empresas con cientos de clientes",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E165",
+    "nombre": "Asesoría Fedadia",
+    "descripcion": "Asesoría laboral",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E166",
+    "nombre": "Asesoría Tonbomar",
+    "descripcion": "Asesoría laboral y de empresas",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E167",
+    "nombre": "Asesoría Mibevia",
+    "descripcion": "Asesoría laboral",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E168",
+    "nombre": "Tinrasa",
+    "descripcion": "Mutua colaboradora con la Seguridad Social",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E169",
+    "nombre": "Hospital público · Madrid",
+    "descripcion": "Hospital público",
+    "area": "Salud",
+    "tamano": "Sector público",
+    "ciudad": "Madrid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E170",
+    "nombre": "Centro de salud · Madrid",
+    "descripcion": "Centro de salud",
+    "area": "Salud",
+    "tamano": "Sector público",
+    "ciudad": "Madrid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E171",
+    "nombre": "Hospital público · Valencia",
+    "descripcion": "Hospital público",
+    "area": "Salud",
+    "tamano": "Sector público",
+    "ciudad": "Valencia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E172",
+    "nombre": "Troldulia",
+    "descripcion": "Hospital privado de cuidados paliativos",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E173",
+    "nombre": "Clínica Grilvarel",
+    "descripcion": "Clínica privada",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E174",
+    "nombre": "Laboratorios Broldinia",
+    "descripcion": "Laboratorio de reproducción asistida",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E175",
+    "nombre": "Durfulo",
+    "descripcion": "Farmacéutica de salud femenina",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E176",
+    "nombre": "Farmacia Croncera",
+    "descripcion": "Oficina de farmacia",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E177",
+    "nombre": "Sivota",
+    "descripcion": "Farmacéutica multinacional de atención primaria",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E178",
+    "nombre": "Pertodia",
+    "descripcion": "Farmacéutica europea con área de oncología",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E179",
+    "nombre": "Centro de investigación público · Barcelona",
+    "descripcion": "Centro de investigación público",
+    "area": "Ciencia e investigación",
+    "tamano": "Sector público",
+    "ciudad": "Barcelona",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E180",
+    "nombre": "Brilpina",
+    "descripcion": "Instituto de investigación",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Francia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E181",
+    "nombre": "Universidad pública · Barcelona",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Barcelona",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E182",
+    "nombre": "Laboratorios Goncito",
+    "descripcion": "Laboratorio universitario de productos naturales",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Marruecos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E183",
+    "nombre": "Laboratorios Lemelena",
+    "descripcion": "Laboratorio de virología",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Marruecos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E184",
+    "nombre": "Universidad pública · Granada",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Granada",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E185",
+    "nombre": "Bomunia",
+    "descripcion": "Centro de investigación europeo",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E186",
+    "nombre": "Centro de investigación público · Granada",
+    "descripcion": "Centro de investigación público",
+    "area": "Ciencia e investigación",
+    "tamano": "Sector público",
+    "ciudad": "Granada",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E187",
+    "nombre": "Girgalena",
+    "descripcion": "Universidad",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E188",
+    "nombre": "Quertunia",
+    "descripcion": "Instituto de biología vegetal",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Norte de Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E189",
+    "nombre": "Estudio Lofasol",
+    "descripcion": "Estudio de arquitectura pequeño",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E190",
+    "nombre": "Lenmara",
+    "descripcion": "Empresa de talleres educativos infantiles",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E191",
+    "nombre": "Instituto o colegio público · Murcia",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Murcia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E192",
+    "nombre": "Asesoría Tonvonia",
+    "descripcion": "Gestoría laboral",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E193",
+    "nombre": "Instituto o colegio público · Madrid",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Madrid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E194",
+    "nombre": "Construcciones Flarberel",
+    "descripcion": "Constructora mediana",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E195",
+    "nombre": "Flurdolo",
+    "descripcion": "Empresa de contact center",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E196",
+    "nombre": "Instituto o colegio público · Huelva",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Huelva",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E197",
+    "nombre": "Universidad pública · Salamanca",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Salamanca",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E198",
+    "nombre": "Centro de investigación público · Salamanca",
+    "descripcion": "Centro de investigación público",
+    "area": "Ciencia e investigación",
+    "tamano": "Sector público",
+    "ciudad": "Salamanca",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E199",
+    "nombre": "Cercalia",
+    "descripcion": "Instituto de investigación biomédica",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Francia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E200",
+    "nombre": "Cortulena",
+    "descripcion": "Servicio de atención psicológica a domicilio",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E201",
+    "nombre": "Curpeta",
+    "descripcion": "Servicio de atención psicológica telefónica",
+    "area": "Salud",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E202",
+    "nombre": "Golguro",
+    "descripcion": "Centro de atención a adicciones",
+    "area": "Salud",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E203",
+    "nombre": "Flanlamar",
+    "descripcion": "Centro de atención a personas con daño neurológico",
+    "area": "Salud",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "A Coruña",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E204",
+    "nombre": "Asociación Quepesol",
+    "descripcion": "Asociación de pacientes crónicos",
+    "area": "Salud",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "A Coruña",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E205",
+    "nombre": "Centro de salud · A Coruña",
+    "descripcion": "Centro de salud",
+    "area": "Salud",
+    "tamano": "Sector público",
+    "ciudad": "A Coruña",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E206",
+    "nombre": "Salnera",
+    "descripcion": "Hospital privado",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "A Coruña",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E207",
+    "nombre": "Hospital público · A Coruña",
+    "descripcion": "Hospital público",
+    "area": "Salud",
+    "tamano": "Sector público",
+    "ciudad": "A Coruña",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E208",
+    "nombre": "Plenlisol",
+    "descripcion": "Cadena de residencias de mayores",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "A Coruña",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E209",
+    "nombre": "Golbenia",
+    "descripcion": "Pyme de muebles",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E210",
+    "nombre": "Saralena",
+    "descripcion": "Empresa de servicios digitales",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E211",
+    "nombre": "Tiendas Gomolo",
+    "descripcion": "Comercio",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E212",
+    "nombre": "Grontevia",
+    "descripcion": "Empresa de contact center",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E213",
+    "nombre": "Administración autonómica · Valladolid",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Valladolid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E214",
+    "nombre": "Ayuntamiento · Valladolid",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Valladolid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E215",
+    "nombre": "Universidad pública · Valladolid",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Valladolid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E216",
+    "nombre": "Tronlumar",
+    "descripcion": "Empresa pública de servicios ambientales",
+    "area": "Sector público y tercer sector",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E217",
+    "nombre": "Lercelia",
+    "descripcion": "Empresa de reciclaje",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E218",
+    "nombre": "Crantira",
+    "descripcion": "Empresa de reciclaje",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E219",
+    "nombre": "Administración General del Estado · Valladolid",
+    "descripcion": "Administración General del Estado",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Valladolid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E220",
+    "nombre": "Moralia",
+    "descripcion": "Pequeña empresa de gestión de proyectos",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E221",
+    "nombre": "Brelbosa Consultores",
+    "descripcion": "Consultora de proyectos europeos de I+D",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E222",
+    "nombre": "Administración General del Estado · Madrid",
+    "descripcion": "Administración General del Estado",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Madrid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E223",
+    "nombre": "Tolpelena",
+    "descripcion": "Multinacional de tecnología sanitaria",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E224",
+    "nombre": "Universidad pública · Valencia",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Valencia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E225",
+    "nombre": "Turpimar",
+    "descripcion": "Farmacéutica multinacional",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E226",
+    "nombre": "Trurferel",
+    "descripcion": "CRO internacional mediana",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E227",
+    "nombre": "Galvorel",
+    "descripcion": "CRO multinacional",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E228",
+    "nombre": "Linvania",
+    "descripcion": "CRO multinacional",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E229",
+    "nombre": "Serota",
+    "descripcion": "CRO internacional grande",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E230",
+    "nombre": "Centro de investigación público · Madrid",
+    "descripcion": "Centro de investigación público",
+    "area": "Ciencia e investigación",
+    "tamano": "Sector público",
+    "ciudad": "Madrid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E231",
+    "nombre": "Gildania",
+    "descripcion": "Empresa de ciberseguridad",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E232",
+    "nombre": "Curtasa",
+    "descripcion": "Startup de IA aplicada a cardiología",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E233",
+    "nombre": "Cellelia",
+    "descripcion": "Startup de salud materna",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E234",
+    "nombre": "Fordena Producciones",
+    "descripcion": "Productora pequeña de eventos y contenidos",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E235",
+    "nombre": "Estudio Linmovia",
+    "descripcion": "Estudio de audio y podcasts",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E236",
+    "nombre": "Fundación Bansuro",
+    "descripcion": "ONG de cooperación internacional",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E237",
+    "nombre": "Fundación Sonmenia",
+    "descripcion": "ONG de cooperación internacional",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E238",
+    "nombre": "Fundación Qualgesol",
+    "descripcion": "ONG de proyectos sociales",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E239",
+    "nombre": "Crurtaris",
+    "descripcion": "Festival de cine temático",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E240",
+    "nombre": "Vorsedia",
+    "descripcion": "Programa de residencias de cine",
+    "area": "Cultura, medios y diseño",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E241",
+    "nombre": "Plontasa",
+    "descripcion": "Televisión pública",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E242",
+    "nombre": "Farlemar Producciones",
+    "descripcion": "Productora de programas y giras de teatro",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E243",
+    "nombre": "Brolbina Producciones",
+    "descripcion": "Productoras de televisión y eventos (contratos por obra)",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E244",
+    "nombre": "Punposa Producciones",
+    "descripcion": "Productora pequeña de contenidos",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E245",
+    "nombre": "Bolredia",
+    "descripcion": "Proyecto formativo de fotografía",
+    "area": "Educación",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E246",
+    "nombre": "Cribonia",
+    "descripcion": "Pequeño negocio de audio y locuciones (socio)",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E247",
+    "nombre": "Agencia Grorralia",
+    "descripcion": "Agencia de comunicación deportiva",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E248",
+    "nombre": "Agencia Brorfata",
+    "descripcion": "Agencia de noticias",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E249",
+    "nombre": "Agencia Cinrulia",
+    "descripcion": "Agencia creativa de publicidad y vídeo",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E250",
+    "nombre": "Ninsamar Producciones",
+    "descripcion": "Productora pequeña de vídeo y foto",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E251",
+    "nombre": "Diario Tracavia",
+    "descripcion": "Diario de información general",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E252",
+    "nombre": "Panbarel Producciones",
+    "descripcion": "Productora de serie documental",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E253",
+    "nombre": "Fundación Planfuro",
+    "descripcion": "Fundación del sector energético",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E254",
+    "nombre": "Agencia Sulvorel",
+    "descripcion": "Agencia de relaciones públicas",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E255",
+    "nombre": "Agencia Feverel",
+    "descripcion": "Agencia de comunicación de gastronomía y turismo",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E256",
+    "nombre": "Diario Nasedia",
+    "descripcion": "Diario regional",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E257",
+    "nombre": "Galpelo",
+    "descripcion": "Revista económica",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E258",
+    "nombre": "Estudio Sirnera",
+    "descripcion": "Estudio de grabación grande",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E259",
+    "nombre": "Estudio Quurfito",
+    "descripcion": "Estudio de grabación",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E260",
+    "nombre": "Lonsana",
+    "descripcion": "Empresa de sonido para giras y festivales",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E261",
+    "nombre": "Merboto",
+    "descripcion": "Orquesta de verbenas",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E262",
+    "nombre": "Pildero",
+    "descripcion": "Orquesta de fiestas y verbenas",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E263",
+    "nombre": "Plalpato Consultores",
+    "descripcion": "Consultora pequeña",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E264",
+    "nombre": "Flilfelia",
+    "descripcion": "Revista cultural",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E265",
+    "nombre": "Estudio Plonveto",
+    "descripcion": "Estudio de diseño industrial y mobiliario",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E266",
+    "nombre": "Estudio Quildaris",
+    "descripcion": "Estudio de diseño editorial y web",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E267",
+    "nombre": "Agencia Flolsalo",
+    "descripcion": "Agencia de publicidad y diseño",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E268",
+    "nombre": "Ayuntamiento · Sevilla",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Sevilla",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E269",
+    "nombre": "Ayuntamiento · Córdoba",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Córdoba",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E270",
+    "nombre": "Trolbelia",
+    "descripcion": "Empresa de gestión de piscinas",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E271",
+    "nombre": "Rememar",
+    "descripcion": "Club de atletismo",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Sevilla",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E272",
+    "nombre": "Cerbolo",
+    "descripcion": "Biblioteca y centro social de barrio",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Sevilla",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E273",
+    "nombre": "Datolia",
+    "descripcion": "Empresa de gestión de patrimonio y museografía",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E274",
+    "nombre": "Forcavia",
+    "descripcion": "Empresa de diseño de museos y exposiciones",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E275",
+    "nombre": "Gardara",
+    "descripcion": "Empresa de servicios culturales (contrata en una fundación)",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E276",
+    "nombre": "Diario Malfoto",
+    "descripcion": "Diario de información general",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E277",
+    "nombre": "Ediciones Giseta",
+    "descripcion": "Editorial independiente pequeña",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E278",
+    "nombre": "Agencia Velpilia",
+    "descripcion": "Agencia de corrección y edición académica",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E279",
+    "nombre": "Trilnovia",
+    "descripcion": "Empresa de simulación",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E280",
+    "nombre": "Estudio Quarnovia",
+    "descripcion": "Estudio indie de videojuegos (cofundado)",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E281",
+    "nombre": "Agencia Lolrunia",
+    "descripcion": "Agencia de desarrollo web",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E282",
+    "nombre": "Restaurante Crorgemar",
+    "descripcion": "Restaurante",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E283",
+    "nombre": "Estudio Cadelo",
+    "descripcion": "Estudio pequeño de videojuegos e IA",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E284",
+    "nombre": "Agencia Plollera",
+    "descripcion": "Agencia de interpretación para servicios públicos",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E285",
+    "nombre": "Semenia",
+    "descripcion": "Empresa adjudicataria de interpretación para servicios públicos",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E286",
+    "nombre": "Ediciones Bervaris",
+    "descripcion": "Editorial de guías de viaje",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Estados Unidos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E287",
+    "nombre": "Restaurante Ganmasol",
+    "descripcion": "Bar de pintxos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E288",
+    "nombre": "Grorlaro",
+    "descripcion": "Asador",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E289",
+    "nombre": "Restaurante Fleparis",
+    "descripcion": "Restaurante tradicional del centro",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E290",
+    "nombre": "Restaurante Trolcosa",
+    "descripcion": "Restaurante de cocina latina",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E291",
+    "nombre": "Restaurante Grolfuro",
+    "descripcion": "Restaurante de cocina de fusión en el casco viejo",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E292",
+    "nombre": "Restaurante Gruntasa",
+    "descripcion": "Restaurante de alta cocina",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E293",
+    "nombre": "Restaurante Garvita",
+    "descripcion": "Restaurante junto a la playa",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E294",
+    "nombre": "Bodegas Beviro",
+    "descripcion": "Bodega familiar",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Logroño",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E295",
+    "nombre": "Birmilena",
+    "descripcion": "Distribuidora de productos de consumo",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Venezuela)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E296",
+    "nombre": "Laldodia",
+    "descripcion": "Pequeño negocio propio de distribución",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Venezuela)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E297",
+    "nombre": "Quontovia",
+    "descripcion": "Oficina técnica de ingeniería",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E298",
+    "nombre": "Plalvodia",
+    "descripcion": "Importadora de vinos",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E299",
+    "nombre": "Bodegas Trasenia",
+    "descripcion": "Bodega",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Logroño",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E300",
+    "nombre": "Restaurante Quedena",
+    "descripcion": "Bar de vinos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Logroño",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E301",
+    "nombre": "Hotel Rovera",
+    "descripcion": "Cadena hotelera internacional",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E302",
+    "nombre": "Nopadia",
+    "descripcion": "Startup propia de tecnología para alojamientos",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E303",
+    "nombre": "Hotel Bronpoto",
+    "descripcion": "Grupo de hoteles urbanos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E304",
+    "nombre": "Hotel Dalfara",
+    "descripcion": "Cadena hotelera internacional de resorts",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Palma",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E305",
+    "nombre": "Hotel Pinfalia",
+    "descripcion": "Cadena hotelera mallorquina",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Palma",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E306",
+    "nombre": "Hotel Lurrito",
+    "descripcion": "Complejo hotelero vacacional",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E307",
+    "nombre": "Darforel",
+    "descripcion": "Turoperador",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E308",
+    "nombre": "Delgara",
+    "descripcion": "Turoperador",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Alemania)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E309",
+    "nombre": "Agencia Cerbudia",
+    "descripcion": "Agencia de viajes receptiva",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E310",
+    "nombre": "Plalsalena",
+    "descripcion": "Empresa de turismo activo",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E311",
+    "nombre": "Asociación Plorero",
+    "descripcion": "Asociación de intervención social con jóvenes",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E312",
+    "nombre": "Tiendas Gonvuna",
+    "descripcion": "Tienda de material deportivo",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E313",
+    "nombre": "Agencia Flulrevia",
+    "descripcion": "Agencia de circuitos turísticos por Europa",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E314",
+    "nombre": "Instituto o colegio público · Las Palmas de Gran Canaria",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E315",
+    "nombre": "Lerdota",
+    "descripcion": "Empresa de gestión de cobros",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E316",
+    "nombre": "Agencia Berlonia",
+    "descripcion": "Agencia de viajes pequeña",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E317",
+    "nombre": "Talleres Surmemar",
+    "descripcion": "Taller de diseñador independiente",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E318",
+    "nombre": "Talleres Lulero",
+    "descripcion": "Taller de diseño de autor",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E319",
+    "nombre": "Tiendas Flolmaro",
+    "descripcion": "Tienda de moda",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "A Coruña",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E320",
+    "nombre": "Talleres Quolbera",
+    "descripcion": "Taller textil proveedor de un gran grupo",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "A Coruña",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E321",
+    "nombre": "Estudio Cilrara",
+    "descripcion": "Estudio de arquitectura",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E322",
+    "nombre": "Quofelo",
+    "descripcion": "Empresa de servicios técnicos para arquitectos",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Oviedo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E323",
+    "nombre": "Torrodia",
+    "descripcion": "Firma de moda nupcial",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E324",
+    "nombre": "Lorpemar",
+    "descripcion": "Marca de moda premium",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E325",
+    "nombre": "Lerdoris",
+    "descripcion": "Firma de moda de lujo",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E326",
+    "nombre": "Bongelo",
+    "descripcion": "Firma internacional de moda",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E327",
+    "nombre": "Grortusol",
+    "descripcion": "Marca internacional de material deportivo",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E328",
+    "nombre": "Asociación Tabiro",
+    "descripcion": "Asociación de apoyo al emprendimiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E329",
+    "nombre": "Gongelo",
+    "descripcion": "Club de fútbol base",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Colombia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E330",
+    "nombre": "Lepoto",
+    "descripcion": "Cadena de gimnasios",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Colombia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E331",
+    "nombre": "Dunruta",
+    "descripcion": "Club de fútbol",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E332",
+    "nombre": "Braldinia",
+    "descripcion": "Club de fútbol de barrio",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E333",
+    "nombre": "Mantamar",
+    "descripcion": "Programa deportivo universitario",
+    "area": "Educación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Extranjero (Estados Unidos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E334",
+    "nombre": "Quenralo",
+    "descripcion": "Club de baloncesto profesional",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Asia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E335",
+    "nombre": "Garfevia",
+    "descripcion": "Centro de entrenamiento",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E336",
+    "nombre": "Firtodia",
+    "descripcion": "Club de baloncesto profesional",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Oriente Medio)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E337",
+    "nombre": "Mevonia",
+    "descripcion": "Empresa de servicios de mantenimiento y limpieza",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E338",
+    "nombre": "Tiendas Busisa",
+    "descripcion": "Red de franquicias de comercio",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E339",
+    "nombre": "Notelia",
+    "descripcion": "Empresa de organización de eventos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E340",
+    "nombre": "Restaurante Crelmesol",
+    "descripcion": "Restaurante propio",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E341",
+    "nombre": "Restaurante Cralorel",
+    "descripcion": "Restaurante en apertura (proyecto propio)",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E342",
+    "nombre": "Restaurante Paldalo",
+    "descripcion": "Bar restaurante propio",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E343",
+    "nombre": "Rallilia",
+    "descripcion": "Franquicia de comida rápida",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E344",
+    "nombre": "Restaurante Pondilena",
+    "descripcion": "Restaurante de cocina mediterránea",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E345",
+    "nombre": "Nerfelo",
+    "descripcion": "Empresa de servicios informáticos",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E346",
+    "nombre": "Trallelo",
+    "descripcion": "Distribuidora de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E347",
+    "nombre": "Birrera",
+    "descripcion": "Distribuidora de alimentación para hostelería",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E348",
+    "nombre": "Grerfisa Consultores",
+    "descripcion": "Consultora para restaurantes y desarrollo de franquicias",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E349",
+    "nombre": "Crantolo",
+    "descripcion": "Startup de comida para llevar con tecnología propia",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E350",
+    "nombre": "Asociación Cenlora",
+    "descripcion": "Asociación de agricultura ecológica",
+    "area": "Agroalimentación",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Almería",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E351",
+    "nombre": "Menana",
+    "descripcion": "Empresa de producción y comercialización de hortalizas ecológicas",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Almería",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E352",
+    "nombre": "Roncolia",
+    "descripcion": "Empresa de inspección y control de calidad hortícola",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Almería",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E353",
+    "nombre": "Fifedia",
+    "descripcion": "Distribuidora de fitosanitarios",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E354",
+    "nombre": "Bogota",
+    "descripcion": "Comercializadora de hortalizas",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Almería",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E355",
+    "nombre": "Larsasa",
+    "descripcion": "Multinacional de semillas hortícolas",
+    "area": "Agroalimentación",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Almería",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E356",
+    "nombre": "Menfinia",
+    "descripcion": "Centro tecnológico de automoción",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Vigo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E357",
+    "nombre": "Fenravia",
+    "descripcion": "Empresa de servicios de ingeniería industrial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Vigo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E358",
+    "nombre": "Calvadia",
+    "descripcion": "Compañía eléctrica (central hidroeléctrica)",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Centroamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E359",
+    "nombre": "Certerel",
+    "descripcion": "Promotora de plantas solares",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E360",
+    "nombre": "Gurlona",
+    "descripcion": "Ingeniería de proyectos fotovoltaicos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E361",
+    "nombre": "Volbona",
+    "descripcion": "Subcontrata de instalaciones de telefonía",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E362",
+    "nombre": "Pulpidia",
+    "descripcion": "Subcontrata de despliegue de redes de telecomunicaciones",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Pamplona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E363",
+    "nombre": "Trancana",
+    "descripcion": "Subcontrata de despliegue de redes de telecomunicaciones",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E364",
+    "nombre": "Nonmasa",
+    "descripcion": "Empresa de instalaciones eléctricas",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E365",
+    "nombre": "Ayuntamiento · Las Palmas de Gran Canaria",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E366",
+    "nombre": "Bredemar",
+    "descripcion": "Ingeniería de infraestructuras aeroportuarias",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E367",
+    "nombre": "Benmalo Consultores",
+    "descripcion": "Consultora de asistencia técnica a la Administración",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E368",
+    "nombre": "Trilmaro",
+    "descripcion": "Empresa de paquetería",
+    "area": "Logística",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E369",
+    "nombre": "Flonmedia",
+    "descripcion": "Distribuidora de material eléctrico",
+    "area": "Logística",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E370",
+    "nombre": "Belferel",
+    "descripcion": "Distribuidora de bebidas",
+    "area": "Logística",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E371",
+    "nombre": "Fercania",
+    "descripcion": "Distribuidora de climatización",
+    "area": "Logística",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E372",
+    "nombre": "Flelcedia",
+    "descripcion": "Transitaria del puerto",
+    "area": "Logística",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E373",
+    "nombre": "Raltora",
+    "descripcion": "Distribuidora farmacéutica",
+    "area": "Logística",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Pamplona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E374",
+    "nombre": "Quamisol",
+    "descripcion": "Central térmica",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E375",
+    "nombre": "Crartovia",
+    "descripcion": "Empresa de operación y mantenimiento de parques eólicos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E376",
+    "nombre": "Trelparel",
+    "descripcion": "Empresa de servicios de mantenimiento industrial",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Pamplona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E377",
+    "nombre": "Crilparel",
+    "descripcion": "Centro tecnológico aeroespacial",
+    "area": "Ciencia e investigación",
+    "tamano": "Universidad / centro de investigación",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E378",
+    "nombre": "Vebulia",
+    "descripcion": "Empresa de simulación de vuelo",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E379",
+    "nombre": "Galpemar",
+    "descripcion": "Empresa de aeroestructuras",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E380",
+    "nombre": "Fafona",
+    "descripcion": "Empresa de aeroestructuras",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E381",
+    "nombre": "Flalmidia",
+    "descripcion": "Operador de trabajos aéreos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E382",
+    "nombre": "Crarcamar",
+    "descripcion": "Empresa de mantenimiento aeronáutico",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Irlanda)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E383",
+    "nombre": "Dontulo",
+    "descripcion": "Ingeniería EPC multinacional de refino y química",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Tarragona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E384",
+    "nombre": "Gronvulo",
+    "descripcion": "Empresa de tratamiento de superficies metálicas",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Caribe)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E385",
+    "nombre": "Gitolo",
+    "descripcion": "Empresa de mantenimiento industrial para refinerías",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Tarragona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E386",
+    "nombre": "Trapelo",
+    "descripcion": "Fabricante de adhesivos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Tarragona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E387",
+    "nombre": "Milbolia",
+    "descripcion": "Gimnasio",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E388",
+    "nombre": "Construcciones Planaro",
+    "descripcion": "Constructora de villas de lujo",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E389",
+    "nombre": "Administración General del Estado · Extranjero (Sudamérica)",
+    "descripcion": "Administración General del Estado",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Extranjero (Sudamérica)",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E390",
+    "nombre": "Gilfavia",
+    "descripcion": "Empresa de acondicionamiento acústico",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Sudamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E391",
+    "nombre": "Construcciones Marbesa",
+    "descripcion": "Constructora de villas y urbanizaciones",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E392",
+    "nombre": "Administración General del Estado · Cádiz",
+    "descripcion": "Administración General del Estado",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Cádiz",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E393",
+    "nombre": "Buldovia",
+    "descripcion": "Oficina técnica de ingeniería naval",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Cádiz",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E394",
+    "nombre": "Flelbato",
+    "descripcion": "Empresa de ingeniería naval",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Cádiz",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E395",
+    "nombre": "Velraris",
+    "descripcion": "Ingeniería de proyectos navales y offshore",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Cádiz",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E396",
+    "nombre": "Universidad pública · Cádiz",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Cádiz",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E397",
+    "nombre": "Pirtora",
+    "descripcion": "Naviera de ferris",
+    "area": "Logística",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Cádiz",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E398",
+    "nombre": "Grelcelia",
+    "descripcion": "Naviera de cabotaje",
+    "area": "Logística",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Cádiz",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E399",
+    "nombre": "Instituto o colegio público · Cádiz",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Cádiz",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E400",
+    "nombre": "Bronreta",
+    "descripcion": "Naviera de carga",
+    "area": "Logística",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Cádiz",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E401",
+    "nombre": "Dunvaris",
+    "descripcion": "Empresa de recubrimientos metálicos",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E402",
+    "nombre": "Plardilena",
+    "descripcion": "Ingeniería de subestaciones eléctricas",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E403",
+    "nombre": "Brorluvia",
+    "descripcion": "Gran ingeniería de plantas de energía",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E404",
+    "nombre": "Talmesol",
+    "descripcion": "Contratista EPC de plantas de generación",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E405",
+    "nombre": "Cooperativa Solbemar",
+    "descripcion": "Cooperativa industrial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E406",
+    "nombre": "Foguto",
+    "descripcion": "Gran ingeniería de oil & gas",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E407",
+    "nombre": "Fargamar",
+    "descripcion": "Startup de eólica flotante",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E408",
+    "nombre": "Cranvesol",
+    "descripcion": "Fabricante de equipos para oil & gas",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E409",
+    "nombre": "Estudio Flincera",
+    "descripcion": "Estudio de diseño gráfico",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E410",
+    "nombre": "Celgena Consultores",
+    "descripcion": "Consultora de financiación de I+D",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E411",
+    "nombre": "Ediciones Plernolena",
+    "descripcion": "Editorial jurídica con software para despachos",
+    "area": "Derecho y consultoría",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E412",
+    "nombre": "Ralvemar",
+    "descripcion": "Empresa de software para despachos",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E413",
+    "nombre": "Nofirel",
+    "descripcion": "Boutique de headhunting de perfiles comerciales",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E414",
+    "nombre": "Tiendas Planmania",
+    "descripcion": "Comercio minorista",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Venezuela)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E415",
+    "nombre": "Agencia Ternisa",
+    "descripcion": "Agencia de marketing digital",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Venezuela)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E416",
+    "nombre": "Plerdisa",
+    "descripcion": "Empresa de organización de eventos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E417",
+    "nombre": "Agencia Lirbalo",
+    "descripcion": "Agencia inmobiliaria de lujo",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E418",
+    "nombre": "Nellinia",
+    "descripcion": "Plataforma de inversión online",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E419",
+    "nombre": "Vultita",
+    "descripcion": "Empresa de software de gestión de alquileres de un grupo inmobiliario",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E420",
+    "nombre": "Tiendas Duldina",
+    "descripcion": "Pequeña empresa portuguesa de comercio online",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E421",
+    "nombre": "Diario Quidomar",
+    "descripcion": "Periódico digital",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E422",
+    "nombre": "Punsilena",
+    "descripcion": "Startup de comercio electrónico",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E423",
+    "nombre": "Brelguta",
+    "descripcion": "Startup de comercio electrónico de viajes",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E424",
+    "nombre": "Manbusol",
+    "descripcion": "Banco comercial",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Ucrania)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E425",
+    "nombre": "Agencia Nonvenia",
+    "descripcion": "Agencia de publicidad",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Ucrania)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E426",
+    "nombre": "Gersivia",
+    "descripcion": "Startup tecnológica estadounidense",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E427",
+    "nombre": "Taltasa",
+    "descripcion": "Empresa de servicios de limpieza y mantenimiento",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E428",
+    "nombre": "Bragelia",
+    "descripcion": "Proyecto de reclutamiento tecnológico con socios",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E429",
+    "nombre": "Derporis",
+    "descripcion": "Scale-up de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E430",
+    "nombre": "Tarpedia",
+    "descripcion": "Empresa tecnológica",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Norteamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E431",
+    "nombre": "Palbato",
+    "descripcion": "Empresa de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Norteamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E432",
+    "nombre": "Agencia Trenvisol",
+    "descripcion": "Agencia inmobiliaria de gama alta",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Marbella",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E433",
+    "nombre": "Agencia Ferfedia",
+    "descripcion": "Agencia inmobiliaria de gama alta",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Marbella",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E434",
+    "nombre": "Brormelena",
+    "descripcion": "Inmobiliaria pequeña del centro",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E435",
+    "nombre": "Toltara",
+    "descripcion": "Empresa de servicios de mantenimiento industrial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E436",
+    "nombre": "Fundación Sogara",
+    "descripcion": "Recinto de congresos y eventos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E437",
+    "nombre": "Restaurante Collorel",
+    "descripcion": "Restaurante",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E438",
+    "nombre": "Agencia Gilmalena",
+    "descripcion": "Agencia inmobiliaria",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E439",
+    "nombre": "Gardulena",
+    "descripcion": "Pequeña empresa de alimentación",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E440",
+    "nombre": "Universidad pública · Sevilla",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Sevilla",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E441",
+    "nombre": "Grennavia",
+    "descripcion": "Almacén de suministros industriales",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E442",
+    "nombre": "Trelera",
+    "descripcion": "Empresa vasca de equipamiento industrial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E443",
+    "nombre": "Sincesa",
+    "descripcion": "Empresa vasca de equipamiento industrial",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Europa del Este)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E444",
+    "nombre": "Lolnita",
+    "descripcion": "Fabricante de material eléctrico",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E445",
+    "nombre": "Talleres Venrania",
+    "descripcion": "Taller de transformación metálica",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E446",
+    "nombre": "Sentolena",
+    "descripcion": "Empresa de estructuras metálicas",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E447",
+    "nombre": "Lolovia",
+    "descripcion": "Fabricante de componentes metálicos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E448",
+    "nombre": "Vumera",
+    "descripcion": "Fabricante de equipos para instalaciones",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E449",
+    "nombre": "Tonvesa",
+    "descripcion": "Conservera",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E450",
+    "nombre": "Rumorel",
+    "descripcion": "Empresa de servicios de limpieza",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E451",
+    "nombre": "Asesoría Groldesa",
+    "descripcion": "Asesoría de empresas",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E452",
+    "nombre": "Talleres Lanena",
+    "descripcion": "Taller de automóviles",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E453",
+    "nombre": "Crantinia",
+    "descripcion": "Centro de formación",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E454",
+    "nombre": "Ayuntamiento · Murcia",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Murcia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E455",
+    "nombre": "Administración autonómica · Extranjero (Argentina)",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E456",
+    "nombre": "Universidad pública · Extranjero (Argentina)",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Extranjero (Argentina)",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E457",
+    "nombre": "Fundación Brolcisa",
+    "descripcion": "ONG de cooperación",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Murcia",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E458",
+    "nombre": "Mernoro",
+    "descripcion": "Empresa de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E459",
+    "nombre": "Rendolo",
+    "descripcion": "Empresa de investigación de mercados",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E460",
+    "nombre": "Bonrasol",
+    "descripcion": "Empresa de software de encuestas",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E461",
+    "nombre": "Grenbavia",
+    "descripcion": "Scale-up alemana de software de investigación de mercados",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E462",
+    "nombre": "Brenposol",
+    "descripcion": "Multinacional de software empresarial",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E463",
+    "nombre": "Dolminia",
+    "descripcion": "Empresa europea de software",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E464",
+    "nombre": "Salladia",
+    "descripcion": "Empresa propia de importación y distribución mayorista",
+    "area": "Logística",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E465",
+    "nombre": "Grermato",
+    "descripcion": "Pyme de material de telecomunicaciones",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E466",
+    "nombre": "Agencia Tonboris",
+    "descripcion": "Agencia de marketing",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E467",
+    "nombre": "Quollelia",
+    "descripcion": "Empresa de productos de diseño",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E468",
+    "nombre": "Trorrarel Consultores",
+    "descripcion": "Consultora jurídica especializada en automoción",
+    "area": "Derecho y consultoría",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E469",
+    "nombre": "Vurveris",
+    "descripcion": "Concesionario de coches",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E470",
+    "nombre": "Quipona",
+    "descripcion": "Concesionario de coches",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E471",
+    "nombre": "Dalsivia",
+    "descripcion": "Grupo de concesionarios",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E472",
+    "nombre": "Sabalo",
+    "descripcion": "Concesionario de una marca de coches recién llegada a España",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E473",
+    "nombre": "Asociación Quontita",
+    "descripcion": "Asociación de pacientes",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Valencia",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E474",
+    "nombre": "Quetesol",
+    "descripcion": "Empresa de cuidados a domicilio para mayores y dependientes",
+    "area": "Sector público y tercer sector",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E475",
+    "nombre": "Quunsadia",
+    "descripcion": "Vehículo de inversión en startups",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E476",
+    "nombre": "Volrelia",
+    "descripcion": "Pyme industrial familiar",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E477",
+    "nombre": "Celladia Consultores",
+    "descripcion": "Consultora de sostenibilidad",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E478",
+    "nombre": "Bencuto",
+    "descripcion": "Startup climática",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E479",
+    "nombre": "Plirnata",
+    "descripcion": "Entidad social con programa de incubación para emprendedores migrantes",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Valencia",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E480",
+    "nombre": "Fundación Tupito",
+    "descripcion": "Fundación de emprendimiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Valencia",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E481",
+    "nombre": "Universidad pública · Extranjero (Venezuela)",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Extranjero (Venezuela)",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E482",
+    "nombre": "Relgusa",
+    "descripcion": "Entidad social de inserción laboral",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E483",
+    "nombre": "Fundación Grersuvia",
+    "descripcion": "Fundación de apoyo al emprendimiento inclusivo",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Valencia",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E484",
+    "nombre": "Asociación Nentidia",
+    "descripcion": "Asociación de apoyo al emprendimiento femenino",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Valencia",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E485",
+    "nombre": "Docidia",
+    "descripcion": "Pequeña empresa de inserción",
+    "area": "Sector público y tercer sector",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E486",
+    "nombre": "Fundación Malneta",
+    "descripcion": "ONG de cooperación al desarrollo",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Extranjero (Centroamérica)",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E487",
+    "nombre": "Fundación Ralnesol",
+    "descripcion": "ONG internacional de educación",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Extranjero (Caribe)",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E488",
+    "nombre": "Fundación Rerdumar",
+    "descripcion": "Fundación de una gran empresa",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E489",
+    "nombre": "Fundación Rarlana",
+    "descripcion": "ONG de desarrollo grande",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E490",
+    "nombre": "Ayuntamiento · Barcelona",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Barcelona",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E491",
+    "nombre": "Fundación Tenrelena",
+    "descripcion": "Fundación de acción social",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Barcelona",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E492",
+    "nombre": "Fundación Lurvoto",
+    "descripcion": "Fundación social grande",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Barcelona",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E493",
+    "nombre": "Fundación Belmilo",
+    "descripcion": "Fundación de inclusión digital",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Madrid",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E494",
+    "nombre": "Diario Quonfusa",
+    "descripcion": "Periódico regional",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E495",
+    "nombre": "Agencia Dorgoro",
+    "descripcion": "Agencia de marketing digital",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E496",
+    "nombre": "Lollosa",
+    "descripcion": "Startup de comercio electrónico",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E497",
+    "nombre": "Cunbilia",
+    "descripcion": "Startup de viajes",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (India)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E498",
+    "nombre": "Agencia Querleto",
+    "descripcion": "Agencia de diseño",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E499",
+    "nombre": "Estudio Brerfera",
+    "descripcion": "Estudio creativo",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E500",
+    "nombre": "Crirlalo",
+    "descripcion": "Startup tecnológica",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E501",
+    "nombre": "Renpomar",
+    "descripcion": "Fabricante de automóviles",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Latinoamérica)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E502",
+    "nombre": "Dalgoto",
+    "descripcion": "Fabricante de automóviles",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Francia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E503",
+    "nombre": "Mallalia",
+    "descripcion": "Startup europea de software B2B",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E504",
+    "nombre": "Estudio Qualrovia",
+    "descripcion": "Estudio de arquitectura",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Países Bajos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E505",
+    "nombre": "Estudio Donlota",
+    "descripcion": "Estudio de arquitectura grande",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E506",
+    "nombre": "Estudio Delsara",
+    "descripcion": "Estudio de arquitectura grande",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Oviedo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E507",
+    "nombre": "Qualcota",
+    "descripcion": "Banco extranjero",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E508",
+    "nombre": "Planferel",
+    "descripcion": "Banco extranjero",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Reino Unido)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E509",
+    "nombre": "Plonfodia",
+    "descripcion": "Banco extranjero",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Suecia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E510",
+    "nombre": "Asesoría Napita",
+    "descripcion": "Gestoría",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E511",
+    "nombre": "Malcadia",
+    "descripcion": "Empresa local de servicios turísticos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Santa Cruz de Tenerife",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E512",
+    "nombre": "Nannero Consultores",
+    "descripcion": "Consultora de selección internacional",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Santa Cruz de Tenerife",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E513",
+    "nombre": "Dabonia",
+    "descripcion": "Empresa de ciberseguridad",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Santa Cruz de Tenerife",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E514",
+    "nombre": "Restaurante Troloris",
+    "descripcion": "Restaurante",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E515",
+    "nombre": "Trelsaro",
+    "descripcion": "Empresa biotecnológica pequeña",
+    "area": "Ciencia e investigación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E516",
+    "nombre": "Restaurante Trelvito",
+    "descripcion": "Bar-restaurante",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "León",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E517",
+    "nombre": "Hospital público · León",
+    "descripcion": "Hospital público",
+    "area": "Salud",
+    "tamano": "Sector público",
+    "ciudad": "León",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E518",
+    "nombre": "Gurdulo",
+    "descripcion": "Industria cárnica",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Teruel",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E519",
+    "nombre": "Asesoría Vilnasol",
+    "descripcion": "Asesoría fiscal y contable",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Teruel",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E520",
+    "nombre": "Administración autonómica · Teruel",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Teruel",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E521",
+    "nombre": "Mannina",
+    "descripcion": "Empresa de distribución",
+    "area": "Logística",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Cáceres",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E522",
+    "nombre": "Hotel Quarcosa",
+    "descripcion": "Alojamiento rural",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Cáceres",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E523",
+    "nombre": "Lerdelia",
+    "descripcion": "Startup de herramientas digitales para ganadería",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Lugo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E524",
+    "nombre": "Brarseta",
+    "descripcion": "Empresa de talleres educativos de ciencia y tecnología",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Lugo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E525",
+    "nombre": "Pibeto",
+    "descripcion": "Marca de moda española mediana",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E526",
+    "nombre": "Tiendas Fatoris",
+    "descripcion": "Cadena de tiendas de material deportivo",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Vigo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E527",
+    "nombre": "Grartalo",
+    "descripcion": "Cadena de librerías",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E528",
+    "nombre": "Fernonia",
+    "descripcion": "Cadena de electrónica y telefonía",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E529",
+    "nombre": "Agencia Brendovia",
+    "descripcion": "Agencia de diseño web",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E530",
+    "nombre": "Coboris",
+    "descripcion": "Cadena de moda infantil",
+    "area": "Retail y moda",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E531",
+    "nombre": "Agencia Bundamar",
+    "descripcion": "Agencia de marketing",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Alicante",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E532",
+    "nombre": "Gondaro",
+    "descripcion": "Startup de equipamiento deportivo",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Alicante",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E533",
+    "nombre": "Rabero",
+    "descripcion": "Empresa de stands y eventos",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Alicante",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E534",
+    "nombre": "Sinsosol",
+    "descripcion": "Empresa de rehabilitación energética de edificios",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E535",
+    "nombre": "Forsana",
+    "descripcion": "Empresa de viajes online",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E536",
+    "nombre": "Normena",
+    "descripcion": "Empresa de datos y scouting deportivo",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E537",
+    "nombre": "Agencia Farcelo",
+    "descripcion": "Agencia digital",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E538",
+    "nombre": "Agencia Narlasa",
+    "descripcion": "Agencia de diseño y desarrollo web",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E539",
+    "nombre": "Burnuvia",
+    "descripcion": "Startup tecnológica",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E540",
+    "nombre": "Demeris",
+    "descripcion": "Fondo de capital riesgo en fase semilla",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E541",
+    "nombre": "Talvovia",
+    "descripcion": "Fondo de capital riesgo europeo de serie A",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E542",
+    "nombre": "Nervira",
+    "descripcion": "Family office con inversión de impacto",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E543",
+    "nombre": "Ponasa",
+    "descripcion": "Empresa de software",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E544",
+    "nombre": "Vinnevia",
+    "descripcion": "Empresa tecnológica internacional con equipo remoto en España",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E545",
+    "nombre": "Lorvana",
+    "descripcion": "Startup de autoconsumo solar",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E546",
+    "nombre": "Quolbudia",
+    "descripcion": "Servicer de carteras de préstamos",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E547",
+    "nombre": "Naldenia",
+    "descripcion": "Marca de mobiliario de diseño",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E548",
+    "nombre": "Dorfarel",
+    "descripcion": "Empresa extranjera que contrata asistentes de dirección en remoto",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E549",
+    "nombre": "Solgilo",
+    "descripcion": "Startup de seguros digitales",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Bilbao",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E550",
+    "nombre": "Dobero",
+    "descripcion": "Firma de interim management y CFO externalizado",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E551",
+    "nombre": "Termalena Abogados",
+    "descripcion": "Despacho de abogados de familia y herencias",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E552",
+    "nombre": "Asesoría Bucevia",
+    "descripcion": "Asesoría fiscal para particulares",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E553",
+    "nombre": "Tulenia",
+    "descripcion": "Notaría",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E554",
+    "nombre": "Flicosa Abogados",
+    "descripcion": "Despacho de graduado social",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Murcia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E555",
+    "nombre": "Asesoría Flunfena",
+    "descripcion": "Asesoría fiscal y contable sin departamento laboral",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E556",
+    "nombre": "Senporis",
+    "descripcion": "Pyme industrial con departamento de recursos humanos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E557",
+    "nombre": "Rersalia",
+    "descripcion": "Empresa de dispositivos médicos",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E558",
+    "nombre": "Carsera",
+    "descripcion": "Empresa de wearables de salud",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E559",
+    "nombre": "Academia Pillara",
+    "descripcion": "Academia de formación profesional sanitaria",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E560",
+    "nombre": "Grelvolia Consultores",
+    "descripcion": "Consultora de acceso al mercado farmacéutico",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E561",
+    "nombre": "Plulcora",
+    "descripcion": "Biotech americana con filial en España",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E562",
+    "nombre": "Ternuna",
+    "descripcion": "Startup de diseño de proteínas",
+    "area": "Ciencia e investigación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E563",
+    "nombre": "Quelcidia",
+    "descripcion": "Empresa de nutracéuticos y extractos naturales",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E564",
+    "nombre": "Laboratorios Dandata",
+    "descripcion": "Laboratorio farmacéutico mediano",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E565",
+    "nombre": "Tondudia",
+    "descripcion": "Empresa de biocontrol de plagas",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Almería",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E566",
+    "nombre": "Grarurel",
+    "descripcion": "Plataforma de cursos online",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E567",
+    "nombre": "Rurgira",
+    "descripcion": "Empresa de software de gestión de obra",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E568",
+    "nombre": "Ferbadia",
+    "descripcion": "Pyme de componentes metálicos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valladolid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E569",
+    "nombre": "Netomar",
+    "descripcion": "Industria agroalimentaria regional",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Salamanca",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E570",
+    "nombre": "Rotasa",
+    "descripcion": "Empresa de diagnóstico in vitro",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E571",
+    "nombre": "Escuela Corrania",
+    "descripcion": "Colegio concertado con departamento de orientación",
+    "area": "Educación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E572",
+    "nombre": "Clínica Dusiris",
+    "descripcion": "Clínica de fisioterapia deportiva",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "A Coruña",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E573",
+    "nombre": "Trarmasa",
+    "descripcion": "Cadena de gimnasios",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "A Coruña",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E574",
+    "nombre": "Plisalia",
+    "descripcion": "Empresa de genómica",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E575",
+    "nombre": "Clínica Plecalo",
+    "descripcion": "Grupo de clínicas de reproducción asistida",
+    "area": "Salud",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E576",
+    "nombre": "Centro de investigación público · Valencia",
+    "descripcion": "Centro de investigación público",
+    "area": "Ciencia e investigación",
+    "tamano": "Sector público",
+    "ciudad": "Valencia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E577",
+    "nombre": "Escuela Perbolia",
+    "descripcion": "Escuela de cine y audiovisual",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E578",
+    "nombre": "Tiendas Dirmurel",
+    "descripcion": "Pymes de hostelería y comercio",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E579",
+    "nombre": "Trirlita Producciones",
+    "descripcion": "Productora de cine independiente",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E580",
+    "nombre": "Larnato",
+    "descripcion": "Promotora de conciertos y salas",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E581",
+    "nombre": "Ayuntamiento · Valencia",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Valencia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E582",
+    "nombre": "Granrolo",
+    "descripcion": "Empresa de eventos de empresa",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E583",
+    "nombre": "Fundación Bavera",
+    "descripcion": "Fundación cultural privada",
+    "area": "Cultura, medios y diseño",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Sevilla",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E584",
+    "nombre": "Administración autonómica · Sevilla",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Sevilla",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E585",
+    "nombre": "Administración autonómica · Barcelona",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Barcelona",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E586",
+    "nombre": "Gurtaro",
+    "descripcion": "Empresa de compraventa de barcos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Palma",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E587",
+    "nombre": "Filvevia",
+    "descripcion": "Inmobiliaria de vivienda de alto nivel",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Palma",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E588",
+    "nombre": "Agencia Quolsena",
+    "descripcion": "Agencia de comunicación",
+    "area": "Marketing y RR. HH.",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Palma",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E589",
+    "nombre": "Ridarel Abogados",
+    "descripcion": "Despacho de abogados de extranjería",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E590",
+    "nombre": "Fundación Greveto",
+    "descripcion": "ONG de atención a migrantes",
+    "area": "Sector público y tercer sector",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Granada",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E591",
+    "nombre": "Fundación Telmuvia",
+    "descripcion": "Museo o fundación con departamento de publicaciones",
+    "area": "Cultura, medios y diseño",
+    "tamano": "ONG / tercer sector",
+    "ciudad": "Granada",
+    "tipo": "Tercer sector"
+  },
+  {
+    "empresa_id": "E592",
+    "nombre": "Administración autonómica · Granada",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Granada",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E593",
+    "nombre": "Ayuntamiento · San Sebastián",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "San Sebastián",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E594",
+    "nombre": "Saldemar",
+    "descripcion": "Inmobiliaria especializada en traspasos de locales de hostelería",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E595",
+    "nombre": "Pesonia",
+    "descripcion": "Residencia de mayores",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "San Sebastián",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E596",
+    "nombre": "Bodegas Tolduris",
+    "descripcion": "Importador de vinos que trabaja con bodegas pequeñas",
+    "area": "Agroalimentación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Escandinavia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E597",
+    "nombre": "Restaurante Sorpidia",
+    "descripcion": "Distribuidor de vino para restaurantes",
+    "area": "Agroalimentación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Estados Unidos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E598",
+    "nombre": "Noldomar",
+    "descripcion": "Grupo bodeguero con varias denominaciones de origen",
+    "area": "Agroalimentación",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Logroño",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E599",
+    "nombre": "Plenderel",
+    "descripcion": "Turoperador con mucho peso en Baleares",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Palma",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E600",
+    "nombre": "Instituto o colegio público · Palma",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Palma",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E601",
+    "nombre": "Escuela Guncena",
+    "descripcion": "Escuela de formación de guías y animadores turísticos",
+    "area": "Educación",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E602",
+    "nombre": "Escuela Gancasa",
+    "descripcion": "Escuela de deportes náuticos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E603",
+    "nombre": "Asesoría Dermira",
+    "descripcion": "Gestoría y asesoría contable",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Las Palmas de Gran Canaria",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E604",
+    "nombre": "Dunvania",
+    "descripcion": "Marca de moda gallega mediana",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Vigo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E605",
+    "nombre": "Crorgosol",
+    "descripcion": "Marca de moda sostenible",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Portugal)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E606",
+    "nombre": "Tiendas Volpelena",
+    "descripcion": "Tienda multimarca de diseño de autor",
+    "area": "Retail y moda",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E607",
+    "nombre": "Dolpalia",
+    "descripcion": "Finca para bodas y eventos",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E608",
+    "nombre": "Bongolia",
+    "descripcion": "Empresa mediana de productos sanitarios",
+    "area": "Salud",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E609",
+    "nombre": "Flonfesa",
+    "descripcion": "Family office que invierte en hostelería independiente",
+    "area": "Finanzas y seguros",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E610",
+    "nombre": "Centro de investigación público · Almería",
+    "descripcion": "Centro de investigación público",
+    "area": "Ciencia e investigación",
+    "tamano": "Sector público",
+    "ciudad": "Almería",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E611",
+    "nombre": "Rondeto",
+    "descripcion": "Startup de agricultura de precisión",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Almería",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E612",
+    "nombre": "Universidad pública · Almería",
+    "descripcion": "Universidad pública",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Almería",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E613",
+    "nombre": "Branseto",
+    "descripcion": "Ingeniería de eólica marina",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "A Coruña",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E614",
+    "nombre": "Talleres Quopalo",
+    "descripcion": "Taller de calderería para eólica marina",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Vigo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E615",
+    "nombre": "Dolalo",
+    "descripcion": "Startup de hidrógeno verde",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Vigo",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E616",
+    "nombre": "Ayuntamiento · Madrid",
+    "descripcion": "Ayuntamiento",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Madrid",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E617",
+    "nombre": "Carrana",
+    "descripcion": "Empresa de transporte por carretera",
+    "area": "Logística",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Valencia",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E618",
+    "nombre": "Bimerel",
+    "descripcion": "Fabricante de cerámica",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Castellón de la Plana",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E619",
+    "nombre": "Bilvana",
+    "descripcion": "Startup de drones",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E620",
+    "nombre": "Melnara",
+    "descripcion": "Empresa del sector espacial",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E621",
+    "nombre": "Plavelena",
+    "descripcion": "Empresa de defensa y sistemas electrónicos",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E622",
+    "nombre": "Plergesol",
+    "descripcion": "Centro de mantenimiento de aviones",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E623",
+    "nombre": "Fliramar",
+    "descripcion": "Empresa de hidrógeno verde",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Tarragona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E624",
+    "nombre": "Estudio Numonia",
+    "descripcion": "Estudio de arquitectura extranjero con proyectos en la costa",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E625",
+    "nombre": "Nartelia",
+    "descripcion": "Empresa de gestión de obra para clientes extranjeros",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E626",
+    "nombre": "Vinmera",
+    "descripcion": "Promotora de eólica marina",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Norte de Europa)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E627",
+    "nombre": "Soburel",
+    "descripcion": "Astillero",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Extranjero (Noruega)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E628",
+    "nombre": "Crortona",
+    "descripcion": "Gestora de patrimonios",
+    "area": "Finanzas y seguros",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Canadá)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E629",
+    "nombre": "Asesoría Trelcara",
+    "descripcion": "Asesoría fiscal para no residentes",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Málaga",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E630",
+    "nombre": "Agencia Fennevia",
+    "descripcion": "Agencia inmobiliaria escandinava con clientes en la Costa del Sol",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Escandinavia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E631",
+    "nombre": "Ponvoro",
+    "descripcion": "Broker inmobiliario internacional",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Países Bajos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E632",
+    "nombre": "Clínica Flalnelena",
+    "descripcion": "Clínica dental con varias sedes",
+    "area": "Salud",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E633",
+    "nombre": "Agencia Plerrolo",
+    "descripcion": "Agencia de publicidad y redes sociales",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Sevilla",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E634",
+    "nombre": "Construcciones Nerperis",
+    "descripcion": "Distribuidor de automatismos y material de construcción",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (México)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E635",
+    "nombre": "Sulperis",
+    "descripcion": "Distribuidor de material industrial",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Colombia)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E636",
+    "nombre": "Forfesa",
+    "descripcion": "Importador de automatismos",
+    "area": "Industria y energía",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Extranjero (Chile)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E637",
+    "nombre": "Flisomar",
+    "descripcion": "Distribuidor de equipos de climatización",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Marruecos)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E638",
+    "nombre": "Crarmeto",
+    "descripcion": "Importador de material para instalaciones",
+    "area": "Construcción e inmobiliaria",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Extranjero (Oriente Medio)",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E639",
+    "nombre": "Administración autonómica · Murcia",
+    "descripcion": "Administración autonómica",
+    "area": "Sector público y tercer sector",
+    "tamano": "Sector público",
+    "ciudad": "Murcia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E640",
+    "nombre": "Grerrimar",
+    "descripcion": "Distribuidor de recambios de automóvil",
+    "area": "Logística",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E641",
+    "nombre": "Landoro",
+    "descripcion": "Empresa de formación técnica",
+    "area": "Educación",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E642",
+    "nombre": "Estudio Flalcana",
+    "descripcion": "Estudio de diseño de producto digital",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E643",
+    "nombre": "Asesoría Romoto",
+    "descripcion": "Gestoría con muchos clientes pyme",
+    "area": "Derecho y consultoría",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E644",
+    "nombre": "Lormito",
+    "descripcion": "Aceleradora de startups",
+    "area": "Tecnología",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E645",
+    "nombre": "Flarduta",
+    "descripcion": "Centro de atención al cliente multilingüe",
+    "area": "Tecnología",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Santa Cruz de Tenerife",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E646",
+    "nombre": "Leltodia",
+    "descripcion": "Empresa de gestión cultural y visitas guiadas a patrimonio",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Granada",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E647",
+    "nombre": "Vulolo",
+    "descripcion": "Empresa con equipo de control de gestión en remoto",
+    "area": "Finanzas y seguros",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Zaragoza",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E648",
+    "nombre": "Bunsonia",
+    "descripcion": "Empresa de turismo activo y actividades de montaña",
+    "area": "Hostelería, turismo y ocio",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Huesca",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E649",
+    "nombre": "Flircovia",
+    "descripcion": "Fabricante de electrodomésticos",
+    "area": "Industria y energía",
+    "tamano": "Gran empresa (250+)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E650",
+    "nombre": "Plarero",
+    "descripcion": "Distribuidor de soluciones de telecomunicaciones para empresas",
+    "area": "Tecnología",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Barcelona",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E651",
+    "nombre": "Vorroto",
+    "descripcion": "Pyme de fabricación de componentes metálicos",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E652",
+    "nombre": "Instituto o colegio público · Valencia",
+    "descripcion": "Instituto o colegio público",
+    "area": "Educación",
+    "tamano": "Sector público",
+    "ciudad": "Valencia",
+    "tipo": "Pública"
+  },
+  {
+    "empresa_id": "E653",
+    "nombre": "Censuta",
+    "descripcion": "Empresa de juguetes y producto infantil",
+    "area": "Retail y moda",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Alicante",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E654",
+    "nombre": "Grefaro",
+    "descripcion": "Pyme industrial de la provincia que está renovando marca",
+    "area": "Industria y energía",
+    "tamano": "Pyme (50-250)",
+    "ciudad": "Alicante",
+    "tipo": "Privada"
+  },
+  {
+    "empresa_id": "E655",
+    "nombre": "Agencia Flalmota",
+    "descripcion": "Agencia creativa que trabaja en remoto",
+    "area": "Cultura, medios y diseño",
+    "tamano": "Pequeña empresa o startup (<50)",
+    "ciudad": "Madrid",
+    "tipo": "Privada"
+  }
+]

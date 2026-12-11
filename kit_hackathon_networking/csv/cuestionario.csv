@@ -1,0 +1,73 @@
+﻿tabla,columna,pregunta_o_significado,tipo,opciones
+Respuestas,id,Identificador de la respuesta,Texto,
+Respuestas,fecha_respuesta,Fecha en que se respondió la encuesta,Fecha,
+Respuestas,nombre_ficticio,Nombre ficticio (nombre + inicial),Texto,
+Respuestas,genero,Género,Opción única,Mujer · Hombre · No binario · Prefiero no decirlo
+Respuestas,edad_rango,Edad,Opción única,18-24 · 25-34 · 35-44 · 45-54 · 55+
+Respuestas,ciudad,Ciudad donde vive,Texto,
+Respuestas,comunidad_autonoma,Comunidad autónoma,Texto,
+Respuestas,sector,Sector,Texto,
+Respuestas,area,Área: agrupación de sectores añadida para facilitar el análisis,Opción única,"Salud · Educación · Ciencia e investigación · Agroalimentación · Finanzas y seguros · Tecnología · Derecho y consultoría · Sector público y tercer sector · Marketing y RR. HH. · Cultura, medios y diseño · Hostelería, turismo y ocio · Retail y moda · Construcción e inmobiliaria · Industria y energía · Logística"
+Respuestas,rol_actual,Puesto actual,Texto,
+Respuestas,seniority,Nivel,Opción única,Junior · Intermedio · Senior · Mánager · Director/a · C-level
+Respuestas,anos_experiencia_total,"Años de experiencia profesional en total (toda la carrera, también antes de cambiar de sector)",Número,
+Respuestas,tipo_empresa,Tipo de organización donde trabaja,Opción única,Autónomo/freelance · Pequeña empresa o startup (<50) · Pyme (50-250) · Gran empresa (250+) · Sector público · ONG / tercer sector · Universidad / centro de investigación · Sin empresa actualmente
+Respuestas,formacion,Formación,Texto,
+Respuestas,trayectoria,Resumen de su trayectoria (anonimizado),Texto,
+Respuestas,cambios_recientes,Cambios de vida en los últimos 2 años,Texto,
+Respuestas,p01_situacion_laboral,P1. ¿Cuál es tu situación laboral actual?,Opción única,"Empleado/a por cuenta ajena · Empleado/a y buscando cambio · Autónomo/a o freelance · Fundador/a o socio/a · Buscando empleo · Estudiando · En pausa (excedencia, cuidados, sabático) · Funcionario/a"
+Respuestas,p02_situacion_detalle,P2. Cuéntanos brevemente tu situación laboral,Abierta,
+Respuestas,p03_conexiones_nuevas_3m,"P3. Aproximadamente, ¿cuántas conexiones profesionales útiles has hecho en los últimos 3 meses?",Número,
+Respuestas,p04_con_quien_te_has_conectado,P4. ¿Con quién te has conectado últimamente y cómo surgió?,Abierta,
+Respuestas,p05_canales,P5. ¿Qué canales usas para conocer gente a nivel profesional?,Opción múltiple (separadas por ;),"LinkedIn · Eventos presenciales del sector · Meetups y quedadas · Comunidades online (Slack, Discord) · Grupos de WhatsApp o Telegram · Antiguos compañeros de trabajo · Red de antiguos alumnos · Colegio o asociación profesional · Ferias y congresos · Amigos y familia · Coworking · Instagram · X (Twitter) · Ninguno"
+Respuestas,p06_canal_mas_util,P6. ¿Cuál te resulta más útil?,Opción única,"LinkedIn · Eventos presenciales del sector · Meetups y quedadas · Comunidades online (Slack, Discord) · Grupos de WhatsApp o Telegram · Antiguos compañeros de trabajo · Red de antiguos alumnos · Colegio o asociación profesional · Ferias y congresos · Amigos y familia · Coworking · Instagram · X (Twitter) · Ninguno"
+Respuestas,p07_comunidades,P7. ¿En qué comunidades profesionales participas?,Abierta,
+Respuestas,p08_problemas_comunidades,P8. ¿Qué problemas has tenido en esas comunidades?,Abierta,
+Respuestas,p09_reto_profesional,P9. ¿Cuál es tu mayor reto profesional ahora mismo?,Abierta,
+Respuestas,p10_objetivos,P10. ¿Qué quieres conseguir con tu networking en los próximos 6 meses? (hasta 3),Opción múltiple (separadas por ;),Cambiar de trabajo · Cambiar de sector · Conocer gente en mi ciudad · Encontrar mentor/a · Preparar entrevistas con alguien de dentro · Conseguir clientes · Levantar inversión · Encontrar cofundador/a o socios · Contratar talento · Volver al mercado laboral · Ganar visibilidad · Aprender de gente de mi sector · Encontrar proveedores o partners · Mudarme de ciudad o país · Ninguno en concreto
+Respuestas,p11_conexiones_que_buscas,P11. Describe a la persona (o personas) que te gustaría conocer,Abierta,
+Respuestas,p12_mayor_frustracion,P12. ¿Qué es lo que más te frustra al hacer networking?,Abierta,
+Respuestas,p13_que_has_probado,P13. ¿Qué has probado y qué tal te ha ido?,Abierta,
+Respuestas,p14_satisfaccion_red,P14. ¿Cómo de satisfecho/a estás con tu red profesional? (1 nada – 5 mucho),Escala 1-5,
+Respuestas,p15_comodidad_networking,P15. ¿Cómo de cómodo/a te sientes haciendo networking? (1 muy incómodo – 5 muy cómodo),Escala 1-5,
+Respuestas,p16_horas_mes_networking,P16. ¿Cuántas horas al mes dedicas a hacer networking?,Número,
+Respuestas,p17_herramienta_ideal,"P17. Si una herramienta pudiera ayudarte con esto, ¿qué haría?",Abierta,
+Respuestas,p18_pagaria,P18. ¿Pagarías por una herramienta así?,Opción única,"No · Sí, hasta 10 €/mes · Sí, entre 10 y 30 €/mes · Sí, más de 30 €/mes · Solo si lo paga mi empresa"
+Respuestas,p19_acepta_entrevista,P19. ¿Podemos contactarte para una entrevista de 20 minutos?,Opción única,Sí · No
+Respuestas,p20_usa_ia,P20. ¿Usas la IA para buscar trabajo o escribir a gente?,Opción única,"No · Lo he probado alguna vez · Sí, de vez en cuando · Sí, casi siempre"
+Respuestas,p20_detalle,"P20b. ¿Para qué la usas, o por qué no?",Abierta,
+Respuestas,p21_mensajes_ia,P21. ¿Te llegan mensajes que parecen escritos por IA?,Opción única,No que yo sepa · Alguna vez · A menudo · Casi todos los que recibo
+Respuestas,p21_detalle,P21b. ¿En qué lo notas y qué haces con ellos?,Abierta,
+Respuestas,p22_puede_ayudar,P22. ¿En qué podrías ayudar tú a otras personas?,Opción múltiple (separadas por ;),"Mentoría en mi campo · Preparar entrevistas · Presentar a gente de mi red · Revisar CV, portfolio o perfil · Dar trabajo o encargos · Invertir o asesorar a startups"
+Respuestas,p22_tema_mentoria,P22b. ¿En qué podrías mentorizar a alguien?,Abierta,
+Respuestas,p23_contratando,"P23. ¿Estás contratando (o subcontratando), o vas a hacerlo en los próximos 6 meses?",Opción única,"Sí, ahora mismo · Sí, en los próximos 6 meses · No decido yo, pero influyo · No"
+Respuestas,p24_mensajes_mes,"P24. ¿Cuántos mensajes de desconocidos recibes al mes (ofertas, peticiones de consejo, ventas…)?",Opción única,Ninguno · 1-5 · 6-20 · 21-50 · Más de 50
+Respuestas,p25_que_te_hace_contestar,P25. ¿Qué hace que contestes a un mensaje de alguien que no conoces?,Abierta,
+Respuestas,p26_empresas_objetivo,P26. ¿En qué empresas te gustaría tener a alguien conocido dentro? (nombre e id de la pestaña Empresas),Lista (separadas por ;),
+Respuestas,idioma_respuesta,"Idioma en que respondió (es, en, ca)",Opción única,es · en · ca
+Historial laboral,persona_id,id de la persona en Respuestas,,
+Historial laboral,orden,1 = primera etapa,,
+Historial laboral,empresa_id,id de la empresa en Empresas (vacío si trabajaba por cuenta propia),,
+Historial laboral,empresa,Nombre de la empresa (inventado),,
+Historial laboral,descripcion,Qué tipo de empresa es,,
+Historial laboral,area,Área de la empresa,,
+Historial laboral,ciudad,Ciudad de esa etapa («Extranjero (…)» si fue fuera),,
+Historial laboral,puesto,Puesto en esa etapa,,
+Historial laboral,inicio,Año y mes de inicio (AAAA-MM),,
+Historial laboral,fin,Año y mes de fin (vacío si sigue ahí),,
+Historial laboral,actual,Sí si es su trabajo actual,,
+Empresas,empresa_id,Identificador,,
+Empresas,nombre,Nombre inventado,,
+Empresas,descripcion,Qué tipo de empresa es,,
+Empresas,area,Área,,
+Empresas,tamano,Tamaño,,
+Empresas,ciudad,Ciudad («Varias ciudades» si tiene oficinas en las ciudades grandes),,
+Empresas,tipo,"Privada, Pública o Tercer sector",,
+Relaciones,persona_a,id de una persona,,
+Relaciones,persona_b,id de la otra (la relación vale en los dos sentidos),,
+Relaciones,tipo_relacion,De qué se conocen,,
+Relaciones,contexto,"Dónde: empresa, estudios, sector y ciudad…",,
+Relaciones,desde,Año en que se conocieron,,
+Relaciones,ultimo_contacto,Cuándo hablaron por última vez,,
+Relaciones,cercania,"Débil, Media o Fuerte",,
+Relaciones,confianza_para_pedir_ayuda,"¿Se atrevería a pedirle un favor? Sí, Quizá o No",,
