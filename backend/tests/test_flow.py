@@ -21,7 +21,7 @@ def fresh_store():
 
 
 def join(name="Test", **extra):
-    data = {"name": name, "goals": "find a cofounder", "offers": "product advice", "cv_text": "PM", "consent": "true", **extra}
+    data = {"name": name, "email": f"{name.lower()}@example.org", "goals": "find a cofounder", "offers": "product advice", "cv_text": "PM", "consent": "true", **extra}
     r = client.post(f"{EVENT}/profiles", data=data)
     assert r.status_code == 200, r.text
     return r.json()["profile_id"]
@@ -44,8 +44,22 @@ def test_event_and_attendees():
 
 
 def test_sign_up_requires_consent():
-    assert client.post(f"{EVENT}/profiles", data={"name": "X"}).status_code == 422
-    assert client.post(f"{EVENT}/profiles", data={"name": "X", "consent": "false"}).status_code == 400
+    ok = {"name": "X", "email": "x@example.org"}
+    assert client.post(f"{EVENT}/profiles", data={"name": "X", "email": "x@example.org"}).status_code == 422
+    assert client.post(f"{EVENT}/profiles", data={**ok, "consent": "false"}).status_code == 400
+
+
+def test_sign_up_requires_a_valid_email_and_never_exposes_it():
+    assert client.post(f"{EVENT}/profiles", data={"name": "X", "consent": "true"}).status_code == 422
+    for bad in ("", "nope", "a@b", "a b@c.org"):
+        assert client.post(f"{EVENT}/profiles", data={"name": "X", "consent": "true", "email": bad}).status_code == 422
+    r = client.post(f"{EVENT}/profiles", data={"name": "X", "consent": "true", "email": " x@example.org "})
+    pid = r.json()["profile_id"]
+    assert store.people[pid].email == "x@example.org"
+    run(pid)
+    for body in (r.text, client.get(f"{EVENT}/attendees").text, client.get(f"/profiles/{pid}/agent").text,
+                 client.get(f"/profiles/{pid}/brief").text):
+        assert "x@example.org" not in body
     pid = join(links="https://example.org")
     assert store.people[pid].consent_at is not None
     assert store.people[pid].extra["links"] == ["https://example.org"]

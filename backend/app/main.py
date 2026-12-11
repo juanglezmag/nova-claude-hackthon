@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import uuid
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -58,6 +59,9 @@ def _match(mid: str) -> MatchResult:
     return store.matches[mid]
 
 
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 def _split(s: str) -> list[str]:
     return [x.strip() for x in s.replace("\n", ",").split(",") if x.strip()]
 
@@ -80,17 +84,21 @@ def attendees(slug: str):
 
 
 @app.post("/events/{slug}/profiles")
-async def create_profile(slug: str, name: str = Form(...), consent: bool = Form(...), goals: str = Form(""),
+async def create_profile(slug: str, name: str = Form(...), email: str = Form(...), consent: bool = Form(...), goals: str = Form(""),
                          offers: str = Form(""), links: str = Form(""), cv_text: str = Form(""),
                          cv: UploadFile | None = File(None)):
-    """Sign-up. `consent` is required and must be true. Goals, offers and links are comma or line separated."""
+    """Sign-up. `email` and `consent` are required; consent must be true. Goals, offers and links are comma
+    or line separated. The email is private: it is never logged nor returned by any endpoint."""
     _event(slug)
     if not consent:
         raise HTTPException(400, "consent is required to join")
+    email = email.strip()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(422, "invalid email")
     text = people.parse_cv(await cv.read()) if cv else cv_text
     pid = "L" + uuid.uuid4().hex[:8]
     p = people.person_from_upload(pid, name, text, _split(goals), _split(offers))
-    p = p.model_copy(update={"consent_at": now(), "extra": {**p.extra, "links": _split(links)}})
+    p = p.model_copy(update={"consent_at": now(), "email": email, "extra": {**p.extra, "links": _split(links)}})
     store.people[pid] = p
     store.cards[pid] = agents.build_card(p)
     return {"profile_id": pid, "agent": store.cards[pid]}
