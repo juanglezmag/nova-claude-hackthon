@@ -38,3 +38,10 @@ def test_no_real_name_token_in_committed_file():
     words = set(re.findall(r"[^\W\d_]+", SYNTHETIC_FILE.read_text(encoding="utf-8").lower()))
     assert not tokens & words
     assert "http" not in SYNTHETIC_FILE.read_text(encoding="utf-8")
+
+
+def test_interaction_preference_goes_to_ask():
+    from app.people.hackathon import to_person
+    row = {"id": "S1", "name": "A", "interaction_preference": "Prefiero charlas de 10 minutos."}
+    assert to_person(row).extra["ask"] == ["Prefiero charlas de 10 minutos."]
+    assert to_person({"id": "S2", "name": "B"}).extra["ask"] == []

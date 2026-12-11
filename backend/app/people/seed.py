@@ -61,6 +61,9 @@ def to_person(row: dict, jobs: list[dict]) -> Person:
         "area": row.get("area", ""),
         "anos_experiencia_total": row.get("anos_experiencia_total"),
     }
+    hours = row.get("p16_horas_mes_networking")
+    if hours not in (None, ""):
+        extra["ask"] = [f"Dedico unas {hours} horas al mes a networking."]
     if "p25_que_te_hace_contestar" in row:
         extra["p25_que_te_hace_contestar"] = row["p25_que_te_hace_contestar"]
     if row.get("p22_tema_mentoria"):

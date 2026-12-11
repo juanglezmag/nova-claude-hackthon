@@ -70,6 +70,7 @@ class AgentCard(BaseModel):
     style: str = ""                 # how I talk
     private_goal: str = ""          # never shown to the other agent
     dealbreakers: list[str] = []    # never shown to the other agent
+    ask: list[str] = []             # the "ask" tier: my own agent may say these if asked; never public, never private_goal
 
 
 class Turn(BaseModel):
@@ -85,6 +86,7 @@ class Conversation(BaseModel):
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
+    debrief: dict[str, dict] = {}   # person_id -> that agent's post-call answers (Part 2); read by the judge (Part 3)
 
 
 class IntroResult(BaseModel):

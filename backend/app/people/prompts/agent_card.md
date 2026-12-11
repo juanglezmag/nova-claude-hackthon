@@ -24,6 +24,11 @@ Fill the card:
 - dealbreakers: up to 3 things that would make me say no to a meeting, each a short phrase, only
   if the data supports them (for example what makes me answer or ignore a message, the time I
   have for networking). The other agents never see them.
+- ask: 0 to 4 short first-person sentences that I would only say if someone asks me:
+  availability (for example the hours a month I give to networking), context I can share but
+  would not announce, how I prefer to interact. Only from the data. It is not public and it is
+  not the private_goal: never copy or paraphrase the private_goal, and never put dealbreakers
+  here. Empty if nothing fits.
 
 Rules:
 

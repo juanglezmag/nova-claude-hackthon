@@ -32,10 +32,11 @@ log = logging.getLogger(__name__)
 
 MODEL = "claude-haiku-5-5"
 MAX_ITEMS = 6
+MAX_ASK = 4
 PROMPT_PATH = Path(__file__).parent / "prompts" / "agent_card.md"
 # `extra` keys that are worth showing the model; anything else in `extra` (ids, scores) is noise.
 EXTRA_KEYS = ("p09_reto_profesional", "p10_objetivos", "p12_mayor_frustracion", "p16_horas_mes_networking",
-              "p22_tema_mentoria", "p25_que_te_hace_contestar", "seniority", "sector", "area",
+              "p22_tema_mentoria", "p25_que_te_hace_contestar", "interaction_preference", "seniority", "sector", "area",
               "anos_experiencia_total")
 
 
@@ -51,6 +52,7 @@ class CardDraft(BaseModel):
     style: str
     private_goal: str
     dealbreakers: list[str]
+    ask: list[str] = []
 
 
 @dataclass
@@ -157,15 +159,26 @@ def clean(items: list[str]) -> list[str]:
     return out[:MAX_ITEMS]
 
 
+def build_ask(drafted: list[str], private_goal: str = "") -> list[str]:
+    """The model's ask-tier lines, at most MAX_ASK. Never the private_goal, even if the model copied it.
+
+    `Person.extra["ask"]` is merged by Part 2 (agents/ask.py), not here.
+    """
+    secret = " ".join(private_goal.split()).casefold()
+    return [x for x in clean(list(drafted)) if x.casefold() != secret][:MAX_ASK]
+
+
 def to_card(person: Person, draft: CardDraft) -> AgentCard:
+    private_goal = draft.private_goal.strip()
     return AgentCard(
         person_id=person.id,
         summary=" ".join(draft.summary.split()) or mock_summary(person),
         wants=clean(draft.wants),
         offers=clean(draft.offers),
         style=draft.style.strip(),
-        private_goal=draft.private_goal.strip(),
+        private_goal=private_goal,
         dealbreakers=clean(draft.dealbreakers)[:3],
+        ask=build_ask(draft.ask, private_goal),
     )
 
 
@@ -188,13 +201,14 @@ def mock_summary(person: Person) -> str:
 def mock_card(person: Person) -> AgentCard:
     """Deterministic card from the same fields, for tests and runs without a key."""
     extra = person.extra or {}
+    private_goal = str(extra.get("p09_reto_profesional") or "").strip()
     return AgentCard(
         person_id=person.id,
         summary=mock_summary(person),
         wants=clean(person.interests),
         offers=clean(person.offers),
         style=person.intro_style.strip(),
-        private_goal=str(extra.get("p09_reto_profesional") or "").strip(),
+        private_goal=private_goal,
         dealbreakers=[],
     )
 
