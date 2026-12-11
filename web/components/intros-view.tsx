@@ -112,12 +112,11 @@ function ReceivedCard({ intro, pid, onDone }: { intro: Intro; pid: string; onDon
     setError(null);
     try {
       await (kind === "accept" ? acceptIntro : declineIntro)(intro.id, pid);
-      onDone();
+      onDone(); // stays busy: the refreshed list moves this card out
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not answer the request.");
-      onDone();
-    } finally {
       setBusy(null);
+      onDone();
     }
   }
 

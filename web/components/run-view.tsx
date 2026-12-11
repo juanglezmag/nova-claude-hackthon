@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useReducer, useState } from "react";
-import { streamRun, type Candidate, type MatchResult, type RunEvent, type Turn } from "@/lib/api";
+import { ApiError, getCard, streamRun, type Candidate, type MatchResult, type RunEvent, type Turn } from "@/lib/api";
+import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 
@@ -15,7 +16,7 @@ interface Thread {
 }
 
 interface State {
-  phase: "connecting" | "running" | "done" | "lost";
+  phase: "connecting" | "running" | "done" | "lost" | "missing";
   order: string[];
   threads: Record<string, Thread>;
   runErrors: string[]; // errors not tied to one candidate
@@ -24,7 +25,7 @@ interface State {
 
 const initial: State = { phase: "connecting", order: [], threads: {}, runErrors: [], summary: null };
 
-type Action = RunEvent | { type: "lost" } | { type: "reset" };
+type Action = RunEvent | { type: "lost" } | { type: "missing" } | { type: "reset" };
 
 function ensure(s: State, id: string): State {
   if (s.threads[id]) return s;
@@ -41,6 +42,8 @@ function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "reset":
       return initial;
+    case "missing":
+      return { ...s, phase: "missing" };
     case "lost":
       return s.phase === "done" ? s : { ...s, phase: "lost" };
     case "shortlist": {
@@ -82,16 +85,36 @@ export function RunView({ pid }: { pid: string }) {
 
   useEffect(() => {
     dispatch({ type: "reset" });
-    const close = streamRun(pid, {
-      onEvent: (ev) => {
-        dispatch(ev);
-        // The shortlist may include people added during the run (Nova members): reload names.
-        if (ev.type === "shortlist") refresh();
+    let live = true;
+    let close = () => {};
+    // Check the profile first: a stream to an unknown profile only fails as a dropped connection.
+    getCard(pid).then(
+      () => {
+        if (!live) return;
+        close = streamRun(pid, {
+          onEvent: (ev) => {
+            dispatch(ev);
+            // The shortlist may include people added during the run (Nova members): reload names.
+            if (ev.type === "shortlist") refresh();
+          },
+          onConnectionError: () => dispatch({ type: "lost" }),
+        });
       },
-      onConnectionError: () => dispatch({ type: "lost" }),
-    });
-    return close;
+      (e) => {
+        if (!live) return;
+        if (e instanceof ApiError && e.status === 404) {
+          forgetProfileId(pid);
+          dispatch({ type: "missing" });
+        } else dispatch({ type: "lost" });
+      },
+    );
+    return () => {
+      live = false;
+      close();
+    };
   }, [pid, attempt, refresh]);
+
+  if (state.phase === "missing") return <MissingProfile />;
 
   const finished = state.order.filter((id) => state.threads[id].result || state.threads[id].error).length;
 
@@ -164,6 +187,18 @@ export function RunView({ pid }: { pid: string }) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+export function MissingProfile() {
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <h1 className="text-2xl font-semibold tracking-tight">Profile not found</h1>
+      <p className="text-sm text-zinc-600">This profile is no longer on the server. Join again to create a new agent.</p>
+      <Link href="/join" className="inline-block rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700">
+        Join again
+      </Link>
     </div>
   );
 }

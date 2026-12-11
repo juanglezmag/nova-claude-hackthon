@@ -144,7 +144,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // body was not JSON
     }
-    const msg = detail || (res.status === 404 ? "Not found." : `Request failed (${res.status}).`);
+    // Intro errors (with a code) carry a message for people; FastAPI's own 404 text does not.
+    const msg = code && detail ? detail : res.status === 404 ? "Not found." : detail || `Request failed (${res.status}).`;
     throw new ApiError(msg, res.status, code);
   }
   return (await res.json()) as T;
@@ -180,6 +181,11 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
     body: form,
   });
   return { profileId: body.profile_id, card: body.card };
+}
+
+/** The agent card of a profile. A 404 means the server does not know this profile (for example after a restart). */
+export function getCard(profileId: string): Promise<AgentCard> {
+  return request<AgentCard>(`/profiles/${encodeURIComponent(profileId)}/card`);
 }
 
 export function getMatches(profileId: string): Promise<MatchResult[]> {

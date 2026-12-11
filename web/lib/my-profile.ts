@@ -15,6 +15,17 @@ export function saveProfileId(id: string) {
   listeners.forEach((l) => l());
 }
 
+/** Drops the saved id if it is `id`: the server no longer knows that profile. */
+export function forgetProfileId(id: string) {
+  try {
+    if (localStorage.getItem(KEY) !== id) return;
+    localStorage.removeItem(KEY);
+  } catch {
+    return;
+  }
+  listeners.forEach((l) => l());
+}
+
 function read(): string | null {
   try {
     return localStorage.getItem(KEY);

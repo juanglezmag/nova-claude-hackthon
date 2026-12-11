@@ -16,7 +16,8 @@ export function ResultsView({ pid }: { pid: string }) {
 
   if (error) return <ErrorBox message={error} onRetry={retry} />;
   if (!matches) return <Loading label="Loading results…" />;
-  const intro = { pid, list: intros ?? [], refresh };
+  // Intro actions wait for the intro list, so a match never offers a request that already exists.
+  const intro = intros ? { pid, list: intros, refresh } : undefined;
 
   const yes = matches.filter((m) => m.is_match);
   const no = matches.filter((m) => !m.is_match);
@@ -34,9 +35,9 @@ export function ResultsView({ pid }: { pid: string }) {
 
       {matches.length === 0 ? (
         <Empty>
-          Your agent has not met anyone yet.{" "}
+          No results yet. If your agent is still meeting people, wait for it to finish.{" "}
           <Link href={`/run/${pid}`} className="font-medium text-zinc-900 underline underline-offset-2">
-            Start a run
+            Start a new run
           </Link>
         </Empty>
       ) : (
@@ -120,6 +121,7 @@ interface IntroContext {
 
 function IntroAction({ match, name, ctx }: { match: MatchResult; name: string; ctx: IntroContext }) {
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const existing = ctx.list.find((i) => i.match_id === match.conversation_id || i.other_id === match.b_id);
   const requestsLink = (
@@ -133,6 +135,7 @@ function IntroAction({ match, name, ctx }: { match: MatchResult; name: string; c
     setError(null);
     try {
       await requestIntro(match.conversation_id, ctx.pid);
+      setSent(true); // shown until the refreshed list has it
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send the request.");
     } finally {
@@ -148,7 +151,7 @@ function IntroAction({ match, name, ctx }: { match: MatchResult; name: string; c
       </p>
     );
   if (existing?.status === "declined") return <p className="text-sm text-zinc-600">Not this time.</p>;
-  if (existing?.direction === "sent") return <p className="text-sm text-zinc-600">Request sent. Waiting for {name} to answer.</p>;
+  if (existing?.direction === "sent" || (sent && !existing)) return <p className="text-sm text-zinc-600">Request sent. Waiting for {name} to answer.</p>;
   if (existing?.direction === "received")
     return (
       <p className="text-sm">
