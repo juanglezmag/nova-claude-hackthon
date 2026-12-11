@@ -1,4 +1,3 @@
-import importlib
 import logging
 
 import pytest
@@ -7,11 +6,12 @@ from fastapi.testclient import TestClient
 
 from app.contracts import Person
 from app.interview.card import CardItem, Evidence, InterviewCard
+from app.interview import routes as router_mod
 from app.matching import vault
+from app.matching.leak import find_leaks
 from app.matching.claude_client import LLMError
 from app.platform.store import store
 
-router_mod = importlib.import_module("app.interview.router")  # package attribute `router` is the APIRouter
 OWNER = {"X-Edit-Token": "tok"}
 
 
@@ -117,12 +117,11 @@ def test_finish_with_no_answers(client, monkeypatch):
     assert r.status_code == 200 and r.json()["items"] == []
 
 
-def test_finish_on_llm_error_returns_empty_card(client, monkeypatch):
+def test_finish_on_llm_error_is_503(client, monkeypatch):
     fake_ask(monkeypatch, fail=True)
     iid, _ = start(client)
     client.post(f"/interviews/{iid}/turns", json={"text": "hello"}, headers=OWNER)
-    r = client.post(f"/interviews/{iid}/finish", headers=OWNER)
-    assert r.status_code == 200 and r.json()["items"] == []
+    assert client.post(f"/interviews/{iid}/finish", headers=OWNER).status_code == 503
 
 
 def test_transcript_requires_worker_token(client, monkeypatch):
@@ -192,3 +191,123 @@ def test_failed_snapshot_write_does_not_fail_request(client, monkeypatch, caplog
         r = client.post(f"/interviews/{iid}/turns", json={"text": "hello"}, headers=OWNER)
     assert r.status_code == 200
     assert "OSError" in caplog.text and "/secret/path" not in caplog.text
+
+
+def secret_card(headline="Ana", marker="acme"):
+    return InterviewCard(person_id="P1", language="en", headline=headline, items=[
+        item("s", "secret", "goal", "Looks for a new job", "looking for a new job", [marker]),
+        item("p", "public", "goal", "Meet people", "tell nobody"),
+    ])
+
+
+def talk(client, iid):
+    client.post(f"/interviews/{iid}/turns", json={"text": "I am looking for a new job at Acme, tell nobody"}, headers=OWNER)
+
+
+def test_headline_never_becomes_public_text(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    talk(client, iid)
+    r = client.post(f"/interviews/{iid}/confirm", json=secret_card("Works at Acme").model_dump(), headers=OWNER)
+    assert r.status_code == 200
+    entry = vault.get("P1")
+    assert "acme" not in entry.public_text.lower()
+    assert find_leaks("She works at Acme", [entry]) == ["P1:s"]
+
+
+def test_markers_survive_confirm(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    talk(client, iid)
+    client.post(f"/interviews/{iid}/confirm", json=secret_card().model_dump(), headers=OWNER)
+    assert vault.get("P1").secrets[0].markers == ["acme"]
+
+
+def test_confirm_returns_only_brief_items(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    talk(client, iid)
+    body = client.post(f"/interviews/{iid}/confirm", json=secret_card().model_dump(), headers=OWNER).json()
+    assert set(body["public"][0]) == {"id", "category", "text"}
+
+
+def test_empty_card_keeps_existing_vault_entry(client, monkeypatch):
+    fake_ask(monkeypatch)
+    store.people["R153"] = Person(id="R153", source="dataset", display_name="R")
+    store.edit_tokens["R153"] = "tok"
+    try:
+        before = vault.get("R153")
+        assert before is not None and before.secrets
+        r = client.post("/interviews", json={"person_id": "R153", "language": "es"}, headers=OWNER)
+        iid = r.json()["interview_id"]
+        r = client.post(f"/interviews/{iid}/confirm", json=InterviewCard(person_id="R153").model_dump(), headers=OWNER)
+        assert r.status_code == 200 and r.json() == {"public": [], "ask": []}
+        assert vault.get("R153") == before
+    finally:
+        store.people.pop("R153", None)
+        store.edit_tokens.pop("R153", None)
+
+
+def test_confirm_purges_interview(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    talk(client, iid)
+    client.post(f"/interviews/{iid}/confirm", json=secret_card().model_dump(), headers=OWNER)
+    assert iid not in router_mod._interviews
+    assert client.post(f"/interviews/{iid}/finish", headers=OWNER).status_code == 404
+
+
+def test_turn_cap_closes_without_calling_model(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    for _ in range(router_mod.MAX_USER_TURNS):
+        client.post(f"/interviews/{iid}/turns", json={"text": "ok"}, headers=OWNER)
+
+    def boom(*a, **k):
+        raise AssertionError("model called past the cap")
+
+    monkeypatch.setattr(router_mod, "ask", boom)
+    r = client.post(f"/interviews/{iid}/turns", json={"text": "more"}, headers=OWNER)
+    assert r.status_code == 200
+    assert r.json() == {"question": router_mod.script.CLOSING["en"], "can_end": True}
+
+
+def test_blank_turns_do_not_count(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    for _ in range(len(router_mod.script.REQUIRED)):
+        r = client.post(f"/interviews/{iid}/turns", json={"text": "   "}, headers=OWNER)
+    assert r.json()["can_end"] is False
+
+
+def test_new_interview_replaces_old_one(client, monkeypatch):
+    fake_ask(monkeypatch)
+    first, _ = start(client)
+    second, _ = start(client)
+    assert first not in router_mod._interviews and second in router_mod._interviews
+
+
+def test_confirm_body_bounds(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    talk(client, iid)
+    many = InterviewCard(person_id="P1", items=[item(f"i{n}", "public", "goal", "x", "tell nobody") for n in range(41)])
+    long_text = InterviewCard(person_id="P1", items=[item("a", "public", "goal", "x" * 501, "tell nobody")])
+    many_markers = InterviewCard(person_id="P1", items=[item("a", "secret", "goal", "x", "tell nobody", ["m"] * 11)])
+    long_marker = InterviewCard(person_id="P1", items=[item("a", "secret", "goal", "x", "tell nobody", ["m" * 81])])
+    for c in (many, long_text, many_markers, long_marker):
+        assert client.post(f"/interviews/{iid}/confirm", json=c.model_dump(), headers=OWNER).status_code == 422
+
+
+def test_transcript_unknown_interview_404(client, monkeypatch):
+    monkeypatch.setenv("WORKER_TOKEN", "w")
+    r = client.post("/interviews/nope/transcript", json={"role": "user", "text": "x"}, headers={"X-Worker-Token": "w"})
+    assert r.status_code == 404
+
+
+def test_oversized_transcript_422(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    monkeypatch.setenv("WORKER_TOKEN", "w")
+    r = client.post(f"/interviews/{iid}/transcript", json={"role": "user", "text": "x" * 4001}, headers={"X-Worker-Token": "w"})
+    assert r.status_code == 422

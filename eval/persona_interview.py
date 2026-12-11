@@ -2,10 +2,10 @@
 
 Run (needs ANTHROPIC_API_KEY): PYTHONPATH=backend python eval/persona_interview.py R153
 Prints the three-tier card. Expect at least one `secret` item backed by a quote.
+The output contains secrets derived from the kit row: do not commit or paste it anywhere.
 """
 from __future__ import annotations
 
-import importlib
 import json
 import sys
 
@@ -14,12 +14,12 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 from app.contracts import Person
+from app.interview import routes as router_mod
 from app.interview import script
 from app.matching.claude_client import HAIKU, ask
 from app.platform.paths import JSON_DIR
 from app.platform.store import store
 
-router_mod = importlib.import_module("app.interview.router")
 MAX_TURNS = 12
 
 

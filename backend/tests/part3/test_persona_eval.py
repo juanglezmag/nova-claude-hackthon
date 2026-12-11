@@ -9,7 +9,7 @@ def test_persona_harness_runs_with_fake_ask(monkeypatch, capsys):
     path = Path(__file__).resolve().parents[3] / "eval" / "persona_interview.py"
     spec = importlib.util.spec_from_file_location("persona_interview", path)
     mod = importlib.util.module_from_spec(spec)
-    sys.modules["persona_interview"] = mod
+    monkeypatch.setitem(sys.modules, "persona_interview", mod)
     spec.loader.exec_module(mod)
 
     def fake(model, system, user, schema, max_tokens=8000):

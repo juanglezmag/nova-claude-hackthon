@@ -1,6 +1,7 @@
 """Interview script: required topics, timing and the interviewer prompt (shared by text and voice)."""
 from __future__ import annotations
 
+import logging
 import os
 
 from pydantic import BaseModel
@@ -36,13 +37,31 @@ CLOSING = {
     "en": "Thanks, that is all I need; now review your card before it is saved.",
 }
 
-TOTAL_SECONDS = int(os.getenv("INTERVIEW_SECONDS", "360"))
+log = logging.getLogger(__name__)
+
+
+def _seconds() -> int:
+    raw = os.getenv("INTERVIEW_SECONDS", "360")
+    try:
+        n = int(raw)
+        if n > 0:
+            return n
+    except ValueError:
+        pass
+    log.warning("INTERVIEW_SECONDS is not a positive integer, using 360")
+    return 360
+
+
+TOTAL_SECONDS = _seconds()
 HARD_CAP_SECONDS = TOTAL_SECONDS + 60
 
 
 def _required() -> list[str]:
     known = [t.id for t in TOPICS]
     raw = [s.strip() for s in os.getenv("INTERVIEW_TOPICS", "").split(",") if s.strip()]
+    unknown = [t for t in raw if t not in known]
+    if unknown:
+        log.warning("INTERVIEW_TOPICS has unknown topics, ignored: %s", ", ".join(unknown))
     chosen = [t for t in known if t in raw]
     return chosen or known
 
@@ -50,7 +69,7 @@ def _required() -> list[str]:
 REQUIRED: list[str] = _required()
 
 
-def script_prompt(language: str) -> str:
+def script_prompt(language: str, mode: str = "text") -> str:
     lang = "Spanish" if language == "es" else "English"
     topics = "\n".join(f"{n}. {t.id}: {t.question[language if language in ('es', 'en') else 'es']}"
                        for n, t in enumerate((t for t in TOPICS if t.id in REQUIRED), 1))
@@ -60,7 +79,7 @@ def script_prompt(language: str) -> str:
         "Rules: one question per turn; at most two follow-ups per topic; start each turn with a short neutral "
         "reaction; never judge the answers; never mention tiers, cards or privacy levels. "
         f"When every topic is covered say the closing line ({CLOSING['es' if language == 'es' else 'en']}) "
-        "and then call end_interview."
+        + ("and then call end_interview." if mode == "voice" else "and stop: that line ends the interview.")
     )
 
 

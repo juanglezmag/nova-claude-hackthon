@@ -36,5 +36,17 @@ def test_can_end_at_hard_cap_even_if_silent():
 
 
 def test_script_prompt_mentions_rules():
-    p = script.script_prompt("en")
-    assert "end_interview" in p and "goal_now" in p
+    assert "end_interview" in script.script_prompt("en", "voice")
+    text = script.script_prompt("en")
+    assert "end_interview" not in text and "goal_now" in text
+
+
+def test_bad_env_falls_back(monkeypatch, caplog):
+    monkeypatch.setenv("INTERVIEW_SECONDS", "abc")
+    monkeypatch.setenv("INTERVIEW_TOPICS", "goal_now,nonsense")
+    try:
+        s = importlib.reload(script)
+        assert s.TOTAL_SECONDS == 360 and s.REQUIRED == ["goal_now"]
+    finally:
+        monkeypatch.undo()
+        importlib.reload(script)

@@ -9,4 +9,4 @@ def intro_from_media(media: bytes, mime: str) -> IntroResult:
     Budget from the product notes: about 5 EUR per interview for the demo."""
     return IntroResult(transcript="", style="")
 
-from app.interview.router import router  # noqa: E402,F401  (import stays light: no livekit)
+from app.interview.routes import router  # noqa: E402,F401  (import stays light: no livekit)
