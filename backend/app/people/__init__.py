@@ -8,7 +8,12 @@ def parse_cv(pdf_bytes: bytes) -> str:
     """PDF bytes to plain text."""
     from io import BytesIO
     from pypdf import PdfReader
-    return "\n".join((p.extract_text() or "") for p in PdfReader(BytesIO(pdf_bytes)).pages).strip()
+    from pypdf.errors import PyPdfError
+    try:
+        pages = PdfReader(BytesIO(pdf_bytes)).pages
+        return "\n".join((p.extract_text() or "") for p in pages).strip()
+    except PyPdfError:
+        return ""
 
 
 def person_from_upload(person_id: str, name: str, cv_text: str, interests: list[str], offers: list[str]) -> Person:
@@ -16,17 +21,18 @@ def person_from_upload(person_id: str, name: str, cv_text: str, interests: list[
 
 
 def load_event_attendees(event_id: str) -> list[Person]:
-    """Seed attendees for the event: about 30 from the dataset. STUB: returns 3 fixtures."""
-    return [
-        Person(id="R001", source="dataset", display_name="Ana", headline="Product manager, fintech", city="Madrid",
-               cv_text="8 years in product at fintech startups.", interests=["Find a cofounder"], offers=["Mentoring in product"]),
-        Person(id="R002", source="dataset", display_name="Luis", headline="Backend engineer", city="Madrid",
-               cv_text="Python and data platforms.", interests=["Join an early startup"], offers=["Technical due diligence"]),
-        Person(id="R003", source="dataset", display_name="Marta", headline="Recruiter, AI startups", city="Barcelona",
-               cv_text="Hiring for AI teams.", interests=["Meet senior engineers"], offers=["Intros to hiring managers"]),
-    ]
+    """Seed attendees: 30 from the dataset plus the committed fictional ones (source="simulated", #35):
+    invented people derived from Nova profiles (S###) and the synthetic hackathon crowd (H###).
+
+    Real Nova profiles are never attendees.
+    """
+    from app.people.hackathon import load_hackathon_synthetic
+    from app.people.seed import load_event_attendees as load
+    from app.people.simulate import load_simulated
+    return load(event_id) + load_simulated() + load_hackathon_synthetic()
 
 
 def search_nova(query: str, limit: int = 5) -> list[Person]:
-    """People from Nova Recruiter (MCP), as Person(source="nova"). STUB: returns nothing."""
-    return []
+    """People from Nova Recruiter (MCP), as Person(source="nova"). Returns [] on any failure."""
+    from app.people.nova import search
+    return search(query, limit)
