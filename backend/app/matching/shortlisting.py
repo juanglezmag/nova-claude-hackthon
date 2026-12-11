@@ -17,6 +17,8 @@ log = logging.getLogger(__name__)
 PROMPT_PATH = Path(__file__).parent / "prompts" / "shortlist.v1.md"
 GENERIC_WHY = "Shared professional interests"
 MAX_RECRUITERS = 2
+MAX_WHY = 160
+MAX_FIELD = 500
 _STOP = {"the", "and", "for", "with", "that", "this", "from", "into", "con", "los", "las", "una", "uno", "para", "por", "del", "que"}
 
 
@@ -36,19 +38,37 @@ def _system_prompt() -> str:
 
 
 def _contains(haystack: str, needles: list[str]) -> bool:
-    """Any non-empty normalized needle is a substring of the normalized haystack (fail-safe: over-excludes)."""
-    h = normalize(haystack)
-    return any(n and n in h for n in (normalize(x) for x in needles))
+    """Any non-empty normalized needle appears, on word boundaries, in the normalized haystack."""
+    h = f" {normalize(haystack)} "
+    return any(n and f" {n} " in h for n in (normalize(x) for x in needles))
+
+
+def _public_identity(person_id: str) -> list[str]:
+    """Display name and headline from the platform store (read-only); empty if the person is unknown."""
+    from app.platform.store import store
+
+    p = store.people.get(person_id)
+    return [x for x in (p.display_name, p.headline) if x and x.strip()] if p else []
+
+
+def _names_in_do_not_tell(do_not_tell: list[str], other_id: str) -> bool:
+    ident = _public_identity(other_id)
+    return any(_contains(t, ident) for t in do_not_tell)
 
 
 def hard_excluded(me_id: str, other_id: str) -> bool:
-    """True if the two share an employer, or either side's do_not_tell appears in the other's public text. Vault data only."""
+    """True if the two share an employer, or one side's do_not_tell names or appears in the other's public data.
+
+    Uses vault data plus the store's display name and headline. A side with no vault entry contributes nothing."""
     me, other = vault.get(me_id), vault.get(other_id)
-    if me is None or other is None:
-        return False
-    if set(me.employer_ids) & set(other.employer_ids):
+    if me and other:
+        if set(me.employer_ids) & set(other.employer_ids):
+            return True
+        if _contains(other.public_text, me.do_not_tell) or _contains(me.public_text, other.do_not_tell):
+            return True
+    if me and _names_in_do_not_tell(me.do_not_tell, other_id):
         return True
-    return _contains(other.public_text, me.do_not_tell) or _contains(me.public_text, other.do_not_tell)
+    return bool(other and _names_in_do_not_tell(other.do_not_tell, me_id))
 
 
 def _excluded(me: AgentCard, other: AgentCard) -> bool:
@@ -116,7 +136,7 @@ def _card_line(c: AgentCard) -> str:
     e = vault.get(c.person_id)
     private = "; ".join(i.text for i in e.secrets) if e else ""
     parts = [c.person_id, c.summary, "; ".join(c.wants), "; ".join(c.offers), f"private: {private}"]
-    line = " | ".join(p.replace("\n", " ") for p in parts)
+    line = " | ".join(" ".join(p.split())[:MAX_FIELD] for p in parts)
     return "<card>" + line.replace("<", "(") + "</card>"  # card text can never close its own fence
 
 
@@ -146,8 +166,13 @@ def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidat
             continue
         seen.add(p.person_id)
         kept = leak.scrub([p.why], entries)
-        why = kept[0] if kept and kept[0].strip() else GENERIC_WHY
+        why = " ".join(kept[0].split())[:MAX_WHY] if kept else ""
+        why = why or GENERIC_WHY
         cands.append(Candidate(person_id=p.person_id, prefilter_score=_clamp(p.score), why=why))
     out = _cap(cands, k)
-    return out or heuristic_shortlist(me, pool, k)
+    if len(out) < k:  # top up from the heuristic, skipping ids already chosen; the cap still applies
+        chosen = {c.person_id for c in out}
+        extra = [c for c in heuristic_shortlist(me, pool, len(pool)) if c.person_id not in chosen]
+        out = _cap(out + extra, k)
+    return out
 

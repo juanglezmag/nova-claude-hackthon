@@ -6,7 +6,9 @@ from app.contracts import AgentCard, Candidate
 from app.interview.card import CardItem
 from app.matching import claude_client, cli, vault
 from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist
+from app.contracts import Person
 from app.platform import parts
+from app.platform.store import store
 
 
 @pytest.fixture
@@ -156,3 +158,88 @@ def test_cli_shortlist_with_faked_ask(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "R152" in out and "R153" not in out.split("\n", 1)[1]
     assert cli.main(["shortlist", "NOPE"]) != 0
+
+
+def _person(pid, name, headline=""):
+    store.people[pid] = Person(id=pid, source="live", display_name=name, headline=headline)
+
+
+@pytest.fixture
+def people_cleanup():
+    before = dict(store.people)
+    yield
+    store.people.clear()
+    store.people.update(before)
+
+
+def test_do_not_tell_sentence_names_person(people_cleanup):
+    put("ME", do_not_tell=["my current boss, Ana Perez"])
+    put("ANA")
+    _person("ANA", "Ana Perez")
+    assert hard_excluded("ME", "ANA") and hard_excluded("ANA", "ME")  # the other direction uses the same rule
+
+
+def test_do_not_tell_names_person_reverse(people_cleanup):
+    put("ME")
+    put("ANA", do_not_tell=["avoid Luis Gil"])
+    _person("ME", "Luis Gil")
+    assert hard_excluded("ME", "ANA")
+
+
+def test_short_do_not_tell_is_word_bounded():
+    put("A", do_not_tell=["AI"])
+    put("B", public_text="I maintain servers")
+    assert not hard_excluded("A", "B")
+    put("C", public_text="Works in AI")
+    assert hard_excluded("A", "C")
+
+
+def test_tops_up_to_k_from_heuristic(monkeypatch, shortlist):
+    install(monkeypatch, picks=[("B", 0.9, "x")])
+    out = shortlist(card("ME"), [card("B"), card("C"), card("D")], k=3)
+    assert [c.person_id for c in out][0] == "B" and {c.person_id for c in out} == {"B", "C", "D"}
+
+
+def test_top_up_keeps_recruiter_cap(monkeypatch, shortlist):
+    for r in ("R1", "R2", "R3"):
+        put(r, recruiter=True)
+    install(monkeypatch, picks=[("R1", 0.9, "x"), ("R2", 0.8, "y")])
+    out = shortlist(card("ME"), [card("R1"), card("R2"), card("R3"), card("P1")], k=3)
+    assert [c.person_id for c in out] == ["R1", "R2", "P1"]
+
+
+def test_only_unknown_ids_falls_back_to_heuristic(monkeypatch, shortlist):
+    install(monkeypatch, picks=[("GHOST", 0.9, "x")])
+    out = shortlist(card("ME"), [card("B"), card("C")], k=2)
+    assert {c.person_id for c in out} == {"B", "C"}
+
+
+def test_marker_also_public_stays_in_why(monkeypatch, shortlist):
+    put("B", secrets=["acme"], public_text="Engineer at Acme")
+    install(monkeypatch, picks=[("B", 0.9, "Both know Acme")])
+    assert shortlist(card("ME"), [card("B")], k=1)[0].why == "Both know Acme"
+
+
+def test_why_whitespace_and_length(monkeypatch, shortlist):
+    install(monkeypatch, picks=[("B", 0.9, "  a \n  b " + "x" * 400), ("C", 0.5, "   ")])
+    out = {c.person_id: c.why for c in shortlist(card("ME"), [card("B"), card("C")], k=2)}
+    assert out["B"].startswith("a b x") and len(out["B"]) <= 160
+    assert out["C"] == "Shared professional interests"
+
+
+def test_self_employed_both_sides_not_excluded():
+    put("A", employer_ids=[])
+    put("B", employer_ids=[])
+    assert not hard_excluded("A", "B")
+
+
+def test_no_vault_me_against_entries(monkeypatch, shortlist):
+    put("B", employer_ids=["E1"], secrets=["quietly hiring"])
+    install(monkeypatch, picks=[("B", 0.8, "fit")])
+    assert [c.person_id for c in shortlist(card("LIVE"), [card("B")], k=1)] == ["B"]
+
+
+def test_card_fields_capped(monkeypatch, shortlist):
+    fake = install(monkeypatch, picks=[])
+    shortlist(card("ME"), [card("B", summary="s" * 5000)], k=1)
+    assert "s" * 501 not in fake.prompts[0]
