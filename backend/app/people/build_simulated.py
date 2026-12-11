@@ -40,8 +40,11 @@ def load_env(path: Path = ENV_FILE) -> None:
 
 
 def masked(p: Person) -> str:
+    """Initials, title (company redacted), years, city: enough to compare, not to identify."""
+    from app.people.simulate import _redact, forbidden_terms
     initials = " ".join(w[0] + "***" for w in p.display_name.split() if w)
-    return f"{initials} | {p.extra.get('title', '')} | {p.extra.get('years_experience')} years | {p.city}"
+    title = _redact(str(p.extra.get("title", "")), forbidden_terms(p))
+    return f"{initials} | {title} | {p.extra.get('years_experience')} years | {p.city}"
 
 
 def nova_profiles(count: int) -> list[Person]:
@@ -71,7 +74,7 @@ def main() -> None:
         if len(out) >= args.count:
             break
         try:
-            sim = simulate_from_nova(src, index=len(out) + 1)
+            sim = simulate_from_nova(src, index=len(out) + 1, avoid_names=[p.display_name for p in out])
         except (SimulationLeak, RuntimeError) as e:
             print(f"skipped one profile: {type(e).__name__}")
             continue

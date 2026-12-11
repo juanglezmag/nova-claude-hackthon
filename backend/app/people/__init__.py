@@ -21,13 +21,15 @@ def person_from_upload(person_id: str, name: str, cv_text: str, interests: list[
 
 
 def load_event_attendees(event_id: str) -> list[Person]:
-    """Seed attendees: 30 from the dataset plus the committed fictional ones (source="simulated").
+    """Seed attendees: 30 from the dataset plus the committed fictional ones (source="simulated", #35):
+    invented people derived from Nova profiles (S###) and the synthetic hackathon crowd (H###).
 
-    Real Nova profiles are never attendees; simulated ones are invented people derived from them (#35).
+    Real Nova profiles are never attendees.
     """
+    from app.people.hackathon import load_hackathon_synthetic
     from app.people.seed import load_event_attendees as load
     from app.people.simulate import load_simulated
-    return load(event_id) + load_simulated()
+    return load(event_id) + load_simulated() + load_hackathon_synthetic()
 
 
 def search_nova(query: str, limit: int = 5) -> list[Person]:

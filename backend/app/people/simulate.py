@@ -12,9 +12,6 @@ Privacy, in code, not only in the prompt:
   more words from the source text; a rejected output is retried, then dropped (`SimulationLeak`).
 - logs carry model and token counts only, never profile data.
 
-Second source (`simulate_from_archetype`): anonymous archetypes of the real hackathon attendees,
-built in app.people.archetypes with k-anonymity; extra.derived_from="hackathon_archetype".
-
 `MOCK_LLM=1` or no `ANTHROPIC_API_KEY`: a fixed example, no network.
 """
 from __future__ import annotations
@@ -36,9 +33,7 @@ MODEL = "claude-haiku-5-5"
 MAX_ATTEMPTS = 3
 SHINGLE = 6  # words: no run this long from the source may appear in the output
 PROMPT_FILE = Path(__file__).parent / "prompts" / "simulate.md"
-ARCHETYPE_PROMPT_FILE = Path(__file__).parent / "prompts" / "simulate_archetype.md"
-DATA_FILE = Path(__file__).parent / "data" / "simulated_attendees.json"            # derived from Nova
-HACKATHON_FILE = Path(__file__).parent / "data" / "simulated_hackathon.json"       # derived from archetypes
+DATA_FILE = Path(__file__).parent / "data" / "simulated_attendees.json"
 
 
 class SimulationLeak(RuntimeError):
@@ -178,8 +173,8 @@ def to_person(sim: SimulatedProfile, index: int) -> Person:
     )
 
 
-def system_prompt(file: Path = PROMPT_FILE) -> str:
-    return file.read_text(encoding="utf-8").format(
+def system_prompt() -> str:
+    return PROMPT_FILE.read_text(encoding="utf-8").format(
         event_name=DEFAULT_EVENT.name, event_city=DEFAULT_EVENT.city, event_theme=DEFAULT_EVENT.theme)
 
 
@@ -207,22 +202,31 @@ def _client(client):
     return anthropic.Anthropic()
 
 
+def _avoid(names: list[str]) -> str:
+    """Names already used by other simulated people (fictional, so safe to send)."""
+    if not names:
+        return ""
+    return "\nOtros asistentes ficticios ya se llaman asi; usa nombre Y apellidos distintos: " + ", ".join(names) + "."
+
+
 def _retry_note(found: list[str]) -> str:
     return ("\n\nTu intento anterior se rechazo por copiar del origen (" + ", ".join(found) +
             "). Inventa de nuevo nombre y apellidos (poco comunes), empresas y estudios, y redacta todo con otras palabras.")
 
 
-def simulate_from_nova(profile: Person, *, index: int | None = None, client=None) -> Person:
+def simulate_from_nova(profile: Person, *, index: int | None = None, avoid_names: list[str] = (),
+                       client=None) -> Person:
     """A fictional attendee with the professional pattern of a Nova profile. See the module docstring."""
     idx = default_index(profile) if index is None else index
     if _mock():
         return to_person(MOCK, idx)
     client = _client(client)
     view = source_view(profile)
+    avoid = _avoid(avoid_names)
     note = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         user = ("<perfil_origen>\n" + json.dumps(view, ensure_ascii=False, indent=1) + "\n</perfil_origen>\n\n"
-                "Crea la persona ficticia." + note)
+                "Crea la persona ficticia." + avoid + note)
         person = to_person(parse(client, system_prompt(), user, SimulatedProfile), idx)
         found = leaks(person, profile)
         if not found:
@@ -232,42 +236,12 @@ def simulate_from_nova(profile: Person, *, index: int | None = None, client=None
     raise SimulationLeak(f"simulate: output kept leaking after {MAX_ATTEMPTS} attempts")
 
 
-def simulate_from_archetype(archetype, *, index: int, variant: int = 1, avoid_names: list[str] = (),
-                            forbidden=None, client=None) -> Person:
-    """A fictional attendee from a hackathon archetype (app.people.archetypes.Archetype).
-
-    The model sees only the archetype, which holds no personal data. `forbidden` (an
-    archetypes.Forbidden built from the local inputs, never stored) re-checks the output anyway.
-    """
-    if _mock():
-        p = to_person(MOCK, index)
-    else:
-        client = _client(client)
-        view = archetype.model_dump(exclude={"id", "size"})
-        note = ""
-        avoid = ("\nNo uses estos nombres, ya estan cogidos: " + ", ".join(avoid_names) + ".") if avoid_names else ""
-        for attempt in range(1, MAX_ATTEMPTS + 1):
-            user = ("<arquetipo>\n" + json.dumps(view, ensure_ascii=False, indent=1) + "\n</arquetipo>\n\n"
-                    f"Crea la variante {variant}: una persona concreta y distinta de las otras variantes de este arquetipo."
-                    + avoid + note)
-            p = to_person(parse(client, system_prompt(ARCHETYPE_PROMPT_FILE), user, SimulatedProfile), index)
-            found = forbidden.check(person_text(p)) if forbidden is not None else []
-            if not found:
-                break
-            log.warning("simulate: archetype attempt %d rejected, leak kinds=%s", attempt, found)
-            note = _retry_note(found)
-        else:
-            raise SimulationLeak(f"simulate: output kept leaking after {MAX_ATTEMPTS} attempts")
-    p.extra.update({"derived_from": "hackathon_archetype", "archetype_id": archetype.id})
-    return p
-
-
 # ---------- committed fictional attendees ----------
 
 def load_simulated(*paths: Path) -> list[Person]:
     """Simulated attendees from the committed json files; a missing or invalid file adds nothing."""
     out: list[Person] = []
-    for path in paths or (DATA_FILE, HACKATHON_FILE):
+    for path in paths or (DATA_FILE,):
         if not path.exists():
             continue
         try:

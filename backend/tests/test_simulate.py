@@ -134,7 +134,7 @@ def test_attendees_are_dataset_plus_simulated_never_nova():
     people = load_event_attendees("nova-claude-hackathon")
     sources = [p.source for p in people]
     assert sources.count("dataset") == 30
-    assert sources.count("simulated") == len(load_simulated()) >= 8
+    assert sources.count("simulated") == len(load_simulated()) + 42 and len(load_simulated()) >= 8
     assert "nova" not in sources
     assert len({p.id for p in people}) == len(people)
 

@@ -1,0 +1,290 @@
+[
+ {
+  "id": "S001",
+  "source": "simulated",
+  "display_name": "Lucía Ramírez Ortega",
+  "headline": "Profesora universitaria e investigadora en IA y aprendizaje automático, sector educación superior",
+  "city": "Madrid",
+  "cv_text": "- Profesora ayudante doctora de Inteligencia Artificial en Universidad Politécnica del Henares, 2017 a 2019\n- Investigadora predoctoral en modelos de aprendizaje profundo en Instituto Tecnológico Alcalá Digital, 2019 a 2021\n- Profesora titular de Aprendizaje Automático en Universidad Carlos Ibáñez de Leganés, 2021 a actualidad\n- Coordinadora del máster en Ciencia de Datos Aplicada en Universidad Carlos Ibáñez de Leganés, 2023 a actualidad\n- Resumen: ocho años combinando docencia, investigación y transferencia de modelos de IA a proyectos educativos",
+  "interests": [
+   "Investigadores en procesamiento de lenguaje natural para colaborar en proyectos",
+   "Empresas de formación que busquen prácticas o proyectos de IA aplicada",
+   "Estudiantes de máster interesados en tesis con impacto real",
+   "Herramientas de IA que faciliten conectar perfiles académicos e industriales"
+  ],
+  "offers": [
+   "Mentoría para estudiantes de máster en investigación en aprendizaje automático",
+   "Diseño de programas formativos de IA para profesionales en activo",
+   "Asesoría sobre evaluación ética y técnica de modelos de IA"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Educación superior e investigación en IA",
+   "trayectoria": "De investigación predoctoral a docencia universitaria"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S002",
+  "source": "simulated",
+  "display_name": "Javier Marrero Ulloa",
+  "headline": "Responsable de IA e Innovación en el sector tecnológico",
+  "city": "Madrid",
+  "cv_text": "Doctor en Ciencias de la Computación con más de 15 años de trayectoria entre investigación aplicada e innovación empresarial.\n- Investigador predoctoral en Laboratorio de Sistemas Inteligentes Ibérico, 2008 a 2012\n- Científico de datos en Vexa Analytics, 2012 a 2016\n- Jefe de proyectos de IA en Tramar Digital, 2016 a 2020\n- Director de Innovación en Corvelia Soluciones, 2020 a actualidad",
+  "interests": [
+   "Investigadores en procesamiento de lenguaje natural para matching profesional",
+   "Startups que usen IA para recomendar contactos laborales",
+   "Colaboraciones con universidades madrileñas en ética algorítmica",
+   "Inversores o mentores con experiencia en productos de empleabilidad"
+  ],
+  "offers": [
+   "Diseño de prototipos de IA aplicados a redes profesionales",
+   "Asesoría sobre evaluación de modelos y sesgos en recomendaciones",
+   "Acceso a datos anonimizados de un proyecto de innovación en RRHH"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Tecnología e innovación",
+   "trayectoria": "De investigación académica a dirección de innovación en empresa"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S003",
+  "source": "simulated",
+  "display_name": "Lucía Ferrer Montero",
+  "headline": "CEO y cofundadora | IA aplicada y estrategia de negocio TI",
+  "city": "Madrid",
+  "cv_text": "- Directora general y cofundadora en Vextra Analytics, 2012 a actualidad\n- Consultora senior de transformación digital en Arbiol Consulting, 2005 a 2012\n- Analista de sistemas en Grupo Telmar Servicios, 1999 a 2005\n- Más de 25 años combinando tecnología, datos y decisiones estratégicas\n- Especializada en llevar modelos de inteligencia artificial a procesos de negocio reales\n- Formación en programas ejecutivos de finanzas y tecnología",
+  "interests": [
+   "Founders y directivos de startups de IA que busquen socios comerciales",
+   "Proyectos que usen IA para mejorar la recomendación de contactos profesionales",
+   "Inversores o mentores con experiencia en escalado de software B2B",
+   "Expertos en privacidad de datos para plataformas de networking"
+  ],
+  "offers": [
+   "Estrategia de negocio para empresas TI que quieren incorporar IA",
+   "Mentoría a fundadores sobre pasar de prototipo a producto comercial",
+   "Contactos en el ecosistema empresarial madrileño y de consultoría tecnológica"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Directiva",
+   "sector": "Inteligencia artificial y TI",
+   "trayectoria": "De consultoría a fundadora de startup tecnológica"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S004",
+  "source": "simulated",
+  "display_name": "Lucía Retamero Benítez",
+  "headline": "Directora de IA y transformación digital en consultoría industrial",
+  "city": "Madrid",
+  "cv_text": "- Consultora senior de transformación digital en Altavista Ingeniería, 2003 a 2009\n- Jefa de proyectos de datos industriales en Grupo Helvetia Tech, 2009 a 2015\n- Directora de innovación en inteligencia artificial en Sinergia Industrial Labs, 2015 a actualidad\n- Profesora asociada de analítica avanzada en el Instituto Tecnológico Ramiro de Maeztu, 2011 a actualidad\n- Certificada en gestión de proyectos y metodologías ágiles, con más de 20 años de experiencia en sectores industriales y energéticos",
+  "interests": [
+   "Encontrar empresas industriales interesadas en gemelos digitales y automatización",
+   "Conectar con perfiles de ciberseguridad aplicada a entornos industriales",
+   "Colaborar con docentes y formadores en programas de ciencia de datos",
+   "Descubrir startups de blockchain para trazabilidad de cadenas de suministro"
+  ],
+  "offers": [
+   "Asesoría sobre proyectos de Industria 4.0 y mantenimiento predictivo",
+   "Mentoría sobre gestión de proyectos de IA con metodologías ágiles",
+   "Contactos con empresas del sector industrial para pilotos y casos de uso"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior, más de 20 años",
+   "sector": "Industria e inteligencia artificial",
+   "trayectoria": "De consultoría a dirección de innovación en empresa propia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S005",
+  "source": "simulated",
+  "display_name": "Javier Mendoza Ruiz",
+  "headline": "Directora de estrategia en IA para consultoría tecnológica",
+  "city": "Madrid",
+  "cv_text": "Más de 20 años liderando proyectos de inteligencia artificial y transformación digital en grandes organizaciones.\nHistorial en consultoría tecnológica, con foco en despliegue de modelos predictivos en banca y energía.\nFormación técnica en ingeniería informática y especialización posterior en aprendizaje profundo.\n- Consultora senior de datos en Vértice Analytics, 2002 a 2008\n- Gerente de proyectos de IA en Nexora Consulting, 2008 a 2015\n- Directora de IA aplicada en Grupo Solenta Digital, 2015 a actualidad",
+  "interests": [
+   "Conocer fundadores de startups de IA aplicada a recursos humanos",
+   "Encontrar expertos en gobernanza y ética de modelos",
+   "Explorar colaboraciones para formación práctica en machine learning"
+  ],
+  "offers": [
+   "Experiencia en diseño de hojas de ruta de IA para grandes empresas",
+   "Mentoría en proyectos de datos y despliegue en producción",
+   "Acceso a red de profesores y alumnos de másteres técnicos"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Consultoría tecnológica",
+   "trayectoria": "Carrera técnica en consultoría que deriva hacia liderazgo de IA y docencia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S006",
+  "source": "simulated",
+  "display_name": "Lucía Ortega Mendoza",
+  "headline": "Data Scientist especializada en IA generativa | Sector educación tecnológica",
+  "city": "Madrid",
+  "cv_text": "Data Scientist con siete años de experiencia en analítica avanzada y modelos de aprendizaje profundo, con foco reciente en IA generativa aplicada a formación.\n- Data Scientist en Lumbrera Analytics, 2018 a 2020\n- Científica de datos senior en Vetacore Digital, 2020 a 2022\n- Ingeniera de machine learning en Prisma Retail Labs, 2022 a 2023\n- Profesora de aprendizaje profundo en Academia Nexo Tech, 2023 a actualidad",
+  "interests": [
+   "Colaboradores para proyectos de IA generativa aplicada a educación",
+   "Personas con experiencia en despliegue de modelos en Google Cloud",
+   "Conocimiento sobre herramientas de networking asistidas por IA",
+   "Posibles alianzas para programas de formación en datos"
+  ],
+  "offers": [
+   "Mentoría en fundamentos de deep learning y ajuste de modelos",
+   "Ayuda con pipelines de datos y entrenamiento en la nube",
+   "Charlas sobre buenas prácticas de evaluación de modelos generativos"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Educación tecnológica",
+   "trayectoria": "De analítica de datos en empresas a docencia especializada en IA"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S007",
+  "source": "simulated",
+  "display_name": "Lucía Ferrer Montero",
+  "headline": "Ingeniera de datos y machine learning junior | IA aplicada a sistemas espaciales y satelites",
+  "city": "Madrid",
+  "cv_text": "- Analista de datos en Orbital Vega Sistemas, 2019 a 2021\n- Ingeniera junior de machine learning en Estelar Telemetria, 2021 a actualidad\n- Investigadora en explicabilidad de modelos (XAI) en el Laboratorio de Teledeteccion Aurora, 2022 a actualidad\n- Becaria de investigacion en procesamiento de senales, Universidad Politecnica de Valdemoro, 2018 a 2019\n- Formacion: doctorado en Ciencias de la Computacion, Instituto Tecnologico Mirador",
+  "interests": [
+   "Ingenieros de telemetria y datos de observacion de la Tierra que quieran compartir pipelines",
+   "Investigadores en explicabilidad de modelos para validar decisiones de IA en entornos criticos",
+   "Startups de New Space buscando talento en machine learning",
+   "Herramientas de IA que faciliten conectar perfiles tecnicos con proyectos del sector espacial"
+  ],
+  "offers": [
+   "Experiencia en modelos de deteccion de anomalias sobre series temporales de satelites",
+   "Conocimiento practico en tecnicas de explicabilidad como SHAP y mapas de saliencia aplicados a vision por computador",
+   "Mentoria para perfiles junior que quieran entrar en IA aplicada al sector espacial"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Junior",
+   "sector": "Espacio y satelites",
+   "trayectoria": "Carrera investigadora hacia ingenieria de machine learning en empresa"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S008",
+  "source": "simulated",
+  "display_name": "Javier Ortega Blanco",
+  "headline": "Ingeniero de ML senior en datos de ciencias de la vida",
+  "city": "Madrid",
+  "cv_text": "Resumen: diez años llevando modelos de aprendizaje automático desde prototipo hasta producción en datos sanitarios y farmacéuticos.\n- Ingeniero de ML senior en Cuadrante Analítica, 2019 a actualidad\n- Científico de datos en Veramed Soluciones, 2016 a 2019\n- Analista de datos en Iberoquim Data, 2014 a 2016",
+  "interests": [
+   "Conocer ingenieros de MLOps con experiencia en salud",
+   "Colaborar en herramientas de IA que faciliten el networking profesional",
+   "Encontrar proyectos de IA aplicada a sanidad en España",
+   "Intercambiar buenas prácticas de monitorización de modelos"
+  ],
+  "offers": [
+   "Diseño de pipelines de ML reproducibles y monitorizados en producción",
+   "Experiencia con datos clínicos y requisitos de cumplimiento normativo",
+   "Mentoría a perfiles que pasan del análisis de datos a la ingeniería de ML"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "senior",
+   "sector": "salud y ciencias de la vida",
+   "trayectoria": "carrera técnica: de analítica a MLOps en empresa de datos"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S009",
+  "source": "simulated",
+  "display_name": "Lucía Ferrer Molina",
+  "headline": "Investigadora en IA y aprendizaje automático | Sector salud digital",
+  "city": "Madrid",
+  "cv_text": "- Investigadora predoctoral en inteligencia artificial aplicada a imagen médica en Vértice Biolab, 2019 a actualidad\n- Ingeniera de aprendizaje automático en Nodaria Health Analytics, 2017 a 2019\n- Becaria de investigación en ingeniería biomédica en Instituto Tecnológico Alcazar, 2015 a 2017\n- Trayectoria de unos cinco años combinando investigación académica y desarrollo de modelos aplicados a diagnóstico\n- Experiencia en validación de modelos con datos clínicos y colaboración con hospitales públicos\n- Formación en tecnologías de la información y comunicaciones con enfoque en sistemas inteligentes",
+  "interests": [
+   "Conocer ingenieros de ML que trabajen en herramientas de IA para el sector sanitario",
+   "Encontrar investigadores interesados en colaborar en proyectos de datos clínicos",
+   "Descubrir soluciones de IA que faciliten el encuentro profesional entre perfiles técnicos"
+  ],
+  "offers": [
+   "Experiencia en modelos de aprendizaje profundo para imagen biomédica",
+   "Asesoría sobre validación de modelos con datos sensibles",
+   "Mentoría para estudiantes de doctorado en tecnologías de la información"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Salud digital",
+   "trayectoria": "De ingeniería biomédica a investigación en IA"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "S010",
+  "source": "simulated",
+  "display_name": "Javier Ortega Benítez",
+  "headline": "Senior ML Engineer en sector retail y e-commerce",
+  "city": "Madrid",
+  "cv_text": "Ingeniero de machine learning senior con unos nueve años construyendo sistemas de recomendación y previsión de demanda.\n- Data scientist junior en Vialtrix Analytics, 2015 a 2018\n- ML engineer en Pradera Digital, 2018 a 2021\n- Senior ML engineer en Olivar Commerce, 2021 a actualidad\nEspecialidad en modelos de personalización y MLOps para equipos pequeños.",
+  "interests": [
+   "Conocer ingenieros de MLOps que hayan llevado modelos a producción en tiempo real",
+   "Colaborar en proyectos de IA que ayuden a encontrar mentores o contactos profesionales",
+   "Aprender de casos de uso de LLMs aplicados a búsqueda de talento",
+   "Encontrar fundadores de startups de datos en Madrid"
+  ],
+  "offers": [
+   "Experiencia diseñando pipelines de entrenamiento y despliegue de modelos",
+   "Asesoría sobre evaluación de modelos de recomendación y métricas de negocio",
+   "Mentoría a perfiles que quieran pasar de análisis de datos a ingeniería de ML"
+  ],
+  "extra": {
+   "derived_from": "nova",
+   "seniority": "Senior",
+   "sector": "Retail y e-commerce",
+   "trayectoria": "De analista de datos a ingeniero de ML senior en empresa de comercio digital"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ }
+]
