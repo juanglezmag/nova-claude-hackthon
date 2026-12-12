@@ -71,7 +71,7 @@ export function RoomView() {
       <div className="flex flex-col items-center gap-4 sm:items-start">
         {url ? <Qr value={url} /> : <div className="aspect-square w-full max-w-[320px] animate-pulse rounded-lg bg-neutral-100" />}
         {url && isPrivateHost(url) && (
-          <p role="alert" className="max-w-[60ch] rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p role="alert" className="max-w-[60ch] rounded-lg border border-ink/15 bg-neutral-50 p-3 text-sm text-ink">
             This address only works on this network or this computer, so phones in the room will not open it. Set NEXT_PUBLIC_SITE_URL to the public address of the site.
           </p>
         )}

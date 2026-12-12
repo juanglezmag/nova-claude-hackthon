@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { ReadyView } from "@/components/ready-view";
 import { Loading } from "@/components/states";
 
-export const metadata = { title: "Your agent · Agent networking" };
+export const metadata = { title: "Your agent · Beforehand" };
 
 async function Loader({ params, searchParams }: { params: Promise<{ pid: string }>; searchParams: Promise<{ name?: string }> }) {
   const { pid } = await params;

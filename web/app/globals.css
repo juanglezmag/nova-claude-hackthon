@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #0a0a0a;
-  --color-mint: #b8f5d0;
-  --color-line: #e5e5e5;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Beforehand: ink, cobalt, white. Cobalt means "yes": matches, double yes, the main action. */
+  --color-ink: #0b0d12;
+  --color-cobalt: #1f3bff;
+  --color-cobalt-deep: #1730d6;
+  --color-cobalt-soft: #8c9bff; /* cobalt on ink backgrounds */
+  --color-wash: #eef1ff; /* quiet cobalt tint for highlighted rows */
+  --color-line: #e4e6eb;
+  /* Legacy name, still used by a few files: now the cobalt accent. */
+  --color-mint: #1f3bff;
 }
 
 :root {
@@ -34,6 +40,19 @@ body {
     transform: none;
   }
 }
+/* Ink field behind the page heroes, with a low cobalt glow. */
+.hero {
+  background:
+    radial-gradient(56rem 28rem at 88% -20%, rgb(31 59 255 / 0.42), transparent 62%),
+    var(--color-ink);
+  color: #fff;
+}
+
+::selection {
+  background: var(--color-cobalt);
+  color: #fff;
+}
+
 .rise {
   animation: rise 200ms ease-out both;
 }

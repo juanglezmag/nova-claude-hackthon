@@ -179,13 +179,13 @@ function MatchCard({
   const name = nameOf(byId, m.b_id);
   const headline = byId[m.b_id]?.headline;
   return (
-    <li className="overflow-hidden rounded-xl border border-ink">
+    <li className="overflow-hidden rounded-xl border border-line">
       {/* The person sits in the colour field; the score is a detail, the reason and the question are the brief. */}
-      <div className="flex items-center gap-3 bg-mint px-5 py-4">
+      <div className="flex items-center gap-3 border-b border-line bg-wash px-5 py-4">
         <Avatar name={name} you />
         <div className="min-w-0 flex-1">
           {/* Wrap rather than cut: on a phone the name and role are how you find the person in the room. */}
-          <p className="break-words font-display text-xl font-bold leading-tight">
+          <p className="break-words font-display text-xl font-semibold leading-tight">
             {name}
           </p>
           {headline && (
@@ -196,7 +196,7 @@ function MatchCard({
         </div>
         <span className="shrink-0 self-start pt-1 text-sm tabular-nums text-ink/70">
           {m.score}
-          <span className="text-ink/40" aria-hidden>
+          <span className="text-ink/60" aria-hidden>
             /100
           </span>
           <span className="sr-only"> out of 100</span>
@@ -206,7 +206,7 @@ function MatchCard({
         {m.verdict.first_question && (
           <div className="space-y-1">
             <p className="text-sm font-medium text-neutral-500">Ask first</p>
-            <p className="font-display text-[22px] font-bold leading-snug text-balance">
+            <p className="font-display text-[22px] font-semibold leading-snug text-balance">
               “{m.verdict.first_question}”
             </p>
           </div>
