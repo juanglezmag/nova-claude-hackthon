@@ -134,6 +134,25 @@ New or changed, by part:
 
 The URL becomes `/mcp/e/<event>/a/<token>/` once events exist. Until then there is one event and the shorter path. The organiser report counts "joined with their own agent" separately. Nothing else collides.
 
+## Job fairs: two sides (feedback, Saturday 12 Dec)
+
+Source: a talk this morning (`briefing-11dic/conver-manaca6-ferias-empleo-12dic.txt`, Whisper, unclear parts reviewed). The use case: a job fair with company stands. The candidate's agent talks first with the company's agents (HR and people from each department, because HR "doesn't know everyone in the company"). If it fits, they meet at the stand at a set time, in slots per company, so the stand stops repeating the same pitch to every student who walks by. The value is the insight: "why I'm a good fit, which three things to ask", so **both sides arrive with their homework done**. The company is the client that pays.
+
+How it fits what we already have, without growing the MVP:
+
+| Need | What we have | Sunday? |
+|---|---|---|
+| Two sides in one event (stands and candidates) | Stands marked per event (`EventRecord.stands`, `is_stand` on attendees, counts per stand), in progress on `p4-admin-events`. No contract change | Yes |
+| Candidate's agent talks to the company's agent | Same run: a stand is an attendee with an agent card (its offers are the open roles), so candidates' agents already negotiate with it. A candidate may bring their own agent (this plan) | Yes |
+| Meeting at the stand at a time | Meetings after a double yes (`POST /intros/{iid}/meeting`, #179): `place` = the stand, `at` = the slot | Yes, by hand (no slot grid) |
+| "Why I'm a good fit" for both sides | The brief: reasons and a first question per match, and the stand sees the same pair from its side | Yes |
+| Three questions instead of one | `Verdict.first_question` is one question (Part 3). Three would be a judge prompt change, or a contract change | Ask Part 3; else vision |
+| Several agents per company (HR plus each department) | Several stand attendees with the same company in `extra`; grouping them in one view is front work | Vision |
+| Slots per company (a timetable the stand publishes) | None | Vision |
+| The company pays | Organiser view with qualified intros per stand (counts only) | Shown in the pitch, no billing |
+
+**For the demo:** one simulated event with a few stands (the kit's recruiters) and the candidate connecting their own agent; the double yes ends in a meeting at the stand with a time. Multi-agent companies, slot grids and three questions are the vision slide, not Sunday's build.
+
 ## Pull requests, in order
 
 | # | Owner | PR | Depends on | Estimate |
