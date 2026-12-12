@@ -498,6 +498,9 @@ def _row(i: intros.Intro, pid: str) -> dict:
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
                                                  "proposed_by_you": m.proposed_by == pid}
+        if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
+            row["prep_status"] = i.prep_status
+            row["prep"] = [{"question": x.question, "answer": x.answer, "source": x.source} for x in i.prep]
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row

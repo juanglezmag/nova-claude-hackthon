@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from app.contracts import MatchResult
-from app.platform import auth, events, settings
+from app.platform import auth, events, karumi, settings
 from app.platform.live import live
 from app.platform.models import Intro, IntroError, Meeting
 from app.platform.store import store
@@ -32,6 +32,8 @@ def _now() -> datetime:
 def _double_yes(pid: str, intro_id: str | None = None) -> None:
     if events.on_room_screen(pid):                     # the room screen counts the default event only
         live.double_yes(intro_id)
+    if intro_id:
+        karumi.prepare_soon(intro_id)                 # K1: a Karumi stand's agent answers before the meeting
 
 
 def find_match(match_id: str) -> MatchResult | None:
