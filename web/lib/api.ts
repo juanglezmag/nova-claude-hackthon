@@ -30,7 +30,7 @@ export interface Attendee {
   company?: string;
   /** Kind of person for the fair cards: student, hr, engineering, data, product, design, sales, founder, or "". */
   kind?: string;
-  /** In Nova's network: an intro through them counts as a referral (the Nova fast track). */
+  /** Stands only: in Nova's network (the Nova fast track). Never sent for candidates. */
   in_nova?: boolean;
 }
 

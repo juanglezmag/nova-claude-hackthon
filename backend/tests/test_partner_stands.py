@@ -26,8 +26,9 @@ def test_rows_use_the_organiser_company_and_nova(monkeypatch):
            Person(id="c1", display_name="Ana", headline="Data student", source="live", extra={"in_nova": True})]
     rows = {r["id"]: r for r in _attendee_rows(ppl, "x")}
     assert rows["s1"]["company"] == "Nova" and rows["s1"]["in_nova"] is True and rows["s1"]["kind"] == "hr"
-    assert rows["s2"]["company"] == "Karumi" and rows["s2"]["in_nova"] is False
-    assert rows["c1"]["in_nova"] is True and rows["c1"]["kind"] == "student" and "company" not in rows["c1"]
+    assert rows["s2"]["company"] == "Karumi" and "in_nova" not in rows["s2"]
+    # a candidate's Nova network would hint they are job hunting: never on the public list (#249)
+    assert "in_nova" not in rows["c1"] and rows["c1"]["kind"] == "student" and "company" not in rows["c1"]
 
 
 def test_admin_sets_stand_info_for_stands_only(admin):  # noqa: F811

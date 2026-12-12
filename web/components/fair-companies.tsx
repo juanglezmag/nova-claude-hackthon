@@ -68,19 +68,9 @@ function KindChip({ kind }: { kind?: string }) {
 function WhoIsHere({ candidates }: { candidates: Attendee[] }) {
   const counts = new Map<string, number>();
   for (const c of candidates) if (c.kind && KIND_LABEL[c.kind]) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
-  const nova = candidates.filter((c) => c.in_nova).length;
   const parts = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${KIND_LABEL[k][1]}`);
-  if (!parts.length && !nova) return null;
-  return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600">
-      {parts.length > 0 && <span>{parts.join(" · ")}</span>}
-      {nova > 0 && (
-        <span className="inline-flex items-center gap-1.5">
-          <NovaSeal compact /> {nova} in Nova&rsquo;s network
-        </span>
-      )}
-    </p>
-  );
+  if (!parts.length) return null;
+  return <p className="text-sm text-neutral-600">{parts.join(" · ")}</p>;
 }
 
 /** The companies with a stand at this event: logo, the people at the stand, and the Nova fast track when it applies. */
@@ -149,7 +139,7 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                       <img src="/partners/nova.svg" alt="" className="mt-0.5 h-4 w-4 shrink-0 rounded-[3px]" />
                       <span>
                         <span className="font-semibold">Fast track with Nova.</span> {viaNova[0].name.split(" ")[0]} is in Nova&rsquo;s
-                        network, so a double yes here arrives as a referral, not a cold intro.
+                        network: a warmer way in than a cold intro.
                       </span>
                     </p>
                   ) : (
