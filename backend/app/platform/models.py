@@ -16,6 +16,9 @@ class StandInfo(BaseModel):
     # Public photo of a stand person, set by the organiser with the company's permission. LinkedIn's CDN only.
     photo: str = Field(default="", max_length=2000, pattern=r"^((https://media\.licdn\.com/|/partners/people/)[A-Za-z0-9._~/?&=+-]*)?$")
     title: str = Field(default="", max_length=160)   # their job title as shown at the stand
+    # Company route (#214): the organiser says which agent fronts the company ("hiring") and which are its teams ("team").
+    # Only this decides it, never the agent's own text. Empty: no role, the stand fronts its company as before.
+    role: Literal["", "hiring", "team"] = ""
 
     @field_validator("photo")
     @classmethod
