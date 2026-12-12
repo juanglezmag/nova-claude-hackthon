@@ -1,4 +1,4 @@
-"""Text interview API (Task 7 adds /voice here). Not included in main.py (Part 4): app.include_router(interview.router)."""
+"""Interview API: text turns, voice session, worker transcript, finish and confirm. Not included in main.py (Part 4): from app.interview.routes import router; app.include_router(router)."""
 from __future__ import annotations
 
 import logging
@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from app.interview import script
+from app.interview import script, voice
 from app.interview.card import InterviewCard, agent_view, validate_card
 from app.interview.writer import Interview, render, user_turns, write_card
 from app.matching import vault
@@ -32,6 +32,7 @@ MAX_ITEMS, MAX_ITEM_TEXT, MAX_MARKERS, MAX_MARKER = 40, 500, 10, 80
 _lock = threading.RLock()
 _write_lock = threading.Lock()
 _interviews: dict[str, Interview] = {}
+_voice_started: set[str] = set()  # interviews whose agent was already dispatched (in-process)
 _loaded = False
 
 
@@ -58,6 +59,7 @@ def _reset() -> None:
     global _loaded
     with _lock:
         _interviews.clear()
+        _voice_started.clear()
         _loaded = False
 
 
@@ -113,6 +115,7 @@ def start(body: Start, x_edit_token: str | None = Header(None)):
     with _lock:
         for old_id in [k for k, v in _interviews.items() if v.person_id == body.person_id]:
             del _interviews[old_id]  # one open interview per person
+            _voice_started.discard(old_id)
         _interviews[iv.id] = iv
     _persist()
     return {"interview_id": iv.id, "question": question}
@@ -131,7 +134,11 @@ def _answered(iv: Interview) -> int:
 @router.post("/{iid}/turns")
 def turns(iid: str, body: Turn, x_edit_token: str | None = Header(None)):
     iv = _get(iid, x_edit_token)
+    if not body.text.strip():
+        raise HTTPException(422, "text must not be blank")
     with _lock:
+        if _interviews.get(iid) is not iv:  # replaced by a newer start while we were reading
+            raise HTTPException(404, "unknown interview")
         if _answered(iv) >= MAX_USER_TURNS:  # bound cost and storage: close without calling the model
             return {"question": script.CLOSING[iv.language], "can_end": True}
         iv.turns.append(("user", body.text))
@@ -159,9 +166,28 @@ def transcript(iid: str, body: Transcript, x_worker_token: str | None = Header(N
         iv = _interviews.get(iid)
         if iv is None:
             raise HTTPException(404, "unknown interview")
+        if body.role == "user" and _answered(iv) >= MAX_USER_TURNS:
+            return Response(status_code=204)  # same bound as /turns: ignore, do not fail the worker
         iv.turns.append((body.role, body.text))
     _persist()
     return Response(status_code=204)
+
+
+@router.post("/{iid}/voice")
+def start_voice(iid: str, x_edit_token: str | None = Header(None)):
+    iv = _get(iid, x_edit_token)
+    with _lock:  # claim the dispatch: a second call (reload, retry) only gets a fresh token for the same room
+        if _interviews.get(iid) is not iv:
+            raise HTTPException(404, "unknown interview")
+        first = iid not in _voice_started
+        _voice_started.add(iid)
+    try:
+        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}", dispatch=first)
+    except voice.VoiceUnavailable as exc:
+        if first:
+            with _lock:
+                _voice_started.discard(iid)
+        raise HTTPException(503, str(exc)) from None
 
 
 @router.post("/{iid}/finish")

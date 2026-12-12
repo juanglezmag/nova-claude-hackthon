@@ -12,7 +12,7 @@ def test_persona_harness_runs_with_fake_ask(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "persona_interview", mod)
     spec.loader.exec_module(mod)
 
-    def fake(model, system, user, schema, max_tokens=8000):
+    def fake(model, system, user, schema, max_tokens=8000, timeout=None):
         if schema is InterviewCard:
             return InterviewCard(person_id="R153")
         if schema is mod.Answer:

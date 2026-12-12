@@ -29,8 +29,13 @@ def client(monkeypatch):
     store.edit_tokens.pop("S1", None)
 
 
+calls: list = []  # (schema, timeout) of every fake ask
+
+
 def fake_ask(monkeypatch, card_items=None, fail=False):
-    def _ask(model, system, user, schema, max_tokens=8000):
+    calls.clear()
+    def _ask(model, system, user, schema, max_tokens=8000, timeout=None):
+        calls.append((schema, timeout))
         if fail:
             raise LLMError("x")
         if schema is InterviewCard:
@@ -273,14 +278,6 @@ def test_turn_cap_closes_without_calling_model(client, monkeypatch):
     assert r.json() == {"question": router_mod.script.CLOSING["en"], "can_end": True}
 
 
-def test_blank_turns_do_not_count(client, monkeypatch):
-    fake_ask(monkeypatch)
-    iid, _ = start(client)
-    for _ in range(len(router_mod.script.REQUIRED)):
-        r = client.post(f"/interviews/{iid}/turns", json={"text": "   "}, headers=OWNER)
-    assert r.json()["can_end"] is False
-
-
 def test_new_interview_replaces_old_one(client, monkeypatch):
     fake_ask(monkeypatch)
     first, _ = start(client)
@@ -314,6 +311,48 @@ def test_oversized_transcript_422(client, monkeypatch):
     assert r.status_code == 422
 
 
+def test_blank_turn_is_422_and_changes_nothing(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    for text in ("", "   ", "\n\t "):
+        r = client.post(f"/interviews/{iid}/turns", json={"text": text}, headers=OWNER)
+        assert r.status_code == 422
+    assert calls == []  # the model was never called
+    iv = router_mod._interviews[iid]
+    assert [role for role, _ in iv.turns] == ["agent"]  # nothing appended
+
+
+def test_finish_passes_the_writer_timeout(client, monkeypatch):
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    assert client.post(f"/interviews/{iid}/finish", headers=OWNER).status_code == 200
+    from app.interview import writer
+    assert (InterviewCard, writer.WRITER_TIMEOUT) in calls and writer.WRITER_TIMEOUT == 60
+
+
+def test_replaced_interview_is_gone_everywhere(client, monkeypatch):
+    fake_ask(monkeypatch)
+    monkeypatch.setenv("WORKER_TOKEN", "w")
+    old, _ = start(client)
+    router_mod._voice_started.add(old)
+    new, _ = start(client)
+    assert new != old and old not in router_mod._voice_started
+    r = client.post(f"/interviews/{old}/turns", json={"text": "hi"}, headers=OWNER)
+    assert r.status_code == 404
+    r = client.post(f"/interviews/{old}/transcript", json={"role": "user", "text": "hi"}, headers={"X-Worker-Token": "w"})
+    assert r.status_code == 404
+    assert client.post(f"/interviews/{old}/voice", headers=OWNER).status_code == 404
+
+
+def test_importing_card_does_not_load_the_router():
+    import subprocess
+    import sys
+    code = "import sys, app.interview.card; sys.exit(1 if 'app.interview.routes' in sys.modules else 0)"
+    from pathlib import Path
+    backend = Path(__file__).resolve().parents[2]
+    assert subprocess.run([sys.executable, "-c", code], cwd=backend).returncode == 0
+
+
 def test_real_edit_token_from_post_profiles(monkeypatch):
     """End to end with Part 4's real token: POST /profiles hands out the token and stores only its sha256."""
     from app.main import app as main_app
@@ -323,7 +362,7 @@ def test_real_edit_token_from_post_profiles(monkeypatch):
     pid, token = created.json()["profile_id"], created.json()["edit_token"]
     assert store.edit_tokens[pid] != token  # stored hashed
 
-    def _ask(model, system, user, schema, max_tokens=8000):
+    def _ask(model, system, user, schema, max_tokens=8000, timeout=None):
         if schema is InterviewCard:
             return InterviewCard(person_id=pid, language="en", headline="Eva", items=[
                 item("p", "public", "goal", "Meet product people", "meet product people")])

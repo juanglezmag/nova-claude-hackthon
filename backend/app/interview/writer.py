@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from app.interview.card import InterviewCard, validate_card
 from app.matching.claude_client import SONNET, ask
 
+WRITER_TIMEOUT = 60.0  # [SPECULATION] not measured: a long transcript on Sonnet may need more
+
 PROMPT = (Path(__file__).parent / "prompts" / "card_writer.v1.md")
 
 
@@ -31,6 +33,6 @@ def render(iv: Interview) -> str:
 def write_card(iv: Interview) -> InterviewCard:
     system = PROMPT.read_text(encoding="utf-8")
     user = f"person_id: {iv.person_id}\nlanguage: {iv.language}\n\nTranscript:\n{render(iv)}"
-    card = ask(SONNET, system, user, InterviewCard)
+    card = ask(SONNET, system, user, InterviewCard, timeout=WRITER_TIMEOUT)
     card = card.model_copy(update={"person_id": iv.person_id, "language": iv.language})
     return validate_card(card, user_turns(iv))
