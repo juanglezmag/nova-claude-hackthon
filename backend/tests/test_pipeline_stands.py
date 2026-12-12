@@ -101,10 +101,11 @@ def test_full_run_at_a_fair_talks_to_the_stands(monkeypatch):
         short = next(e for e in got if e.type == "shortlist")
         ids = [x["person_id"] for x in short.data["candidates"]]
         assert s1 in ids and s2 in ids
+        assert set(ids) <= {s1, s2}                                    # a candidate meets the stands only
         stand_run = []
         pipeline.run(s1, stand_run.append, k=5, with_nova=False)
         ids = [x["person_id"] for x in next(e for e in stand_run if e.type == "shortlist").data["candidates"]]
-        assert s2 not in ids or ids.count(s2) == 1                     # a stand is not given the other stands on top
+        assert ids and s1 not in ids and s2 not in ids                  # a stand meets candidates only, never stands
     finally:
         for pid in set(store.people) - before:
             for t in (store.event_of, store.edit_tokens, store.cards, store.people, store.results):

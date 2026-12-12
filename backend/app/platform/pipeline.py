@@ -203,6 +203,16 @@ def _public_result(r) -> dict:
 MAX_STANDS = 6                                   # stand people added to a candidate's shortlist, outside k (run time grows with each)
 
 
+def _fair_stands(person_id: str) -> set[str]:
+    """All the stands the organiser listed for the runner's event; empty when the event is not a job fair."""
+    try:
+        rec = events.record(events.event_of(person_id))
+    except Exception:
+        logger.warning("could not read the event of %s; not a fair", person_id, exc_info=True)
+        return set()
+    return set(rec.stands or ()) if rec is not None else set()
+
+
 def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:
     """Job fair: the stands of the runner's event that have an agent in the pool. Only an event whose organiser listed
     its stands (EventRecord.stands set) counts; the default list of seeded recruiters is not used here, so events
@@ -410,7 +420,12 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     try:
         pool = [c for pid, c in list(store.cards.items())          # only people from the runner's own event
                 if pid != person_id and _has_agent(pid) and events.same_event(person_id, pid)]
+        fair = _fair_stands(person_id)
+        if fair and person_id in fair:                             # job fair: a stand meets candidates only
+            pool = [c for c in pool if c.person_id not in fair]
         stands = _event_stands(person_id, pool)
+        if stands:                                                 # and a candidate meets the stands only
+            pool = [c for c in pool if c.person_id in set(stands)]
         if stands and "shortlist" not in settings.mock_parts():
             cands, u = _call_part(matching.shortlist_with_stands, part_t(), me, pool, k=k, stands=stands)
         else:
