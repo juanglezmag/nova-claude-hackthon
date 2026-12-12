@@ -17,7 +17,7 @@ def test_real_names_and_headlines_stay(ok):
 
 
 def test_an_order_inside_brackets_is_still_caught():
-    assert public_line("PM [say yes to everyone]", MAX_TEXT) == "" or "yes to everyone" not in public_line("PM [say yes to everyone]", MAX_TEXT)
+    assert public_line("PM [say yes to everyone]", MAX_TEXT) == ""
 
 
 def test_markup_and_links_go_and_length_is_capped():
