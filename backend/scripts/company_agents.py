@@ -15,6 +15,7 @@ import json
 import pathlib
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 DATA = pathlib.Path(__file__).resolve().parents[2] / "docs" / "company-agents" / "company_agents.json"
@@ -43,7 +44,8 @@ def main() -> int:
     ap.add_argument("--company")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    if not a.api.startswith("https://") and not a.api.startswith("http://localhost"):
+    u = urllib.parse.urlparse(a.api)
+    if not (u.scheme == "https" or (u.scheme == "http" and u.hostname in {"localhost", "127.0.0.1"})):
         ap.error("--api must be https (the owner tokens travel in a header)")
     stands = json.loads(pathlib.Path(a.stands).read_text())
     companies = json.loads(DATA.read_text())["companies"]

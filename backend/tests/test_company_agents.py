@@ -78,7 +78,8 @@ def test_main_goes_on_after_a_network_error_and_never_prints_the_token(monkeypat
 
 def test_main_refuses_plain_http_and_dry_run_sends_nothing(monkeypatch, tmp_path):
     stands = [{"company": "Karumi", "pid": "a", "token": "t"}, {"company": "Karumi", "pid": "c", "token": "t"}]
-    with pytest.raises(SystemExit):
-        _run(monkeypatch, tmp_path, stands, None, "--api", "http://example.com")
+    for bad in ("http://example.com", "http://localhost.example.com"):
+        with pytest.raises(SystemExit):
+            _run(monkeypatch, tmp_path, stands, None, "--api", bad)
     code, text = _run(monkeypatch, tmp_path, stands, lambda *a, **k: pytest.fail("sent"), "--company", "Karumi", "--dry-run")
     assert code == 0 and text.count("dry-run") == 2

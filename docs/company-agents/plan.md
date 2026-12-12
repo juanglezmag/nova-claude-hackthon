@@ -25,7 +25,7 @@ Not used: the LinkedIn job pulled for "Nova" (Senior Electrical Engineer, Fremon
   `POST /profiles/{pid}/agent-profile` (owner token), the same path as a connected agent. Part 2 builds the card.
 - Applied to production at 18:50: the stands now read "Karumi · Hiring", "Prosper AI · Engineering", etc.
 
-## Checked on production (two candidates through the real UI, deleted after)
+## Checked on production (two candidates through the real UI, deleted after; run on the first version of the data, before the review corrections)
 
 - **Fits:** physics degree, 3 years MBB operations in hospitals, product owner at a health-tech startup, wants an AI PM
   role in Madrid or Barcelona. Top match **Prosper AI · Hiring, 90/100**, why: "Prosper busca AI Product Managers en
