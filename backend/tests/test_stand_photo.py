@@ -67,3 +67,12 @@ def test_patching_one_stand_keeps_the_others(admin):  # noqa: F811
     assert bad.status_code == 422                                                       # new list applies first
     client.patch("/admin/events/ad-two", headers=AUTH, json={"stand_info": {a: {"photo": ""}}})
     assert "photo" not in next(x for x in client.get("/events/ad-two/attendees").json() if x["id"] == a)   # explicit clear
+
+
+def test_photo_hosts_are_an_allowlist():
+    from app.platform.models import StandInfo
+    for ok in ("https://www.novatalent.com/about/team/andrea-marino.webp", "/partners/people/pablo-omenaca.webp", ""):
+        assert StandInfo(photo=ok).photo == ok
+    for bad in ("https://www.novatalent.com/evil.webp", "/partners/people/x\"onerror=1", "//evil.example/x.png", "/admin"):
+        with pytest.raises(ValidationError):
+            StandInfo(photo=bad)
