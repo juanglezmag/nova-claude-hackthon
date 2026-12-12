@@ -63,8 +63,8 @@ def test_full_text_interview_flow(client, monkeypatch):
     iid, q = start(client)
     assert "before anything is saved" in q.lower() or "review" in q.lower()
     r = client.post(f"/interviews/{iid}/turns", json={"text": "I want to meet sales leaders"}, headers=OWNER)
-    assert r.status_code == 200 and r.json()["question"] == "Thanks, noted. By when?"
-    assert r.json()["can_end"] is False
+    assert r.status_code == 200 and r.json()["question"] == f"Thanks, noted. {router_mod.script.TOPICS[1].question['en']}"
+    assert r.json()["can_end"] is False and r.json()["ended"] is False
     r = client.post(f"/interviews/{iid}/finish", headers=OWNER)
     assert r.status_code == 200
     card = r.json()
@@ -275,7 +275,30 @@ def test_turn_cap_closes_without_calling_model(client, monkeypatch):
     monkeypatch.setattr(router_mod, "ask", boom)
     r = client.post(f"/interviews/{iid}/turns", json={"text": "more"}, headers=OWNER)
     assert r.status_code == 200
-    assert r.json() == {"question": router_mod.script.CLOSING["en"], "can_end": True}
+    assert r.json() == {"question": router_mod.script.CLOSING["en"], "can_end": True, "ended": True}
+
+
+def test_turn_after_closing_does_not_repeat_it(client, monkeypatch):
+    """#321: once the closing line is sent the interview is over for turns; another answer stores nothing, calls no
+    model and does not append the closing line again."""
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    for _ in router_mod.script.REQUIRED:
+        r = client.post(f"/interviews/{iid}/turns", json={"text": "ok"}, headers=OWNER)
+    closing = router_mod.script.CLOSING["en"]
+    assert r.json() == {"question": closing, "can_end": True, "ended": True}
+    before = list(router_mod._interviews[iid].turns)
+
+    def boom(*a, **k):
+        raise AssertionError("model called after the closing line")
+
+    monkeypatch.setattr(router_mod, "ask", boom)
+    for _ in range(2):
+        r = client.post(f"/interviews/{iid}/turns", json={"text": "one more thing"}, headers=OWNER)
+        assert r.status_code == 200 and r.json() == {"question": closing, "can_end": True, "ended": True}
+    after = router_mod._interviews[iid].turns
+    assert after == before
+    assert sum(1 for role, text in after if role == "agent" and text == closing) == 1
 
 
 def test_new_interview_replaces_old_one(client, monkeypatch):
