@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ApiError,
+  createAgentProfile,
   createProfile,
   forgetLinkedInSecret,
   getLinkedInPrefill,
@@ -15,10 +16,11 @@ import {
   type CreatedProfile,
   type LinkedInPrefill,
 } from "@/lib/api";
-import { saveProfileId } from "@/lib/my-profile";
+import { saveProfileId, useMyProfileId } from "@/lib/my-profile";
+import { markAgentCardSeen, markAgentProfile } from "@/lib/agent-profile";
 import { ErrorBox, Loading } from "@/components/states";
-import { Button, Field, buttonClass } from "@/components/ui";
-import { CopyButton, extractJsonObject } from "@/components/connect-agent";
+import { Button, Field, TextLink, buttonClass } from "@/components/ui";
+import { CopyButton, ReplaceProfile, extractJsonObject } from "@/components/connect-agent";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -26,7 +28,7 @@ const field = "field"; // globals.css
 
 // The messages that belong to one control: that control is marked, not only the box above the button.
 const NO_NAME = "Add your name.";
-const NO_CONTENT = "Add a CV, or at least what you are looking for and what you offer.";
+const NO_CONTENT = "Add a CV or describe what you want or what you can offer.";
 const NO_CONSENT = "Tick the box so your agent can talk to other attendees' agents for you.";
 
 /**
@@ -35,14 +37,15 @@ const NO_CONSENT = "Tick the box so your agent can talk to other attendees' agen
  */
 export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOnly?: boolean }) {
   const uid = useId(); // two forms can share /join, so their ids must differ
+  const existing = useMyProfileId();
+  const [replacing, setReplacing] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [interests, setInterests] = useState("");
   const [offers, setOffers] = useState("");
   const [email, setEmail] = useState("");
   const [cvMode, setCvMode] = useState<"pdf" | "text" | "agent">(pasteOnly ? "agent" : "pdf");
   const [answer, setAnswer] = useState(""); // "agent" mode: the assistant's answer, pasted as is
-  const pending = useRef<CreatedProfile | null>(null); // made, but the paste failed: a retry reuses it
-  const [shownName, setShownName] = useState("");
+  const [pending, setPending] = useState<Pick<CreatedProfile, "profileId" | "editToken"> | null>(null);
   const [cvText, setCvText] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
@@ -51,7 +54,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
   const [created, setCreated] = useState<CreatedProfile | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  // Read from the URL directly (not useSearchParams): this form is also a Suspense fallback. Both values only show
+  // Read the LinkedIn return values from the URL. Both values only show
   // after a fetch resolves, so the server render and the first client render agree.
   const [li] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("li") ?? ""));
   const [linkedInFailed] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("li_error") === "1");
@@ -76,14 +79,14 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setError(null);
     const preview = cvMode === "agent" ? readPasted(answer) : null;
     if (cvMode === "agent") {
       if (!preview) return setError("Paste your assistant's whole answer: we cannot find the profile in it yet.");
       if (!preview.complete) return setError("The answer is missing a name, a headline, a summary, what you look for or what you offer.");
     }
-    const shown = name.trim() || preview?.displayName || "";
-    if (!shown) return setError(NO_NAME);
+    if (!preview && !name.trim()) return setError(NO_NAME);
     if (cvMode === "pdf" && cvFile) {
       if (cvFile.type && cvFile.type !== "application/pdf") return setError("The CV must be a PDF.");
       if (cvFile.size > MAX_PDF_BYTES) return setError("The PDF is larger than 10 MB.");
@@ -95,17 +98,24 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
     setSubmitting(true);
     try {
       if (cvMode === "agent" && preview) {
-        // The same sign-up, then the pasted answer replaces its profile (same path as an assistant over MCP).
-        const res = pending.current ?? (await createProfile({ name: shown, interests: preview.wants, offers: preview.offers, email: email.trim(), cvText: preview.summary }));
-        pending.current = res;
-        saveProfileId(res.profileId, res.editToken);
-        const card = await pasteAgentAnswer(res.profileId, answer);
-        pending.current = null;
-        setShownName(shown);
+        // A failed paste must never publish an intermediate CV profile. Retry on the same empty shell.
+        let res = pending;
+        if (!res || res.profileId !== existing) {
+          const { profileId, editToken } = await createAgentProfile({ consent, event, email: email.trim() });
+          res = { profileId, editToken };
+          setPending(res);
+          setReplacing(profileId);
+          markAgentProfile(profileId);
+          saveProfileId(profileId, editToken);
+        }
+        const card = await pasteAgentAnswer(res.profileId, answer, consent);
+        markAgentCardSeen(res.profileId);
+        setPending(null);
         setCreated({ ...res, card });
         return;
       }
       const res = await createProfile({
+        consent,
         name: name.trim(),
         interests: splitList(interests),
         offers: splitList(offers),
@@ -117,14 +127,13 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
       });
       saveProfileId(res.profileId, res.editToken);
       if (linkedIn) forgetLinkedInSecret();
-      setShownName(shown);
       setCreated(res);
     } catch (err) {
       if (err instanceof ApiError && err.code === "linkedin_expired") {
         // The LinkedIn sign-in is gone: keep what was typed, drop LinkedIn, so the next press goes through.
         setLinkedIn(null);
         setError("Your LinkedIn sign-in expired. Press Create my agent again to join without it.");
-      } else if (err instanceof ApiError && err.status >= 500 && cvMode === "pdf" && cvFile)
+      } else if (err instanceof ApiError && err.status === 422 && err.message === "could not read the CV")
         setError("We could not read that PDF. Try another file, or paste the text instead.");
       else setError(err instanceof Error ? err.message : "Could not create your profile.");
     } finally {
@@ -132,12 +141,15 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
     }
   }
 
-  if (created) return <AgentBadge created={created} name={shownName} />;
+  if (created) return <AgentBadge created={created} />;
+  if (existing && replacing !== existing && !submitting) {
+    return <ReplaceProfile onReplace={() => setReplacing(existing)} />;
+  }
 
   return (
     <div className={pasteOnly ? "" : "grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-16"}>
       <form onSubmit={onSubmit} className="max-w-xl" noValidate>
-        {!pasteOnly && linkedIn && (
+        {cvMode !== "agent" && linkedIn && (
           <div className="enter mb-7 flex items-center gap-3 border-y border-line py-3.5">
             {linkedIn.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -149,7 +161,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
             </p>
           </div>
         )}
-        {!pasteOnly && !linkedIn && linkedInOn && (
+        {cvMode !== "agent" && !linkedIn && linkedInOn && (
           <div className="enter mb-7 space-y-2">
             <button
               type="button"
@@ -171,26 +183,30 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
         )}
 
         <div className="space-y-5">
-          <Field label="Your name" error={error === NO_NAME ? "We need a name to show the stands." : null}>
-            <input
-              id={`${uid}-name`}
-              className={field}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
-              autoCapitalize="words"
-              enterKeyHint="next"
-              aria-invalid={error === NO_NAME || undefined}
-              required
-            />
-          </Field>
+          {cvMode !== "agent" && (
+            <Field label="Your name" error={error === NO_NAME ? "We need a name to show the stands." : null}>
+              <input
+                id={`${uid}-name`}
+                className={field}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                autoCapitalize="words"
+                maxLength={100}
+                enterKeyHint="next"
+                aria-invalid={error === NO_NAME || undefined}
+                required
+              />
+            </Field>
+          )}
 
-          <Field label="Email" hint="We send your brief here.">
+          <Field label="Email (optional)" hint="For the brief and introductions. Hidden from your event profile.">
             <input
               id={`${uid}-email`}
               type="email"
               className={field}
               value={email}
+              readOnly={submitting || !!pending}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               inputMode="email"
@@ -201,16 +217,17 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
           </Field>
         </div>
 
-        <fieldset className={pasteOnly ? "mt-5" : "mt-8 border-t border-line pt-6"}>
+        <fieldset disabled={submitting} className={pasteOnly ? "mt-5 min-w-0" : "mt-8 min-w-0 border-t border-line pt-6"}>
           <legend className={pasteOnly ? "sr-only" : "float-left mb-3 w-full text-[15px] font-medium"}>{pasteOnly ? "Your assistant's answer" : "Your CV"}</legend>
           <div role="group" aria-label="How to add your CV" hidden={pasteOnly} className="clear-both grid grid-cols-3 gap-1 rounded-[10px] bg-neutral-100 p-1 text-[15px] [&[hidden]]:hidden">
             {(["pdf", "text", "agent"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
-                onClick={() => setCvMode(m)}
+                disabled={!!pending}
+                onClick={() => { setCvMode(m); setError(null); }}
                 aria-pressed={cvMode === m}
-                className={`min-h-11 whitespace-nowrap rounded-[7px] px-2 font-medium transition-[color,background-color,box-shadow] duration-150 ${cvMode === m ? "bg-white text-ink shadow-[0_1px_2px_rgb(11_13_18/0.12)]" : "text-neutral-600 hover:text-ink"}`}
+                className={`min-h-11 rounded-[7px] px-1 text-sm font-medium leading-tight transition-[color,background-color,box-shadow] duration-150 sm:px-2 sm:text-[15px] ${cvMode === m ? "bg-white text-ink shadow-[0_1px_2px_rgb(11_13_18/0.12)]" : "text-neutral-600 hover:text-ink"}`}
               >
                 {m === "pdf" ? "Upload PDF" : m === "text" ? "Paste text" : "My agent"}
               </button>
@@ -270,6 +287,12 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
           </div>
         </fieldset>
 
+        {pending && !submitting && (
+          <p className="mt-3 text-sm text-neutral-600">
+            Retry with the same email, or <TextLink href="/me">manage this sign-up</TextLink> before starting over.
+          </p>
+        )}
+
         {cvMode !== "agent" && (
           <div className="mt-8 space-y-5 border-t border-line pt-6">
             <Field label="What are you looking for?" hint={<span id={`${uid}-hint-commas`}>Separate several with commas.</span>}>
@@ -313,12 +336,15 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
             className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-ink"
           />
           <span className="text-[15px] leading-snug">
-            <span className="font-medium">My agent may talk to other attendees&apos; agents for me,</span> using my CV and what I write here.{" "}
+            <span className="font-medium">I agree to publish my name and profile and let my agent speak for me.</span>{" "}
             <span className="text-neutral-600">
-              The organisers can read those conversations. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+              Beforehand builds my profile from the information I submit. Organisers can read the conversations. I can delete my profile and results from this device.
             </span>
           </span>
         </label>
+        <p className="mt-2 text-sm text-neutral-600">
+          Leave sensitive details out of your CV and profile. <TextLink href="/terms">How we use your data</TextLink>
+        </p>
 
         {/* On a phone the button stays in reach while you fill in the form, and an error shows right above it. */}
         <div
@@ -388,8 +414,8 @@ function PasteFromAgent({ answer, onAnswer }: { answer: string; onAnswer: (v: st
         For Instinct or any chat app that knows you. Copy this prompt into it, check its answer, and paste the whole answer below. It replaces the CV.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <CopyButton text={prompt} label="Copy the prompt" />
-        <button type="button" className="min-h-11 text-[15px] text-neutral-600 underline decoration-ink/30 underline-offset-4 hover:text-ink" onClick={() => setLang(lang === "es" ? "en" : "es")}>
+        <CopyButton key={lang} text={prompt} label="Copy the prompt" />
+        <button type="button" className="min-h-11 text-[15px] text-neutral-600 underline decoration-ink/30 underline-offset-4 hover:text-ink" onClick={() => { setPrompt(""); setLang(lang === "es" ? "en" : "es"); }}>
           {lang === "es" ? "Prompt in English" : "Prompt en español"}
         </button>
       </div>
@@ -411,13 +437,14 @@ function PasteFromAgent({ answer, onAnswer }: { answer: string; onAnswer: (v: st
       />
       {answer.trim() &&
         (preview ? (
-          <div aria-live="polite" className="space-y-3 rounded-lg border border-ink/15 p-4">
+          <div aria-live="polite" className="space-y-3 break-words rounded-lg border border-ink/15 p-4">
             <p className="text-sm font-medium text-neutral-500">What will be sent</p>
             <p className="font-medium">{preview.displayName || "No name"}</p>
             <p className="text-[15px]">{preview.headline || "No headline"}</p>
             <Tags title="Looking for" items={preview.wants} />
             <Tags title="Offers" items={preview.offers} />
-            <Tags title="Only if asked" items={preview.ask} />
+            <p className="text-[15px]">{preview.summary}</p>
+            {preview.ask.length > 0 && <Tags title="Reserved for matching" items={preview.ask} />}
             {!preview.complete && <p className="text-sm text-neutral-500">Something is missing: ask your assistant for the full JSON.</p>}
           </div>
         ) : (
@@ -435,7 +462,7 @@ function HowItWorks() {
     { title: "Your agent", text: "Built from your CV, what you look for and what you offer." },
     { title: "A shortlist", text: "The stands and people most worth your time." },
     { title: "Short conversations", text: "Your agent talks to each of theirs, and you can read every word." },
-    { title: "A yes or a no", text: "With the reason, the first question to ask and, on a double yes, a time to meet." },
+    { title: "Your brief", text: "See why a role fits, what to ask first and which meeting proposals to review." },
   ];
   return (
     <aside aria-label="What happens next" className="self-start border-t border-line pt-6 lg:sticky lg:top-24 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
@@ -478,11 +505,11 @@ function Tags({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-function AgentBadge({ created, name }: { created: CreatedProfile; name: string }) {
-  // The agent is made: its own screen leads with the interview (/ready/{pid}).
+function AgentBadge({ created }: { created: CreatedProfile }) {
+  // The ready screen previews the public card without putting personal data into the URL.
   const router = useRouter();
   useEffect(() => {
-    router.replace(`/ready/${encodeURIComponent(created.profileId)}?name=${encodeURIComponent(name)}`);
-  }, [router, created.profileId, name]);
+    router.replace(`/ready/${encodeURIComponent(created.profileId)}`);
+  }, [router, created.profileId]);
   return <Loading label="Opening your agent…" />;
 }

@@ -42,7 +42,7 @@ def parse_sse(text):
 
 def create_profile(name="Test Person", interests="Find a cofounder", offers="Mentoring in product"):
     """Returns (profile_id, edit_token). The token is None until POST /profiles hands one out."""
-    r = client.post("/profiles", data={"name": name, "interests": interests, "offers": offers})
+    r = client.post("/profiles", data={"consent": True, "name": name, "interests": interests, "offers": offers})
     assert r.status_code == 200, r.text
     body = r.json()
     return body["profile_id"], body.get("edit_token")
@@ -71,7 +71,7 @@ def test_real_build_card_is_never_called_when_all_mocked(monkeypatch):
     parts.apply_mocks("all")
     assert agents.build_card is fakes.build_card
 
-    r = client.post("/profiles", data={"name": "Ada", "interests": "Join an early startup", "offers": "Design"})
+    r = client.post("/profiles", data={"consent": True, "name": "Ada", "interests": "Join an early startup", "offers": "Design"})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["profile_id"].startswith("L")
@@ -271,17 +271,17 @@ def test_intro_with_token_is_200():
 # --- upload validation -----------------------------------------------------------------------------
 
 def test_empty_name_is_422():
-    r = client.post("/profiles", data={"name": "", "interests": "x", "offers": "y"})
+    r = client.post("/profiles", data={"consent": True, "name": "", "interests": "x", "offers": "y"})
     assert r.status_code == 422
 
 
 def test_name_of_101_characters_is_422():
-    r = client.post("/profiles", data={"name": "a" * 101})
+    r = client.post("/profiles", data={"consent": True, "name": "a" * 101})
     assert r.status_code == 422
 
 
 def test_name_of_100_characters_is_accepted():
-    r = client.post("/profiles", data={"name": "a" * 100})
+    r = client.post("/profiles", data={"consent": True, "name": "a" * 100})
     assert r.status_code == 200, r.text
 
 
@@ -290,7 +290,7 @@ def test_parse_cv_that_raises_is_422(monkeypatch):
         raise ValueError("broken pdf")
 
     monkeypatch.setattr(people, "parse_cv", boom)
-    r = client.post("/profiles", data={"name": "Parse Fail"}, files={"cv": ("cv.pdf", b"%PDF-1.4", "application/pdf")})
+    r = client.post("/profiles", data={"consent": True, "name": "Parse Fail"}, files={"cv": ("cv.pdf", b"%PDF-1.4", "application/pdf")})
     assert r.status_code == 422
 
 
@@ -301,19 +301,19 @@ def test_build_card_that_raises_is_502_and_stores_nobody(monkeypatch):
         raise RuntimeError("card failed")
 
     monkeypatch.setattr(agents, "build_card", boom)
-    r = client.post("/profiles", data={"name": "Card Fail", "interests": "x", "offers": "y"})
+    r = client.post("/profiles", data={"consent": True, "name": "Card Fail", "interests": "x", "offers": "y"})
     assert r.status_code == 502
     assert set(app_main.store.people) == before
 
 
 def test_cv_over_10_mb_is_413():
     big = b"%PDF-" + b"0" * (10 * 1024 * 1024 + 1)
-    r = client.post("/profiles", data={"name": "Big CV"}, files={"cv": ("cv.pdf", big, "application/pdf")})
+    r = client.post("/profiles", data={"consent": True, "name": "Big CV"}, files={"cv": ("cv.pdf", big, "application/pdf")})
     assert r.status_code == 413
 
 
 def test_unreadable_cv_is_422():
-    r = client.post("/profiles", data={"name": "Bad CV"}, files={"cv": ("cv.pdf", b"not a pdf", "application/pdf")})
+    r = client.post("/profiles", data={"consent": True, "name": "Bad CV"}, files={"cv": ("cv.pdf", b"not a pdf", "application/pdf")})
     assert r.status_code == 422
 
 

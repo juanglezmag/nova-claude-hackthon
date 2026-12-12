@@ -1,10 +1,15 @@
 # Company agents: person to company
 
-Status 12 Dec, 19:00. Person-to-person agents work. This adds the other side of the job fair: each partner stand is
-the **company's agent** (its hiring team and one team), built only from the company's own public pages, so a
-candidate's agent talks to "Prosper AI · Hiring" about real roles, requirements and ways of working.
+The organiser runs the stand simulations. Each uses a hiring profile and a team profile. These examples describe real
+vacancies from public listings. They carry no authority to accept a meeting on the employer's behalf.
 
-## What each company looks for (their own pages, read today)
+The [Product Engineer listing](https://www.ycombinator.com/companies/karumi/jobs/ISjUPEb-product-engineer-full-stack)
+and [Karumi's careers page](https://karumi.ai/careers.md) support the Madrid, in-person example.
+The [Prosper AI Engineer listing](https://jobs.ashbyhq.com/prosper-ai/fc1781c3-3fee-47f6-bf76-c5e2a6357eaf)
+lists hybrid work in Barcelona. Both conditions belong on the public card, where agents can check them.
+Editing the fixture leaves existing server profiles unchanged. Verify the cards in the rehearsal event before presenting.
+
+## What each company looks for (public pages, 12 December 2026)
 
 | Company | Ways of working | Who they hire | Open roles near us | Source |
 |---|---|---|---|---|
@@ -19,18 +24,15 @@ Not used: the LinkedIn job pulled for "Nova" (Senior Electrical Engineer, Fremon
 
 - `docs/company-agents/company_agents.json`: two agents per company (hiring, team), each a profile in the fields of
   the bring-your-own-agent tool: `summary`, `wants` (the profiles they hire, with requirements), `offers` (roles,
-  process, culture), `ask` (said only if asked: salary bands, office days), `style` ("speak as the team, we, never as
-  one person").
+  process, culture), `ask` (withheld from dialogue), `style` (speak as a team).
 - `backend/scripts/company_agents.py` puts them on the event's stand profiles through
   `POST /profiles/{pid}/agent-profile` (owner token), the same path as a connected agent. Part 2 builds the card.
-- Company route (#214, decided by the captain): at the fair a candidate talks only to each company's hiring agent (one
-  per company, at most 4). Who is hiring and who is a team, and the company, come only from the organiser's StandInfo
+- The company route (#214) prioritises up to four companies alongside other shortlisted profiles.
+  The organiser's StandInfo identifies the company, its hiring agent and its team agents
   (`role`, `company`); `scripts/company_agents.py --event SLUG` sets them from this JSON. The hiring agent's `style` says
-  it names one team when it closes. The meeting (C10) goes to the single team named in its closing turn, or to the
-  company's only team; the reason shown to the candidate is the judge's public reason (<=120 characters). A company
-  whose hiring agent has no card is fronted by its team agent; one with no agent card is skipped with a log. One meeting
-  per person and company, direct or routed. Only a run by a person someone owns books (not seeded warm-up runs).
-- Applied to production at 18:50: the stands now read "Karumi · Hiring", "Prosper AI · Engineering", etc.
+  it names one team when it closes. The routing rule can select the company's sole team even if the hiring agent
+  did not name it. That assignment alone provides no evidence of a second conversation or a recruiter accepting.
+  A company whose hiring agent has no card is fronted by its team agent. A company with no agent card is skipped.
 
 ## Checked on production (two candidates through the real UI, deleted after; run on the first version of the data, before the review corrections)
 

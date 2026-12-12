@@ -273,7 +273,7 @@ def test_joining_a_profile_is_announced_without_the_name():
     from fastapi.testclient import TestClient
     live.reset()
     q = live.subscribe()
-    TestClient(main_mod.app).post("/profiles", data={"name": NAME, "interests": "x", "cv_text": "PM"})
+    TestClient(main_mod.app).post("/profiles", data={"consent": True, "name": NAME, "interests": "x", "cv_text": "PM"})
     wire = "".join(live_mod._sse(e, d) for e, d in drain(q))
     assert "Someone just joined the room" in wire
     assert NAME not in wire and "Zebulon" not in wire

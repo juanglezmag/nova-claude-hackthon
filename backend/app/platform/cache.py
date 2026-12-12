@@ -93,20 +93,17 @@ def pair_key(a: AgentCard, b: AgentCard, max_turns: int) -> str:
     """Ordered (a speaks first). Changes with either card, the turn limit, the code of Parts 2 and 3, the models
     and whether converse and judge are mocked."""
     mode = ",".join(sorted(g for g in ("converse", "judge") if g in settings.mock_parts())) or "real"
-    return _sha(_canon(a), _canon(b), _vault_view(a), _vault_view(b), str(max_turns),
+    # Never replay pre-policy turns. Those dialogues could include the private ask tier.
+    return _sha("public-dialogue-v1", _canon(a), _canon(b), _vault_view(a), _vault_view(b), str(max_turns),
                 code_fingerprint("agents", "matching"), _own_fingerprint(), _models(), mode)
 
 
 def _vault_view(card: AgentCard) -> str:
-    """What Parts 2 and 3 read from Part 3's vault for this person, outside the stored card (ask #130): the ask items
-    converse adds (card_guard.with_vault_ask) and the vault entry the judge's scorer reads. Either changing must
-    invalidate the pair. Unreadable means "unknown": a fresh key, never a stale replay."""
+    """Include vault changes in the digest for private scoring, without adding facts to the dialogue."""
     try:
-        from app.agents.card_guard import with_vault_ask
         from app.matching import vault
-        ask = with_vault_ask(card).ask if "ask" in type(card).model_fields else []
         entry = vault.get(card.person_id)
-        return json.dumps({"ask": ask, "vault": entry.model_dump(mode="json") if entry else None}, sort_keys=True, ensure_ascii=False)
+        return _canon(entry) if entry else ""
     except Exception:
         logger.exception("vault view for the pair key failed (%s)", card.person_id)
         return "unknown:" + uuid.uuid4().hex

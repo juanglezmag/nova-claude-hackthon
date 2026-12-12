@@ -4,10 +4,14 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import {
   getMatches,
+  getProfileStatus,
+  getRun,
   requestIntro,
   type Intro,
   type MatchResult,
 } from "@/lib/api";
+import { StandRequest } from "@/components/stand-request";
+import { runFacts } from "@/lib/run-carousel";
 import { SHOW_CONVERSATIONS } from "@/lib/features";
 import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
@@ -38,14 +42,20 @@ export function ResultsView({ pid }: { pid: string }) {
     error,
     retry,
   } = useLoad(fetchMatches, "Could not load your results.");
-  const { byId } = useAttendees();
-  const { intros, refresh } = useIntros(pid);
+  const { byId } = useAttendees(pid);
+  const loadRun = useCallback(async () => {
+    const { runId } = await getProfileStatus(pid);
+    return runId ? getRun(runId) : null;
+  }, [pid]);
+  const { data: run, error: runError, loading: checkingRun } = useLoad(loadRun, "Could not verify the last run.");
+  const older = run && (run.status !== "done" || (run.errors > 0 && !run.conversations));
+  const { intros, refresh, error: introError } = useIntros(pid);
   const [showAll, setShowAll] = useState(false);
 
   if (error) return <ErrorBox message={error} onRetry={retry} />;
   if (!matches) return <Loading label="Loading results…" shape="cards" />;
   // Intro actions wait for the intro list, so a match never offers a request that already exists.
-  const intro = intros ? { pid, list: intros, refresh } : undefined;
+  const intro = intros && !older && !checkingRun ? { pid, list: intros, refresh } : undefined;
 
   // #288: every match stays a match (no cap in the server); the brief leads with the three best, the rest one tap away.
   const { shown, total } = topMatches(matches, TOP, showAll);
@@ -55,7 +65,7 @@ export function ResultsView({ pid }: { pid: string }) {
     return (
       <div className="space-y-8">
         <PageTitle title="Who to meet" />
-        <Empty title="No results yet">
+        <Empty title={older && run?.status !== "running" ? "The latest run failed" : "No results yet"}>
           If your agent is still meeting people, wait for it to finish.{" "}
           <TextLink href={`/run/${pid}?new=1`}>Start a new run</TextLink>
         </Empty>
@@ -67,16 +77,27 @@ export function ResultsView({ pid }: { pid: string }) {
       <PageTitle
         title={
           total
-            ? `${total} ${total === 1 ? "person" : "people"} worth meeting`
+            ? `${total} ${total === 1 ? "recommendation" : "recommendations"}`
             : "No one worth meeting this time"
         }
       >
         <p>
-          Your brief from {matches.length} agent{" "}
-          {matches.length === 1 ? "conversation" : "conversations"}: who to
-          find, why, and the first thing to ask.
+          Who to find, why you fit and what to ask first. Meetings need your request and the other side’s confirmation.
         </p>
+        {older ? (
+          <p role="status" className="mt-3 text-base font-medium text-amber-900">
+            {run.status === "running" ? "Another run is in progress." : "The latest run failed."} Showing earlier results.{" "}
+            <TextLink href={`/run/${pid}`}>See run</TextLink>
+          </p>
+        ) : run ? (
+          <p className="mt-2 text-sm tabular-nums text-neutral-600">
+            {run.errors > 0 && "Partial results · "}{runFacts(run)}
+          </p>
+        ) : runError || run === null ? (
+          <p className="mt-2 text-sm text-neutral-600">Saved results · Run details unavailable</p>
+        ) : null}
       </PageTitle>
+      {introError && <ErrorBox message={introError} onRetry={refresh} />}
 
       <section className="space-y-4">
         <SectionTitle aside={total || undefined}>
@@ -84,8 +105,7 @@ export function ResultsView({ pid }: { pid: string }) {
         </SectionTitle>
         {total === 0 ? (
           <Empty>
-            Your agent said no for you this time. That protects your time at the
-            event.
+            None of the completed conversations met your criteria.
           </Empty>
         ) : (
           <ul id="worth-meeting" className="stagger space-y-4">
@@ -118,8 +138,7 @@ export function ResultsView({ pid }: { pid: string }) {
             Your agent said no for you
           </SectionTitle>
           <p className="text-[15px] text-neutral-600">
-            Conversations that would have gone nowhere. You do not have to have
-            them.
+            These conversations did not meet your criteria. Read the reasons below.
           </p>
           <ul className="divide-y divide-line">
             {no.map((m) => (
@@ -156,7 +175,8 @@ export function ResultsView({ pid }: { pid: string }) {
 
 
       <p className="text-[15px] text-neutral-600">
-        Want a fresh look? <TextLink href={`/run/${pid}?new=1`}>Run again</TextLink>
+        {run && <><TextLink href={`/run/${pid}`}>Run details and Nova suggestions</TextLink>{" · "}</>}
+        <TextLink href={`/run/${pid}?new=1`}>Run again</TextLink>
       </p>
     </div>
   );
@@ -220,7 +240,11 @@ function MatchCard({
         )}
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4">
-          {intro && <IntroAction match={m} name={name} ctx={intro} />}
+          {intro && byId[m.b_id] && (
+            byId[m.b_id].is_stand || byId[m.b_id].source === "live"
+              ? <IntroAction match={m} name={name} stand={!!byId[m.b_id].is_stand} ctx={intro} />
+              : <p className="text-[15px] text-neutral-600">Demo profile · No meeting requests</p>
+          )}
           {SHOW_CONVERSATIONS && (
             <TextLink href={`/conversations/${m.conversation_id}`}>
               Read the conversation
@@ -242,7 +266,9 @@ function IntroAction({
   match,
   name,
   ctx,
+  stand,
 }: {
+  stand: boolean;
   match: MatchResult;
   name: string;
   ctx: IntroContext;
@@ -251,7 +277,7 @@ function IntroAction({
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const existing = ctx.list.find(
-    (i) => i.match_id === match.conversation_id || i.other_id === match.b_id,
+    (i) => (!stand || !i.simulated) && (i.match_id === match.conversation_id || i.other_id === match.b_id || i.routed_from === match.b_id),
   );
   const requests = <TextLink href={`/intros/${ctx.pid}`}>Requests</TextLink>;
 
@@ -269,13 +295,16 @@ function IntroAction({
     }
   }
 
+  if (existing?.simulated) return <p className="text-[15px] text-neutral-600">Demo only · No meeting was confirmed.</p>;
+  if (stand && (!existing || existing.meeting?.status === "cancelled"))
+    return <StandRequest standId={match.b_id} pid={ctx.pid} refresh={ctx.refresh} expanded />;
   if (existing && bookedMeeting(existing)) return <MeetingBooked intro={existing} pid={ctx.pid} name={name} />;
   if (existing?.status === "accepted")
     return (
       <div className="enter flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-3">
         <p className="flex items-center gap-2 font-medium text-cobalt">
           <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
-          You both said yes
+          Introduction accepted
         </p>
         <ButtonLink href={`/intros/${ctx.pid}`} className="w-full sm:w-auto">
           See the introduction

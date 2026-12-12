@@ -19,7 +19,7 @@ def test_verdict_and_result_events_never_carry_evidence_or_dealbreakers(monkeypa
         return v.model_copy(update={"evidence": [SECRET], "dealbreaker_hit": False})
 
     monkeypatch.setattr(matching, "judge", judge)
-    pid = client.post("/profiles", data={"name": "Allow", "interests": "cofounder", "cv_text": "PM"}).json()["profile_id"]
+    pid = client.post("/profiles", data={"consent": True, "name": "Allow", "interests": "cofounder", "cv_text": "PM"}).json()["profile_id"]
     events = []
     pipeline.run(pid, emit=events.append, k=3, with_nova=False)
     streamed = [e for e in events if e.type in ("verdict", "result")]
@@ -69,6 +69,6 @@ def test_replay_of_a_run_saved_with_full_verdicts_is_filtered():
 def test_live_stream_over_http_carries_no_evidence(monkeypatch):
     real = matching.judge
     monkeypatch.setattr(matching, "judge", lambda c, a, b: real(c, a, b).model_copy(update={"evidence": [SECRET]}))
-    pid = client.post("/profiles", data={"name": "Http", "interests": "cofounder", "cv_text": "PM"}).json()["profile_id"]
+    pid = client.post("/profiles", data={"consent": True, "name": "Http", "interests": "cofounder", "cv_text": "PM"}).json()["profile_id"]
     text = client.get(f"/profiles/{pid}/run").text
     assert "event: result" in text and SECRET not in text and "dealbreaker_hit" not in text

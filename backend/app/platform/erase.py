@@ -77,6 +77,7 @@ def erase_profile(pid: str) -> dict:
     from app.platform import recruiters         # here: recruiters pulls in modules that import this one
     recruiters.forget_indexes()
     _part3(pid)
+    auth.forget_signup(pid)
     auth.drop_connector_tokens(pid)             # already dead through the tombstone; this frees the rows
     store.edit_tokens.pop(pid, None)
     store.event_of.pop(pid, None)

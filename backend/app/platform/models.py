@@ -40,13 +40,13 @@ class EventRecord(BaseModel):
 
 
 class Meeting(BaseModel):
-    """Where and when two people who both said yes will meet. One side proposes, the other confirms or says it cannot.
-    C10 (#297): after a run the agents book it themselves (by_agents); `proposed_by` is the person whose run booked it."""
+    """One side requests a slot. Only the other side can confirm it."""
     at: datetime                 # timezone-aware
     place: str                   # free text: "Stand 12", "Coffee bar, ground floor"
     proposed_by: str
     status: Literal["proposed", "confirmed", "cancelled"]   # cancelled: one side said it cannot; the slot is free again
     updated_at: datetime
+    agreed: bool = False         # explicit confirmation of this slot, never inferred from an automatic legacy booking
     by_agents: bool = False      # booked by the agents at the end of a run, not typed by a person
 
 
@@ -71,13 +71,14 @@ class Intro(BaseModel):
     created_at: datetime
     decided_at: datetime | None = None
     answered_by: str = ""        # the recruiter who answered for a stand, as they typed their name; "" otherwise
-    meeting: Meeting | None = None   # only after a double yes
+    meeting: Meeting | None = None   # a proposal is not yet a double yes
     prep: list[PrepAnswer] = []      # K1: the stand agent's answers, after a double yes
     prep_status: Literal["none", "pending", "done", "failed"] = "none"
     # Company route (#214): the candidate talked to a company's hiring agent (`routed_from`), which passed them to one
     # of its team agents; this intro and its meeting are with that team agent (to_id). Empty: no routing.
     routed_from: str = ""
     route_reason: str = Field(default="", max_length=300)   # short and clean (<=120 written): the judge's public reason
+    simulated: bool = False       # never a real introduction, even if an offline agent replies
     match_email_sent: bool = False   # #309 review: the match email goes out once per intro, whatever re-books it
     yes_signalled: bool = False      # the double yes was announced (room screen, Karumi prep) once for this intro
 
@@ -105,8 +106,16 @@ class IntroError(Exception):
         self.http_status = http_status
 
 
-def is_double_yes(i: "Intro") -> bool:
-    """Both people said yes. A meeting the agents booked counts once a person confirmed it (C10): until then only the
-    agents agreed. Shared by the admin counts and the room screen, so the two never disagree."""
+def simulated(i: Intro) -> bool:
+    """An old automatic confirmation has no evidence of a human agreeing to that slot."""
     m = i.meeting
-    return i.status == "accepted" and not (m is not None and m.by_agents and m.status != "confirmed")
+    return i.simulated or bool(m and m.by_agents and m.status == "confirmed" and not m.agreed)
+
+
+def is_double_yes(i: Intro) -> bool:
+    """Count accepted introductions and mutually confirmed slots, never proposals or simulations."""
+    return i.status == "accepted" and not simulated(i) and (i.meeting is None or i.meeting.status == "confirmed")
+
+
+def can_share(i: Intro) -> bool:
+    return i.meeting is not None and is_double_yes(i)

@@ -16,7 +16,7 @@ def test_health():
 
 
 def test_end_to_end_with_stubs():
-    r = client.post("/profiles", data={"name": "Test", "interests": "find a cofounder", "offers": "product advice", "cv_text": "PM"})
+    r = client.post("/profiles", data={"consent": True, "name": "Test", "interests": "find a cofounder", "offers": "product advice", "cv_text": "PM"})
     pid = r.json()["profile_id"]
     body = client.get(f"/profiles/{pid}/run").text
     for ev in ("shortlist", "turn", "verdict", "result", "done"):
@@ -32,7 +32,7 @@ def test_decide_rule():
 
 
 def test_intro_updates_card():
-    created = client.post("/profiles", data={"name": "V", "cv_text": "x"}).json()
+    created = client.post("/profiles", data={"consent": True, "name": "V", "cv_text": "x"}).json()
     pid, token = created["profile_id"], created["edit_token"]
     r = client.post(f"/profiles/{pid}/intro", files={"media": ("intro.webm", b"fake", "video/webm")},
                     headers={"X-Edit-Token": token})

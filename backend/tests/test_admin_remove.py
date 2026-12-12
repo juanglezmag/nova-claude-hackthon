@@ -16,7 +16,7 @@ def admin_on(monkeypatch):
 
 
 def _live() -> str:
-    r = client.post("/events/nova-claude-hackathon/profiles", data={"name": "Remove Me", "cv_text": "Engineer, 3 years."})
+    r = client.post("/events/nova-claude-hackathon/profiles", data={"consent": True, "name": "Remove Me", "cv_text": "Engineer, 3 years."})
     assert r.status_code in (200, 201), r.text
     pid = r.json()["profile_id"]
     assert pid in store.people and pid in store.edit_tokens

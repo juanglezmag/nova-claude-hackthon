@@ -30,7 +30,7 @@ def test_defaults_are_not_shared():
 
 
 def test_ask_is_not_in_the_public_card():
-    r = client.post("/profiles", data={"name": "Ask", "cv_text": "PM"})
+    r = client.post("/profiles", data={"consent": True, "name": "Ask", "cv_text": "PM"})
     pid = r.json()["profile_id"]
     store.cards[pid] = store.cards[pid].model_copy(update={"ask": ["Not hiring juniors"]})
     public = client.get(f"/profiles/{pid}/card").json()

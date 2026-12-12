@@ -25,7 +25,7 @@ def owner(monkeypatch):
     def _ask(model, system, user, schema, max_tokens=8000):
         return schema(question="And what else?")
     monkeypatch.setattr(router_mod, "ask", _ask)
-    r = client.post("/profiles", data={"name": "Ana", "interests": "design", "offers": "figma", "cv_text": "Designer"})
+    r = client.post("/profiles", data={"consent": True, "name": "Ana", "interests": "design", "offers": "figma", "cv_text": "Designer"})
     pid, token = r.json()["profile_id"], r.json()["edit_token"]
     yield pid, {"X-Edit-Token": token}
     vault._reset()
@@ -59,7 +59,8 @@ def test_confirm_writes_public_and_ask_and_rebuilds_the_card(owner, monkeypatch)
     r = client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h)
     assert r.status_code == 200, r.text
     p = store.people[pid]
-    assert p.interests == ["design", "Meet founders"] and p.offers == ["figma", "Mentoring designers"]
+    assert p.interests == ["Meet founders"] and p.offers == ["Mentoring designers"]
+    assert "Designer" not in p.cv_text and "design" not in p.interests and "figma" not in p.offers
     assert p.extra["ask"] == ["Intro to a hiring founder"]
     assert SECRET not in p.model_dump_json() and "tell nobody" not in p.model_dump_json()
     assert not getattr(p, "intro_transcript", "")
@@ -74,6 +75,29 @@ def test_confirm_needs_the_owner(owner):
     card = InterviewCard(person_id=pid, items=[])
     assert client.post(f"/interviews/{iid}/confirm", json=card.model_dump()).status_code == 403
     assert client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers={"X-Edit-Token": "nope"}).status_code == 403
+
+
+@pytest.mark.parametrize("tier,keep", [("ask", True), ("secret", True), ("removed", False), ("public", True)])
+def test_review_controls_whether_the_previous_cv_can_supply_public_facts(owner, tier, keep):
+    pid, h = owner
+    date = "I can start in February 2027"
+    store.people[pid] = store.people[pid].model_copy(update={
+        "headline": date, "cv_text": date, "interests": [date], "offers": [date], "intro_transcript": date,
+    })
+    iid = _interview(pid, h, date + ". I mentor designers.")
+    items = [item("o", "public", "offer", "Mentoring designers", "I mentor designers")]
+    if tier != "removed":
+        items.append(item("a", tier, "other", date, date))
+    card = InterviewCard(person_id=pid, items=items, headline=date)
+    r = client.post(f"/interviews/{iid}/confirm", params={"keep_profile": keep}, json=card.model_dump(), headers=h)
+    assert r.status_code == 200, r.text
+    p = store.people[pid]
+    assert "Mentoring designers" in p.offers
+    if tier == "public":
+        assert p.cv_text == date
+    else:
+        assert "2027" not in p.model_dump_json(exclude={"extra"})
+        assert "2027" not in client.get(f"/profiles/{pid}/card").text
 
 
 def test_a_failed_card_rebuild_is_a_clean_502(owner, monkeypatch):

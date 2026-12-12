@@ -27,6 +27,7 @@ export interface RecruiterRequest {
   created_at: string;
   decided_at: string | null;
   answered_by: string; // "" when no recruiter answered it
+  stand_place?: string | null;
   meeting?: Meeting | null; // accepted only
   shared?: SharedItem[]; // accepted only: what the candidate chose to show this stand
 }

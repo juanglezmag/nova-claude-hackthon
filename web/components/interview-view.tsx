@@ -17,6 +17,7 @@ type Line = { who: "agent" | "you"; text: string };
 /** The interview: voice or text, then the card review. Nothing here is stored in the browser. */
 export function InterviewView({ pid }: { pid: string }) {
   const [phase, setPhase] = useState<Phase>("start");
+  const [language, setLanguage] = useState<"en" | "es">("es");
   const [iid, setIid] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [captions, setCaptions] = useState<Caption[]>([]);
@@ -38,6 +39,7 @@ export function InterviewView({ pid }: { pid: string }) {
   const finishing = useRef(false);
   const mounted = useRef(true);
   const reviewButton = useRef<HTMLButtonElement | null>(null);
+  const lastQuestion = useRef<HTMLLIElement | null>(null);
   const reviewNow = ended || voiceEnded;
 
   useEffect(() => {
@@ -57,6 +59,12 @@ export function InterviewView({ pid }: { pid: string }) {
     el.focus({ preventScroll: true });
   }, [reviewNow, phase]);
 
+  useEffect(() => {
+    if (phase === "text" && lines.length > 1 && !reviewNow) {
+      lastQuestion.current?.scrollIntoView({ block: "start" });
+    }
+  }, [lines, phase, reviewNow]);
+
   function stopVoice() {
     voice.current?.stop();
     voice.current = null;
@@ -67,7 +75,7 @@ export function InterviewView({ pid }: { pid: string }) {
   /** Begins the interview (once) and returns its id and opening question. */
   async function ensureInterview() {
     if (iid) return iid;
-    const s = await startInterview(pid);
+    const s = await startInterview(pid, language);
     if (!mounted.current) return s.interview_id;
     setIid(s.interview_id);
     setLines([{ who: "agent", text: s.question }]);
@@ -205,7 +213,7 @@ export function InterviewView({ pid }: { pid: string }) {
           <ErrorBox message={error} onRetry={finishFailed ? () => void finish() : undefined} />
         ) : (
           <p role="status" aria-live="polite" className="text-neutral-600">
-            Your agent is turning the conversation into a card. You will review it before anything is saved.
+            Your agent is drafting your card. You can review it before updating your profile.
           </p>
         )}
       </div>
@@ -216,16 +224,28 @@ export function InterviewView({ pid }: { pid: string }) {
     return (
       <div className="mx-auto max-w-lg space-y-8">
         <PageTitle title="Tell your agent what matters">
-          <p>A short interview, about five minutes. Your agent then knows what to share, what to ask you about first, and what to keep to itself. You review the card before anything is saved.</p>
+          <p>Allow about five minutes. Tell your agent what matters, then choose which details can appear in conversations.</p>
         </PageTitle>
         {error && <ErrorBox message={error} />}
+        <fieldset disabled={busy || !!iid}>
+          <legend className="mb-2 text-[15px] font-medium">Interview language</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+            {(["es", "en"] as const).map((lang) => (
+              <label key={lang} lang={lang} className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg font-medium text-neutral-600 has-checked:bg-white has-checked:text-ink has-checked:ring-1 has-checked:ring-ink/15 has-focus-visible:outline-2 has-focus-visible:outline-cobalt">
+                <input type="radio" name="language" className="sr-only" checked={language === lang} onChange={() => setLanguage(lang)} />
+                {lang === "es" ? "Español" : "English"}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="space-y-3">
-          <Button onClick={() => void begin("voice")} disabled={busy} className="w-full">
-            {busy ? "Starting…" : "Talk to your agent"}
-          </Button>
-          <Button variant="secondary" onClick={() => void begin("text")} disabled={busy} className="w-full">
+          <Button onClick={() => void begin("text")} disabled={busy} className="w-full">
             Answer in writing
           </Button>
+          <Button variant="secondary" onClick={() => void begin("voice")} disabled={busy} className="w-full">
+            Talk to your agent
+          </Button>
+          {busy && <p role="status" className="text-center text-sm text-neutral-600">Starting interview…</p>}
         </div>
       </div>
     );
@@ -243,7 +263,7 @@ export function InterviewView({ pid }: { pid: string }) {
 
       {phase === "voice" ? (
         <>
-          <ul aria-live="polite" aria-label="Captions" className="min-h-40 space-y-3">
+          <ul lang={language} aria-live="polite" aria-label="Captions" className="min-h-40 space-y-3">
             {captions.length === 0 && <li className="text-neutral-500">Say hello. Captions appear here.</li>}
             {captions.map((c) => (
               <li key={c.id} className={c.who === "you" ? "ml-8 text-neutral-600" : "mr-8"}>
@@ -263,10 +283,10 @@ export function InterviewView({ pid }: { pid: string }) {
         </>
       ) : (
         <>
-          <ul aria-label="Conversation" className="space-y-3">
+          <ul lang={language} aria-live="polite" aria-label="Conversation" className="space-y-3">
             {lines.map((l, i) => (
-              <li key={i} className={l.who === "you" ? "ml-8 rounded-lg bg-neutral-100 px-4 py-3" : "mr-8"}>
-                <span className="block text-xs font-medium uppercase tracking-wide text-neutral-500">{l.who === "you" ? "You" : "Agent"}</span>
+              <li key={i} ref={i === lines.length - 1 ? lastQuestion : null} className={l.who === "you" ? "ml-8 break-words rounded-lg bg-neutral-100 px-4 py-3" : "mr-8 scroll-mt-20 break-words"}>
+                <span className="block text-xs font-medium uppercase tracking-wide text-neutral-500">{l.who === "you" ? (language === "es" ? "Tú" : "You") : (language === "es" ? "Agente" : "Agent")}</span>
                 {l.text}
               </li>
             ))}
@@ -290,11 +310,13 @@ export function InterviewView({ pid }: { pid: string }) {
               </label>
               <textarea
                 id="answer"
+                readOnly={busy}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 rows={4}
                 maxLength={4000}
-                placeholder="Your answer"
+                lang={language}
+                placeholder={language === "es" ? "Tu respuesta" : "Your answer"}
                 className="w-full rounded-lg border border-ink/20 px-3 py-2 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
               <Button type="submit" disabled={busy || !draft.trim()} className="w-full">

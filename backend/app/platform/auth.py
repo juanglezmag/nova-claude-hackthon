@@ -5,11 +5,42 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+from datetime import datetime, timezone
 
 from fastapi import HTTPException
 
 from app.platform import tombstone
 from app.platform.store import store
+
+
+CONSENT_VERSION = "2026-12-12.1"  # the notice that was displayed at sign-up
+pending_signups = {r["id"]: r["created_at"] for r in store.db.q("SELECT id, created_at FROM agent_signups")}
+
+
+def register_signup(pid: str, *, consent: bool) -> None:
+    """Keep only the consent receipt, never personal fields, on a pending agent profile."""
+    born = datetime.now(timezone.utc).timestamp()
+    store.db.x("INSERT INTO agent_signups(id, created_at, consent_version) VALUES(?,?,?)",
+               (pid, born, CONSENT_VERSION if consent else None))
+    pending_signups[pid] = born
+
+
+def signup_consent(pid: str) -> datetime | None:
+    """Only explicit consent to this version counts. A missing shell, e.g. after a failed write, is not a yes."""
+    p = store.people.get(pid)
+    if p is not None:
+        return p.consent_at if p.extra.get("consent_version") == CONSENT_VERSION else None
+    rows = store.db.q("SELECT created_at FROM agent_signups WHERE id=? AND consent_version=?", (pid, CONSENT_VERSION))
+    return datetime.fromtimestamp(rows[0]["created_at"], timezone.utc) if rows else None
+
+
+def forget_signup(pid: str) -> None:
+    """Clear the shell on expiry, deletion or success. Its consent now lives on the completed Person, if any."""
+    from app.people import agent_page
+    store.db.x("DELETE FROM agent_signups WHERE id=?", (pid,))
+    pending_signups.pop(pid, None)
+    agent_page.forget_signup(pid)
+    agent_page.consent_given(pid)
 
 
 def token_hash(token: str) -> str:

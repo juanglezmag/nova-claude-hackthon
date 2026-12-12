@@ -67,6 +67,52 @@ def _shape(ev):
     return [(e.type, e.data.get("with")) for e in ev]
 
 
+def test_real_prompts_never_get_ask_from_the_card_or_the_interview_vault(world, monkeypatch):
+    """Run the actual dialogue wrapper, turn loop and mediator prompt builders. No model or network."""
+    from app.agents import conversation, debrief
+    from app.interview.card import CardItem, InterviewCard
+    from app.matching import mediator, vault
+    from app.platform import parts
+
+    _, cards = world
+    cards["me"].ask = ["I can start in January 2087"]
+    hidden = "My shift begins at six"
+    saved = InterviewCard(person_id="c0", items=[CardItem(id="a", tier="ask", category="other", text=hidden)])
+    vault.put_card(saved, "")
+    prompts, reflections, scores, briefs = [], [], [], []
+
+    def turn(client, model, system, messages, left_s):
+        prompts.append(system)
+        return conversation.TurnOut(text="Can we meet?", decision="yes"), 1, 1, 0
+
+    def reflect(conv, a, b):
+        reflections.extend(debrief.user_message(conv, c) for c in (a, b))
+        return {}
+
+    def judge(conv, a, b):
+        scores.append(mediator.scorer_input(conv, a, b))
+        mediator.write_pair(conv, a, b)
+        return ORIG_JUDGE(conv, a, b)
+
+    monkeypatch.setenv("PART2_DEBRIEF", "1")
+    monkeypatch.setattr(agents, "converse", parts.real("converse", "converse"))
+    monkeypatch.setattr(conversation, "make_client", object)
+    monkeypatch.setattr(conversation, "_call_retrying", turn)
+    monkeypatch.setattr(debrief, "run_for", reflect)
+    monkeypatch.setattr(matching, "judge", judge)
+    monkeypatch.setattr(mediator.claude_client, "ask", lambda model, system, user, schema: briefs.append(user))
+    try:
+        assert vault.get("c0").ask[0].text == hidden and not cards["c0"].ask
+        emitted = _run("run_private")
+        assert len(briefs) == len(scores) == 3 and len(reflections) == 6 and len(prompts) >= 6
+        assert len([e for e in emitted if e.type == "result"]) == 3
+        assert cards["me"].ask == ["I can start in January 2087"]  # owner data remains intact
+        for text in prompts + reflections + scores + briefs + [e.model_dump_json() for e in emitted]:
+            assert hidden not in text and "2087" not in text
+    finally:
+        vault.delete("c0")
+
+
 def test_second_run_makes_no_calls_and_emits_the_same_events(world):
     calls, _ = world
     first = _run("run_p1")
@@ -342,7 +388,7 @@ def test_a_live_profile_pair_is_never_saved(world, monkeypatch):
     monkeypatch.setenv("PAIR_CACHE", "1")
     from app.platform.store import store
     store.db.x("DELETE FROM pair_cache")
-    pid = client.post("/profiles", data={"name": "Live", "interests": "cofounder", "cv_text": "PM"}).json()["profile_id"]
+    pid = client.post("/profiles", data={"consent": True, "name": "Live", "interests": "cofounder", "cv_text": "PM"}).json()["profile_id"]
     pipeline.run(pid, emit=lambda e: None, k=3, with_nova=False)
     assert store.db.q("SELECT COUNT(*) AS n FROM pair_cache")[0]["n"] == 0
 

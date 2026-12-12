@@ -61,7 +61,7 @@ def test_full_flow_double_yes_and_reveal(client):
 
     err, acc = tool(client, pb, "respond_intro", intro_id=row["intro_id"], accept=True, user_confirmed=True)
     assert not err and list(acc)[0] == "note" and acc["status"] == "accepted" and acc["headline"] == "Founder, climate data"
-    assert acc["can_reveal"] is True and acc["revealed_by_them"] == []
+    assert acc["can_reveal"] is False and acc["revealed_by_them"] == []
 
     for path in (pa, pb):                                                   # double yes: both sides see it accepted
         err, out = tool(client, path, "list_intros")
@@ -69,7 +69,13 @@ def test_full_flow_double_yes_and_reveal(client):
 
     vault.put_card(InterviewCard(person_id=a, items=[CardItem(id="s1", tier="secret", category="goal",
                                                               text="Selling my company\nnext year")]), "", None)
+    from datetime import timedelta
+    from app.platform import intros
     vault.record_reveal(a, row["intro_id"], ["s1"])
+    _, pending = tool(client, pb, "list_intros")
+    assert pending["intros"][0]["revealed_by_them"] == []
+    intros.propose_meeting(row["intro_id"], a, intros._now() + timedelta(hours=1), "Table 2")
+    intros.confirm_meeting(row["intro_id"], b)
     err, out = tool(client, pb, "list_intros")
     assert out["intros"][0]["revealed_by_them"] == [{"category": "goal", "text": "Selling my company next year"}]
     err, out = tool(client, pa, "list_intros")

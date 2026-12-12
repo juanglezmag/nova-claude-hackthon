@@ -380,7 +380,7 @@ def test_real_edit_token_from_post_profiles(monkeypatch):
     """End to end with Part 4's real token: POST /profiles hands out the token and stores only its sha256."""
     from app.main import app as main_app
 
-    created = TestClient(main_app).post("/profiles", data={"name": "Eva", "cv_text": "designer"})
+    created = TestClient(main_app).post("/profiles", data={"consent": True, "name": "Eva", "cv_text": "designer"})
     assert created.status_code == 200, created.text
     pid, token = created.json()["profile_id"], created.json()["edit_token"]
     assert store.edit_tokens[pid] != token  # stored hashed

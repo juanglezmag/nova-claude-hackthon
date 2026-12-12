@@ -10,7 +10,7 @@ import { SHOW_CONVERSATIONS } from "@/lib/features";
 
 export function IntrosView({ pid }: { pid: string }) {
   const { intros, error, refresh } = useIntros(pid);
-  const hasAccepted = !!intros?.some((i) => i.status === "accepted");
+  const hasAccepted = !!intros?.some((i) => i.can_reveal && i.meeting?.status === "confirmed" && !i.simulated);
   const options = useRevealOptions(pid, hasAccepted);
 
   if (!intros && error) return <ErrorBox message={error} onRetry={refresh} />;
@@ -24,7 +24,7 @@ export function IntrosView({ pid }: { pid: string }) {
   return (
     <div className="mx-auto max-w-2xl space-y-12">
       <PageTitle title="Requests">
-        <p>An introduction only happens when both of you say yes. A person gets at most four requests waiting at once; a company team answering at its stand can have more.</p>
+        <p>A meeting request needs a reply. Only confirmed meetings can be added to your calendar.</p>
       </PageTitle>
       {error && <ErrorBox message={`Could not refresh: ${error}`} />}
 
@@ -47,12 +47,15 @@ export function IntrosView({ pid }: { pid: string }) {
 
       {accepted.length > 0 && (
         <section className="space-y-4">
-          <SectionTitle aside={accepted.length}>Introductions</SectionTitle>
+          <SectionTitle aside={accepted.length}>Introductions and meeting requests</SectionTitle>
           <ul className="space-y-4">
             {accepted.map((i) => (
               <li key={i.id} className="overflow-hidden rounded-xl border border-cobalt">
                 <div className="flex items-center justify-between gap-3 bg-cobalt px-5 py-3 text-white">
-                  <span className="min-w-0 break-words font-medium">{i.answered_by ? `${i.answered_by} said yes` : "You both said yes"}</span>
+                  <span className="min-w-0 break-words font-medium">{i.simulated ? "Demo · Automated reply" :
+                    i.meeting?.status === "cancelled" ? "Meeting cancelled" :
+                    i.meeting?.status === "proposed" ? (i.meeting.proposed_by_you ? "Waiting for confirmation" : "Your confirmation needed") :
+                    i.meeting ? (i.answered_by ? `Confirmed with ${i.answered_by}` : "Meeting confirmed") : "Introduction accepted"}</span>
                   {typeof i.score === "number" && <span className="font-display text-lg font-semibold tabular-nums">{i.score}</span>}
                 </div>
                 <div className="space-y-4 px-5 py-5">
@@ -71,7 +74,7 @@ export function IntrosView({ pid }: { pid: string }) {
                   )}
                   {i.prep_status && <PrepSection intro={i} />}
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                    {i.meeting ? (
+                    {i.simulated ? <span className="text-sm">No real meeting was arranged.</span> : i.meeting ? (
                       <TextLink href={`/meetings/${pid}`}>See your meeting</TextLink>
                     ) : (
                       <ButtonLink href={`/meetings/${pid}`} className="w-full sm:w-auto">
@@ -184,7 +187,7 @@ function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; opt
   const [error, setError] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
 
-  if (hidden || intro.can_reveal === false || options === null) return null;
+  if (hidden || !intro.can_reveal || intro.simulated || intro.meeting?.status !== "confirmed" || options === null) return null;
   const theirs = intro.revealed_by_them ?? [];
   const current = picked ?? (intro.revealed_by_you ?? []).map((s) => s.id);
 

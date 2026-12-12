@@ -13,7 +13,7 @@ candidates who asked to meet their company. No accounts and no passwords.
    Karumi · Engineering), with a filter per stand: name, headline, score, why they fit. Accept or decline.
 4. **First answer counts.** A second answer gets "already accepted". The list shows who answered, and the candidate sees
    who said yes ("Ana said yes").
-5. **Then the meeting.** Either side proposes a time and a place, the other confirms, as between two attendees.
+5. **Check the meeting.** After a candidate sends a meeting request, open **To confirm** and choose **Confirm this time** to accept the slot. A new time needs the other side's confirmation.
 
 ## What a recruiter can and cannot see
 
@@ -27,13 +27,13 @@ The code cannot edit or delete the stand: that still needs the stand's own key, 
 
 ## Rules in the code
 
-- A company with a live code **answers for itself**: nothing is accepted or confirmed on its behalf
-  (`recruiters.answers`). With #297 the agents still book the meeting, but at such a stand it waits for the team:
-  **Confirm this time** or **Can't make it**. Stands without a code say yes at once, as before. So for the demo one
-  company can have a code and a person, and the others book directly.
+- A company with an active code **answers for itself**. The agents can suggest a meeting. Only count it as
+  confirmed after the candidate requests the slot and the company agrees. A stand with no code is a demonstration
+  preview. A preview gives no employer acceptance and contributes no confirmed meetings.
+- [Stand hours](../backend/app/platform/settings.py) default to **09:00–19:00 Madrid time** (`STAND_OPEN_HOUR`, `STAND_CLOSE_HOUR`). The entire 15-minute meeting must fall within the fair’s start and end dates and the daily window.
 - The company of a stand is the organiser's (`company_route.company_name`), never the name the stand gives itself.
-- A stand whose company has a live code can have 60 requests waiting, because a team answers them. People, and stands
-  without a code, keep the cap of 4.
+- A stand whose company has a live code can have 60 requests waiting, because a team answers them. Individual
+  attendees keep the cap of 4.
 - Codes (about 60 bits) and sign-ins are stored as hashes. A sign-in lasts 7 days. After 20 wrong codes in a minute from
   one address, its next wrong codes get "too many"; a right code always works, so nobody can lock a team out.
 - The inbox reuses an event's lists for 3 seconds. Answers and erased candidates are read live.

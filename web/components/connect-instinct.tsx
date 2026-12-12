@@ -14,7 +14,7 @@ import {
 } from "@/lib/api";
 import { markAgentCardSeen, markAgentProfile } from "@/lib/agent-profile";
 import { saveProfileId, useMyProfileId } from "@/lib/my-profile";
-import { CopyButton } from "@/components/connect-agent";
+import { CopyButton, ReplaceProfile } from "@/components/connect-agent";
 import { RunView } from "@/components/run-view";
 import { ErrorBox } from "@/components/states";
 import { Button, TextLink, buttonClass } from "@/components/ui";
@@ -36,16 +36,15 @@ function termsUrl(): string {
 /** J4: the WhatsApp message the user sends Instinct. Their consent is in their own words, in their own message. */
 export function instinctMessage(url: string, terms: string = termsUrl()): string {
   return (
-    "Únete por mí al evento de networking de Nova (Madrid). " +
-    `Acepto compartir mi perfil con el evento según sus condiciones: ${terms}. ` +
-    `Abre ${url}, crea mi perfil con lo que ya sabes de mí (nombre, email, a qué me dedico, a quién quiero conocer y qué puedo ofrecer), sin nada privado. ` +
-    "Si te falta algo importante, pregúntamelo aquí antes de enviarlo. " +
+    "Prepara mi perfil para la feria de empleo de Beforehand. " +
+    `Abre ${url} y muéstrame el borrador con mi nombre, a qué me dedico, a quién quiero conocer y qué puedo ofrecer. Omite los datos privados. ` +
+    `Pídeme permiso antes de publicar mi perfil según las condiciones de ${terms}. Solo envíalo cuando yo lo apruebe. ` +
     "Cuando lo envíes, pásame el enlace «Ver progreso» del recibo: ahí sigo cómo va mi agente."
   );
 }
 
 // The fresh link, handed from the button on /join to the waiting screen within this tab (never stored: it is a secret).
-type Handoff = { profileId: string; agentUrl: string };
+type Handoff = { profileId: string; agentUrl: string; event?: string };
 let handoff: Handoff | null = null;
 const handoffListeners = new Set<() => void>();
 function setHandoff(h: Handoff | null) {
@@ -73,9 +72,13 @@ function agentPageFromConnector(connectorUrl: string): string {
   return connectorUrl.replace(/\/mcp\/a\/([^/]+)\/?$/, "/a/$1");
 }
 
-function readPending(): string | null {
+function pendingKey(event?: string) {
+  return event ? `${PENDING_KEY}.${event}` : PENDING_KEY;
+}
+
+function readPending(event?: string): string | null {
   try {
-    return localStorage.getItem(PENDING_KEY);
+    return localStorage.getItem(pendingKey(event));
   } catch {
     return null;
   }
@@ -83,10 +86,10 @@ function readPending(): string | null {
 
 const noSubscribe = () => () => {};
 
-function writePending(pid: string | null) {
+function writePending(pid: string | null, event?: string) {
   try {
-    if (pid) localStorage.setItem(PENDING_KEY, pid);
-    else localStorage.removeItem(PENDING_KEY);
+    if (pid) localStorage.setItem(pendingKey(event), pid);
+    else localStorage.removeItem(pendingKey(event));
   } catch {
     // storage blocked
   }
@@ -106,18 +109,18 @@ export function InstinctMark({ icon }: { icon?: boolean }) {
 }
 
 /** J4/J5: the whole connection in one tap. Creates an empty, anonymous profile, then opens WhatsApp to Instinct with
- * the message already written (it carries the agent page link and the user's consent). Safari iOS only opens a window
+ * the message already written (it carries the agent page link and requests a draft). Safari iOS only opens a window
  * from the tap itself, not after an await, so the window is opened synchronously in the tap and pointed at wa.me once
  * the profile exists; this page stays behind it as the waiting screen. If the browser blocks the window anyway, the
  * waiting screen's "Open WhatsApp" button is a real link: the next tap opens it. Returns an error, or null. */
-async function oneTap(): Promise<string | null> {
+async function oneTap(event?: string): Promise<string | null> {
   const tab = window.open("about:blank", "_blank");
   try {
-    const res = await createInstinctProfile();
+    const res = await createInstinctProfile(event);
     markAgentProfile(res.profileId);
     saveProfileId(res.profileId, res.editToken);
-    writePending(res.profileId);
-    setHandoff({ profileId: res.profileId, agentUrl: res.agentUrl });
+    writePending(res.profileId, event);
+    setHandoff({ profileId: res.profileId, agentUrl: res.agentUrl, event });
     if (tab) {
       tab.opener = null;
       tab.location.href = whatsAppLink(instinctMessage(res.agentUrl));
@@ -134,40 +137,38 @@ async function oneTap(): Promise<string | null> {
 }
 
 /** The Instinct box on /join: the one-tap button, then the live wait (also after a reload, back from WhatsApp). */
-export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
+export function ConnectInstinct({ icon = false, event }: { icon?: boolean; event?: string }) {
   const existing = useMyProfileId();
-  const fresh = useSyncExternalStore(subscribeHandoff, () => handoff, () => null);
+  const [replacing, setReplacing] = useState<string | null>(null);
+  const fresh = useSyncExternalStore(subscribeHandoff, () => handoff?.event === event ? handoff : null, () => null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Back from WhatsApp with a reloaded tab: resume waiting for the same profile (its link was shown once, so none here).
-  const pending = useSyncExternalStore(noSubscribe, readPending, () => null);
+  const pending = useSyncExternalStore(noSubscribe, () => readPending(event), () => null);
   // The profile that connected on this screen. Connecting clears the handoff (a secret) and the pending mark (for the
   // next visit); the screen keeps showing it, so it lives here, not in either of them.
   const [connected, setConnected] = useState<string | null>(null);
 
-  const following = fresh?.profileId ?? (pending !== null && pending === existing ? pending : null) ?? connected;
+  const following = existing && [fresh?.profileId, pending, connected].includes(existing) ? existing : null;
   if (following)
-    return <Waiting profileId={following} agentUrl={fresh?.agentUrl ?? null} icon={icon} onConnected={setConnected} />;
+    return <Waiting key={following} profileId={following} event={event} agentUrl={fresh?.profileId === following ? fresh.agentUrl : null} icon={icon} onConnected={setConnected} />;
+  if (existing && replacing !== existing) return <ReplaceProfile onReplace={() => setReplacing(existing)} />;
 
   async function go() {
     setBusy(true);
     setError(null);
-    setError(await oneTap());
+    setError(await oneTap(event));
     setBusy(false);
   }
 
   return (
     <div className="max-w-xl space-y-7">
       <p className="max-w-[60ch] text-base leading-snug text-neutral-600">
-        One tap opens WhatsApp with a message for Instinct. Press Send and it fills in your profile for this event. Nothing to type here, and nothing private is shared.{" "}
+        Open WhatsApp and ask Instinct to draft your profile. Review it there before approving. Once submitted,
+        your name and profile become public and your agent starts conversations that organisers can read.{" "}
         <TextLink href="/terms">Terms</TextLink>
       </p>
-      {existing && (
-        <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
-          You already have a profile on this device. A new one replaces it here: this device would lose the key to the old one. <TextLink href="/me">Open my profile</TextLink> instead?
-        </p>
-      )}
       {error && <ErrorBox message={error} />}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="button" onClick={go} disabled={busy} aria-busy={busy} className="w-full sm:w-auto">
@@ -183,11 +184,13 @@ type Status = { phase: "waiting" } | { phase: "connected"; card: AgentCard | nul
 
 function Waiting({
   profileId,
+  event,
   agentUrl,
   icon,
   onConnected,
 }: {
   profileId: string;
+  event?: string;
   agentUrl: string | null;
   icon: boolean;
   onConnected: (profileId: string) => void;
@@ -214,7 +217,7 @@ function Waiting({
         if (s.connected) {
           // Hold this screen first: writePending(null) and setHandoff(null) below clear what the box above picked it by.
           onConnected(profileId);
-          writePending(null);
+          writePending(null, event);
           markAgentCardSeen(profileId);
           let card: AgentCard | null = null;
           try {
@@ -222,7 +225,7 @@ function Waiting({
           } catch {
             // the summary is a nicety
           }
-          setHandoff(null);
+          if (handoff?.profileId === profileId) setHandoff(null);
           // The server starts the run when Instinct sends the profile; the run view below follows it (or starts it).
           if (live) setStatus({ phase: "connected", card });
           return;
@@ -238,7 +241,7 @@ function Waiting({
       live = false;
       clearTimeout(timer);
     };
-  }, [profileId, onConnected]);
+  }, [profileId, onConnected, event]);
 
   if (status.phase === "connected") {
     const token = tokenOf(url);
@@ -247,13 +250,13 @@ function Waiting({
         <div className="max-w-xl space-y-6">
           <h3 ref={heading} tabIndex={-1} aria-live="polite" className="flex items-center gap-3 font-display text-2xl font-bold leading-[1.05] tracking-tight outline-none">
             <span aria-hidden className="h-4 w-4 shrink-0 rounded-full border-2 border-ink bg-mint" />
-            Connected via Instinct
+            Your profile is ready
           </h3>
           {status.card?.summary && <p className="leading-relaxed">{status.card.summary}</p>}
-          <p className="text-sm text-neutral-500">This is the public summary other agents will see. Your agent is meeting people now.</p>
+          <p className="text-sm text-neutral-500">This is your public summary. Follow your agent below.</p>
           {token && (
             <a href={progressPath(token)} data-testid="instinct-progress" className={buttonClass("secondary", "w-full sm:w-auto")}>
-              Ver progreso
+              View progress
             </a>
           )}
         </div>
@@ -268,9 +271,9 @@ function Waiting({
     <div className="max-w-xl space-y-8">
       <div className="space-y-2">
         <h3 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold leading-[1.05] tracking-tight outline-none">
-          Press Send in WhatsApp. Instinct does the rest.
+          Review your draft in WhatsApp
         </h3>
-        <p className="text-neutral-600">Instinct fills in your profile with what it knows about you, asks you on WhatsApp only what is missing, and tells you when you are in.</p>
+        <p className="text-neutral-600">Send the request to Instinct. Check the draft, approve it there and return here to watch your agent.</p>
       </div>
 
       {message ? (
@@ -354,7 +357,7 @@ function PlanB({ profileId }: { profileId: string }) {
     setBusy(true);
     setError(null);
     try {
-      await pasteAgentAnswer(profileId, answer, true);
+      await pasteAgentAnswer(profileId, answer, consent);
       // the waiting box picks up the profile on its next poll
     } catch (e) {
       setError(
@@ -388,7 +391,7 @@ function PlanB({ profileId }: { profileId: string }) {
           <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" />
             <span>
-              I agree to share this profile with the event under its <TextLink href="/terms">terms</TextLink>.
+              I agree to publish this profile and let my agent start conversations that organisers can read under the event <TextLink href="/terms">terms</TextLink>.
             </span>
           </label>
           {error && <ErrorBox message={error} />}

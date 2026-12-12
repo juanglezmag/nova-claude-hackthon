@@ -112,7 +112,7 @@ def test_background_seed_opens_health_and_ready_answers_503_until_done(seed_snap
 
 def test_edit_token_is_only_in_the_sign_up_response():
     client = TestClient(main_module.app)
-    r = client.post("/profiles", data={"name": "Token Probe", "cv_text": "PM"})
+    r = client.post("/profiles", data={"consent": True, "name": "Token Probe", "cv_text": "PM"})
     assert r.status_code == 200
     body = r.json()
     pid, token = body["profile_id"], body["edit_token"]
@@ -136,7 +136,7 @@ def test_edit_token_is_stored_hashed_and_still_works():
     from app.platform.store import store
 
     c = TestClient(app)
-    r = c.post("/profiles", data={"name": "Hash", "cv_text": "PM"}).json()
+    r = c.post("/profiles", data={"consent": True, "name": "Hash", "cv_text": "PM"}).json()
     pid, token = r["profile_id"], r["edit_token"]
     assert store.edit_tokens[pid] != token and token not in store.edit_tokens[pid]
     assert "private_goal" in c.get(f"/profiles/{pid}/card", headers={"X-Edit-Token": token}).json()

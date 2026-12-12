@@ -104,3 +104,15 @@ def replay_turn_delay_s() -> float:
 def pair_cache_ttl_h() -> float:
     """PAIR_CACHE_TTL_H: hours a saved pair (conversation text) is kept; older ones are deleted at boot."""
     return _pos_float("PAIR_CACHE_TTL_H", 72.0)
+
+
+def stand_open_hour() -> int:
+    """Local hours for staffed stands. Both defaults are in Madrid time."""
+    raw = os.getenv("STAND_OPEN_HOUR", "9")
+    return int(raw) if raw.isdecimal() and len(raw) <= 2 and int(raw) <= 22 else 9
+
+
+def stand_close_hour() -> int:
+    raw = os.getenv("STAND_CLOSE_HOUR", "19")
+    close = int(raw) if raw.isdecimal() and len(raw) <= 2 and int(raw) <= 23 else 19
+    return max(stand_open_hour() + 1, close)

@@ -81,7 +81,7 @@ def test_full_flow_prefills_name_and_photo_and_signs_up(keys, mock_linkedin):
     assert c.get(f"/auth/linkedin/ticket/{ticket}", headers={"X-Li-Secret": SECRET}).json() == {
         "name": "Ana Pérez", "photo": "https://media.licdn.com/dms/image/abc"}          # never the email
     r = c.post("/events/nova-claude-hackathon/profiles",
-               data={"name": "Ana Pérez", "interests": "AI", "offers": "x", "cv_text": "Engineer.", "li": ticket, "li_secret": SECRET})
+               data={"consent": True, "name": "Ana Pérez", "interests": "AI", "offers": "x", "cv_text": "Engineer.", "li": ticket, "li_secret": SECRET})
     assert r.status_code == 200, r.text
     pid = r.json()["profile_id"]
     try:
@@ -120,7 +120,7 @@ def test_handed_over_ticket_is_useless_in_another_browser(keys, mock_linkedin):
     victim = TestClient(app)
     assert victim.get(f"/auth/linkedin/ticket/{ticket}").status_code == 404
     assert victim.get(f"/auth/linkedin/ticket/{ticket}", headers={"X-Li-Secret": "guess"}).status_code == 404
-    r = victim.post("/events/nova-claude-hackathon/profiles", data={"name": "Victim", "cv_text": "y", "li": ticket})
+    r = victim.post("/events/nova-claude-hackathon/profiles", data={"consent": True, "name": "Victim", "cv_text": "y", "li": ticket})
     assert r.status_code == 422 and r.json()["detail"]["code"] == "linkedin_expired"
     assert linkedin.peek(ticket, SECRET) is not None                     # still usable by its owner
 
@@ -131,20 +131,20 @@ def test_photo_from_another_host_is_dropped_and_email_never_kept():
 
 
 def test_expired_ticket_on_sign_up():
-    r = TestClient(app).post("/events/nova-claude-hackathon/profiles", data={"name": "X", "cv_text": "y", "li": "nope"})
+    r = TestClient(app).post("/events/nova-claude-hackathon/profiles", data={"consent": True, "name": "X", "cv_text": "y", "li": "nope"})
     assert r.status_code == 422 and r.json()["detail"]["code"] == "linkedin_expired"
 
 
 def test_wrong_secret_on_sign_up_and_validation_errors_do_not_burn_the_ticket(keys, mock_linkedin):
     c = TestClient(app)
     ticket = _signed_in(c)
-    wrong = c.post("/events/nova-claude-hackathon/profiles", data={"name": "A", "cv_text": "y", "li": ticket, "li_secret": "nope"})
+    wrong = c.post("/events/nova-claude-hackathon/profiles", data={"consent": True, "name": "A", "cv_text": "y", "li": ticket, "li_secret": "nope"})
     assert wrong.status_code == 422 and wrong.json()["detail"]["code"] == "linkedin_expired"
-    bad = c.post("/events/nova-claude-hackathon/profiles", data={"name": "A", "cv_text": "y", "email": "not-an-email",
+    bad = c.post("/events/nova-claude-hackathon/profiles", data={"consent": True, "name": "A", "cv_text": "y", "email": "not-an-email",
                                                                  "li": ticket, "li_secret": SECRET})
     assert bad.status_code == 422                                             # a typo in the form...
     assert linkedin.peek(ticket, SECRET) is not None                          # ...keeps the LinkedIn sign-in
-    ok = c.post("/events/nova-claude-hackathon/profiles", data={"name": "A", "cv_text": "y", "li": ticket, "li_secret": SECRET})
+    ok = c.post("/events/nova-claude-hackathon/profiles", data={"consent": True, "name": "A", "cv_text": "y", "li": ticket, "li_secret": SECRET})
     assert ok.status_code == 200, ok.text
     pid = ok.json()["profile_id"]
     for t in (store.edit_tokens, store.cards, store.people, store.event_of):

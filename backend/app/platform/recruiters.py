@@ -24,7 +24,7 @@ from app.contracts import MatchResult, now
 from app.platform import admin as admin_mod
 from app.platform import company_route, events, intros, mcp_server
 from app.platform.auth import token_hash
-from app.platform.models import EventRecord, Intro, IntroError, RecruiterCode, RecruiterSession, is_double_yes
+from app.platform.models import EventRecord, Intro, IntroError, RecruiterCode, RecruiterSession, can_share, simulated
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
@@ -161,6 +161,8 @@ def current(x_recruiter_token: str | None = Header(None, max_length=200)) -> Rec
 def _stand_in(i: Intro, r: Recruiter) -> str | None:
     """The company's stand in this intro, or None when it is not theirs (another company, or another event's copy of a
     fictional stand)."""
+    if simulated(i) or intros.unverified_stand(i):
+        return None
     sid = next((s for s in (i.to_id, i.from_id) if s in r.stands), None)
     return sid if sid and admin_mod._intro_event(i) == r.slug else None
 
@@ -193,7 +195,7 @@ def _index(slug: str) -> _Index:
         if hit and time.monotonic() - hit.at < admin_mod.CACHE_TTL:
             return hit
         at = time.monotonic()
-        mine = [i for i in store.intros.values() if admin_mod._intro_event(i) == slug]
+        mine = [i for i in store.intros.values() if not simulated(i) and admin_mod._intro_event(i) == slug]
         wanted = {i.match_id for i in mine}
         matches: dict[str, MatchResult] = {}
         for results in store.results.values():
@@ -231,10 +233,11 @@ def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
            "score": i.score, "why": _why(i, m), "status": i.status, "can_answer": i.status == "requested" and i.to_id == sid,
            "created_at": i.created_at, "decided_at": i.decided_at, "answered_by": i.answered_by}
     if i.status == "accepted":
+        row["stand_place"] = intros.stand_place(sid)
         meet = i.meeting
         row["meeting"] = None if meet is None else {"at": meet.at, "place": meet.place, "status": meet.status,
                                                     "proposed_by_you": meet.proposed_by == sid, "by_agents": meet.by_agents}
-        row["shared"] = intros.revealed(other, i.id) if is_double_yes(i) else []    # what the candidate chose to show this stand after the yes
+        row["shared"] = intros.revealed(other, i.id) if can_share(i) else []    # what the candidate chose to show this stand after the yes
     return row
 
 

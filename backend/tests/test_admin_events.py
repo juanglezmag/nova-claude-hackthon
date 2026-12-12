@@ -39,7 +39,7 @@ def admin(monkeypatch):
 
 
 def join(slug: str, name: str) -> str:
-    r = client.post(f"/events/{slug}/profiles", data={"name": name, "interests": "AI", "offers": "x", "cv_text": "Engineer."})
+    r = client.post(f"/events/{slug}/profiles", data={"consent": True, "name": name, "interests": "AI", "offers": "x", "cv_text": "Engineer."})
     assert r.status_code == 200, r.text
     return r.json()["profile_id"]
 
@@ -94,7 +94,7 @@ def test_patch_join_open_name_and_stands(admin):
     pid = join("ad-one", "Ana Live")
     r = client.patch("/admin/events/ad-one", json={"join_open": False, "name": "Renamed"}, headers=AUTH)
     assert r.status_code == 200 and r.json()["join_open"] is False and r.json()["name"] == "Renamed"
-    assert client.post("/events/ad-one/profiles", data={"name": "Late"}).status_code == 403
+    assert client.post("/events/ad-one/profiles", data={"consent": True, "name": "Late"}).status_code == 403
     r = client.patch("/admin/events/ad-one", json={"stands": [pid]}, headers=AUTH)
     assert r.status_code == 200 and r.json()["stands"] == [pid]
     assert store.events["ad-one"].stands == [pid] and store.events["ad-one"].join_open is False
@@ -109,6 +109,10 @@ def test_stats_are_public_numbers_only(admin):
     a, b = join("ad-one", "Zorro Unico"), join("ad-one", "Quimera Rara")
     store.results[a] = [result("c-stats", a, b)]
     store.intros["i-stats"] = intro("i-stats", a, b, meeting=True)
+    proposed = client.get("/events/ad-one/stats").json()
+    assert proposed["double_yes"] == proposed["meetings"] == 0
+    i = store.intros["i-stats"]
+    store.intros[i.id] = i.model_copy(update={"meeting": i.meeting.model_copy(update={"status": "confirmed", "agreed": True})})
     r = client.get("/events/ad-one/stats")                              # no token
     assert r.status_code == 200
     s = r.json()
@@ -122,6 +126,7 @@ def test_stats_are_public_numbers_only(admin):
 
 
 def test_stats_isolated_between_events(admin):
+    baseline = client.get(f"/events/{DEFAULT_EVENT.id}/stats").json()
     a, b = join("ad-one", "Uno A"), join("ad-one", "Uno B")
     c = join("ad-two", "Dos A")
     store.results[a] = [result("c-iso", a, b)]
@@ -131,7 +136,7 @@ def test_stats_isolated_between_events(admin):
     assert (two["conversations"], two["matches"], two["double_yes"], two["runs"]) == (0, 0, 0, 0)
     assert two["attendees_live"] == 1 and c in {x["id"] for x in client.get("/events/ad-two/attendees").json()}
     dflt = client.get(f"/events/{DEFAULT_EVENT.id}/stats").json()
-    assert dflt["attendees_live"] == 0 and dflt["conversations"] == 0
+    assert dflt == baseline
 
 
 def test_is_stand_in_attendee_lists(admin):

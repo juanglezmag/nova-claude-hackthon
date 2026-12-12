@@ -15,7 +15,7 @@ ADDR = "ana.privada@example.org"
 
 
 def create(**extra):
-    return client.post("/profiles", data={"name": "Ana Test", "interests": "agents", "offers": "python", **extra})
+    return client.post("/profiles", data={"consent": True, "name": "Ana Test", "interests": "agents", "offers": "python", **extra})
 
 
 def test_signup_stores_the_email_and_never_returns_it(caplog):

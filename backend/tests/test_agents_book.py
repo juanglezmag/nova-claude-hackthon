@@ -1,4 +1,4 @@
-"""Part 4. C10 (#297): after a run the agents book the meeting, no request. Company stands say yes for the demo."""
+"""Part 4. C10 (#297): legacy suggestions and explicit stand requests."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app import people
 from app.contracts import MatchResult, Person, Verdict
 from app.main import app
-from app.platform import auth, intros
+from app.platform import auth, intros, recruiters
 from app.platform.store import store
 
 client = TestClient(app)
@@ -18,6 +18,7 @@ T: dict[str, str] = {}
 def world(monkeypatch):
     for name in ("people", "results", "intros", "edit_tokens"):
         monkeypatch.setattr(store, name, {})
+    monkeypatch.setattr(intros, "_now", lambda: datetime(2026, 12, 12, 10, tzinfo=timezone.utc))
     T.clear()
     sent: list[str] = []
     monkeypatch.setattr(people, "notify_match", lambda intro: sent.append(intro.id), raising=False)
@@ -50,7 +51,7 @@ def match(a, b, cid=None, yes=True, score=80) -> MatchResult:
 
 
 def run(pid, results):
-    """What the end of a run does: save the results, then book the matches."""
+    """Exercise the old automatic booking helper separately from the interactive pipeline."""
     store.results[pid] = results
     return intros.book_matches(pid, results)
 
@@ -59,7 +60,7 @@ def rows(pid):
     return {r["other_id"]: r for r in client.get(f"/profiles/{pid}/intros", headers=h(pid)).json()}
 
 
-def test_a_run_with_a_match_books_an_accepted_intro_and_a_meeting_for_both_without_a_request(sent):
+def test_legacy_simulated_booking_does_not_notify_or_count(sent):
     person("ana")
     person("sim", live=False)
     assert run("ana", [match("ana", "sim"), match("ana", "x", yes=False)]) == 1
@@ -69,7 +70,8 @@ def test_a_run_with_a_match_books_an_accepted_intro_and_a_meeting_for_both_witho
     assert i.meeting.status == "confirmed"                        # nobody behind the other side: confirmed as today
     row = rows("ana")["sim"]
     assert row["status"] == "accepted" and row["meeting"]["status"] == "confirmed" and row["meeting"]["by_agents"]
-    assert sent == [i.id]                                         # confirmed: the match email goes out
+    assert row["simulated"] and not row["can_reveal"]
+    assert not intros.is_double_yes(i) and not sent
 
 
 def test_with_an_owner_on_the_other_side_it_waits_for_their_confirm_and_the_email_waits_too(sent):
@@ -118,7 +120,7 @@ def test_two_meetings_never_share_a_place_and_a_slot():
     person("ana")
     others = [f"sim{n}" for n in range(9)]                         # more than the spots of one slot
     for o in others:
-        person(o, live=False)
+        person(o)
     run("ana", [match("ana", o) for o in others])
     person("bea")
     run("bea", [match("bea", "sim0")])
@@ -138,48 +140,63 @@ def test_a_cancelled_meeting_frees_its_slot():
     assert (booked.meeting.place, booked.meeting.at) == (i.meeting.place, i.meeting.at)
 
 
-def test_a_stand_that_matched_is_booked_and_confirmed(sent):
+def test_legacy_matching_a_stand_never_confirms_or_emails(sent):
     person("ana")
-    person("S1")                                                  # a stand with an owner: its yes is still given
+    person("S1")
     run("ana", [match("ana", "S1")])
     [i] = store.intros.values()
-    assert i.meeting.status == "confirmed" and sent == [i.id]
+    assert i.meeting.status == "proposed" and sent == []
 
 
-def test_booking_a_stand_without_a_match_is_accepted_and_confirmed_in_one_step(sent):
+def test_preview_is_read_only_and_an_unstaffed_stand_cannot_accept(sent):
     person("ana")
     person("S1", live=False)
-    r = client.post("/stands/S1/meeting", json={"by": "ana"}, headers=h("ana"))
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert body["status"] == "accepted" and body["meeting"]["status"] == "confirmed"
-    [i] = store.intros.values()
-    assert sent == [i.id]
-    again = client.post("/stands/S1/meeting", json={"by": "ana"}, headers=h("ana"))
-    assert again.status_code == 200 and again.json()["id"] == i.id and len(store.intros) == 1
+    path = "/stands/S1/meeting"
+    r = client.get(path, params={"by": "ana"}, headers=h("ana"))
+    assert r.status_code == 200 and not r.json()["staffed"]
+    assert not store.intros
+    slot = r.json()
+    r = client.post(path, json={"by": "ana", "at": slot["at"], "target": slot["target"]}, headers=h("ana"))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "demo_stand"
+    assert not store.intros and not sent
 
 
 def test_booking_a_person_without_a_match_is_409(sent):
     person("ana")
     person("bruno")
-    r = client.post("/stands/bruno/meeting", json={"by": "ana"}, headers=h("ana"))
+    r = client.get("/stands/bruno/meeting?by=ana", headers=h("ana"))
     assert r.status_code == 409 and r.json()["detail"]["code"] == "not_a_stand"
-    assert client.post("/stands/S9/meeting", json={"by": "ana"}, headers=h("ana")).status_code == 404
-    assert client.post("/stands/ana/meeting", json={"by": "ana"}, headers=h("ana")).status_code == 409
+    assert client.get("/stands/S9/meeting?by=ana", headers=h("ana")).status_code == 404
+    assert client.get("/stands/ana/meeting?by=ana", headers=h("ana")).status_code == 409
     assert store.intros == {} and sent == []
 
 
-def test_booking_a_stand_needs_the_owner():
+def test_booking_a_stand_needs_the_owner_and_a_reviewed_time():
     person("ana")
     person("S1", live=False)
-    assert client.post("/stands/S1/meeting", json={"by": "ana"}).status_code == 403
+    assert client.get("/stands/S1/meeting?by=ana").status_code == 403
+    assert client.post("/stands/S1/meeting", json={"by": "ana"}, headers=h("ana")).status_code == 422
+
+
+def test_slots_skip_night_hours_and_do_not_outlive_the_fair(monkeypatch):
+    person("ana")
+    person("S1", live=False)
+    monkeypatch.setenv("STAND_OPEN_HOUR", "9")
+    monkeypatch.setenv("STAND_CLOSE_HOUR", "19")
+    monkeypatch.setattr(intros, "_now", lambda: datetime(2026, 12, 12, 20, tzinfo=timezone.utc))
+    slot = intros.preview_stand("S1", "ana")
+    assert slot["at"] == datetime(2026, 12, 13, 8, tzinfo=timezone.utc)
+    monkeypatch.setattr(intros, "_now", lambda: datetime(2026, 12, 13, 17, tzinfo=timezone.utc))
+    with pytest.raises(intros.IntroError) as e:
+        intros.preview_stand("S1", "ana")
+    assert e.value.code == "no_slot" and not store.intros
 
 
 def test_one_person_is_never_booked_twice_within_30_minutes():
     person("ana")
     others = [f"sim{n}" for n in range(5)]
     for o in others:
-        person(o, live=False)
+        person(o)
     run("ana", [match("ana", o) for o in others])
     person("bea")
     run("bea", [match("bea", "sim0")])                             # sim0 already meets ana
@@ -225,11 +242,15 @@ def test_review_booking_respects_the_pending_cap(sent):
     assert run("Z", [match("Z", "B")]) == 0                         # B already has 4 meetings to answer
 
 
-def test_review_match_email_goes_once_even_after_cancel_and_rebook(sent):
+def test_review_match_email_goes_once_even_after_cancel_and_rebook(sent, monkeypatch):
+    monkeypatch.setattr(recruiters, "answers", lambda *_: True)
     person("A"), person("S1")
     i = intros.book_stand("S1", "A")
+    assert not sent
+    intros.confirm_meeting(i.id, "S1")
     intros.cancel_meeting(i.id, "A")
     intros.book_stand("S1", "A")
+    intros.confirm_meeting(i.id, "S1")
     assert sent == [i.id]
 
 
@@ -266,7 +287,8 @@ def test_review_double_yes_is_announced_once_on_any_path(sent, monkeypatch):
     assert signals == [i.id]
 
 
-def test_review_a_stand_is_never_capped(sent):
+def test_review_staffed_stands_have_a_higher_cap(sent, monkeypatch):
+    monkeypatch.setattr(recruiters, "answers", lambda *_: True)
     person("S1")
     for k in range(intros.MAX_PENDING + 2):
         person(f"A{k}")
@@ -280,16 +302,16 @@ def test_review_book_stand_for_a_gone_person_is_not_called_declined(sent):
     assert e.value.code != "declined"
 
 
-def test_review_a_time_proposed_to_a_stand_is_a_double_yes_at_once(sent, monkeypatch):
+def test_review_a_time_proposed_to_a_stand_waits_for_a_reply(sent, monkeypatch):
+    monkeypatch.setattr(recruiters, "answers", lambda *_: True)
     from datetime import timedelta
     signals = []
     monkeypatch.setattr(intros, "_double_yes", lambda by, iid=None: signals.append(iid))
     person("A"), person("S1")
-    run("A", [match("A", "S1")])
-    i = next(iter(store.intros.values()))
-    signals.clear()
-    store.intros[i.id] = store.intros[i.id].model_copy(update={"yes_signalled": False})
-    intros.propose_meeting(i.id, "A", i.meeting.at + timedelta(hours=1), "Stand 2")   # the stand confirms by itself
+    i = intros.book_stand("S1", "A")
+    intros.propose_meeting(i.id, "A", i.meeting.at + timedelta(hours=1), "Stand 2")
+    assert signals == []
+    intros.confirm_meeting(i.id, "S1")
     assert signals == [i.id]
 
 

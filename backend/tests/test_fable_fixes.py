@@ -97,7 +97,7 @@ def test_pair_cache_skips_backup_results(world, monkeypatch, turns, va, vb, reas
 
 # 3. a run of only errors keeps the earlier results
 def test_all_error_run_keeps_previous_results(world, monkeypatch):
-    pid = client.post("/profiles", data={"name": "Keep", "interests": "cofounder", "cv_text": "PM"}).json()
+    pid = client.post("/profiles", data={"consent": True, "name": "Keep", "interests": "cofounder", "cv_text": "PM"}).json()
     tok = {"X-Edit-Token": pid["edit_token"]}
     pid = pid["profile_id"]
     pipeline.run(pid, k=3, with_nova=False)
@@ -132,7 +132,7 @@ def test_profile_warms_the_nova_cache_and_intro_does_not_repeat_it(monkeypatch):
         return [object()]                                        # something found: the query counts as warmed
 
     monkeypatch.setattr(people, "search_nova", fake)
-    r = client.post("/profiles", data={"name": "Warm", "interests": "ai, design", "cv_text": "PM"}).json()
+    r = client.post("/profiles", data={"consent": True, "name": "Warm", "interests": "ai, design", "cv_text": "PM"}).json()
     assert done.wait(5)
     assert calls[0] == (" ".join(r["card"]["wants"]), pipeline.NOVA_OUTSIDE)
     _wait_for_warm_threads()
@@ -195,7 +195,7 @@ def test_person_hash_treats_mock_llm_as_offline(monkeypatch):
 
 def test_partial_run_replaces_previous_results(world, monkeypatch):
     """A run with some errors but at least one result replaces the list (only an all-error run keeps the old one)."""
-    pid = client.post("/profiles", data={"name": "Part", "interests": "cofounder", "cv_text": "PM"}).json()
+    pid = client.post("/profiles", data={"consent": True, "name": "Part", "interests": "cofounder", "cv_text": "PM"}).json()
     tok = {"X-Edit-Token": pid["edit_token"]}
     pid = pid["profile_id"]
     pipeline.run(pid, k=3, with_nova=False)
@@ -217,7 +217,7 @@ def test_partial_run_replaces_previous_results(world, monkeypatch):
 
 # 6. /matches hides what the stream hides
 def test_matches_endpoint_hides_evidence_and_dealbreaker_hit(monkeypatch):
-    r = client.post("/profiles", data={"name": "Priv", "interests": "cofounder", "cv_text": "PM"}).json()
+    r = client.post("/profiles", data={"consent": True, "name": "Priv", "interests": "cofounder", "cv_text": "PM"}).json()
     pid, tok = r["profile_id"], {"X-Edit-Token": r["edit_token"]}
     real = matching.judge
     monkeypatch.setattr(matching, "judge",

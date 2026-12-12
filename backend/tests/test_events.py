@@ -29,7 +29,7 @@ def two_events(monkeypatch):
 
 def join(slug: str | None, name: str) -> str:
     path = f"/events/{slug}/profiles" if slug else "/profiles"
-    r = client.post(path, data={"name": name, "interests": "AI", "offers": "Python", "cv_text": "Engineer."})
+    r = client.post(path, data={"consent": True, "name": name, "interests": "AI", "offers": "Python", "cv_text": "Engineer."})
     assert r.status_code == 200, r.text
     TOKENS[r.json()["profile_id"]] = r.json()["edit_token"]
     return r.json()["profile_id"]
@@ -39,6 +39,49 @@ def ids(path: str) -> set[str]:
     r = client.get(path)
     assert r.status_code == 200, r.text
     return {a["id"] for a in r.json()}
+
+
+@pytest.mark.parametrize("slug", [None, "ev-test"])
+def test_form_requires_consent_before_publishing_a_card(two_events, slug):
+    from app.platform import auth
+    path = f"/events/{slug}/profiles" if slug else "/profiles"
+    before = set(store.people)
+    for fields in ({}, {"consent": False}):
+        response = client.post(path, data={"name": "Ana", "cv_text": "Engineer.", **fields})
+        assert response.status_code == 422 and "consent" in response.text
+        assert set(store.people) == before
+    pid = join(slug, "Ana")
+    assert store.people[pid].consent_at is not None
+    assert store.people[pid].extra["consent_version"] == auth.CONSENT_VERSION
+
+
+@pytest.mark.parametrize("route", ["agent", "instinct"])
+def test_agent_signup_keeps_the_chosen_event_and_consent(two_events, route):
+    import json
+    from app.people import agent_page
+    from app.platform import auth
+
+    shell = client.post(f"/profiles/{route}?event=ev-test", json={"consent": True}).json()
+    pid = shell["profile_id"]
+    headers = {"X-Edit-Token": shell["edit_token"]}
+    body = {"display_name": "Ana", "headline": "Design", "summary": "UX", "wants": ["AI"], "offers": ["UI"]}
+    try:
+        agent_page.consent_given(pid)  # losing volatile flags on a restart cannot grant consent
+        original_time = auth.signup_consent(pid)
+        response = client.post(f"/profiles/{pid}/agent-profile", json=body, headers=headers)
+        if route == "instinct":
+            assert original_time is None and response.status_code == 422 and pid not in store.people
+            response = client.post(f"/profiles/{pid}/paste", json={"text": json.dumps(body), "consent": True},
+                                   headers=headers)
+        else:
+            assert original_time is not None and auth.signup_consent(pid) == original_time
+        assert response.status_code == 200, response.text
+        assert pid in ids("/events/ev-test/attendees") and pid not in ids("/event/attendees")
+        assert store.people[pid].consent_at is not None
+        assert store.people[pid].extra["consent_version"] == auth.CONSENT_VERSION
+        assert not store.db.q("SELECT id FROM agent_signups WHERE id=?", (pid,))
+    finally:
+        client.delete(f"/profiles/{pid}", headers=headers)
 
 
 def test_default_event_always_exists_and_old_routes_keep_working():
@@ -68,7 +111,7 @@ def test_unknown_or_malformed_slug_is_the_same_404():
         r = client.get(f"/events/{slug}")
         assert r.status_code == 404, slug
         assert r.json()["detail"]["code"] == "unknown_event"
-    assert client.post("/events/nope-nope/profiles", data={"name": "X"}).status_code == 404
+    assert client.post("/events/nope-nope/profiles", data={"consent": True, "name": "X"}).status_code == 404
 
 
 def test_a_live_profile_is_only_in_the_event_it_joined(two_events):
@@ -93,13 +136,13 @@ def test_seeded_people_are_in_demo_and_default_but_never_nova(two_events):
 
 def test_closed_event_refuses_sign_ups(two_events):
     store.events["ev-test"] = store.events["ev-test"].model_copy(update={"join_open": False})
-    r = client.post("/events/ev-test/profiles", data={"name": "Late", "cv_text": "x"})
+    r = client.post("/events/ev-test/profiles", data={"consent": True, "name": "Late", "cv_text": "x"})
     assert r.status_code == 403 and r.json()["detail"]["code"] == "join_closed"
     assert client.get("/events/ev-test").json()["join_open"] is False
 
 
 def test_delete_my_profile_drops_its_event_row(two_events):
-    r = client.post("/events/ev-test/profiles", data={"name": "Gone Soon", "cv_text": "x"}).json()
+    r = client.post("/events/ev-test/profiles", data={"consent": True, "name": "Gone Soon", "cv_text": "x"}).json()
     pid, token = r["profile_id"], r["edit_token"]
     assert store.event_of[pid] == "ev-test"
     assert client.delete(f"/profiles/{pid}", headers={"X-Edit-Token": token}).status_code == 204
@@ -118,7 +161,7 @@ def test_old_route_writes_no_event_row(two_events):
 
 def test_closed_event_answers_403_before_checking_the_form(two_events):
     store.events["ev-test"] = store.events["ev-test"].model_copy(update={"join_open": False})
-    r = client.post("/events/ev-test/profiles", data={"name": " "})
+    r = client.post("/events/ev-test/profiles", data={"consent": True, "name": " "})
     assert r.status_code == 403
 
 
@@ -127,7 +170,7 @@ def test_failed_card_leaves_no_event_row(two_events, monkeypatch):
         raise RuntimeError("card failed")
     monkeypatch.setattr("app.agents.build_card", boom)
     before = set(store.event_of)
-    r = client.post("/events/ev-test/profiles", data={"name": "No Card", "cv_text": "x"})
+    r = client.post("/events/ev-test/profiles", data={"consent": True, "name": "No Card", "cv_text": "x"})
     assert r.status_code == 502
     assert set(store.event_of) == before
 

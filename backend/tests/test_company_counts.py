@@ -26,7 +26,7 @@ def fair(monkeypatch):
     monkeypatch.setattr(admin_mod, "CACHE_TTL", 0)
     rows = client.get("/event/attendees").json()
     k1, k2, p1 = rows[0]["id"], rows[1]["id"], rows[2]["id"]          # Karumi has two agents, Prosper one
-    c1, c2 = (client.post("/events/nova-claude-hackathon/profiles", data={"name": n, "cv_text": "Engineer."})
+    c1, c2 = (client.post("/events/nova-claude-hackathon/profiles", data={"consent": True, "name": n, "cv_text": "Engineer."})
               .json()["profile_id"] for n in ("Cand One", "Cand Two"))
     rec = events.get("nova-claude-hackathon")
     monkeypatch.setattr(store, "intros", {})          # C10: earlier runs in the shared store book meetings with stands

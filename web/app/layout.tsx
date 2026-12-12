@@ -10,7 +10,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
   title: "Beforehand",
-  description: "Agents meet before you do. Your agent talks to every stand before the fair; a double yes gets you a reserved time and a brief.",
+  description: "Agents meet before you do. Review your matches, request a time and meet once the recruiter confirms.",
 };
 
 export const viewport: Viewport = {

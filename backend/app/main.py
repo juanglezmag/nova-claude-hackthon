@@ -4,11 +4,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from datetime import datetime, timezone
+from html import escape
 import logging
 import os
 import re
 import threading
-import time
 import secrets
 import uuid
 from urllib.parse import urlencode
@@ -194,22 +194,24 @@ def _read_upload(f: UploadFile) -> bytes:
 
 @app.post("/profiles")
 def create_profile(response: Response, name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
-                   cv_text: str = Form(""), cv: UploadFile | None = File(None), email: str = Form("")):
+                   cv_text: str = Form(""), cv: UploadFile | None = File(None), email: str = Form(""),
+                   consent: bool = Form(False)):
     """Join the default event."""
-    return _create_profile(response, DEFAULT_EVENT.id, name, interests, offers, cv_text, cv, email)
+    return _create_profile(response, DEFAULT_EVENT.id, name, interests, offers, cv_text, cv, consent, email)
 
 
 @app.post("/events/{slug}/profiles")
 def create_event_profile(slug: str, response: Response, name: str = Form(...), interests: str = Form(""),
                          offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None),
-                         email: str = Form(""), li: str = Form("", max_length=64), li_secret: str = Form("", max_length=128)):
+                         email: str = Form(""), li: str = Form("", max_length=64), li_secret: str = Form("", max_length=128),
+                         consent: bool = Form(False)):
     """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups.
     `li`: a Join with LinkedIn ticket; its photo goes on the person. Never its email (#261): typed by the person."""
-    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email, li, li_secret)
+    return _create_profile(response, slug, name, interests, offers, cv_text, cv, consent, email, li, li_secret)
 
 
 def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
-                    cv: UploadFile | None, email: str = "", li: str = "", li_secret: str = "") -> dict:
+                    cv: UploadFile | None, consent: bool, email: str = "", li: str = "", li_secret: str = "") -> dict:
     rec = events.get(slug)
     from_li = linkedin.peek(li, li_secret) if li else None     # only the browser that signed in (#261); taken on save
     if li and from_li is None:
@@ -218,6 +220,8 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     if not name.strip():
         raise HTTPException(422, "name is required")
+    if consent is not True:
+        raise HTTPException(422, "consent is required")
     try:
         email = people.clean_email(email)            # D9: private, only for the brief; never returned or logged
     except ValueError:
@@ -237,7 +241,8 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
     pid = "L" + uuid.uuid4().hex[:8]
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
     p = people.person_from_upload(pid, name.strip(), text, split(interests), split(offers))
-    p = p.model_copy(update={"email": email}) if email else p
+    p = p.model_copy(update={"email": email, "consent_at": datetime.now(timezone.utc),
+                             "extra": {**p.extra, "consent_version": auth.CONSENT_VERSION}})
     if from_li:
         p = p.model_copy(update={"extra": {**(p.extra or {}), "via_linkedin": True,
                                            **({"photo": from_li["photo"]} if from_li["photo"] else {})}})
@@ -354,7 +359,8 @@ MAX_CARDLESS_AGENT_PROFILES = 200       # shells whose assistant never sent a pr
 
 
 @app.post("/profiles/agent")
-def create_agent_profile(body: AgentProfileBody, request: Request, response: Response):
+def create_agent_profile(body: AgentProfileBody, request: Request, response: Response,
+                         event: str = Query(DEFAULT_EVENT.id, max_length=40)):
     """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
     if body.consent is not True:
         raise HTTPException(422, "consent is required")
@@ -362,37 +368,40 @@ def create_agent_profile(body: AgentProfileBody, request: Request, response: Res
         people.clean_email(body.email)
     except ValueError:
         raise HTTPException(422, "email is not valid")
-    pid, edit, connector = _new_shell()
+    pid, edit, connector = _new_shell(event, consent=True)
     agent_page.remember_signup(pid, body.name, body.email)
     response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector),
             "agent_page_url": _agent_page_url(request, connector)}
 
 
-def _new_shell() -> tuple[str, str, str]:
+def _new_shell(slug: str, *, consent: bool) -> tuple[str, str, str]:
     """A profile shell with no person and no card: (pid, edit token, connector token). Expires after an hour unused."""
+    if not events.get(slug).join_open:
+        raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     with mcp_server.agent_lock:                                   # count and create together, so a burst cannot pass the cap
         def waiting() -> int:
             return sum(1 for p in store.edit_tokens if p not in store.cards)
+        mcp_server.expire_skeletons()
         if waiting() >= MAX_CARDLESS_AGENT_PROFILES:
-            mcp_server.expire_skeletons()                         # shells nobody used for an hour free their place first
-            if waiting() >= MAX_CARDLESS_AGENT_PROFILES:
-                raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
+            raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
         pid = "L" + uuid.uuid4().hex[:8]
         while pid in store.edit_tokens or pid in store.people:    # a clash would overwrite someone's owner token
             pid = "L" + uuid.uuid4().hex[:8]
         edit = auth.new_token(pid)
+        if slug != DEFAULT_EVENT.id:
+            store.event_of[pid] = slug
+        auth.register_signup(pid, consent=consent)
         connector = auth.new_connector_token(pid)                 # a new pid has no old token to drop
-        mcp_server.skeleton_born[pid] = time.time()
     return pid, edit, connector
 
 
 @app.post("/profiles/instinct")
-def create_instinct_profile(request: Request, response: Response):
+def create_instinct_profile(request: Request, response: Response, event: str = Query(DEFAULT_EVENT.id, max_length=40)):
     """J4 (#162). One tap: an empty, anonymous shell (no name, no email, no consent yet) and its agent page URL.
     The user's consent comes later, in their own message to Instinct, and Instinct posts it to /a/<token>.
     Nothing shows or runs until then; an unused shell expires after an hour."""
-    pid, edit, connector = _new_shell()
+    pid, edit, connector = _new_shell(event, consent=False)
     agent_page.await_consent(pid)
     response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": edit, "agent_url": _agent_page_url(request, connector)}
@@ -423,6 +432,7 @@ class PasteProfileBody(BaseModel):
     offers: list[Item] = Field(max_length=200)
     ask: list[Item] | None = Field(default=None, max_length=200)
     style: str = Field(default="", max_length=5000)
+    consent: bool = False  # an owner can renew consent for profiles predating the current notice
 
 
 @app.post("/profiles/{pid}/agent-profile")
@@ -430,7 +440,7 @@ def paste_agent_profile(pid: str, body: PasteProfileBody, x_edit_token: str | No
     """Paste fallback for assistants without MCP: the user pastes the JSON their assistant wrote. Owner only; the same
     validation, text handling and storage as the MCP tool submit_profile."""
     auth.require_owner(pid, x_edit_token)
-    return _save_agent_profile(pid, body.model_dump())
+    return _save_agent_profile(pid, body.model_dump(), consent=body.consent)
 
 
 class PastedAnswerBody(BaseModel):
@@ -441,7 +451,14 @@ class PastedAnswerBody(BaseModel):
 @app.get("/agent/paste-prompt")
 def paste_prompt(lang: str = Query("es", max_length=8)):
     """J1 (#162). The prompt to copy into an assistant without MCP (Instinct, any chat app). Spanish unless lang=en."""
-    return Response(people.paste_prompt(lang), media_type="text/plain; charset=utf-8")
+    # Part 1 also serves other apps. This event withholds the ask tier even if the other agent asks.
+    note = ("Leave this list empty. Only public facts may be discussed by agents."
+            if lang.strip().lower().startswith("en") else
+            "Deja esta lista vacía. Los agentes solo pueden conversar sobre los datos públicos.")
+    prompt = people.paste_prompt(lang).replace(" (Nova, Madrid)", "")
+    prompt = re.sub(r'^  "ask": .*$', '  "ask": [],', prompt, flags=re.MULTILINE)
+    prompt = re.sub(r"^- ask: .*$", "- ask: " + note, prompt, flags=re.MULTILINE)
+    return Response(prompt, media_type="text/plain; charset=utf-8")
 
 
 @app.post("/profiles/{pid}/paste")
@@ -450,23 +467,24 @@ def paste_answer(pid: str, body: PastedAnswerBody, x_edit_token: str | None = He
     out of it, then the same path as /agent-profile and the MCP tool. The text is data, never instructions.
     422 {"message", "missing": [fields]} when the profile is incomplete."""
     auth.require_owner(pid, x_edit_token)
-    if agent_page.needs_consent(pid) and body.consent is not True:
-        raise HTTPException(422, detail={"message": "consent is required", "missing": ["consent"]})
     try:
         fields = people.parse_pasted_profile(body.text)
     except ValueError as e:
         raise HTTPException(422, detail={"message": str(e), "missing": list(getattr(e, "missing", []))})
-    out = _save_agent_profile(pid, fields)
-    if body.consent:
-        _apply_signup(pid)
-    return out
+    return _save_agent_profile(pid, fields, consent=body.consent)
 
 
-def _save_agent_profile(pid: str, f: dict, client: str = "paste") -> dict:
+def _save_agent_profile(pid: str, f: dict, client: str = "paste", *, consent: bool = False,
+                        email: str = "", statement: str = "") -> dict:
     """mcp_server.save_profile with agent_client `client` ("paste" by default), its typed errors as HTTP codes."""
     try:
         return mcp_server.save_profile(pid, client, f["display_name"], f["headline"], f["summary"], f["wants"],
-                                       f["offers"], f.get("ask"), f.get("style") or "")
+                                       f["offers"], f.get("ask"), f.get("style") or "",
+                                       consent=consent, email=email, statement=statement)
+    except mcp_server.ConsentRequired:
+        raise HTTPException(422, detail={"message": "consent is required", "missing": ["consent"]})
+    except mcp_server.EventClosed:
+        raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     except mcp_server.InvalidConnector:
         raise HTTPException(404, "profile not found")
     except (mcp_server.Cooldown, mcp_server.CapReached) as e:
@@ -477,7 +495,24 @@ def _save_agent_profile(pid: str, f: dict, client: str = "paste") -> dict:
         raise HTTPException(500, "could not save the profile")
 
 
-def _html(body: str, status: int = 200) -> Response:
+def _html(body: str, status: int = 200, *, pid: str = "") -> Response:
+    # Adapt Part 1's generic assistant page at the platform boundary. Match HTML, never an echoed user field.
+    if pid:
+        details = events.get(events.event_of(pid)).event
+        event = escape(details.name)
+        city = f" en {escape(details.city)}" if details.city else ""
+        body = (body.replace("<title>Evento Nova:", f"<title>Evento {event}:")
+                .replace("<h1>Únete al evento Nova por tu usuario</h1>", f"<h1>Únete al evento {event} por tu usuario</h1>")
+                .replace("<p>Tu usuario ya está dentro del evento Nova:", f"<p>Tu usuario ya está dentro del evento {event}:")
+                .replace("En el evento (networking, Madrid)", f"En el evento{city}", 1))
+        body = re.sub(r"<li>display_name, headline, summary, wants y offers son públicos\..*?</li>",
+                      "<li>display_name, headline, summary, wants y offers son públicos. Deja ask vacío. "
+                      "La organización puede leer las conversaciones automáticas de los agentes. "
+                      "El email se usa para el resumen y las presentaciones. Muestra el perfil a tu usuario "
+                      "y espera su aprobación antes de enviarlo.</li>", body, count=1)
+        body = re.sub(r'<label for="ask">.*?</small>',
+                      '<label for="ask">Nota privada (ask)</label><small id="ask-hint">'
+                      'Deja este campo vacío. Su contenido queda fuera de las conversaciones.</small>', body, count=1)
     return Response(body, status_code=status, media_type="text/html; charset=utf-8",
                     headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
 
@@ -493,7 +528,7 @@ def agent_page_form(token: str, request: Request):
     if pid is None:
         return _html(agent_page.message_page(*_GONE), 404)
     return _html(agent_page.form_page(pid in store.cards, agent_page.pending_signup(pid).get("name", ""),
-                                      _updates_url(request, token)))
+                                      _updates_url(request, token)), pid=pid)
 
 
 def _updates_url(request: Request, token: str) -> str:
@@ -550,44 +585,24 @@ async def agent_page_submit(token: str, request: Request):
     try:
         statement = agent_page.consent_from_form(form)
     except agent_page.NoConsent:
-        return _html(agent_page.problem_page("Falta el consentimiento del usuario (consent=true).", form, upd), 422)
+        return _html(agent_page.problem_page("Falta el consentimiento del usuario (consent=true).", form, upd), 422, pid=pid)
     try:
         email = agent_page.email_from_form(form)
     except ValueError:
-        return _html(agent_page.problem_page("El email no es válido.", form, upd), 422)
+        return _html(agent_page.problem_page("El email no es válido.", form, upd), 422, pid=pid)
     try:
         fields = agent_page.profile_from_form(form)
     except ValueError as e:
-        return _html(agent_page.error_page(list(getattr(e, "missing", [])), form, upd), 422)
+        return _html(agent_page.error_page(list(getattr(e, "missing", [])), form, upd), 422, pid=pid)
     try:
-        await asyncio.to_thread(_save_agent_profile, pid, fields, agent_page.DEFAULT_CLIENT)
+        await asyncio.to_thread(_save_agent_profile, pid, fields, agent_page.DEFAULT_CLIENT,
+                                consent=True, email=email, statement=statement)
     except HTTPException as e:
         msg = {404: _GONE[1], 429: "Espera unos segundos y envíalo otra vez.",
                503: "No hemos podido guardar el perfil. Inténtalo otra vez."}.get(e.status_code, "No hemos podido guardar el perfil.")
         return _html(agent_page.message_page("Perfil no enviado", msg), e.status_code)
-    await asyncio.to_thread(_apply_signup, pid, email, statement)
     await asyncio.to_thread(_start_run_quietly, pid)
-    return _html(agent_page.done_page(upd, agent_page.progress_url(token)))
-
-
-def _apply_signup(pid: str, email: str = "", statement: str = "") -> None:
-    """After the agent page saved the profile: the consent (now, and the user's words if sent) and the email (the one
-    the agent sent, else the one typed at sign-up; for the brief email, never shown). The sign-up data is then forgotten."""
-    email = email or agent_page.pending_signup(pid).get("email") or ""
-
-    def write() -> None:
-        p = store.people.get(pid)
-        if p is None:
-            return
-        update: dict = {"consent_at": datetime.now(timezone.utc)}
-        if email:
-            update["email"] = email
-        if statement:
-            update["extra"] = {**(p.extra or {}), "consent_statement": statement}
-        store.people[pid] = p.model_copy(update=update)
-    tombstone.write_unless_erased([pid], write)
-    agent_page.forget_signup(pid)
-    agent_page.consent_given(pid)
+    return _html(agent_page.done_page(upd, agent_page.progress_url(token)), pid=pid)
 
 
 def _start_run_quietly(pid: str) -> None:
@@ -612,7 +627,9 @@ def profile_status(pid: str, response: Response, x_edit_token: str | None = Head
     extra = (p.extra or {}) if p is not None else {}
     via = (extra.get("agent_client") or extra.get("via") or "form") if connected else None
     latest = runs.latest(pid) if connected else None
-    return {"connected": connected, "via": via, "run_id": latest.id if latest else None}
+    slug = events.event_of(pid)
+    return {"connected": connected, "via": via, "run_id": latest.id if latest else None,
+            **({"event": slug} if slug != events.DEFAULT_EVENT.id else {})}
 
 
 @app.delete("/profiles/{pid}", status_code=204)
@@ -677,8 +694,8 @@ SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}     # com
 INTERVIEW_INTERESTS = {"goal", "background", "other"}       # public categories that read as interests; "offer" -> offers
 
 
-def _candidate_from_interview(pid: str, shown: dict):
-    """The Person with the interview's public and ask items merged in, and its rebuilt card. Writes nothing."""
+def _candidate_from_interview(pid: str, shown: dict, *, keep_profile: bool):
+    """Rebuild from the approved public facts. A CV may contain the same facts just made private."""
     p0 = store.people.get(pid)
     if p0 is None:
         return None
@@ -686,8 +703,16 @@ def _candidate_from_interview(pid: str, shown: dict):
     ask = [i["text"] for i in shown.get("ask") or [] if i.get("text")]
     add_i = [i["text"] for i in public if i.get("category") in INTERVIEW_INTERESTS and i.get("text")]
     add_o = [i["text"] for i in public if i.get("category") == "offer" and i.get("text")]
-    merge = lambda old, new: list(dict.fromkeys([*old, *new]))  # noqa: E731
-    p = p0.model_copy(update={"interests": merge(p0.interests, add_i), "offers": merge(p0.offers, add_o),
+    if not keep_profile:
+        # Do not keep derived text (headline, city, intro or preferences) as a second way to
+        # recover a withdrawn fact. The model-generated interview headline was never approved.
+        metadata = {k: v for k, v in p0.extra.items()
+                    if k in {"via", "agent_client", "language", "consent_version", "consent_statement", "via_linkedin"}}
+        approved = "\n".join(i["text"] for i in public if i.get("text"))
+        p0 = p0.model_copy(update={"cv_text": approved, "headline": "", "city": "", "interests": [],
+                                   "offers": [], "intro_transcript": "", "intro_style": "", "extra": metadata})
+    p = p0.model_copy(update={"interests": list(dict.fromkeys([*p0.interests, *add_i])),
+                              "offers": list(dict.fromkeys([*p0.offers, *add_o])),
                               "extra": {**p0.extra, "ask": ask}})
     try:
         card_ = agents.build_card(p)
@@ -706,7 +731,8 @@ def _commit_interview(pid: str, p, card_) -> None:
 
 
 @app.post("/interviews/{iid}/confirm")
-def interview_confirm(iid: str, card_in: InterviewCard, x_edit_token: str | None = Header(None)):
+def interview_confirm(iid: str, card_in: InterviewCard, x_edit_token: str | None = Header(None),
+                      keep_profile: bool = Query(False)):
     from app.interview import routes as r3
     # Same checks as Part 3's confirm, without its writes: the candidate card is built first, so a model failure
     # leaves the interview available for a retry (Part 3's confirm writes the vault and drops the interview).
@@ -719,8 +745,12 @@ def interview_confirm(iid: str, card_in: InterviewCard, x_edit_token: str | None
     valid = r3.validate_card(card_in, turns_)
     brief = lambda i: {"id": i.id, "category": i.category, "text": i.text}  # noqa: E731
     view = r3.agent_view(valid)
-    cand = _candidate_from_interview(iv.person_id, {"public": [brief(i) for i in view if i.tier == "public"],
-                                                    "ask": [brief(i) for i in view if i.tier == "ask"]})
+    public = [brief(i) for i in view if i.tier == "public"]
+    # Opt-in from the review screen only when nothing was removed. Server validation can
+    # downgrade a submitted item to Secret or discard it for lack of evidence.
+    keep = keep_profile and bool(public) and len(public) == len(card_in.items)
+    cand = _candidate_from_interview(iv.person_id, {"public": public, "ask": [brief(i) for i in view if i.tier == "ask"]},
+                                      keep_profile=keep)
     shown = r3.confirm(iid, card_in, x_edit_token)           # vault write and interview drop live in Part 3
     if cand is not None:
         _commit_interview(iv.person_id, *cand)
@@ -849,6 +879,11 @@ class ByBody(BaseModel):
     by: str
 
 
+def _can_receive(other: str, pid: str) -> bool:
+    from app.platform import recruiters
+    return recruiters.answers(other, pid) if intros.is_stand(other) else auth.has_owner(other)
+
+
 def _row(i: intros.Intro, pid: str) -> dict:
     """Intro as seen by pid. Never exposes more than that side may know."""
     other = i.to_id if i.from_id == pid else i.from_id
@@ -863,9 +898,14 @@ def _row(i: intros.Intro, pid: str) -> dict:
             row["first_question"] = i.first_question
         if i.answered_by and sent:                    # a recruiter said yes for the stand: who to look for
             row["answered_by"] = i.answered_by
-        row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
-        row["revealed_by_you"] = _revealed(pid, i.id)
-        row["revealed_by_them"] = _revealed(other, i.id)
+        if intros.is_stand(other):
+            row["stand_place"] = intros.stand_place(other)
+        if intros.simulated(i) or intros.unverified_stand(i):
+            row["simulated"] = True
+        share = intros.can_share(i)
+        row["can_reveal"] = share and _can_receive(other, pid)
+        row["revealed_by_you"] = _revealed(pid, i.id) if share else []
+        row["revealed_by_them"] = _revealed(other, i.id) if share else []
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
                                                  "proposed_by_you": m.proposed_by == pid, "by_agents": m.by_agents}
@@ -946,11 +986,30 @@ def cancel_meeting(iid: str, body: ByBody, x_edit_token: str | None = Header(Non
     return _intro_call(intros.cancel_meeting, iid, body, x_edit_token)
 
 
+class StandRequest(ByBody):
+    at: datetime
+    target: str
+
+
+@app.get("/stands/{sid}/meeting")
+def stand_proposal(sid: str, by: str, response: Response, x_edit_token: str | None = Header(None)):
+    """Read-only suggestion. It never holds a slot or signals a yes."""
+    auth.require_owner(by, x_edit_token)
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return intros.preview_stand(sid, by)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
+
+
 @app.post("/stands/{sid}/meeting")
-def book_stand_meeting(sid: str, body: ByBody, x_edit_token: str | None = Header(None)):
-    """C10, fair demo: book a meeting with a company stand of your event, matched or not. The company's yes is given:
-    the intro is accepted and the meeting confirmed at once. Anyone who is not a stand answers 409 not_a_stand."""
-    return _intro_call(intros.book_stand, sid, body, x_edit_token)
+def book_stand_meeting(sid: str, body: StandRequest, x_edit_token: str | None = Header(None)):
+    """Request exactly the team and time reviewed by this candidate. Only a recruiter can confirm."""
+    auth.require_owner(body.by, x_edit_token)
+    try:
+        return _row(intros.book_stand(sid, body.by, body.at, body.target), body.by)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
 
 
 reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)
@@ -980,9 +1039,9 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
     if i.status != "accepted":
         raise HTTPException(409, detail={"code": "not_accepted", "message": "Reveal only after both said yes."})
     other = i.to_id if body.by == i.from_id else i.from_id
-    if not auth.has_owner(other):                       # seeded or simulated: accepted by its agent, no person said yes
+    if not _can_receive(other, body.by):                # seeded or simulated: accepted by its agent, no person said yes
         raise HTTPException(409, detail={"code": "no_person", "message": "Nobody can read a reveal to this attendee."})
-    if i.meeting is None or i.meeting.status != "confirmed":     # C10: contact only once both have a time and a place
+    if not intros.can_share(i):                        # C10: contact only once both have a time and a place
         raise HTTPException(409, detail={"code": "no_meeting", "message": "Reveal once the meeting is confirmed."})
     from app.matching import vault
     ids = list(dict.fromkeys(body.revealed_item_ids))

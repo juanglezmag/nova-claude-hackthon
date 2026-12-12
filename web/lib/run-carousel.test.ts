@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { RunSummary } from "./api.ts";
 import {
   circularOffset,
   faceNames,
   narratorCopy,
   narratorVisible,
+  runFacts,
+  runOutcome,
   runSummary,
   nextSpeakerIsMe,
   stageOf,
@@ -34,13 +37,13 @@ test("nextSpeakerIsMe is the side that did not speak last", () => {
   assert.equal(nextSpeakerIsMe([{ speaker: "me", text: "hi" }, { speaker: "x", text: "yo" }], "me"), true);
 });
 
-test("statusCopy says who is writing, briefly, by stage", () => {
-  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: true }), { lead: "Your agent is writing", rest: "…" });
-  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: false }), { lead: "Sara's agent is replying", rest: "…" });
-  assert.deepEqual(statusCopy("waiting", { first: "Sara", myTurnNext: true }), { lead: "Up next.", rest: " Your agent will talk to Sara's agent." });
-  assert.deepEqual(statusCopy("judging", { first: "Sara", myTurnNext: true }), { lead: "Your agent is deciding", rest: "…" });
+test("statusCopy shows the next turn without claiming the server is generating it live", () => {
+  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: true }), { lead: "Your agent replies next", rest: "…" });
+  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: false }), { lead: "Sara’s agent replies next", rest: "…" });
+  assert.deepEqual(statusCopy("waiting", { first: "Sara", myTurnNext: true }), { lead: "Up next.", rest: " A conversation with Sara’s agent." });
+  assert.deepEqual(statusCopy("judging", { first: "Sara", myTurnNext: true }), { lead: "Checking the fit", rest: "…" });
   assert.deepEqual(statusCopy("match", { first: "Sara", reason: "Wants to co-found", myTurnNext: true }), { lead: "Worth meeting.", rest: " Wants to co-found." });
-  assert.deepEqual(statusCopy("nomatch", { first: "Marc", reason: "Looking for investors", myTurnNext: true }), { lead: "Said no for you.", rest: " Looking for investors." });
+  assert.deepEqual(statusCopy("nomatch", { first: "Marc", reason: "Looking for investors", myTurnNext: true }), { lead: "No match.", rest: " Looking for investors." });
   assert.deepEqual(statusCopy("failed", { first: "Sara", myTurnNext: true }), { lead: "This conversation could not finish.", rest: "" });
 });
 
@@ -52,10 +55,10 @@ test("steps follow the run: picking, talking, results", () => {
   const states = (o: Parameters<typeof steps>[0]) => steps(o).map((s) => s.state);
   assert.deepEqual(states({ total: 0, finished: 0, live: 0, matches: 0, done: false }), ["active", "pending", "pending"]);
   assert.deepEqual(states({ total: 6, finished: 0, live: 0, matches: 0, done: false }), ["done", "active", "pending"]);
-  assert.equal(steps({ total: 6, finished: 0, live: 0, matches: 0, done: false })[1].sub, "A short chat with each one, all at once.");
+  assert.equal(steps({ total: 6, finished: 0, live: 0, matches: 0, done: false })[1].sub, "A short chat for each potential match.");
   const running = steps({ total: 6, finished: 0, live: 4, matches: 0, done: false });
   assert.deepEqual(running.map((s) => s.state), ["done", "active", "pending"]);
-  assert.equal(running[1].sub, "0 of 6 finished · 4 talking now.");
+  assert.equal(running[1].sub, "0 of 6 assessed · 4 in progress.");
   const done = steps({ total: 6, finished: 6, live: 0, matches: 3, done: true });
   assert.deepEqual(done.map((s) => s.state), ["done", "done", "active"]);
   assert.equal(done[2].sub, "3 worth meeting. You decide whether to meet.");
@@ -64,7 +67,7 @@ test("steps follow the run: picking, talking, results", () => {
 
 test("narratorCopy tells the story of the one in focus in one plain sentence", () => {
   const o = { first: "Lucía", myTurnNext: true };
-  assert.equal(narratorCopy("talking", o), "Your agent and Lucía's agent are talking: is it worth you two meeting?");
+  assert.equal(narratorCopy("talking", o), "What would make a meeting with Lucía worthwhile?");
   assert.equal(narratorCopy("judging", o), "Your agent is deciding whether Lucía is worth your time.");
   assert.equal(narratorCopy("match", { ...o, reason: "Both building hiring tools." }), "Lucía is worth meeting. Both building hiring tools.");
   assert.equal(narratorCopy("nomatch", { ...o, reason: "Looking for investors" }), "Not Lucía this time. Looking for investors.");
@@ -73,18 +76,64 @@ test("narratorCopy tells the story of the one in focus in one plain sentence", (
 });
 
 test("runSummary says what is happening and what the person has to do, once", () => {
-  assert.equal(runSummary("connecting", { total: 0, matches: 0 }), "Your agent is choosing who to talk to, from what you told us.");
+  assert.equal(runSummary("connecting", { total: 0, matches: 0 }), "Checking your profile and latest run…");
   assert.equal(
     runSummary("running", { total: 4, matches: 0 }),
-    "Your agent is talking to each person's agent to see who is worth your time. You don't have to do anything.",
+    "Checking the shortlist. Saved conversations can be reused when the two cards are unchanged.",
   );
-  assert.equal(runSummary("done", { total: 6, matches: 2 }), "Your agent talked to 6 people for you and said no to 4 of them.");
-  assert.equal(runSummary("done", { total: 4, matches: 4 }), "Your agent talked to 4 people for you. All of them are worth meeting.");
-  assert.equal(runSummary("done", { total: 1, matches: 1 }), "Your agent talked to 1 person for you. They are worth meeting.");
-  assert.equal(runSummary("done", { total: 3, matches: 0 }), "Your agent talked to 3 people for you and said no to all of them.");
+  assert.equal(runSummary("done", { total: 6, matches: 2 }), "6 of 6 assessed. 4 weren’t matches.");
+  assert.equal(runSummary("done", { total: 4, matches: 4 }), "4 of 4 assessed. All assessed profiles matched.");
+  assert.equal(runSummary("done", { total: 1, matches: 1 }), "1 of 1 assessed. All assessed profiles matched.");
+  assert.equal(runSummary("done", { total: 3, matches: 0 }), "3 of 3 assessed. 3 weren’t matches.");
   assert.equal(runSummary("done", { total: 0, matches: 0 }), "");
   assert.equal(runSummary("lost", { total: 4, matches: 1, busy: true }), "Nothing has started yet.");
   assert.equal(runSummary("lost", { total: 4, matches: 1 }), "Results so far may be incomplete.");
+});
+
+test("a failed check is neither a decision nor a rejection", () => {
+  const outcome = runOutcome(["failed", "match", "nomatch"], 1);
+  assert.equal(outcome.finished, 2);
+  assert.equal(outcome.failedRun, false);
+  assert.equal(runSummary("done", outcome), "2 of 3 assessed. 1 wasn’t a match. 1 check failed before a decision.");
+  assert.equal(steps({ ...outcome, done: true })[1].sub, "2 decisions · 1 failed.");
+  const running = runOutcome(["failed", "waiting", "talking", "judging", "match"], 1);
+  assert.equal(steps({ ...running, done: false })[1].sub, "1 of 5 assessed · 1 failed · 2 in progress.");
+});
+
+test("a failed run offers retry even before the shortlist, an empty shortlist stays empty", () => {
+  for (const outcome of [runOutcome([], 1), runOutcome(["failed", "failed"], 2)]) {
+    assert.equal(outcome.failedRun, true);
+    assert.match(runSummary("done", outcome), /No decisions.*Try again/);
+  }
+  assert.equal(runOutcome([], 0).failedRun, false);
+  assert.equal(runSummary("done", runOutcome([], 0)), "");
+});
+
+test("a global Nova error cannot cancel a completed decision", () => {
+  const outcome = runOutcome(["nomatch"], 1);
+  assert.equal(outcome.failedRun, false);
+  assert.equal(outcome.failed, 0);
+  assert.equal(outcome.finished, 1);
+  assert.equal(runSummary("done", outcome), "1 of 1 assessed. 1 wasn’t a match.");
+});
+
+test("run facts count each chat once, excluding failed converse calls and repeated judge cache hits", () => {
+  const report: RunSummary = {
+    run_id: "r", status: "done", started_at: "2026-06-05T09:00:00Z", finished_at: "2026-06-05T09:00:12Z",
+    duration_ms: 12_120, candidates: 4, conversations: 3, matches: 2, errors: 1, cached: false,
+    stages: { converse: { calls: 4, errors: 1, cached: 2 }, judge: { calls: 3, errors: 0, cached: 2 } },
+  };
+  assert.equal(runFacts(report), "12.1 s · 1 new chat · 2 from cache · 1 error");
+  assert.equal(runFacts({ ...report, duration_ms: 35, cached: true, errors: 0, stages: {
+    converse: { calls: 4, errors: 0, cached: 4 },
+  } }), "35 ms · 0 new chats · 4 from cache · 0 errors");
+  assert.equal(runFacts({ ...report, stages: { converse: { calls: 4, errors: 0, cached: 0 } } }),
+    "12.1 s · 4 new chats · 0 from cache · 1 error");
+  assert.equal(runFacts({ ...report, stages: { converse: { calls: 4, errors: 0, cached: 0, models: ["fake"] } } }),
+    "12.1 s · 4 simulated chats · 0 from cache · 1 error");
+  assert.equal(runFacts({ ...report, duration_ms: null, stages: {} }),
+    "Duration unavailable · Chat source unavailable · 1 error");
+  assert.equal(runFacts({ ...report, conversations: 0, stages: {} }), "12.1 s · No completed chats · 1 error");
 });
 
 test("the narrator only shows while conversations are going", () => {

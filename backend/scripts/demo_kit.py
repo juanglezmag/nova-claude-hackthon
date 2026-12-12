@@ -89,7 +89,7 @@ def remove(ids: list[str]) -> int:
 
 def _one(i: int) -> dict:
     name, cv, want, offer = CVS[i % len(CVS)]
-    form = urllib.parse.urlencode({"name": f"{name} {i}", "cv_text": cv, "interests": want, "offers": offer}).encode()
+    form = urllib.parse.urlencode({"name": f"{name} {i}", "cv_text": cv, "interests": want, "offers": offer, "consent": "true"}).encode()
     t0 = time.time()
     out: dict = {"i": i}
     try:

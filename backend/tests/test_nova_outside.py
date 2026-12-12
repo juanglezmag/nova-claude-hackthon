@@ -15,7 +15,7 @@ def _nova(i, why):
 
 
 def _me():
-    r = client.post("/profiles", data={"name": "Me", "interests": "find a CFO", "cv_text": "PM"})
+    r = client.post("/profiles", data={"consent": True, "name": "Me", "interests": "find a CFO", "cv_text": "PM"})
     return r.json()["profile_id"]
 
 

@@ -293,7 +293,7 @@ def test_no_store_on_responses_with_secrets(client):
     pid, edit = r.json()["profile_id"], r.json()["edit_token"]
     rot = client.post(f"/profiles/{pid}/connector", headers={"X-Edit-Token": edit})
     assert rot.status_code == 200 and rot.headers["cache-control"] == "no-store"
-    c = client.post("/profiles", data={"name": "Cache Test", "cv_text": "x"})
+    c = client.post("/profiles", data={"consent": True, "name": "Cache Test", "cv_text": "x"})
     MADE.append(c.json()["profile_id"])
     assert c.headers["cache-control"] == "no-store"
 
@@ -505,3 +505,11 @@ def test_one_line_and_multi_line():
     assert mcp_server.one_line("a\nb\r\n\tc\x00d\u202ee", 50) == "a b cde"
     assert mcp_server.one_line("x" * 100, 5) == "xxxxx" and mcp_server.one_line(None, 5) == ""
     assert mcp_server.multi_line("a\r\nb\x00\tc\x1b", 50) == "a\nb c"
+
+
+def test_expired_pending_consent_cannot_publish_or_leave_a_pending_signup(client):
+    pid, token, _ = new_profile(client)
+    mcp_server.skeleton_born[pid] -= mcp_server.SKELETON_MAX_AGE_S + 1
+    r = client.post(f"/profiles/{pid}/agent-profile", json=PROFILE, headers={"X-Edit-Token": token})
+    assert r.status_code == 404 and pid not in store.people and pid not in store.edit_tokens
+    assert not store.db.q("SELECT id FROM agent_signups WHERE id=?", (pid,))

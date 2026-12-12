@@ -11,7 +11,7 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import auth, cache, company_route, events, intros, settings, tombstone, usage
+from app.platform import cache, company_route, events, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
 
@@ -123,6 +123,16 @@ def _is_live(card) -> bool:
     """A profile someone signed up with: its pair never comes back (its card is new), so its text is not kept."""
     person = store.people.get(card.person_id)
     return person is not None and person.source == "live"
+
+
+def _dialogue_card(card: AgentCard) -> AgentCard:
+    """The conversation, debrief and public writer may use only approved facts.
+
+    Both card_guard.with_vault_ask and mediator._ask_texts refill an empty list from the vault.
+    Give them an explicit empty item instead. as_data strips it before the first prompt and
+    said_in excludes it from the writer. Private constraints stay available to the scorer.
+    """
+    return card.model_copy(update={"ask": [""]})
 
 
 def _public_verdict(v) -> dict:
@@ -293,7 +303,7 @@ def _outside_item(p) -> dict:
     why = [why] if isinstance(why, str) else why if isinstance(why, list) else []
     why = [w for w in (_clip(x) for x in why) if w][:3]
     return {"person_id": _clip(p.id), "display_name": _clip(p.display_name) or "Nova profile",
-            "headline": _clip(p.headline), "why": why}
+            "headline": _clip(p.headline), "why": why, **({"simulated": True} if (p.extra or {}).get("fake") is True else {})}
 
 
 def _nova_outside(query: str) -> list[dict]:
@@ -411,15 +421,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                     store.results.setdefault(person_id, [])
 
             tombstone.write_unless_erased([person_id], save)      # a deleted profile gets no results back
-            # C10 books only for a person someone owns: a seeded or simulated runner (scripts/warm.sh before the doors
-            # open) books nobody, so it never fills the tables or the stands' timetable (#309 review, Zheng).
-            # A company's agent never books from its own run: candidates book (one meeting per company holds) (#309 r2).
-            if not tombstone.is_erased(person_id) and auth.has_owner(person_id) and not intros.is_stand(person_id):
-                try:      # C10: the agents book every match's meeting before done, so the screen shows it at once
-                    matched = [r for r in results if r.is_match]      # a company's hiring agent books its team (#214)
-                    intros.book_matches(person_id, matched, _routes(person_id, matched))
-                except Exception:
-                    logger.exception("booking meetings failed (run=%s)", run_id)
+            # A run creates recommendations only. A candidate explicitly requests a reviewed time.
             matches = sum(r.is_match for r in results)
             log(runlog.end, "done", conversations=len(results), errors=errors, matches=matches)
             if not closed:
@@ -515,7 +517,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                 log(runlog.stage, "judge", 0, cid, model=runlog.CACHED)
             else:
                 try:
-                    conv, u = _call_part(agents.converse, part_t(), me, other, max_turns=settings.max_turns(), on_turn=on_turn)
+                    left, right = _dialogue_card(me), _dialogue_card(other)
+                    conv, u = _call_part(agents.converse, part_t(), left, right, max_turns=settings.max_turns(), on_turn=on_turn)
                 except PartTimeout:
                     stale.set()
                     raise
@@ -528,7 +531,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                 stage = stage_of[cid] = "judge"
                 t0 = time.perf_counter()
                 try:
-                    v, u = _call_part(matching.judge, part_t(), conv, me, other)
+                    v, u = _call_part(matching.judge, part_t(), conv, left, right)
                 except PartTimeout:
                     stale.set()
                     raise

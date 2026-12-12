@@ -2,7 +2,6 @@
 
 import { useCallback, useState } from "react";
 import {
-  bookStandMeeting,
   getAttendees,
   getEvent,
   getEventAttendees,
@@ -14,10 +13,11 @@ import {
 import { useLoad } from "@/lib/use-load";
 import { useMyProfileId } from "@/lib/my-profile";
 import { useIntros } from "@/lib/use-intros";
-import { Avatar, Button, initials } from "@/components/ui";
-import { ErrorBox } from "@/components/states";
+import { Avatar, initials } from "@/components/ui";
+import { StandRequest } from "@/components/stand-request";
 import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { partnerFor } from "@/lib/partners";
+import { candidateStats } from "@/lib/join";
 import { FloorPlanSheet } from "@/components/floor-plan";
 
 /** First clause of the headline: "Hiring data engineers, Madrid" gives "Hiring data engineers". */
@@ -79,36 +79,10 @@ interface Booking {
   refresh: () => void;
 }
 
-/** C10, fair demo: an attendee books a meeting with a stand, matched or not. The company's yes is given. It books the
- * company's first listed stand; a meeting with any of its stands (#214: the team its hiring agent routed you to) counts. */
 function BookStand({ standId, others, company, booking }: { standId: string; others: string[]; company: string; booking: Booking }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [made, setMade] = useState<Intro | null>(null);
-  const existing = booking.intros.find((i) => (i.other_id === standId || others.includes(i.other_id)) && bookedMeeting(i)) ?? (made && bookedMeeting(made) ? made : undefined);
+  const existing = booking.intros.find((i) => others.includes(i.other_id) && bookedMeeting(i));
   if (existing) return <MeetingBooked intro={existing} pid={booking.pid} name={company} />;
-
-  async function book() {
-    setBusy(true);
-    setError(null);
-    try {
-      setMade(await bookStandMeeting(standId, booking.pid));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not book the meeting.");
-    } finally {
-      setBusy(false);
-      booking.refresh();
-    }
-  }
-
-  return (
-    <div className="space-y-3">
-      <Button onClick={book} disabled={busy} className="w-full sm:w-auto">
-        {busy ? "Booking…" : "Book a meeting"}
-      </Button>
-      {error && <ErrorBox message={error} />}
-    </div>
-  );
+  return <StandRequest standId={standId} pid={booking.pid} refresh={booking.refresh} />;
 }
 
 function WithBooking({ pid, children }: { pid: string; children: (b: Booking) => React.ReactNode }) {
@@ -116,23 +90,20 @@ function WithBooking({ pid, children }: { pid: string; children: (b: Booking) =>
   return <>{children({ pid, intros: intros ?? [], refresh })}</>;
 }
 
-/** The companies with a stand at this event: logo, the people at the stand, and the Nova fast track when it applies.
- *  An attendee on this device (not a stand) can book a meeting with each company. */
-export function FairCompanies(props: { stands: Attendee[]; people: number; candidates?: Attendee[] }) {
+/** Companies, their team and affiliation, and meeting requests for candidates at this fair. */
+export function FairCompanies(props: { stands: Attendee[]; candidates: Attendee[] }) {
   const myId = useMyProfileId();
-  if (!myId || props.stands.some((s) => s.id === myId)) return <Companies {...props} booking={null} />;
+  if (!myId || !props.candidates.some((a) => a.id === myId)) return <Companies {...props} booking={null} />;
   return <WithBooking pid={myId}>{(b) => <Companies {...props} booking={b} />}</WithBooking>;
 }
 
 function Companies({
   stands,
-  people,
-  candidates = [],
+  candidates,
   booking,
 }: {
   stands: Attendee[];
-  people: number;
-  candidates?: Attendee[];
+  candidates: Attendee[];
   booking: Booking | null;
 }) {
   const companies = byCompany(stands);
@@ -149,12 +120,12 @@ function Companies({
       <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
         <div className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">
+            <h2 id="companies-title" className="scroll-mt-20 font-display text-xl font-semibold tracking-tight">
               Companies at this fair
             </h2>
-            <div className="flex items-center gap-4">
-              <p className="whitespace-nowrap text-[15px] text-neutral-500 tabular-nums">
-                {people} {people === 1 ? "candidate" : "candidates"} joined
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="text-[15px] text-neutral-600 tabular-nums">
+                {candidateStats(candidates).label}
               </p>
               {companies.length > 0 && (
                 <button
@@ -168,7 +139,7 @@ function Companies({
               )}
             </div>
           </div>
-          <WhoIsHere candidates={candidates} />
+          <WhoIsHere candidates={candidates.filter((a) => a.source === "live")} />
         </div>
         {stands.length === 0 ? (
           <p className="text-[15px] text-neutral-500">Stands are being set up.</p>
@@ -217,7 +188,7 @@ function Companies({
                       <p className="line-clamp-2 text-[15px] leading-snug text-neutral-600">{p.about}</p>
                       {p.jobs && p.jobs.length > 0 && (
                         <div className="pt-2">
-                          <p className="text-[13px] font-medium text-neutral-500">Hiring now</p>
+                          <p className="text-[13px] font-medium text-neutral-500">Roles listed on 12 Dec 2026</p>
                           <ul className="mt-0.5">
                             {p.jobs.slice(0, 2).map((j) => (
                               <li key={j.url} className="flex min-h-11 flex-wrap items-center gap-x-2 text-[15px] leading-snug">
@@ -280,14 +251,13 @@ function Companies({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src="/partners/nova.svg" alt="" className="mt-0.5 h-4 w-4 shrink-0 rounded-[3px]" />
                       <span>
-                        <span className="font-semibold">Fast track with Nova.</span> {viaNova[0].name.split(" ")[0]} is in Nova&rsquo;s
-                        network: a warmer way in than a cold intro.
+                        <span className="font-semibold">Nova network.</span> This affiliation comes from the event listing.
                       </span>
                     </p>
                   ) : (
                     <p className="inline-flex items-center gap-2 text-sm text-neutral-600">
                       <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
-                      {team.length === 1 ? "1 agent ready to talk to yours" : `${team.length} agents ready to talk to yours`}
+                      {team.length === 1 ? "1 stand agent" : `${team.length} stand agents`}
                     </p>
                   )}
                   {booking && <BookStand standId={team[0].id} others={team.map((s) => s.id)} company={company} booking={booking} />}
@@ -343,7 +313,6 @@ export function useFair(slug?: string) {
     ? {
         event: state.data[0],
         stands: state.data[1].filter((a) => a.is_stand),
-        people: state.data[1].filter((a) => !a.is_stand).length,
         candidates: state.data[1].filter((a) => !a.is_stand),
       }
     : null;

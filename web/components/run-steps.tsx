@@ -10,7 +10,7 @@ const ROW: Record<StepState, string> = {
  * Where the run is: picking people, agents talking, results. Same look as the event page's `Steps`
  * (`event-view.tsx`), but live: the step in progress is tinted and says what is happening.
  */
-export function RunSteps(props: { total: number; finished: number; live: number; matches: number; done: boolean }) {
+export function RunSteps(props: Parameters<typeof steps>[0]) {
   return (
     <ol aria-label="Progress" className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
       {steps(props).map((s, i) => (
@@ -53,15 +53,15 @@ export function WhatsHappening() {
       </summary>
       <ol className="mt-2 max-w-2xl list-decimal space-y-1 rounded-xl bg-neutral-50 py-4 pl-10 pr-5 text-[15px] leading-snug text-neutral-700">
         <li>
-          Everyone here sent an agent. <strong className="font-semibold text-ink">Yours speaks for you</strong>, using only what
-          you told it. Theirs speaks for them.
+          Your agent uses your <strong className="font-semibold text-ink">public profile</strong> to check selected stands
+          and attendees. Some stands are demos.
         </li>
-        <li>Your agent has a short chat with each person&apos;s agent, all at the same time, to see if meeting is worth it for both of you.</li>
+        <li>Agents compare what each side needs and offers. A previous conversation can be reused when the cards are unchanged.</li>
         <li>
-          Then it decides: <strong className="font-semibold text-ink">worth meeting</strong>, or a{" "}
-          <strong className="font-semibold text-ink">no</strong> that saves you the time. You can read every word.
+          You can read the conversation behind a <strong className="font-semibold text-ink">recommendation</strong>.
+          Event organisers can also read these conversations.
         </li>
-        <li>No one is introduced unless both of you say yes.</li>
+        <li>For a stand with a recruiter, you request a time and the recruiter confirms it. Demo stands only show a preview.</li>
       </ol>
     </details>
   );

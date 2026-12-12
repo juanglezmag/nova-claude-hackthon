@@ -14,23 +14,24 @@ import {
 import { markAgentCardSeen, markAgentProfile, serverLostProfile } from "@/lib/agent-profile";
 import { removeProfileFromDevice, saveProfileId, useMyProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
-import { Button, ButtonLink, SectionTitle } from "@/components/ui";
+import { Button, ButtonLink, SectionTitle, TextLink } from "@/components/ui";
 
 const POLL_MS = 5000;
 const SLOW_POLL_MS = 15000;
 const SLOW_AFTER_MS = 2 * 60 * 1000;
 const FAILS_BEFORE_WARNING = 3;
+const JOIN_INSTRUCTION = "Use the Beforehand connector. Show me my proposed public profile and ask for approval before submitting it to the event.";
 
-const PROFILE_PROMPT = `I want to join a networking event. Write my profile from what you know about me. Ask me first about anything you do not know, and show me the draft so I can correct it. When I approve it, reply with ONLY one JSON block (no other text) with these fields:
+const PROFILE_PROMPT = `I want to join a networking event. Write my profile from what you know about me. Check missing details with me and show me the draft so I can correct it. When I approve it, reply with ONLY one JSON block (no other text) with these fields:
 {
   "display_name": "my name",
   "headline": "one line: who I am and what I work on",
   "summary": "two to four sentences about me",
   "wants": ["what I want from this event", "..."],
   "offers": ["what I can offer", "..."],
-  "ask": ["..."]
+  "ask": []
 }
-Rules: headline, summary, wants and offers are public: anyone at the event can read them. "ask" holds things my agent may say only if another person's agent asks directly, for example current projects, rough plans or opinions. Keep every item short, one idea each. Use only what I told you or you know firsthand; do not invent. Do not include secrets: no passwords, keys, tokens, or health, family, money or immigration details.`;
+My name, headline, summary, wants and offers will be public. Include only information I approved for publication. Leave "ask" empty. Use short items and verified facts. Omit passwords, keys, tokens, contact details, health, family, money or immigration details.`;
 
 const MAX_PASTE_CHARS = 100_000;
 
@@ -78,7 +79,7 @@ export function extractJsonObject(raw: string): Record<string, unknown> | null {
   return null;
 }
 
-type ClientId ="claude" | "code" | "gemini" | "chatgpt" | "other";
+type ClientId = "claude" | "code" | "gemini" | "chatgpt" | "other";
 const CLIENTS: { id: ClientId; label: string }[] = [
   { id: "claude", label: "Claude" },
   { id: "code", label: "Claude Code" },
@@ -88,9 +89,9 @@ const CLIENTS: { id: ClientId; label: string }[] = [
 ];
 
 /** The "Connect your own agent" box on /join (the box gives the heading and the other ways to join). */
-export function ConnectAgent() {
+export function ConnectAgent({ event }: { event?: string }) {
   const existing = useMyProfileId();
-  const [replace, setReplace] = useState(false);
+  const [replacing, setReplacing] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,7 +102,7 @@ export function ConnectAgent() {
     if (!consent) return setError("Tick the box so your assistant can talk to other attendees' agents for you.");
     setBusy(true);
     try {
-      const res = await createAgentProfile();
+      const res = await createAgentProfile({ consent, event });
       markAgentProfile(res.profileId);
       saveProfileId(res.profileId, res.editToken);
       setCreated(res);
@@ -114,28 +115,13 @@ export function ConnectAgent() {
 
   if (created) return <Connected created={created} onRemoved={() => setCreated(null)} />;
 
-  if (existing && !replace)
-    return (
-      <div className="max-w-xl space-y-6">
-        <p className="font-medium">You already have a profile on this device</p>
-        <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
-          A new connector replaces it here. The old profile stays on the server, but this device would lose the key to open, change or delete it. Open it instead, or replace it only if you are sure.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <ButtonLink href="/me" className="w-full sm:w-auto">
-            Open my profile
-          </ButtonLink>
-          <Button type="button" variant="secondary" onClick={() => setReplace(true)} className="w-full sm:w-auto">
-            Replace it with a new one
-          </Button>
-        </div>
-      </div>
-    );
+  if (existing && replacing !== existing) return <ReplaceProfile onReplace={() => setReplacing(existing)} />;
 
   return (
     <div className="max-w-xl space-y-7">
       <p className="max-w-[60ch] text-[15px] text-neutral-600">
-        Your assistant already knows you. It drafts your profile and sends it to us in two tiers: public, and shared only if asked. Your assistant shows you the draft before sending; once sent, the public part is what other agents see.
+        Ask your assistant to show you the draft before sending it. Your name and profile will be public. Leave out sensitive details.{" "}
+        <TextLink href="/terms">How we use your data</TextLink>
       </p>
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug">
         <input
@@ -146,7 +132,7 @@ export function ConnectAgent() {
           className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
         />
         <span>
-          My agent may talk to other attendees&apos; agents for me, using the profile my assistant sends. The organisers can read those conversations. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+          I agree to publish the profile my assistant sends and let my agent speak for me. Organisers can read the conversations. I can delete my profile and results from this device.
         </span>
       </label>
       {error && <ErrorBox message={error} />}
@@ -154,6 +140,22 @@ export function ConnectAgent() {
         <Button type="button" onClick={onCreate} disabled={busy}>
           {busy ? "Creating your connector…" : "Create my connector"}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** All three routes use one device key. The user must choose to leave the existing profile behind. */
+export function ReplaceProfile({ onReplace }: { onReplace: () => void }) {
+  return (
+    <div className="max-w-xl space-y-5">
+      <p className="font-medium">You already have a profile on this device</p>
+      <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
+        Creating another profile replaces your access key. Your existing profile stays online and you will lose access to it here. To delete it, open it first.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <ButtonLink href="/me" className="w-full sm:w-auto">Open my profile</ButtonLink>
+        <Button type="button" variant="secondary" onClick={onReplace} className="w-full sm:w-auto">Continue with a new profile</Button>
       </div>
     </div>
   );
@@ -192,7 +194,7 @@ export function CopyButton({ text, label, className = "", onCopied }: { text: st
   }
   return (
     <>
-      <Button type="button" variant="secondary" onClick={copy} className={className}>
+      <Button type="button" variant="secondary" onClick={copy} disabled={!text} className={className}>
         {failed ? "Select and copy by hand" : done ? "Copied" : label}
       </Button>
       <span className="sr-only" aria-live="polite">
@@ -302,8 +304,8 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
     tabs.current[id]?.focus();
   }
 
-  const command = `claude mcp add --transport http nova-event ${url}`;
-  const geminiSnippet = JSON.stringify({ mcpServers: { "nova-event": { httpUrl: url } } }, null, 2);
+  const command = `claude mcp add --transport http beforehand ${url}`;
+  const geminiSnippet = JSON.stringify({ mcpServers: { beforehand: { httpUrl: url } } }, null, 2);
 
   return (
     <div className="max-w-2xl space-y-10">
@@ -355,11 +357,11 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
             <>
               <ol className="list-decimal space-y-1 pl-5">
                 <li>In claude.ai (web or desktop), open Settings, then Connectors, then Add custom connector.</li>
-                <li>Give it a name, for example &ldquo;Nova event&rdquo;, and paste your URL. No sign-in is needed.</li>
+                <li>Name it &ldquo;Beforehand&rdquo; and paste your URL. No sign-in is needed.</li>
                 <li>In a chat, open the tools menu and enable the connector.</li>
-                <li>Say: &ldquo;Join the Nova networking event for me.&rdquo;</li>
+                <li>Ask Claude, &ldquo;{JOIN_INSTRUCTION}&rdquo;</li>
               </ol>
-              <CopyButton text="Join the Nova networking event for me." label="Copy that sentence" />
+              <CopyButton text={JOIN_INSTRUCTION} label="Copy that request" />
             </>
           )}
           {client === "code" && (
@@ -380,7 +382,7 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
           )}
           {client === "chatgpt" && (
             <p>
-              Custom MCP servers may not be available on your ChatGPT plan (they are documented for Business and Enterprise workspaces). If you can add one, use your URL, then ask ChatGPT to join the event for you. Otherwise, see Other assistants.
+              If your ChatGPT account supports custom MCP servers, add your URL and ask to review your profile before submission. Otherwise, choose Other assistants.
             </p>
           )}
           {client === "other" && (
@@ -552,7 +554,7 @@ function StatusBox({ profileId, onRemoved }: { profileId: string; onRemoved: () 
     <section aria-labelledby="status-h" className="space-y-3 rounded-xl border border-ink p-4">
       <h2 id="status-h" aria-live="polite" className="flex items-center gap-2.5 font-display text-lg font-bold">
         <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full border-2 border-ink ${sent ? "bg-mint" : "animate-pulse bg-white"}`} />
-        {sent ? "Your assistant sent your profile" : unreachable ? "Can't reach the event, retrying…" : "Waiting for your assistant…"}
+        {sent ? "Your profile is ready" : unreachable ? "Can't reach the event, retrying…" : "Waiting for your assistant…"}
       </h2>
       {status.phase === "waiting" ? (
         <p className="text-[15px] text-neutral-600">This updates by itself once your assistant sends your profile.</p>

@@ -87,7 +87,7 @@ def test_full_run_at_a_fair_talks_to_the_stands(monkeypatch):
     before = set(store.people)
 
     def join(name):
-        r = c.post("/events/st-fair/profiles", data={"name": name, "interests": "AI", "offers": "x", "cv_text": "Engineer."})
+        r = c.post("/events/st-fair/profiles", data={"consent": True, "name": name, "interests": "AI", "offers": "x", "cv_text": "Engineer."})
         assert r.status_code == 200, r.text
         return r.json()["profile_id"]
     try:

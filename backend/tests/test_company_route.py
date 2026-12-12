@@ -27,6 +27,9 @@ ROLE = {KH: "hiring", KE: "team", PH: "hiring", PE: "team", PX: "team", NH: "hir
 
 @pytest.fixture(autouse=True)
 def fair(monkeypatch):
+    from app.platform import recruiters
+    monkeypatch.setattr(recruiters, "answers", lambda *_: True)
+    monkeypatch.setattr(intros, "_now", lambda: datetime(2026, 12, 12, 10, tzinfo=timezone.utc))
     for name in ("people", "results", "intros", "edit_tokens", "conversations", "event_of", "events"):
         monkeypatch.setattr(store, name, {})
     monkeypatch.setattr(people, "notify_match", lambda intro: None, raising=False)
@@ -58,7 +61,7 @@ def conv(cid, other, *texts):
 
 
 def end_of_run(results):
-    """What pipeline.finish does: save, then book the matches with their routes."""
+    """Exercise legacy routed bookings independently from the recommendation pipeline."""
     store.results["me"] = results
     matched = [r for r in results if r.is_match]
     return intros.book_matches("me", matched, pipeline._routes("me", matched))
@@ -104,7 +107,7 @@ def test_hiring_agent_naming_engineering_books_the_team_agent(fair):
     assert end_of_run([match(PH, "c1")]) == 1
     [i] = store.intros.values()
     assert (i.from_id, i.to_id, i.routed_from) == ("me", PE, PH)
-    assert i.status == "accepted" and i.meeting is not None and i.meeting.status == "confirmed"
+    assert i.status == "accepted" and i.meeting is not None and i.meeting.status == "proposed"
     assert i.route_reason == "fit"                                  # the judge's public reason, not the conversation
     assert (i.a_id, i.b_id) == ("me", PE)
 
@@ -179,7 +182,7 @@ def test_intro_row_says_who_routed_and_why(fair):
     assert row["meeting"]["by_agents"] is True
 
 
-def test_full_run_talks_to_hiring_and_books_the_team(fair):
+def test_full_run_talks_to_hiring_and_previews_teams_without_booking(fair):
     """pipeline.run with the offline fakes (conftest): the fake hiring agent repeats its offers, which name its team."""
     for pid in [*NAMES, "me"]:
         store.cards[pid] = card(pid)
@@ -189,10 +192,11 @@ def test_full_run_talks_to_hiring_and_books_the_team(fair):
         pipeline.run("me", got.append, k=5, with_nova=False)
         talked = {e.data["with"] for e in got if e.type == "result"}
         assert talked == {KH, PH, NH}
-        booked = {i.to_id: i for i in store.intros.values()}
-        assert booked[KE].routed_from == KH                       # its only team
-        assert PE not in booked and booked[PH].routed_from == ""   # two teams, the fake's closing turn names none
-        assert booked[NH].routed_from == ""
+        assert not store.intros
+        assert intros.preview_stand(KH, "me")["target"] == KE
+        assert intros.preview_stand(PH, "me")["target"] == PH
+        assert intros.preview_stand(NH, "me")["target"] == NH
+        assert not store.intros
         n = len(store.intros)
         pipeline.run("me", lambda e: None, k=5, with_nova=False)
         assert len(store.intros) == n
@@ -296,8 +300,9 @@ def test_one_meeting_per_company_direct_then_routed(fair, monkeypatch):
 def test_book_a_meeting_after_a_routed_one_returns_it(fair, monkeypatch):
     _stands_by_store(monkeypatch)
     conv("c1", KH, "Hi", "Karumi · Engineering will take it from here.")
-    end_of_run([match(KH, "c1")])
-    [routed] = store.intros.values()
+    store.results["me"] = [match(KH, "c1")]
+    routed = intros.book_stand(KH, "me")
+    assert routed.to_id == KE
     got = intros.book_stand(KH, "me")
     assert got.id == routed.id and len(store.intros) == 1
 

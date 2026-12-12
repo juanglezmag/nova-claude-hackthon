@@ -1,4 +1,4 @@
-import type { MatchResult, Turn } from "@/lib/api";
+import type { MatchResult, RunSummary, Turn } from "@/lib/api";
 
 // Logic for the live run carousel: stages, copy and the circular focus. No React here, so it runs under `node --test`.
 
@@ -21,6 +21,34 @@ export function stageOf(t: ThreadLike): Stage {
 
 export const isFinished = (s: Stage) => s === "match" || s === "nomatch" || s === "failed";
 export const isLive = (s: Stage) => s === "talking" || s === "judging";
+
+/** Only a result is a decision. A failed Nova lookup is a run error, never a failed conversation. */
+export function runOutcome(stages: Stage[], errors: number) {
+  const matches = stages.filter((s) => s === "match").length;
+  const finished = matches + stages.filter((s) => s === "nomatch").length;
+  const failed = stages.filter((s) => s === "failed").length;
+  return {
+    total: stages.length,
+    matches,
+    finished,
+    failed,
+    live: stages.filter(isLive).length,
+    failedRun: !finished && (failed > 0 || errors > 0),
+  };
+}
+
+/** Pair-cache hits count once per conversation, even though both converse and judge are cached. */
+export function runFacts(run: RunSummary): string {
+  const ms = run.duration_ms;
+  const duration = ms == null ? "Duration unavailable" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+  const chats = run.stages?.converse;
+  const fresh = chats ? Math.max(0, chats.calls - chats.errors - chats.cached) : 0;
+  const source = chats?.models?.includes("fake") ? "simulated" : "new";
+  const counts = chats
+    ? `${fresh} ${source} ${fresh === 1 ? "chat" : "chats"} · ${chats.cached} from cache`
+    : run.cached ? "Chats from cache" : run.conversations ? "Chat source unavailable" : "No completed chats";
+  return `${duration} · ${counts} · ${run.errors} ${run.errors === 1 ? "error" : "errors"}`;
+}
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
@@ -57,15 +85,15 @@ export function statusCopy(
   }
   switch (stage) {
     case "waiting":
-      return { lead: "Up next.", rest: ` Your agent will talk to ${o.first}'s agent.` };
+      return { lead: "Up next.", rest: ` A conversation with ${o.first}’s agent.` };
     case "talking":
-      return o.myTurnNext ? { lead: "Your agent is writing", rest: "…" } : { lead: `${o.first}'s agent is replying`, rest: "…" };
+      return { lead: o.myTurnNext ? "Your agent replies next" : `${o.first}’s agent replies next`, rest: "…" };
     case "judging":
-      return { lead: "Your agent is deciding", rest: "…" };
+      return { lead: "Checking the fit", rest: "…" };
     case "match":
       return { lead: "Worth meeting.", rest: sentence(o.reason) };
     case "nomatch":
-      return { lead: "Said no for you.", rest: sentence(o.reason) };
+      return { lead: "No match.", rest: sentence(o.reason) };
     case "failed":
       return { lead: "This conversation could not finish.", rest: "" };
   }
@@ -76,28 +104,29 @@ export const SHORT_STATE: Record<Stage, string> = {
   talking: "Talking",
   judging: "Deciding",
   match: "Worth meeting",
-  nomatch: "Said no",
+  nomatch: "No match",
   failed: "Failed",
 };
 
 export type StepState = "done" | "active" | "pending";
 
 /** The three steps on top of the run: picking, talking, results. */
-export function steps(o: { total: number; finished: number; live: number; matches: number; done: boolean }): { state: StepState; title: string; sub: string }[] {
+export function steps(o: { total: number; finished: number; failed?: number; live: number; matches: number; done: boolean }): { state: StepState; title: string; sub: string }[] {
   const picked = o.total > 0 || o.done;
-  const started = o.total > 0 && (o.live > 0 || o.finished > 0 || o.done);
+  const started = o.total > 0 && (o.live > 0 || o.finished > 0 || !!o.failed || o.done);
+  const failed = o.failed ? ` · ${o.failed} failed` : "";
   const talking = o.done
-    ? `${o.total} ${o.total === 1 ? "conversation" : "conversations"} finished.`
+    ? `${o.finished} ${o.finished === 1 ? "decision" : "decisions"}${failed}.`
     : started
-      ? `${o.finished} of ${o.total} finished${o.live ? ` · ${o.live} talking now` : ""}.`
-      : "A short chat with each one, all at once.";
+      ? `${o.finished} of ${o.total} assessed${failed}${o.live ? ` · ${o.live} in progress` : ""}.`
+      : "A short chat for each potential match.";
   return [
     {
       state: picked ? "done" : "active",
       title: o.total ? `Picked ${o.total} ${o.total === 1 ? "person" : "people"} for you` : "Picking people for you",
       sub: "From the stands and the people here, by what you told us.",
     },
-    { state: o.done ? "done" : picked ? "active" : "pending", title: "Your agent talks to their agents", sub: talking },
+    { state: o.done ? "done" : picked ? "active" : "pending", title: "Agent conversations", sub: talking },
     {
       state: o.done ? "active" : "pending",
       title: "You see who's worth meeting",
@@ -111,7 +140,7 @@ export function narratorCopy(stage: Stage, o: { first: string; reason?: string; 
   const f = o.first;
   return {
     waiting: `${f} is next.`,
-    talking: `Your agent and ${f}'s agent are talking: is it worth you two meeting?`,
+    talking: `What would make a meeting with ${f} worthwhile?`,
     judging: `Your agent is deciding whether ${f} is worth your time.`,
     match: `${f} is worth meeting.${sentence(o.reason)}`,
     nomatch: `Not ${f} this time.${sentence(o.reason)}`,
@@ -119,17 +148,17 @@ export function narratorCopy(stage: Stage, o: { first: string; reason?: string; 
   }[stage];
 }
 
-/** The line under the page title: what is happening and what the person has to do (nothing). */
-export function runSummary(phase: string, o: { total: number; matches: number; busy?: boolean }): string {
-  if (phase === "connecting") return "Your agent is choosing who to talk to, from what you told us.";
-  if (phase === "running") return "Your agent is talking to each person's agent to see who is worth your time. You don't have to do anything.";
+/** Describe only the decisions actually received. A service error can precede the shortlist. */
+export function runSummary(phase: string, o: { total: number; matches: number; failed?: number; failedRun?: boolean; busy?: boolean }): string {
+  if (phase === "connecting") return "Checking your profile and latest run…";
+  if (phase === "running") return "Checking the shortlist. Saved conversations can be reused when the two cards are unchanged.";
   if (phase === "lost") return o.busy ? "Nothing has started yet." : "Results so far may be incomplete.";
+  if (phase === "done" && o.failedRun) return "No decisions were saved this time. Try again to check for matches.";
   if (phase !== "done" || o.total === 0) return "";
-  const talked = `Your agent talked to ${o.total} ${o.total === 1 ? "person" : "people"} for you`;
-  const no = o.total - o.matches;
-  if (o.matches === 0) return `${talked} and said no to ${o.total === 1 ? "them" : "all of them"}.`;
-  if (no === 0) return `${talked}. ${o.total === 1 ? "They are" : "All of them are"} worth meeting.`;
-  return `${talked} and said no to ${no} of them.`;
+  const assessed = o.total - (o.failed ?? 0);
+  const no = assessed - o.matches;
+  const decisions = `${assessed} of ${o.total} assessed. ${no === 0 ? "All assessed profiles matched." : `${no} ${no === 1 ? "wasn’t a match" : "weren’t matches"}.`}`;
+  return o.failed ? `${decisions} ${o.failed} ${o.failed === 1 ? "check" : "checks"} failed before a decision.` : decisions;
 }
 
 /** The narrator is there only while conversations are going: not while connecting, after a drop, or when done. */

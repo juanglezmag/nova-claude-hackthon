@@ -32,7 +32,7 @@ def client(monkeypatch):
 
 def signup(client, email="lucia@example.com"):
     """The sign-up form's own call, as the front does before pasting."""
-    b = client.post("/profiles", data={"name": "Lucía", "email": email, "cv_text": "placeholder"}).json()
+    b = client.post("/profiles", data={"consent": True, "name": "Lucía", "email": email, "cv_text": "placeholder"}).json()
     MADE.append(b["profile_id"])
     return b["profile_id"], b["edit_token"]
 
@@ -44,7 +44,11 @@ def paste(client, pid, token, text=ANSWER):
 def test_paste_prompt_es_and_en(client):
     es = client.get("/agent/paste-prompt")
     assert es.status_code == 200 and es.headers["content-type"].startswith("text/plain") and "PÚBLICOS" in es.text
-    assert "PUBLIC" in client.get("/agent/paste-prompt?lang=en").text
+    en = client.get("/agent/paste-prompt?lang=en")
+    assert "PUBLIC" in en.text
+    assert "Deja esta lista vacía" in es.text and "Leave this list empty" in en.text
+    for r in (es, en):
+        assert '"ask": []' in r.text and "(Nova, Madrid)" not in r.text
 
 
 def test_paste_replaces_the_signup_profile_and_keeps_its_email(client):
@@ -99,6 +103,6 @@ def test_injection_in_the_answer_stays_data(client):
     assert r.status_code == 200
     p, c = store.people[pid], store.cards[pid]
     assert p.cv_text == evil and p.display_name == "Lucía Martín" and p.extra["ask"] == PROFILE["ask"]
-    assert set(p.extra) == {"via", "agent_client", "ask", "language"}
+    assert set(p.extra) == {"via", "agent_client", "ask", "language", "consent_version"}
     assert c.private_goal == "" and c.dealbreakers == [] and "salary" not in json.dumps(p.model_dump(mode="json"))
     assert set(store.people) == people_before

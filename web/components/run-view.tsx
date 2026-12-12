@@ -12,20 +12,18 @@ import {
   type MatchResult,
   type OutsideItem,
   type RunEvent,
+  type RunSummary,
   type Turn,
 } from "@/lib/api";
 import { isAgentProfile, markAgentCardSeen } from "@/lib/agent-profile";
 import { forgetProfileId } from "@/lib/my-profile";
 import { standLogo } from "@/lib/partners";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
-import { useIntros } from "@/lib/use-intros";
-import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
-import { AgentFace } from "@/components/company-agent";
 import { Empty, ErrorBox } from "@/components/states";
 import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
 import { RunSteps, WhatsHappening } from "@/components/run-steps";
-import { isLive, narratorVisible, runSummary, stageOf } from "@/lib/run-carousel";
+import { narratorVisible, runFacts, runOutcome, runSummary, stageOf } from "@/lib/run-carousel";
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 
 /** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
@@ -46,7 +44,9 @@ interface State {
   threads: Record<string, Thread>;
   runErrors: string[]; // errors not tied to one candidate
   outside: OutsideItem[]; // real Nova members, no agent
-  summary: { matches: number; errors: number } | null;
+  errors: number;
+  saved: boolean; // this run was already finished when the page opened
+  report?: RunSummary | null; // undefined while loading, null if telemetry was unavailable
   busy: boolean; // the server had no room for another run
 }
 
@@ -56,12 +56,15 @@ const initial: State = {
   threads: {},
   outside: [],
   runErrors: [],
-  summary: null,
+  errors: 0,
+  saved: false,
   busy: false,
 };
 
 type Action =
-  RunEvent | { type: "lost" } | { type: "missing" } | { type: "shell" } | { type: "reset" } | { type: "reconnect" } | { type: "busy" };
+  | RunEvent
+  | { type: "report"; report: RunSummary | null; saved: boolean }
+  | { type: "lost" } | { type: "missing" } | { type: "shell" } | { type: "reset" } | { type: "reconnect" } | { type: "busy" };
 
 function ensure(s: State, id: string): State {
   if (s.threads[id]) return s;
@@ -85,6 +88,8 @@ function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "reset":
       return initial;
+    case "report":
+      return { ...s, report: a.report, saved: a.saved };
     case "missing":
       return { ...s, phase: "missing" };
     case "shell":
@@ -115,12 +120,15 @@ function reducer(s: State, a: Action): State {
       if (a.with)
         return patch(s, a.with, { judging: false, error: `${a.stage} failed` });
       return { ...s, runErrors: [...s.runErrors, a.message] };
-    case "done":
-      return {
-        ...s,
-        phase: "done",
-        summary: { matches: a.matches, errors: a.errors },
-      };
+    case "done": {
+      // The watchdog may close the run before individual threads can report an error.
+      const threads = { ...s.threads };
+      for (const id of s.order) {
+        const t = threads[id];
+        if (!t.result && !t.error) threads[id] = { ...t, judging: false, error: "No decision received" };
+      }
+      return { ...s, phase: "done", threads, errors: a.errors };
+    }
   }
 }
 
@@ -129,12 +137,15 @@ function reducer(s: State, a: Action): State {
  * one when it has none. `fresh` always starts a new one. Without the owner's key the status is not readable: start or
  * join one, as before.
  */
-async function pickRun(pid: string, fresh: boolean): Promise<string> {
+async function pickRun(pid: string, fresh: boolean) {
   if (!fresh) {
     const latest = await getProfileStatus(pid).then((s) => s.runId, () => null);
-    if (latest) return latest;
+    if (latest) {
+      const report = await getRun(latest).catch(() => null);
+      return { id: latest, saved: report?.status === "running" ? null : report };
+    }
   }
-  return startRun(pid);
+  return { id: await startRun(pid), saved: null };
 }
 
 /**
@@ -159,7 +170,7 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
     }, BUSY_RETRY_MS);
     return () => clearTimeout(t);
   }, [state.phase, state.busy, busyGaveUp, busyTries, pid]);
-  const { byId, refresh } = useAttendees();
+  const { byId, refresh } = useAttendees(pid);
   // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
   const run = useRef<{ pid: string; id: string; received: number; autoRetries: number } | null>(null);
   // Start a new run on the next begin(): the page asked for it (?new=1) or the user pressed "Start again".
@@ -170,12 +181,19 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
     let close = () => {};
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const follow = (r: NonNullable<typeof run.current>) => {
+    const follow = (r: NonNullable<typeof run.current>, saved: RunSummary | null = null) => {
+      if (saved) dispatch({ type: "report", report: saved, saved: true });
       close = streamRun(r.id, r.received, {
         onEvent: (ev) => {
+          if (!live || run.current !== r) return;
           dispatch(ev);
           // The shortlist may include people added during the run (Nova members): reload names.
           if (ev.type === "shortlist") refresh();
+          if (ev.type === "done" && !saved) {
+            getRun(r.id).catch(() => null).then((report) => {
+              if (live && run.current === r) dispatch({ type: "report", report, saved: false });
+            });
+          }
         },
         onReceived: () => {
           r.received += 1;
@@ -183,7 +201,12 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
           r.autoRetries = 0;
         },
         onConnectionError: () => {
-          if (!live) return;
+          if (!live || run.current !== r) return;
+          // A retained summary can outlive the stream. Never repeatedly replay an expired log.
+          if (saved && !r.received) {
+            dispatch({ type: "lost" });
+            return;
+          }
           // A phone that locks its screen drops the stream: try again by itself a few times, then offer Retry.
           if (r.autoRetries < 3) {
             r.autoRetries += 1;
@@ -205,8 +228,8 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
           return live ? pickRun(pid, wantNew.current) : null;
         })
         .then(
-          (id) => {
-            if (!live || !id) return;
+          (picked) => {
+            if (!live || !picked) return;
             if (wantNew.current) {
               wantNew.current = false;
               // A reload follows this run, it does not start yet another one.
@@ -216,8 +239,8 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
                 window.history.replaceState(window.history.state, "", url);
               }
             }
-            run.current = { pid, id, received: 0, autoRetries: 0 };
-            follow(run.current);
+            run.current = { pid, id: picked.id, received: 0, autoRetries: 0 };
+            follow(run.current, picked.saved);
           },
           (e) => {
             if (!live) return;
@@ -240,7 +263,7 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
     // Same run, from the events already received. If the server forgot it (restart), start a new one.
     const resume = (r: NonNullable<typeof run.current>) => {
       getRun(r.id).then(
-        () => live && follow(r),
+        (report) => live && follow(r, report.status === "running" ? null : report),
         (e) => {
           if (!live) return;
           if (e instanceof ApiError && e.status === 404) {
@@ -278,25 +301,24 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
   if (state.phase === "shell") return <AgentNotSentYet onCheck={() => setAttempt((a) => a + 1)} />;
 
   const stages = state.order.map((id) => stageOf(state.threads[id]));
-  const finished = stages.filter(
-    (st) => st === "match" || st === "nomatch" || st === "failed",
-  ).length;
-  const matches =
-    state.summary?.matches ?? stages.filter((st) => st === "match").length;
-  const total = state.order.length;
+  const outcome = runOutcome(stages, state.errors);
+  const { total, matches } = outcome;
+  const done = state.phase === "done";
+  const failedRun = outcome.failedRun || state.report?.status === "error";
+  const readingSaved = state.saved && !done && state.phase !== "lost";
+  const savedUnavailable = state.saved && state.phase === "lost";
+  const resultsAvailable = (done && !failedRun && total > 0) || (savedUnavailable && !!state.report?.conversations);
 
-  const title =
-    state.phase === "done"
-      ? matches > 0
-        ? `${matches} ${matches === 1 ? "person" : "people"} worth meeting`
-        : "No one worth meeting this time"
-      : state.phase === "lost"
-        ? state.busy
-          ? "Your agent is waiting for a free slot"
-          : "The connection dropped"
-        : total
-          ? "Your agent is meeting people"
-          : "Finding the right people";
+  let title = total ? "Checking your shortlist" : "Finding the right people";
+  if (readingSaved) title = "Opening saved results";
+  else if (savedUnavailable) title = "Saved conversations unavailable";
+  else if (state.phase === "lost") title = state.busy ? "Your agent is waiting for a free slot" : "The connection dropped";
+  else if (done) {
+    if (failedRun) title = "We couldn’t complete the checks";
+    else if (!total) title = "No one on the shortlist yet";
+    else if (!matches) title = "No matches in the completed checks";
+    else title = `${matches} ${matches === 1 ? "person" : "people"} worth meeting`;
+  }
 
   return (
     // Embedded, it takes the width of its host and never sets it: the carousel's row of faces is as wide as the run has
@@ -304,39 +326,57 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
     <div className={`space-y-8 ${embedded ? "[contain:inline-size]" : ""}`}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <Heading title={title} embedded={embedded}>
-          <p aria-live="polite" className="max-w-[60ch]">
-            {runSummary(state.phase, { total, matches, busy: state.busy })}
-          </p>
+          {!readingSaved && !savedUnavailable && (
+            <p aria-live="polite" className="max-w-[60ch]">
+              {runSummary(state.phase, { ...outcome, failedRun, busy: state.busy })}
+            </p>
+          )}
+          {(done || state.saved) && (
+            <p className="mt-2 text-sm leading-relaxed tabular-nums text-neutral-600">
+              <strong className="font-medium text-ink">
+                {state.saved ? "Saved run" : "This run"}
+                {state.report?.finished_at && (
+                  <time dateTime={state.report.finished_at}>
+                    {" · "}{new Date(state.report.finished_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                  </time>
+                )}
+              </strong>
+              <br />
+              {state.report ? runFacts(state.report)
+                : state.report === null ? `Timing and cache data unavailable · ${state.errors} ${state.errors === 1 ? "error" : "errors"}`
+                : "Loading run details…"}
+            </p>
+          )}
           <WhatsHappening />
         </Heading>
-        {state.phase === "done" && (
+        {(done || savedUnavailable) && (
           <div className="flex w-full flex-wrap gap-3 sm:w-auto">
-            <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
-              See who to meet
-            </ButtonLink>
-            <Button variant="secondary" onClick={startAgain} className="w-full sm:w-auto">
-              Start again
+            {resultsAvailable && (
+              <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
+                {savedUnavailable ? "View saved results" : "Review results"}
+              </ButtonLink>
+            )}
+            <Button variant={resultsAvailable ? "secondary" : "primary"} onClick={startAgain} className="w-full sm:w-auto">
+              {failedRun || outcome.failed ? "Try again" : "Start again"}
             </Button>
           </div>
         )}
       </div>
 
-      <RunSteps
-        total={total}
-        finished={finished}
-        live={stages.filter(isLive).length}
-        matches={matches}
-        done={state.phase === "done"}
-      />
+      {!readingSaved && !savedUnavailable && !(done && (failedRun || !total)) && (
+        <RunSteps {...outcome} done={done} />
+      )}
 
       {state.phase === "lost" && (
         <ErrorBox
           message={
-            state.busy
-              ? busyGaveUp
-                ? "Still busy. Press Retry to try again."
-                : "Lots of agents are starting right now. Yours starts by itself in a few seconds."
-              : "The live connection dropped before the run finished."
+            savedUnavailable
+              ? "The conversation log could not be loaded. It may have expired."
+              : state.busy
+                ? busyGaveUp
+                  ? "Still busy. Press Retry to try again."
+                  : "Lots of agents are starting right now. Yours starts by itself in a few seconds."
+                : "The live connection dropped before the run finished."
           }
           onRetry={() => {
             setBusy({ pid, tries: 0 }); // a manual retry gets the automatic ones back
@@ -348,16 +388,16 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
         <ErrorBox key={i} message={`Part of the run failed: ${m}.`} />
       ))}
 
-      {state.phase === "done" && total === 0 && (
+      {done && !failedRun && total === 0 && (
         <Empty title="Nobody to meet yet">
           Your agent found no one to talk to. Try again once more people have
           joined.
         </Empty>
       )}
 
-      {total === 0 && state.phase === "connecting" && <Picking />}
+      {!readingSaved && total === 0 && state.phase === "connecting" && <Picking />}
 
-      {total > 0 && (
+      {total > 0 && !readingSaved && !savedUnavailable && (
         <RunLive
           pid={pid}
           threads={state.order.map((id) => ({
@@ -373,44 +413,21 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
         />
       )}
 
-      {state.phase === "done" && total > 0 && (
-        <div className="space-y-4 border-t border-line pt-6">
-          <BookedByAgents pid={pid} ids={state.order} byId={byId} />
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[15px] text-neutral-700">Your agents book the meeting with every match. You confirm it or say you can&apos;t make it.</p>
-            <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
-              See who to meet →
-            </ButtonLink>
-          </div>
+      {done && !failedRun && matches > 0 && (
+        <div className="flex flex-col items-start gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[15px] text-neutral-700">
+            These are recommendations. You can request a time with a recruiter or preview a demo stand.
+          </p>
+          <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
+            Review results →
+          </ButtonLink>
         </div>
       )}
 
-      {state.outside.length > 0 && <OutsideRoom items={state.outside} />}
+      {state.outside.length > 0 ? <OutsideRoom items={state.outside} /> : done && (
+        <p className="border-t border-line pt-4 text-[15px] text-neutral-600">No external Nova suggestions to show for this run.</p>
+      )}
     </div>
-  );
-}
-
-/** C10: the meetings this run's agents booked, shown as soon as the run is done. Nothing to press. */
-function BookedByAgents({ pid, ids, byId }: { pid: string; ids: string[]; byId: ReturnType<typeof useAttendees>["byId"] }) {
-  const { intros } = useIntros(pid);
-  // #214: a company's hiring agent books its team agent, someone this run did not talk to (routed_from is who it did).
-  const booked = (intros ?? []).filter((i) => (ids.includes(i.other_id) || ids.includes(i.routed_from ?? "")) && bookedMeeting(i));
-  if (!booked.length) return null;
-  return (
-    <section aria-label="Meetings booked" className="space-y-2">
-      <SectionTitle aside={booked.length}>Meetings booked</SectionTitle>
-      <ul className="divide-y divide-line">
-        {booked.map((i) => (
-          <li key={i.id} className="flex min-w-0 items-start gap-3 py-3.5">
-            <AgentFace name={nameOf(byId, i.other_id)} logo={standLogo(byId[i.other_id])} />
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="truncate font-medium leading-tight">{nameOf(byId, i.other_id)}</p>
-              <MeetingBooked intro={i} pid={pid} name={nameOf(byId, i.other_id)} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -430,7 +447,7 @@ function OutsideRoom({ items }: { items: OutsideItem[] }) {
     <section aria-label="Outside the room" className="space-y-2">
       <SectionTitle aside={items.length}>Outside the room</SectionTitle>
       <p className="text-[15px] text-neutral-600">
-        Nova members who fit what you are looking for. They have no agent here, so nobody spoke for them: reach out yourself if it makes sense.
+        Suggestions from Nova are separate from fair matches. These profiles have no agent here. Nobody contacted them.
       </p>
       <ul className="divide-y divide-line">
         {items.map((o) => (
@@ -441,7 +458,7 @@ function OutsideRoom({ items }: { items: OutsideItem[] }) {
               {o.headline && <p className="truncate text-sm text-neutral-500">{o.headline}</p>}
               {o.why && <p className="mt-1 break-words text-[15px] text-neutral-700">{o.why}</p>}
             </div>
-            <span className="shrink-0 pt-0.5 text-[13px] text-neutral-500">Nova member</span>
+            <span className="shrink-0 pt-0.5 text-[13px] text-neutral-500">{o.simulated ? "Demo profile" : "Nova suggestion"}</span>
           </li>
         ))}
       </ul>

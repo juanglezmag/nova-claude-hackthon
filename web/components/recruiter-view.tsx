@@ -44,10 +44,10 @@ function team(name: string): string {
   return name.split(" · ").slice(1).join(" · ") || name;
 }
 
-/** The agents booked it and nobody at the company has said yes yet. */
+/** The candidate requested a time. A recruiter must confirm it. */
 function unconfirmed(r: RecruiterRequest): boolean {
   const m = r.meeting;
-  return r.status === "accepted" && !!m && !!m.by_agents && m.status === "proposed" && !m.proposed_by_you;
+  return r.status === "accepted" && !!m && m.status === "proposed" && !m.proposed_by_you;
 }
 
 /** `onLeave(true)`: the server ended the sign-in; `onLeave(false)`: the person signed out. */
@@ -102,8 +102,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
       <div className="space-y-4">
         <PageTitle title={data.company}>
           <p>
-            Your agents talked to {data.candidates_talked} {data.candidates_talked === 1 ? "candidate" : "candidates"} at {data.event.name}. These are the ones
-            who matched or asked to meet you.
+            Your agents talked to {data.candidates_talked} {data.candidates_talked === 1 ? "candidate" : "candidates"} at {data.event.name}. Only candidates who requested a meeting or introduction appear below.
           </p>
         </PageTitle>
         <p className="flex flex-wrap items-center gap-x-4 text-[15px] text-neutral-600">
@@ -137,7 +136,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
       {data.stands.length === 0 && <ErrorBox message="Your company has no stand at this event any more. Ask the organiser." />}
 
       {list.length === 0 && data.stands.length > 0 && (
-        <Empty title="Nobody yet">This page updates by itself. Candidates appear here when they match or ask to meet you.</Empty>
+        <Empty title="Nobody yet">This page updates by itself. Candidates appear here when they ask to meet you.</Empty>
       )}
 
       {waiting.length > 0 && (
@@ -335,6 +334,7 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
         <ProposeForm
           id={r.id}
           meeting={m}
+          standPlace={r.stand_place}
           propose={(at, place) => proposeRecruiterMeeting(token, r.id, at, place)}
           onDone={() => {
             setEditing(false);

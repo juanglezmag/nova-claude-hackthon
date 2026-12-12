@@ -6,13 +6,8 @@ A decline is final in v1: the pair cannot request again. A crossed request (the 
 this person) is treated as the double yes and accepts the existing intro.
 accept and decline use the intro id and never look at store.results.
 
-C10 (#297): after a run the agents book the meeting themselves (`book`): for every match the runner's intro is created
-already accepted, with a meeting at a free place and slot (people.meeting.suggest_meeting). Running is the runner's
-yes; the other side's agent said yes in the match, and the person confirms the time or says they cannot. A side with
-nobody behind it (seeded, simulated) and a stand of the event (a company: the yes is given) confirm at once.
-A stand that did not match can still be booked from the fair (`book_stand`). The match email goes out when the meeting
-is confirmed, not when the intro is created. Repeating a run never adds a second intro or meeting for a pair.
-Company route (#214): with a company's hiring agent, the meeting is booked with the team agent it named (`book`, route).
+A recommendation alone never creates an introduction. A candidate can inspect a stand slot
+without holding it. A staffed stand must confirm a request before any meeting is counted.
 """
 from __future__ import annotations
 
@@ -21,11 +16,12 @@ import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from app.contracts import MatchResult
 from app.platform import auth, events, karumi, settings, tombstone
 from app.platform.live import live
-from app.platform.models import Intro, IntroError, Meeting
+from app.platform.models import Intro, IntroError, Meeting, can_share, is_double_yes, simulated
 from app.platform.store import store
 
 __all__ = ["Intro", "IntroError", "MAX_PENDING", "find_match", "request", "accept", "decline", "for_person",
@@ -53,7 +49,6 @@ def _double_yes(pid: str, intro_id: str | None = None) -> None:
 
 def _signal_yes(by: str, intro_id: str) -> None:
     """Announce a double yes once per intro, whichever path made it one (accept, a confirmed meeting, a crossed run)."""
-    from app.platform.models import is_double_yes
     with _lock:
         i = store.intros.get(intro_id)
         if i is None or i.yes_signalled or not is_double_yes(i):
@@ -71,7 +66,7 @@ def _notify_match(intro_id: str) -> None:
         notify = getattr(people, "notify_match", None)
         with _lock:                                   # once per intro: a cancel and re-book, or a changed time, never resends
             intro = store.intros.get(intro_id)
-            if intro is None or intro.match_email_sent or not callable(notify):
+            if intro is None or not can_share(intro) or intro.match_email_sent or not callable(notify):
                 return
             intro = intro.model_copy(update={"match_email_sent": True})
             store.intros[intro_id] = intro
@@ -102,7 +97,7 @@ def _cap(to_id: str, by: str) -> int:
 def _answers_alone(pid: str, other: str) -> bool:
     """True when nobody can sign in for `pid` (seeded or simulated), so their agent says yes at once (UNOWNED_ANSWER).
     A stand whose company has a recruiter code is answered by its team instead."""
-    if auth.has_owner(pid) or settings.unowned_answer() != "accept":
+    if is_stand(pid) or auth.has_owner(pid) or settings.unowned_answer() != "accept":
         return False
     from app.platform import recruiters               # here: recruiters imports this module
     return not recruiters.answers(pid, other)
@@ -119,9 +114,11 @@ def request(match_id: str, by: str) -> Intro:
     to_id = m.b_id if by == m.a_id else m.a_id
     if events.apart(by, to_id):                        # an old result from before runs were scoped per event
         raise IntroError("not_found", "Match not found.", 404)
+    if is_stand(to_id):
+        _require_staff(to_id, by)
     with _lock:
         pair = {by, to_id}
-        existing = [i for i in store.intros.values() if {i.from_id, i.to_id} == pair]
+        existing = [i for i in store.intros.values() if not unverified_stand(i) and {i.from_id, i.to_id} == pair]
         for i in existing:
             if i.status == "requested" and i.from_id == to_id and i.to_id == by:
                 done = i.model_copy(update={"status": "accepted", "decided_at": _now()})
@@ -129,7 +126,7 @@ def request(match_id: str, by: str) -> Intro:
                 _signal_yes(by, done.id)
                 return done
         for i in existing:
-            if i.status == "accepted":                 # C10: the run already booked it; asking again is not an error
+            if i.status == "accepted":                 # existing request: do not create a duplicate
                 return i
         if existing:
             raise IntroError("already_requested", "An introduction was already requested for this pair.", 409)
@@ -139,9 +136,8 @@ def request(match_id: str, by: str) -> Intro:
             now = _now()
             intro = Intro(id=uuid.uuid4().hex, match_id=match_id, a_id=m.a_id, b_id=m.b_id, score=m.score,
                           first_question=m.verdict.first_question, from_id=by, to_id=to_id,
-                          status="accepted", created_at=now, decided_at=now)
+                          status="accepted", created_at=now, decided_at=now, simulated=True)
             store.intros[intro.id] = intro
-            _signal_yes(by, intro.id)
             return intro
         if _pending_received(to_id) >= (cap := _cap(to_id, by)):
             p = store.people.get(to_id)
@@ -207,14 +203,18 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str 
     with _lock:
         intro = _accepted_for(intro_id, by)
         other = intro.to_id if by == intro.from_id else intro.from_id
+        sid = _stand_of(intro)
+        if sid:
+            if unverified_stand(intro):
+                raise IntroError("not_requested", "Choose a new time from the stand page.", 409)
+            _require_staff(sid, _candidate(intro, sid))
+            _validate_slot(intro, at)
+            place = stand_place(sid) or place
         auto = _says_yes_alone(other, by)
         meeting = Meeting(at=at.astimezone(timezone.utc), place=place, proposed_by=by,
                           status="confirmed" if auto else "proposed", updated_at=now)
-        intro = intro.model_copy(update={"meeting": meeting, "answered_by": intro.answered_by or name})
+        intro = intro.model_copy(update={"meeting": meeting, "answered_by": name, "simulated": intro.simulated or auto})
         store.intros[intro_id] = intro
-    if auto:
-        _signal_yes(by, intro_id)
-        _notify_match(intro_id)
     return intro
 
 
@@ -226,13 +226,19 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None, name: st
         m = intro.meeting
         if m is None or m.status == "cancelled":
             raise IntroError("no_meeting", "Nobody has proposed a time yet.", 409)
+        if unverified_stand(intro):
+            raise IntroError("not_requested", "The candidate needs to request this time first.", 409)
         if m.proposed_by == by:
             raise IntroError("wrong_side", "The other person confirms the time you proposed.", 403)
         if at is not None and (at.tzinfo is None or at.astimezone(timezone.utc) != m.at):
             raise IntroError("meeting_changed", "The time changed while you were looking. Check it and confirm again.", 409)
         if m.status == "confirmed":
             return intro
-        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()}),
+        sid = _stand_of(intro)
+        if sid:
+            _require_staff(sid, _candidate(intro, sid))
+            _validate_slot(intro, m.at)
+        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "agreed": True, "updated_at": _now()}),
                                          "answered_by": intro.answered_by or name})
         store.intros[intro_id] = intro
     _signal_yes(by, intro_id)                          # a meeting the agents booked: this confirm is the person's yes
@@ -255,14 +261,14 @@ def cancel_meeting(intro_id: str, by: str) -> Intro:
         return intro
 
 
-# ---- C10: the agents book the meeting ------------------------------------------------------------------------------
+# ---- Slot suggestions and explicit meeting requests ------------------------------------------------------------------------------
 
 BOOK_SLOT = timedelta(minutes=15)       # people.meeting's default slot
 BOOK_GAP_SLOTS = 2                      # one person's booked meetings are at least 30 minutes apart (the web's clash rule)
 
 
 def is_stand(pid: str) -> bool:
-    """A stand of its event (a company that recruits). Its yes to a meeting is given: the fair demo."""
+    """True for an exhibitor profile, including demo stands."""
     try:
         return pid in events.stand_ids(events.get(events.event_of(pid)))
     except Exception:
@@ -271,12 +277,66 @@ def is_stand(pid: str) -> bool:
 
 
 def _says_yes_alone(pid: str, other: str) -> bool:
-    """Nobody has to confirm for this side: a stand, or an attendee nobody can sign in for (UNOWNED_ANSWER=accept).
-    Never a stand whose company has a live recruiter code at `other`'s event: its team confirms (docs/recruiter-login.md)."""
-    from app.platform import recruiters               # here: recruiters imports this module
-    if recruiters.answers(pid, other):
-        return False
-    return is_stand(pid) or (not auth.has_owner(pid) and settings.unowned_answer() == "accept")
+    """Only unowned fictional non-stand contacts can answer automatically."""
+    return _answers_alone(pid, other)
+
+
+def _stand_of(i: Intro) -> str | None:
+    return next((s for s in (i.to_id, i.from_id) if is_stand(s)), None)
+
+
+def unverified_stand(i: Intro) -> bool:
+    """A pre-change agent-created stand meeting has no record of the candidate requesting it."""
+    m = i.meeting
+    return bool(m and m.by_agents and not m.agreed and _stand_of(i))
+
+
+def _candidate(i: Intro, sid: str) -> str:
+    return i.from_id if sid == i.to_id else i.to_id
+
+
+def _require_staff(sid: str, candidate: str) -> None:
+    from app.platform import recruiters
+    if not recruiters.answers(sid, candidate):
+        raise IntroError("demo_stand", "Demo stand. No recruiting team is taking requests here.", 409)
+
+
+def _hours(candidate: str) -> tuple[datetime, datetime]:
+    rec = events.get(events.event_of(candidate))
+    try:
+        start, end = datetime.fromisoformat(rec.event.starts), datetime.fromisoformat(rec.event.ends)
+        if not start.tzinfo or not end.tzinfo or end <= start:
+            raise ValueError
+        return start, end
+    except (ValueError, TypeError):
+        raise IntroError("bad_schedule", "The organiser needs to set the event dates.", 409) from None
+
+
+MADRID = ZoneInfo("Europe/Madrid")
+
+
+def _inside(at: datetime, start: datetime, end: datetime) -> bool:
+    local = at.astimezone(MADRID)
+    return (at >= start and at + BOOK_SLOT <= end and local.hour >= settings.stand_open_hour()
+            and local + BOOK_SLOT <= local.replace(hour=settings.stand_close_hour(), minute=0, second=0, microsecond=0))
+
+
+def _validate_slot(i: Intro, at: datetime) -> None:
+    sid = _stand_of(i)
+    if not sid:
+        return
+    candidate = _candidate(i, sid)
+    if at <= _now() or not _inside(at, *_hours(candidate)):
+        raise IntroError("outside_event", "Choose a future time during the fair’s opening hours.", 409)
+    place = stand_place(sid)
+    for j in store.intros.values():
+        m = j.meeting
+        if j.id == i.id or simulated(j) or unverified_stand(j) or not m or m.status == "cancelled" or events.apart(candidate, j.from_id):
+            continue
+        gap = abs(m.at - at)
+        if ((place and place == m.place and gap < BOOK_SLOT)
+                or ({i.from_id, i.to_id} & {j.from_id, j.to_id} and gap < BOOK_SLOT * BOOK_GAP_SLOTS)):
+            raise IntroError("slot_taken", "This time conflicts with another meeting. Pick another time.", 409)
 
 
 def _grid_near(at: datetime, within: timedelta) -> list[datetime]:
@@ -313,17 +373,26 @@ def stand_place(pid: str) -> str | None:
 
 def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
     """The first free place and slot from now on, never one another live meeting already holds. Caller holds _lock."""
-    from app.people.meeting import spots_for, suggest_meeting
+    from app.people.meeting import MARGIN, MAX_SLOTS, spots_for, suggest_meeting
     live_ = [i for i in store.intros.values()
-             if i.id != intro.id and i.meeting is not None and i.meeting.status != "cancelled"]
+             if i.id != intro.id and not simulated(i) and not unverified_stand(i) and i.meeting is not None and i.meeting.status != "cancelled"]
     stand = stand_place(intro.to_id) or stand_place(intro.from_id)
+    if stand:
+        start, end = _hours(by)
+        # Work from the next eligible quarter-hour. Never manufacture a time after the last day.
+        now = max(now, start - MARGIN)
+        first = now.astimezone(MADRID).replace(minute=0, second=0, microsecond=0)
     spots = [stand] if stand else spots_for()            # a company meets you at its own stand, on the floor plan
     # #309 review (Codex): compare intervals, not start times. A meeting may start off the grid (a person typed 12:01):
     # every grid slot whose 15 minutes overlap it is taken at its place, and every slot closer than BOOK_GAP to it is
     # taken everywhere for its two people (neither can be in two places).
     taken: list[tuple[str, datetime]] = []
+    if stand:
+        taken.extend((stand, at) for n in range(MAX_SLOTS + 1 + timedelta(hours=1) // BOOK_SLOT) if not _inside(at := first + n * BOOK_SLOT, start, end))
     pair = {intro.from_id, intro.to_id}
     for i in live_:
+        if events.apart(by, i.from_id):
+            continue
         taken.extend((i.meeting.place, at) for at in _grid_near(i.meeting.at, BOOK_SLOT))
         if pair & {i.from_id, i.to_id}:
             taken.extend((p, at) for at in _grid_near(i.meeting.at, BOOK_SLOT * BOOK_GAP_SLOTS) for p in spots)
@@ -331,6 +400,8 @@ def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
         s = suggest_meeting(intro.id, now, taken, spots, slot_min=int(BOOK_SLOT.total_seconds() // 60))
     except ValueError:                                   # every slot of the day taken (one place per stand)
         raise IntroError("no_slot", "No free time left at this stand. Try another company.", 409) from None
+    if stand and not _inside(datetime.fromisoformat(s["at"]), start, end):
+        raise IntroError("no_slot", "No more time slots during this fair.", 409)
     other = intro.to_id if by == intro.from_id else intro.from_id
     return Meeting(at=datetime.fromisoformat(s["at"]).astimezone(timezone.utc), place=s["place"], proposed_by=by,
                    status="confirmed" if _says_yes_alone(other, by) else "proposed", updated_at=now, by_agents=True)
@@ -341,7 +412,7 @@ def _proposed_received(pid: str) -> int:
     return sum(1 for i in store.intros.values()
                if (i.to_id == pid and i.status == "requested")
                or (pid in (i.from_id, i.to_id) and i.meeting is not None and i.meeting.status == "proposed"
-                   and i.meeting.proposed_by != pid))
+                   and i.meeting.proposed_by != pid and not unverified_stand(i)))
 
 
 def _book_pair(by: str, to_id: str, new_intro) -> tuple[Intro | None, bool, bool]:
@@ -370,7 +441,7 @@ def _book_pair(by: str, to_id: str, new_intro) -> tuple[Intro | None, bool, bool
     confirmed_now = False
     if intro.meeting is None:
         meeting = _agents_meeting(intro, by, now)
-        intro = intro.model_copy(update={"meeting": meeting})
+        intro = intro.model_copy(update={"meeting": meeting, "simulated": meeting.status == "confirmed"})
         confirmed_now = meeting.status == "confirmed"
     store.intros[intro.id] = intro
     return intro, accepted_now, confirmed_now
@@ -381,11 +452,11 @@ def _after_booking(by: str, intro: Intro | None, accepted_now: bool, confirmed_n
         return
     if accepted_now or confirmed_now:                  # announced only once it is a double yes (see _signal_yes)
         _signal_yes(by, intro.id)
-    if confirmed_now:
+    if confirmed_now and not intro.simulated:
         _notify_match(intro.id)
 
 
-def _company_intro(by: str, stand_id: str) -> Intro | None:
+def _company_intro(by: str, stand_id: str, *, requested_only: bool = False) -> Intro | None:
     """Under _lock. #309 review (Codex): `by`'s intro with any stand of `stand_id`'s company (the organiser's StandInfo),
     direct (Book a meeting) or routed, whatever its meeting's status: a cancelled one counts, so nothing is booked on top
     of a person's "I can't make it". None when `stand_id` is not a stand or there is no such intro."""
@@ -399,6 +470,8 @@ def _company_intro(by: str, stand_id: str) -> Intro | None:
     company = company_route.company_of(rec, stand_id)
     same = {s for s in events.stand_ids(rec) if company_route.company_of(rec, s) == company} | {stand_id}
     mine = [i for i in store.intros.values() if by in (i.from_id, i.to_id) and ({i.from_id, i.to_id} - {by}) & same]
+    if requested_only:
+        mine = [i for i in mine if not simulated(i) and not unverified_stand(i)]
     return min(mine, key=lambda i: i.created_at) if mine else None
 
 
@@ -447,7 +520,7 @@ def _at_a_fair(pid: str) -> bool:
 
 
 def book_matches(person_id: str, results: list[MatchResult], routes: dict[str, tuple[str, str]] | None = None) -> int:
-    """End of a run: book every match. One failure never stops the others. Returns how many intros have a meeting.
+    """Legacy helper, never called by the run pipeline. One failure never stops the others. Returns how many intros have a meeting.
     `routes`: match id to (team agent id, reason), for matches with a company's hiring agent (#214)."""
     n = 0
     fair = _at_a_fair(person_id)
@@ -465,50 +538,72 @@ def book_matches(person_id: str, results: list[MatchResult], routes: dict[str, t
     return n
 
 
-def book_stand(stand_id: str, by: str) -> Intro:
-    """C10, fair demo: a student books a meeting with a stand of their event that did not match. The company's yes is
-    given, so the intro is accepted and the meeting confirmed in one step, unless the company's team signed up to answer: then they confirm it. Only stands: a person without a match 409."""
-    if stand_id == by:
-        raise IntroError("not_a_stand", "You cannot book a meeting with yourself.", 409)
-    if stand_id not in store.people or events.apart(by, stand_id) or not events.same_event(by, stand_id):
+def _stand_proposal(stand_id: str, by: str) -> Intro:
+    from app.platform import company_route, pipeline
+    if stand_id == by or is_stand(by):
+        raise IntroError("not_a_stand", "Only candidates can request a stand meeting.", 409)
+    if by not in store.people or stand_id not in store.people or not events.same_event(by, stand_id):
         raise IntroError("not_found", "Stand not found.", 404)
-    if not is_stand(stand_id):
-        raise IntroError("not_a_stand", "Only a company stand can be booked without a match.", 409)
-    if is_stand(by):
-        raise IntroError("not_a_stand", "A stand books meetings through its agent's runs.", 409)
-    try:                                               # a team agent: book its company's front (the web lists any stand)
-        from app.platform import company_route
-        rec = events.get(events.event_of(stand_id))
-        front = company_route.front_of(rec, stand_id, set(store.cards))
-        if front and front != stand_id and front in store.people:
-            stand_id = front
-    except Exception:
-        logging.getLogger(__name__).warning("could not read the company of %s's stand", stand_id, exc_info=True)
-    seen = next((r for r in store.results.get(by, []) if stand_id in (r.a_id, r.b_id)), None)
+    rec = events.get(events.event_of(by))
+    if stand_id not in events.stand_ids(rec):
+        raise IntroError("not_a_stand", "Choose a stand in your fair.", 409)
+    front = company_route.front_of(rec, stand_id, set(store.cards)) or stand_id
+    seen = next((r for r in store.results.get(by, []) if front in (r.a_id, r.b_id)), None)
+    if seen and not seen.is_match:
+        raise IntroError("not_a_match", "This stand was ruled out in your latest round.", 409)
+    existing = _company_intro(by, front, requested_only=True)
+    if existing is not None:
+        if existing.status == "declined":
+            raise IntroError("declined", "This meeting was declined.", 409)
+        if existing.meeting is None or existing.meeting.status != "cancelled":
+            return existing
+        return existing.model_copy(update={"meeting": _agents_meeting(existing, by, _now()), "answered_by": ""})
+    route = pipeline._routes(by, [seen]).get(seen.conversation_id) if seen else None
+    target, reason = route or (front, "")
+    now = _now()
+    intro = Intro(id=uuid.uuid4().hex, match_id=seen.conversation_id if seen else "stand:" + front,
+                  a_id=by, b_id=target, score=seen.score if seen else 0,
+                  first_question=seen.verdict.first_question if seen else "", from_id=by, to_id=target,
+                  status="accepted", created_at=now, decided_at=now,
+                  routed_from=front if route else "", route_reason=reason[:120])
+    return intro.model_copy(update={"meeting": _agents_meeting(intro, by, now)})
 
-    def new(now: datetime) -> Intro:
-        return Intro(id=uuid.uuid4().hex, match_id=seen.conversation_id if seen else "stand:" + stand_id,
-                     a_id=by, b_id=stand_id, score=seen.score if seen else 0,
-                     first_question=seen.verdict.first_question if seen else "", from_id=by, to_id=stand_id,
-                     status="accepted", created_at=now, decided_at=now)
 
+def preview_stand(stand_id: str, by: str) -> dict:
+    from app.platform import recruiters
     with _lock:
-        prior = _company_intro(by, stand_id)            # the company already has a meeting with `by`: that one
-        target = (prior.to_id if prior.from_id == by else prior.from_id) if prior is not None else stand_id
-        intro, accepted_now, confirmed_now = _book_pair(by, target, new)
-        if intro is None:
-            if any({i.from_id, i.to_id} == {by, target} and i.status == "declined" for i in store.intros.values()):
-                raise IntroError("declined", "This meeting was declined.", 409)
-            if not _says_yes_alone(target, by) and _proposed_received(target) >= _cap(target, by):
-                raise IntroError("cap_reached", "This company has too many meetings to confirm. Try again later.", 409,
-                                 limit=_cap(target, by))
+        i = _stand_proposal(stand_id, by)
+        if not i.meeting:
+            raise IntroError("already_requested", "Check your existing request in Requests.", 409)
+        return {"at": i.meeting.at, "place": i.meeting.place, "team": store.people[i.to_id].display_name,
+                "reason": i.route_reason, "staffed": recruiters.answers(i.to_id, by),
+                "target": i.to_id, "opening_hour": settings.stand_open_hour(), "closing_hour": settings.stand_close_hour()}
+
+
+def book_stand(stand_id: str, by: str, at: datetime | None = None, target: str | None = None) -> Intro:
+    """An explicit candidate action. Recheck availability under the same lock as the write."""
+    from app.platform import recruiters
+    with _lock:
+        i = _stand_proposal(stand_id, by)
+        if tombstone.is_erased(by) or tombstone.is_erased(i.to_id):
             raise IntroError("not_found", "Stand not found.", 404)
-        if intro.meeting is not None and intro.meeting.status == "cancelled":      # the student asks again: book anew
-            intro = intro.model_copy(update={"meeting": _agents_meeting(intro, by, _now())})
-            store.intros[intro.id] = intro
-            confirmed_now = intro.meeting.status == "confirmed"
-    _after_booking(by, intro, accepted_now, confirmed_now)
-    return intro
+        old = store.intros.get(i.id)
+        if old is not None and old.meeting and old.meeting.status != "cancelled":
+            if (at is not None and at != old.meeting.at) or (target is not None and target != old.to_id):
+                raise IntroError("meeting_changed", "Check the latest time in Meetings.", 409)
+            return old
+        if not i.meeting:
+            raise IntroError("already_requested", "Check your existing request in Requests.", 409)
+        _require_staff(i.to_id, by)
+        if (at is not None and i.meeting.at != at) or (target is not None and i.to_id != target):
+            raise IntroError("meeting_changed", "This proposal changed. Review the new time and team.", 409)
+        if _proposed_received(i.to_id) >= (cap := _cap(i.to_id, by)):
+            raise IntroError("cap_reached", "The team has too many requests. Try again later.", 409, limit=cap)
+        # After the candidate reviews it, this is a human request, not a legacy automatic booking.
+        i = i.model_copy(update={"meeting": i.meeting.model_copy(update={"by_agents": False})})
+        store.intros[i.id] = i
+    recruiters.forget_indexes()
+    return i
 
 
 def for_person(pid: str) -> list[Intro]:

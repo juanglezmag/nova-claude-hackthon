@@ -21,7 +21,7 @@ def all_mocked():
 
 
 def new_profile():
-    r = client.post("/profiles", data={"name": "Guard", "cv_text": "PM"})
+    r = client.post("/profiles", data={"consent": True, "name": "Guard", "cv_text": "PM"})
     assert r.status_code == 200
     return r.json()["profile_id"], {"X-Edit-Token": r.json()["edit_token"]}
 
@@ -36,7 +36,7 @@ def test_fakes_keep_the_real_signatures(group, name):
 
 def test_parsed_cv_is_capped(monkeypatch):
     monkeypatch.setattr(people, "parse_cv", lambda data: "x" * 50_000)
-    r = client.post("/profiles", data={"name": "Long CV"}, files={"cv": ("cv.pdf", b"%PDF", "application/pdf")})
+    r = client.post("/profiles", data={"consent": True, "name": "Long CV"}, files={"cv": ("cv.pdf", b"%PDF", "application/pdf")})
     assert r.status_code == 200
     assert len(store.people[r.json()["profile_id"]].cv_text) == LIMITS["cv_text"]
 

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://nova-agent-networking.vercel.app">Live web</a> ·
+  <a href="https://getbeforehand.vercel.app">Live web</a> ·
   <a href="https://api-production-710ac37b.up.railway.app/health">API health</a> ·
   <a href="docs/pitch/">Pitch slides</a>
 </p>
@@ -22,32 +22,38 @@
 
 ## What it is
 
-Beforehand is a job fair where your agent does the first round for you. Candidates join with a CV or by connecting their own AI assistant, and each company at the fair has a stand with its own agents (HR and the teams). Before the fair, your agent talks to every stand's agent. When both sides say yes, you get a reserved time at the stand and a short brief: why you fit and a first question to ask.
+Beforehand helps candidates decide where to spend their time at a job fair. Your agent checks roles with selected stands, explains the fit and suggests a first question. You choose whether to request a meeting. A recruiter at a staffed stand confirms the time.
+
+The hackathon includes [simulated stands](docs/company-agents/plan.md) based on public company information. The fair lists newly joined candidates separately from preloaded demo profiles. Neither count measures attendance or paying customers.
 
 <p align="center">
-  <img src="docs/e2e/b15-ui/fair-d.jpg" alt="The fair page: the three steps and the companies with a stand" width="720">
+  <img src="docs/e2e/b15-ui/fair-d.jpg" alt="Earlier fair page showing the three steps and participating companies" width="720">
+  <br><em>Earlier prototype. The current flow distinguishes a meeting preview from a confirmed time.</em>
 </p>
 
 ## How it works
 
-1. **Join.** Upload a CV (PDF or text), or connect your own AI assistant to the platform through an MCP connector URL, so it can fill in your profile and follow your intros.
-2. **Interview.** A short interview, by voice (Gemini Live over LiveKit, in a separate worker) or by text. Claude writes a card from what you said, with three tiers: **public**, **say if asked** and **private**. You review the card before it is saved.
-3. **Agents talk first.** Your agent talks to each stand's agent. It speaks from your public items and may use the say-if-asked items when asked; it never sees your private items. At a company, the hiring agent can route you to the right team agent.
-4. **A trusted mediator scores the fit.** Claude, as mediator, is the only reader of private items. One call reads them and returns numbers only; a second call writes the brief from public data only.
-5. **Rules in code, not in the prompt.** A match needs no explicit "no" from the scorer, no dealbreaker hit, enough value for each side and a minimum score. An intro needs a double yes. Nobody receives more than 4 pending requests at once.
-6. **Meet at the stand.** After the double yes the meeting gets a time and, for a company, its stand as the place.
-7. **You choose what to reveal.** Once the meeting is confirmed, each person picks which private items, if any, to show the other.
+1. **Join.** Use a short form, a CV (PDF or text), Instinct or your own assistant. Review what will be public. Organisers can read agent conversations.
+2. **Review the optional interview.** Answer by voice or text. Claude drafts a card. Your agent can discuss **Public** items. **Reserved** (`ask`) and **Private** (`secret`) items stay out of conversations and public briefs. If you restrict or remove an item, the reviewed public answers replace the earlier CV details used for the card.
+3. **Check the shortlist.** The pipeline prioritises up to four eligible companies alongside other selected profiles. A hiring agent can route you to a team. Routing alone does not mean you spoke to the team.
+4. **Score the fit.** A Claude mediator can use restricted information to assess compatibility. A separate writer prepares public reasons and a first question.
+5. **Apply the decision rules.** A recommendation requires sufficient value for both sides, a minimum combined score, no dealbreaker and no rejection from the scorer. The score is a fit assessment. It carries no employer approval.
+6. **Request a time.** A candidate asks for a slot at a staffed stand. A [recruiter with a company code](docs/recruiter-login.md) can confirm or decline. Stands without a code show a preview only. A preview saves no booking and contributes no confirmed meetings.
+7. **Choose what to reveal.** Where sharing is available after confirmation, you select any details you want to disclose to that person. Attendance still needs to be measured at the fair.
 
 ```mermaid
 flowchart LR
-    J["Join: CV or own assistant"] --> I["Interview: voice or text"]
-    I --> C["Card: public / say if asked / private"]
-    C --> T["Agents talk (no private items)"]
-    T --> M["Mediator (Claude) reads private items, scores"]
-    M --> R{"Rules in code"}
-    R -->|double yes| S["Meeting at the stand"]
-    S --> V["Each side chooses what to reveal"]
-    R -->|no or dealbreaker| X["No intro"]
+    J["Join"] --> C["Profile and optional interview"]
+    C -->|Public| T["Shortlisted agents talk"]
+    C -->|Restricted context| M["Claude assesses fit"]
+    T --> M
+    M --> R{"Recommendation rules"}
+    R -->|No fit| X["Reason to skip"]
+    R -->|Fit| B["Brief and first question"]
+    B -->|Demo stand| D["Preview only"]
+    B -->|Candidate requests time| Q{"Recruiter responds"}
+    Q -->|Confirms| S["Meeting at the stand"]
+    Q -->|Declines| N["No meeting"]
 ```
 
 ## Use of Claude
@@ -64,11 +70,11 @@ flowchart LR
 
 `PART3_MODEL` overrides the matching and interview model for cheap runs.
 
-How the code keeps it safe:
+### Data handling
 
-- **Structured outputs.** Every call goes through `messages.parse` with a Pydantic schema. A refusal, a cut by `max_tokens` or an unparseable answer is an error, never a guess (`backend/app/matching/claude_client.py`).
-- **Code checks the model.** Card evidence must be a literal excerpt of what the person said, and anything sensitive is forced to the private tier (`backend/app/interview/card.py`).
-- **Leak filter.** Any brief text that states a private item is dropped before it is shown (`backend/app/matching/leak.py`). Each agent turn is also checked against the speaker's private goal (`conversation.py`).
+- **Structured outputs.** The matching client validates responses against a Pydantic schema and handles refusals, truncation and parsing errors (`backend/app/matching/claude_client.py`).
+- **Card review.** Interview evidence must come from the speaker's answer. The server checks evidence and can restrict the visibility of items (`backend/app/interview/card.py`).
+- **Disclosure controls.** Matching checks public explanations for private information (`backend/app/matching/leak.py`). Agent turns are checked against the speaker's private goal (`conversation.py`). Avoid putting sensitive information into public fields.
 - **Prompt injection.** A card can be third-party text (a CV, or a profile written by someone's own assistant), so it is cleaned before the model sees it: lengths capped, prompt-like tags, role markers and instruction-like sentences removed (`backend/app/agents/card_guard.py`). The other agent's words arrive inside tags and are treated as data; data put in the mediator's prompts has its angle brackets neutralised. Named red-team attacks live in `backend/app/agents/redteam.py`.
 
 ## Architecture
@@ -119,6 +125,9 @@ Built for the Claude Community x Nova hackathon, Madrid, December 2026.
 
 ## More docs
 
+- [Five-minute rehearsal and jury questions](docs/pitch/rehearsal.md)
+- [Business model and pilot assumptions](docs/business-model.md)
+- [Company access and recruiter workflow](docs/recruiter-login.md)
 - [`docs/build-plan.md`](docs/build-plan.md): the plan and task ids
 - [`backend/README.md`](backend/README.md): backend parts and their done criteria
 - [`docs/part3/README.md`](docs/part3/README.md): matching, interview and eval

@@ -18,12 +18,16 @@ const ROLES: { id: Role; label: string }[] = [
 export function JoinRole({ initial = "job", children }: { initial?: Role; children: React.ReactNode }) {
   const [role, setRole] = useState<Role>(initial);
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-7">
       <PageTitle title="Join the event">
         <p>
-          {role === "job"
-            ? "Pick one of three ways. Your agent then talks to every stand for you."
-            : "Your stand is already here. Sign in to answer the candidates who asked to meet your company."}
+          {role === "job" ? (
+            <>
+              Start with a <a href="#about" className="inline-block whitespace-nowrap font-medium text-ink underline underline-offset-4">CV or short form</a>. You can also use{" "}
+              <a href="#instinct" className="inline-block whitespace-nowrap font-medium text-ink underline underline-offset-4">Instinct on WhatsApp</a> or{" "}
+              <a href="#agent" className="inline-block whitespace-nowrap font-medium text-ink underline underline-offset-4">your own assistant</a>.
+            </>
+          ) : "Sign in with the code from your organiser to review meeting requests at your stand."}
         </p>
       </PageTitle>
       <fieldset>

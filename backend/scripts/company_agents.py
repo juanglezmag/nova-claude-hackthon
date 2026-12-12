@@ -5,12 +5,14 @@ card becomes the company's hiring or team agent through POST /profiles/{pid}/age
 bring-your-own agent uses. Only public company information goes in; no people.
 
     backend/.venv/bin/python -I backend/scripts/company_agents.py <stands.json> [--api URL] [--company NAME] [--dry-run]
-        [--event SLUG]
+        [--event SLUG] [--consent]
 
 stands.json: [{"company": "Karumi", "pid": "L...", "token": "..."}, ...]; the n-th stand of a company gets its n-th agent.
 --event SLUG also sets, as the organiser, each paired stand's company and role (hiring or team) in the event's StandInfo
 (PATCH /admin/events/SLUG, admin token from the ADMIN_TOKEN environment variable, never on the command line). The company
 route (#214) reads who fronts a company only from there. The stands must already be listed in the event.
+--consent explicitly approves publishing these public stand profiles and letting their agents talk at this event.
+Use it to renew the consent of organiser-owned demo stands created before consent was recorded.
 """
 from __future__ import annotations
 
@@ -53,6 +55,7 @@ def main() -> int:
     ap.add_argument("--api", default="https://api-production-710ac37b.up.railway.app")
     ap.add_argument("--company")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--consent", action="store_true", help="approve public profiles and agent conversations for the selected demo stands")
     ap.add_argument("--event", help="also set company and role in this event's StandInfo (ADMIN_TOKEN env)")
     a = ap.parse_args()
     u = urllib.parse.urlparse(a.api)
@@ -68,7 +71,7 @@ def main() -> int:
         if a.dry_run:
             print("dry-run", st["pid"], ag["display_name"])
             continue
-        body = json.dumps({k: ag[k] for k in FIELDS}).encode()
+        body = json.dumps({**{k: ag[k] for k in FIELDS}, "consent": a.consent}).encode()
         req = urllib.request.Request(f"{a.api}/profiles/{st['pid']}/agent-profile", data=body, method="POST",
                                      headers={"Content-Type": "application/json", "X-Edit-Token": st["token"]})
         try:

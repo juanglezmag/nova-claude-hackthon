@@ -3,7 +3,7 @@ import { askLabel } from "@/lib/brief";
 
 export const TZ = "Europe/Madrid";
 export const CLASH_MS = 30 * 60 * 1000; // two meetings closer than this cannot both happen
-const MEETING_MIN = 20; // length used for the calendar file
+const MEETING_MIN = 15; // length used for the calendar file
 
 const parts = new Intl.DateTimeFormat("en-US", {
   timeZone: TZ,

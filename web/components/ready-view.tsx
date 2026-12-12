@@ -7,7 +7,7 @@ import { ErrorBox, Loading } from "@/components/states";
 import { Avatar, ButtonLink, TextLink } from "@/components/ui";
 import { IntroRecorder } from "@/components/intro-recorder";
 
-/** After sign-up: one job on screen, the interview. The agent so far sits beside it; skipping is a quiet link. */
+/** After sign-up, preview the public profile and choose whether to add an interview. */
 export function ReadyView({ pid, name }: { pid: string; name: string }) {
   const fetchCard = useCallback(() => getCard(pid), [pid]);
   const { data, error, retry } = useLoad(fetchCard, "Could not load your agent.");
@@ -25,17 +25,19 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
           <div>
             <p className="text-sm font-medium text-white/70">Your agent is ready</p>
             <h1 className="mt-4 max-w-[15ch] font-display text-[40px] font-semibold leading-none tracking-[-0.04em] text-balance sm:text-[60px]">
-              Now tell it what your CV can&rsquo;t.
+              Review your profile.
             </h1>
             <p className="mt-6 max-w-[44ch] text-lg leading-snug text-white/80">
-              An interview of about five minutes, by voice or text: what you want, what you&rsquo;re best at, what to say no to.
+              Send your agent now or add an optional five-minute interview in Spanish or English to set your priorities.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <ButtonLink href={`/interview/${pid}`} className="w-full sm:w-auto">Start the interview</ButtonLink>
               {busy ? (
                 <span className="text-[15px] text-white/70">Finish your intro first</span>
               ) : (
-                <TextLink href={`/run/${pid}`}>Skip, send my agent now</TextLink>
+                <>
+                  <ButtonLink href={`/run/${pid}`} className="w-full sm:w-auto">Send my agent now</ButtonLink>
+                  <TextLink href={`/interview/${pid}`}>Start the interview</TextLink>
+                </>
               )}
             </div>
           </div>
@@ -52,6 +54,9 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
           <IntroRecorder pid={pid} onCard={setCard} onBusy={setBusy} />
         </div>
       </details>
+      <p className="mx-auto mt-5 max-w-2xl text-sm text-neutral-600">
+        Your profile is already public. You can <TextLink href="/me">manage or delete it on this device</TextLink>.
+      </p>
     </div>
   );
 }
@@ -61,7 +66,7 @@ function Badge({ name, card }: { name: string; card: AgentCard }) {
   return (
     <article className="overflow-hidden rounded-xl bg-white text-ink">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <p className="text-sm font-medium">Your agent so far</p>
+        <p className="text-sm font-medium">Public profile</p>
         <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
       </div>
       <div className="space-y-4 px-5 py-5">
@@ -72,6 +77,7 @@ function Badge({ name, card }: { name: string; card: AgentCard }) {
             <p className="text-sm text-neutral-500">Represented by an agent</p>
           </div>
         </div>
+        {card.summary && <p className="break-words text-[15px] leading-snug">{card.summary}</p>}
         <Tags title="Looking for" items={card.wants} />
         <Tags title="Offers" items={card.offers} />
       </div>
@@ -85,8 +91,8 @@ function Tags({ title, items }: { title: string; items: string[] }) {
     <div className="space-y-1.5">
       <p className="text-sm font-medium text-neutral-500">{title}</p>
       <ul className="flex flex-wrap gap-1.5">
-        {items.slice(0, 6).map((t) => (
-          <li key={t} className="rounded-md border border-line bg-neutral-50 px-2.5 py-1 text-sm">
+        {items.map((t) => (
+          <li key={t} className="min-w-0 break-words rounded-md border border-line bg-neutral-50 px-2.5 py-1 text-sm">
             {t}
           </li>
         ))}

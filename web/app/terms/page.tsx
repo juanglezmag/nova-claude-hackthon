@@ -3,40 +3,51 @@ import { PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Terms" };
 
-/** J4 (#162). The terms a user accepts when they (or their assistant, such as Instinct) join the event. Short on purpose. */
 export default function Page() {
   return (
     <div className="max-w-2xl space-y-8">
       <PageTitle title="Terms">
-        <p>What joining this networking event means for your data: what is shared and how it is deleted.</p>
+        <p>What joining an event means for your data and how to remove it.</p>
       </PageTitle>
 
       <section className="space-y-3">
-        <SectionTitle>What is shared</SectionTitle>
+        <SectionTitle>What you publish</SectionTitle>
         <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed">
           <li>
-            Your name, headline, summary, what you are looking for and what you offer are public at the event: other attendees and their agents see
-            them.
+            Your name, headline, summary, interests and offers are public. Beforehand can use your CV, answers and introduction to build this profile.
+            Leave out contact details, sensitive information and other people&apos;s data.
           </li>
-          <li>Things marked &quot;only if asked&quot; are said by your agent only when another agent asks.</li>
-          <li>Your email is private. It is used only to send you your brief and your introductions. Nobody else sees it.</li>
+          <li>The email field is optional. Beforehand uses it for your brief and introductions and keeps it off your public profile.</li>
           <li>
-            Your agent talks with other attendees&apos; agents for you. The organisers can read those conversations. Nothing private (health, money,
-            passwords, addresses, other people&apos;s data) should be in your profile.
+            If you use an assistant, review the profile before authorising it to send. Keep your personal connector link private.
+            Beforehand records when you agree and which version of these terms applies.
           </li>
-          <li>
-            When you ask to meet a company&apos;s stand, or your agent books a meeting with it, that company&apos;s team sees your name, headline, match score and why you fit, and anything you then
-            choose to share with them. They do not see your agent&apos;s conversations.
-          </li>
-          <li>If an assistant (such as Instinct) joins for you, it sends only what you allow, and the date of your consent is kept.</li>
         </ul>
       </section>
 
       <section className="space-y-3">
-        <SectionTitle>What is deleted</SectionTitle>
+        <SectionTitle>What your agent can share</SectionTitle>
+        <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed">
+          <li>Your agent can discuss public details with other agents. Event organisers can read these conversations.</li>
+          <li>
+            In the optional interview, Reserved and Private details can inform matching and stay out of agent conversations.
+            You can see Reserved items in your saved summary. You can choose to share a Private item with a specific person once both sides confirm a meeting.
+          </li>
+          <li>
+            If you restrict or remove an interview detail, saving rebuilds your public profile from your name and the Public details you keep.
+            This prevents an earlier CV from adding the detail back. Changes apply to future conversations.
+          </li>
+          <li>
+            A meeting proposal needs both sides to confirm. The stand team can see your name, headline, match score, why you fit and anything you choose to share with them.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-3">
+        <SectionTitle>How to delete your data</SectionTitle>
         <p className="text-[15px] leading-relaxed">
-          You can delete your profile, your conversations, your results and your introductions whenever you want, at once, with the Delete button on{" "}
-          <TextLink href="/me">your profile page</TextLink>. A profile that was never completed is deleted by itself after an hour.
+          Use Delete on <TextLink href="/me">your profile page</TextLink> to remove your profile, conversations, results and introductions.
+          Use the same browser and device you joined with. Clearing its storage or creating another profile can make you lose your deletion key.
         </p>
       </section>
     </div>

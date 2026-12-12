@@ -66,6 +66,8 @@ def test_empty_shell_is_anonymous_hidden_and_cannot_run(client, started):
     assert agent_page.needs_consent(pid) and started == []
     page = client.get(f"/a/{token}")
     assert page.status_code == 200 and 'name="consent"' in page.text and 'name="email"' in page.text
+    assert "Deja ask vacío" in page.text and "Nota privada (ask)" in page.text
+    assert "Solo si preguntan" not in page.text and "ask solo se dice" not in page.text
 
 
 def test_post_without_consent_is_422_and_saves_nothing(client, started):
@@ -78,12 +80,21 @@ def test_post_without_consent_is_422_and_saves_nothing(client, started):
     assert pid not in store.people and pid not in store.cards and started == []
 
 
+def test_delete_removes_a_pending_signup_and_its_consent_state(client):
+    pid, tok, _ = tap(client)
+    assert pid in auth.pending_signups and agent_page.needs_consent(pid)
+    assert client.delete(f"/profiles/{pid}", headers=owner(tok)).status_code == 204
+    assert pid not in auth.pending_signups and not agent_page.needs_consent(pid)
+    assert not store.db.q("SELECT id FROM agent_signups WHERE id=?", (pid,))
+
+
 def test_post_with_consent_stores_consent_at_email_and_starts_the_run(client, started):
     pid, tok, token = tap(client)
     r = client.post(f"/a/{token}", data=FORM)
     assert r.status_code == 200 and "Perfil recibido" in r.text
     p = store.people[pid]
     assert p.display_name == "Lucía Martín" and p.email == EMAIL and p.consent_at is not None
+    assert p.extra["consent_version"] == auth.CONSENT_VERSION
     assert p.extra["consent_statement"].startswith("Acepto compartir") and p.extra["agent_client"] == "instinct"
     assert started == [pid] and not agent_page.needs_consent(pid)
     s = client.get(f"/profiles/{pid}/status", headers=owner(tok)).json()

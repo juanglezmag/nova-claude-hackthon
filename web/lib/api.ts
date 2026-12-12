@@ -2,6 +2,7 @@
 // Contract: backend/app/main.py and backend/app/contracts.py on main.
 
 import { anyEditToken, getEditToken } from "@/lib/edit-token";
+import { connectorPath, requireProfileStorage } from "@/lib/join";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8765").replace(/\/+$/, "");
 
@@ -49,6 +50,7 @@ export interface AgentCard {
 }
 
 export interface CreateProfileInput {
+  consent: true;
   name: string;
   interests: string[];
   offers: string[];
@@ -134,6 +136,7 @@ export interface Candidate {
 
 /** A real Nova member worth knowing. They have no agent: nobody spoke for them, and nobody does. */
 export interface OutsideItem {
+  simulated?: boolean;
   person_id: string;
   display_name: string;
   headline: string;
@@ -192,11 +195,12 @@ export interface Meeting {
   place: string;
   status: "proposed" | "confirmed" | "cancelled";
   proposed_by_you: boolean;
-  by_agents?: boolean; // booked by the agents at the end of a run (C10), not typed by a person
+  by_agents?: boolean; // the time was suggested by the scheduler
 }
 
 /** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
 export interface Intro {
+  simulated?: boolean;
   id: string;
   other_id: string;
   other_name: string;
@@ -212,6 +216,7 @@ export interface Intro {
   can_reveal?: boolean; // accepted only: false when the other side is a seeded or simulated attendee
   revealed_by_you?: SharedItem[]; // accepted only: your secrets you chose to show them
   revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you
+  stand_place?: string | null;
   meeting?: Meeting | null; // accepted only: null until someone proposes a time
   prep_status?: "pending" | "done" | "failed"; // accepted only, and only when the stand's own agent was asked (K1)
   prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
@@ -364,7 +369,9 @@ export function getAttendees(): Promise<Attendee[]> {
 }
 
 export async function createProfile(input: CreateProfileInput): Promise<CreatedProfile> {
+  requireProfileStorage();
   const form = new FormData();
+  form.append("consent", String(input.consent));
   form.append("name", input.name);
   form.append("interests", input.interests.join(", "));
   form.append("offers", input.offers.join(", "));
@@ -394,13 +401,14 @@ export interface AgentProfile {
 }
 
 /** Bring your own agent: creates the profile shell (consent given) and the connector URL. 429 when the server is busy. */
-export async function createAgentProfile(signup: { name?: string; email?: string } = {}): Promise<AgentProfile> {
+export async function createAgentProfile(signup: { consent: true; event?: string; name?: string; email?: string }): Promise<AgentProfile> {
+  requireProfileStorage();
   const body = await request<{ profile_id: string; edit_token: string; connector_url: string; agent_page_url?: string }>(
-    "/profiles/agent",
+    connectorPath("agent", signup.event),
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ consent: true, name: signup.name ?? "", email: signup.email ?? "" }),
+      body: JSON.stringify({ consent: signup.consent, name: signup.name ?? "", email: signup.email ?? "" }),
     },
   );
   return {
@@ -420,12 +428,14 @@ export interface InstinctShell {
 }
 
 /** J4: one tap. An empty, anonymous profile (no name, email or consent yet: Instinct sends them) and its agent page. */
-export async function createInstinctProfile(): Promise<InstinctShell> {
-  const b = await request<{ profile_id: string; edit_token: string; agent_url: string }>("/profiles/instinct", { method: "POST" });
+export async function createInstinctProfile(event?: string): Promise<InstinctShell> {
+  requireProfileStorage();
+  const b = await request<{ profile_id: string; edit_token: string; agent_url: string }>(connectorPath("instinct", event), { method: "POST" });
   return { profileId: b.profile_id, editToken: b.edit_token, agentUrl: b.agent_url };
 }
 
 export interface ProfileStatus {
+  event?: string;
   /** True once the profile has arrived (the assistant sent it, or the sign-up form built it). */
   connected: boolean;
   /** Who sent it: "instinct", another agent client name, "agent" or "form". Null while waiting. */
@@ -435,11 +445,11 @@ export interface ProfileStatus {
 
 /** J3: whether the assistant has sent the profile yet, and the latest run. Owner only. */
 export async function getProfileStatus(profileId: string): Promise<ProfileStatus> {
-  const b = await request<{ connected: boolean; via: string | null; run_id: string | null }>(
+  const b = await request<{ event?: string; connected: boolean; via: string | null; run_id: string | null }>(
     `/profiles/${encodeURIComponent(profileId)}/status`,
     asOwner(profileId),
   );
-  return { connected: b.connected === true, via: typeof b.via === "string" ? b.via : null, runId: typeof b.run_id === "string" ? b.run_id : null };
+  return { event: b.event, connected: b.connected === true, via: typeof b.via === "string" ? b.via : null, runId: typeof b.run_id === "string" ? b.run_id : null };
 }
 
 /** Paste fallback: sends the profile JSON the user's assistant wrote. Owner only; same checks as the MCP tool. */
@@ -523,8 +533,8 @@ function postJson<T>(path: string, profileId: string, body?: unknown): Promise<T
   }));
 }
 
-export function startInterview(profileId: string): Promise<{ interview_id: string; question: string }> {
-  return postJson("/interviews", profileId, { person_id: profileId, language: "en" });
+export function startInterview(profileId: string, language: "en" | "es"): Promise<{ interview_id: string; question: string }> {
+  return postJson("/interviews", profileId, { person_id: profileId, language });
 }
 
 /** `ended`: the closing line was sent; the interview takes no more answers (#321). */
@@ -542,8 +552,8 @@ export function finishInterview(profileId: string, iid: string): Promise<Intervi
   return postJson(`/interviews/${encodeURIComponent(iid)}/finish`, profileId);
 }
 
-export function confirmInterview(profileId: string, iid: string, card: InterviewCard): Promise<{ public: SharedItem[]; ask: SharedItem[] }> {
-  return postJson(`/interviews/${encodeURIComponent(iid)}/confirm`, profileId, card);
+export function confirmInterview(profileId: string, iid: string, card: InterviewCard, keepProfile: boolean): Promise<{ public: SharedItem[]; ask: SharedItem[] }> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/confirm${keepProfile ? "?keep_profile=true" : ""}`, profileId, card);
 }
 
 // ---------- Double yes ----------
@@ -592,9 +602,24 @@ export function cancelMeeting(introId: string, by: string): Promise<Intro> {
   return introCall(`/intros/${encodeURIComponent(introId)}/meeting/cancel`, by);
 }
 
-/** Fair demo: book a meeting with a company stand of your event, matched or not. The company's yes is given. */
-export function bookStandMeeting(standId: string, by: string): Promise<Intro> {
-  return introCall(`/stands/${encodeURIComponent(standId)}/meeting`, by);
+export interface StandProposal {
+  at: string;
+  place: string;
+  staffed: boolean;
+  team: string;
+  target: string;
+}
+
+export function getStandProposal(standId: string, by: string): Promise<StandProposal> {
+  return request<StandProposal>(`/stands/${encodeURIComponent(standId)}/meeting?by=${encodeURIComponent(by)}`, asOwner(by));
+}
+
+export function bookStandMeeting(standId: string, by: string, slot: StandProposal): Promise<Intro> {
+  return request<Intro>(`/stands/${encodeURIComponent(standId)}/meeting`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by, at: slot.at, target: slot.target }),
+  }));
 }
 
 export function getIntros(profileId: string): Promise<Intro[]> {
@@ -649,13 +674,39 @@ function readOutside(v: unknown): OutsideItem[] {
   const why = (x: unknown) => (Array.isArray(x) ? x.filter((w) => typeof w === "string").join(". ") : str(x));
   return v
     .filter((o): o is Record<string, unknown> => !!o && typeof o === "object")
-    .map((o) => ({ person_id: str(o.person_id), display_name: str(o.display_name), headline: str(o.headline), why: why(o.why) }))
+    .map((o) => ({ simulated: o.simulated === true, person_id: str(o.person_id), display_name: str(o.display_name), headline: str(o.headline), why: why(o.why) }))
     .filter((o) => o.person_id && o.display_name);
 }
 
-/** Whether the server still knows this run. 404 after a restart: the caller starts a new one. */
-export async function getRun(runId: string): Promise<void> {
-  await request<unknown>(`/runs/${encodeURIComponent(runId)}`);
+/** Aggregate counters from platform/runs.py. Stages without calls are absent. */
+export interface RunSummary {
+  run_id: string;
+  status: "running" | "done" | "error";
+  started_at: string;
+  finished_at: string | null;
+  duration_ms: number | null;
+  candidates: number;
+  conversations: number;
+  matches: number;
+  errors: number;
+  cached: boolean;
+  stages: Partial<Record<"shortlist" | "converse" | "judge" | "decide", {
+    calls: number;
+    errors: number;
+    cached: number;
+    models?: string[];
+  }>>;
+}
+
+export async function getRun(runId: string): Promise<RunSummary> {
+  // A slow telemetry request must not keep a working stream or results page waiting indefinitely.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    return await request<RunSummary>(`/runs/${encodeURIComponent(runId)}`, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 /**

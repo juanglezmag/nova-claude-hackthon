@@ -87,10 +87,10 @@ export function EventScreen({ slug }: { slug: string }) {
           </p>
         </header>
         <div className={`grid gap-x-12 gap-y-[3vh] ${companies.length ? "grid-cols-4" : "grid-cols-2"}`} aria-live="off">
-          <Figure value={stats.attendees} label="Agents at the fair" note={`${stats.attendees_live} sent by people here`} />
+          <Figure value={stats.attendees} label="Profiles at the fair" note={`${stats.stands} stand agents · ${stats.attendees - stats.attendees_live} preloaded profiles`} />
           <Figure value={stats.conversations} label="Conversations between agents" />
           <Figure value={stats.matches} label="Matches" note="Each person sees their own" />
-          <Figure value={stats.double_yes} label="Double yes" note="Both sides said yes: a time is reserved" accent={stats.double_yes > 0} />
+          <Figure value={stats.double_yes} label="Double yes" note="Mutual introductions and confirmed meetings" accent={stats.double_yes > 0} />
         </div>
         {companies.length > 0 && <CompanyBoard rows={companies} stale={companiesStale} />}
       </section>

@@ -27,7 +27,7 @@ export function MeetingsView({ pid }: { pid: string }) {
   if (error && !intros) return <ErrorBox message={error} onRetry={refresh} />;
   if (!intros) return <Loading label="Loading your meetings…" />;
 
-  const accepted = intros.filter((i) => i.status === "accepted");
+  const accepted = intros.filter((i) => i.status === "accepted" && !i.simulated);
   const scheduled = accepted
     .filter((i): i is Scheduled => !!i.meeting && i.meeting.status !== "cancelled")
     .sort((a, b) => new Date(a.meeting.at).getTime() - new Date(b.meeting.at).getTime());
@@ -39,7 +39,7 @@ export function MeetingsView({ pid }: { pid: string }) {
   return (
     <div className="space-y-12">
       <PageTitle title="Meetings">
-        <p>When and where you meet the people who said yes. Times are Madrid time.</p>
+        <p>Requests and confirmed meetings in Madrid time. Only confirmed meetings can go on your calendar.</p>
       </PageTitle>
       {error && <ErrorBox message={error} onRetry={refresh} />}
 
@@ -51,7 +51,7 @@ export function MeetingsView({ pid }: { pid: string }) {
 
       {scheduled.length > 0 && (
         <section className="space-y-6">
-          <SectionTitle aside={scheduled.length}>Your agenda</SectionTitle>
+          <SectionTitle aside={scheduled.length}>Times and requests</SectionTitle>
           {[...days].map(([day, list]) => (
             <div key={day} className="space-y-2">
               <h3 className="text-sm font-medium text-neutral-600">{day}</h3>
@@ -81,7 +81,7 @@ export function MeetingsView({ pid }: { pid: string }) {
                 {i.meeting?.status === "cancelled" && (
                   <p className="text-[15px] text-neutral-600">The meeting at {timeLabel(i.meeting.at)} was cancelled. Propose another time.</p>
                 )}
-                <ProposeForm id={i.id} meeting={i.meeting} propose={(at, place) => proposeMeeting(i.id, pid, at, place)} onDone={refresh} />
+                <ProposeForm id={i.id} meeting={i.meeting} standPlace={i.stand_place} propose={(at, place) => proposeMeeting(i.id, pid, at, place)} onDone={refresh} />
               </li>
             ))}
           </ul>
@@ -139,7 +139,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
         </Chip>
       </div>
       <RouteNote intro={i} />
-      {m.by_agents && <p className="text-sm text-neutral-500">Booked by your agents.</p>}
+      {m.status === "confirmed" && i.answered_by && <p className="text-sm text-neutral-600">Confirmed with {i.answered_by}.</p>}
       {clash && <p className="text-[15px] text-red-800">Less than 30 minutes from another meeting. Move one of them.</p>}
       {m.status === "proposed" && m.proposed_by_you && <p className="text-[15px] text-neutral-600">Waiting for {i.other_name} to confirm.</p>}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -175,6 +175,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
         <ProposeForm
           id={i.id}
           meeting={m}
+          standPlace={i.stand_place}
           propose={(at, place) => proposeMeeting(i.id, pid, at, place)}
           onDone={() => {
             setEditing(false);
@@ -191,16 +192,18 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
 export function ProposeForm({
   id: introId,
   meeting,
+  standPlace,
   propose,
   onDone,
 }: {
   id: string;
   meeting?: Meeting | null;
+  standPlace?: string | null;
   propose: (at: string, place: string) => Promise<unknown>;
   onDone: () => void;
 }) {
   const [at, setAt] = useState(() => (meeting ? isoToMadridWall(meeting.at) : nextHalfHourWall()));
-  const [place, setPlace] = useState(meeting?.place ?? "");
+  const [place, setPlace] = useState(standPlace ?? meeting?.place ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const id = `meet-${introId}`;
@@ -240,9 +243,10 @@ export function ProposeForm({
         <input
           id={`${id}-place`}
           value={place}
+          readOnly={!!standPlace}
           maxLength={120}
           onChange={(e) => setPlace(e.target.value)}
-          placeholder="Stand 12, coffee bar…"
+          placeholder={standPlace || "Stand 12, coffee bar…"}
           className="min-h-11 min-w-0 rounded-lg border border-ink/25 px-3 text-[16px] text-ink"
         />
       </label>

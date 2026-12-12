@@ -1,18 +1,18 @@
 "use client";
 
 import type { Intro } from "@/lib/api";
-import { timeLabel } from "@/lib/meetings";
+import { dayLabel, timeLabel } from "@/lib/meetings";
 import { standLogo } from "@/lib/partners";
 import { AgentFace } from "@/components/company-agent";
 import { TextLink } from "@/components/ui";
 
 /** A live meeting on an intro: proposed or confirmed, not cancelled. */
 export function bookedMeeting(i: Intro | undefined) {
-  const m = i?.status === "accepted" ? i.meeting : null;
+  const m = i?.status === "accepted" && !i.simulated ? i.meeting : null;
   return m && m.status !== "cancelled" ? m : null;
 }
 
-/** C10: the agents booked it. "Meeting booked · 18:30 · Mesa 1", then who still has to confirm, and the link. */
+/** Pending and confirmed meetings must be distinguishable on every surface. */
 export function MeetingBooked({ intro, pid, name }: { intro: Intro; pid: string; name: string }) {
   const m = bookedMeeting(intro);
   if (!m) return null;
@@ -24,8 +24,8 @@ export function MeetingBooked({ intro, pid, name }: { intro: Intro; pid: string;
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-2 font-medium text-cobalt">
           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-cobalt" />
-          <span>Meeting booked</span>
-          <span className="tabular-nums">· {timeLabel(m.at)}</span>
+          <span>{waiting ? (m.proposed_by_you ? "Request sent" : "Time proposed") : "Meeting confirmed"}</span>
+          <span className="tabular-nums">· {dayLabel(m.at)} · {timeLabel(m.at)} Madrid</span>
           <span className="break-words">· {m.place}</span>
         </p>
         {waiting && (
