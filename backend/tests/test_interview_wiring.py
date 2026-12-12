@@ -1,5 +1,7 @@
 """Ask #102: the interview router is mounted, and confirming the card writes public items into the Person, ask items
 into extra["ask"], rebuilds the agent card and never stores secrets or the transcript in the Person."""
+import threading
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,7 +10,6 @@ from app.interview import routes as router_mod
 from app.interview.card import CardItem, Evidence, InterviewCard
 from app.main import app
 from app.matching import vault
-from app.platform import auth
 from app.platform.store import store
 
 client = TestClient(app)
@@ -21,9 +22,6 @@ def item(id, tier, cat, text, quote, markers=()):
 
 @pytest.fixture
 def owner(monkeypatch):
-    # Part 3's own check compares against the raw token (reported on #90); use the platform one, as #90 will.
-    monkeypatch.setattr(router_mod, "_owner", auth.is_owner)
-
     def _ask(model, system, user, schema, max_tokens=8000):
         return schema(question="And what else?")
     monkeypatch.setattr(router_mod, "ask", _ask)
@@ -90,3 +88,71 @@ def test_a_failed_card_rebuild_is_a_clean_502(owner, monkeypatch):
     r = client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h)
     assert r.status_code == 502 and r.json()["detail"]["code"] == "card_failed"
     assert store.people[pid] == before
+
+
+def test_a_failed_rebuild_keeps_the_interview_for_a_retry(owner, monkeypatch):
+    pid, h = owner
+    iid = _interview(pid, h, "I mentor designers")
+    card = InterviewCard(person_id=pid, items=[item("o", "public", "offer", "Mentoring designers", "I mentor designers")])
+    real = agents.build_card
+
+    def boom(p):
+        raise RuntimeError("model down")
+    monkeypatch.setattr(agents, "build_card", boom)
+    assert client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h).status_code == 502
+    assert vault.get(pid) is None                                  # Part 3's confirm did not run
+    monkeypatch.setattr(agents, "build_card", real)
+    r = client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h)
+    assert r.status_code == 200, r.text
+    assert "Mentoring designers" in store.people[pid].offers
+
+
+def test_a_malformed_card_is_422(owner):
+    pid, h = owner
+    iid = _interview(pid, h, "hello")
+    assert client.post(f"/interviews/{iid}/confirm", json={"items": "bad"}, headers=h).status_code == 422
+
+
+def test_a_delete_during_the_confirm_leaves_nothing_behind(owner, monkeypatch):
+    pid, h = owner
+    iid = _interview(pid, h, "I mentor designers")
+    card = InterviewCard(person_id=pid, items=[item("o", "public", "offer", "Mentoring designers", "I mentor designers")])
+    inside, release = threading.Event(), threading.Event()
+    real = agents.build_card
+
+    def slow(p):
+        inside.set()
+        assert release.wait(5)
+        return real(p)
+    monkeypatch.setattr(agents, "build_card", slow)
+    out = {}
+    t = threading.Thread(target=lambda: out.update(r=client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h)))
+    t.start()
+    assert inside.wait(5)
+    assert client.delete(f"/profiles/{pid}", headers=h).status_code == 204
+    release.set()
+    t.join(10)
+    assert pid not in store.people and pid not in store.cards
+
+
+def test_a_delete_after_the_card_is_built_is_not_undone(owner, monkeypatch):
+    pid, h = owner
+    iid = _interview(pid, h, "I mentor designers")
+    card = InterviewCard(person_id=pid, items=[item("o", "public", "offer", "Mentoring designers", "I mentor designers")])
+    inside, release = threading.Event(), threading.Event()
+    real = router_mod.confirm
+
+    def held(*a, **k):                      # Part 3's confirm done, our write not yet: the window of the race
+        r = real(*a, **k)
+        inside.set()
+        assert release.wait(5)
+        return r
+    monkeypatch.setattr(router_mod, "confirm", held)
+    out = {}
+    t = threading.Thread(target=lambda: out.update(r=client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h)))
+    t.start()
+    assert inside.wait(5)
+    assert client.delete(f"/profiles/{pid}", headers=h).status_code == 204
+    release.set()
+    t.join(10)
+    assert pid not in store.people and pid not in store.cards

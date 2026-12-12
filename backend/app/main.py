@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
+from app.interview.card import InterviewCard
 from app.platform import auth, cache, erase, intros, parts, pipeline, tombstone
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -192,10 +193,11 @@ SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}     # com
 INTERVIEW_INTERESTS = {"goal", "background", "other"}       # public categories that read as interests; "offer" -> offers
 
 
-def _apply_interview(pid: str, shown: dict) -> None:
+def _candidate_from_interview(pid: str, shown: dict):
+    """The Person with the interview's public and ask items merged in, and its rebuilt card. Writes nothing."""
     p0 = store.people.get(pid)
     if p0 is None:
-        return
+        return None
     public = shown.get("public") or []
     ask = [i["text"] for i in shown.get("ask") or [] if i.get("text")]
     add_i = [i["text"] for i in public if i.get("category") in INTERVIEW_INTERESTS and i.get("text")]
@@ -207,18 +209,37 @@ def _apply_interview(pid: str, shown: dict) -> None:
         card_ = agents.build_card(p)
     except Exception:
         logger.exception("build_card after interview failed for %s", pid)
-        raise HTTPException(502, detail={"code": "card_failed", "message": "Card saved, but the agent card could not be rebuilt."})
-    store.people[pid] = p
-    store.cards[pid] = card_
+        raise HTTPException(502, detail={"code": "card_failed",
+                                         "message": "The agent card could not be rebuilt. Nothing was saved: try again."})
+    return p, card_
+
+
+def _commit_interview(pid: str, p, card_) -> None:
+    def write():
+        store.people[pid] = p
+        store.cards[pid] = card_
+    tombstone.write_unless_erased([pid], write)      # a profile deleted while the card was being built stays deleted
 
 
 @app.post("/interviews/{iid}/confirm")
-def interview_confirm(iid: str, body: dict, x_edit_token: str | None = Header(None)):
-    from app.interview.card import InterviewCard
-    from app.interview.routes import confirm as part3_confirm
-    card_in = InterviewCard.model_validate(body)
-    shown = part3_confirm(iid, card_in, x_edit_token)        # owner check, validation and vault live in Part 3
-    _apply_interview(card_in.person_id, shown)
+def interview_confirm(iid: str, card_in: InterviewCard, x_edit_token: str | None = Header(None)):
+    from app.interview import routes as r3
+    # Same checks as Part 3's confirm, without its writes: the candidate card is built first, so a model failure
+    # leaves the interview available for a retry (Part 3's confirm writes the vault and drops the interview).
+    iv = r3._get(iid, x_edit_token)
+    if card_in.person_id != iv.person_id:
+        raise HTTPException(422, "card belongs to another person")
+    r3._check_bounds(card_in)
+    with r3._lock:
+        turns_ = r3.user_turns(iv)
+    valid = r3.validate_card(card_in, turns_)
+    brief = lambda i: {"id": i.id, "category": i.category, "text": i.text}  # noqa: E731
+    view = r3.agent_view(valid)
+    cand = _candidate_from_interview(iv.person_id, {"public": [brief(i) for i in view if i.tier == "public"],
+                                                    "ask": [brief(i) for i in view if i.tier == "ask"]})
+    shown = r3.confirm(iid, card_in, x_edit_token)           # vault write and interview drop live in Part 3
+    if cand is not None:
+        _commit_interview(iv.person_id, *cand)
     return shown
 
 
