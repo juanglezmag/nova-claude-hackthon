@@ -6,6 +6,17 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.contracts import Event
+
+
+class EventRecord(BaseModel):
+    """An event the platform runs. Wraps the contract's Event (unchanged); `event.id` is the slug in URLs."""
+    event: Event
+    kind: Literal["default", "test", "demo"] = "demo"
+    join_open: bool = True       # false: POST /events/{slug}/profiles answers 403
+    seeded: bool = True          # true: the fictional seed attendees are in this event
+    created_at: datetime
+
 
 class Intro(BaseModel):
     id: str                      # opaque (uuid4 hex); used by accept and decline
