@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.contracts import Event
 
@@ -51,6 +51,7 @@ class Intro(BaseModel):
     meeting: Meeting | None = None   # only after a double yes
     prep: list[PrepAnswer] = []      # K1: the stand agent's answers, after a double yes
     prep_status: Literal["none", "pending", "done", "failed"] = "none"
+    notes: dict[str, str] = Field(default_factory=dict)   # author id -> free-text way to reach them; only after a double yes
 
 
 class IntroError(Exception):

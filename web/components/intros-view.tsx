@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { acceptIntro, ApiError, declineIntro, getRevealOptions, revealToIntro, type Intro, type SharedItem } from "@/lib/api";
+import { acceptIntro, ApiError, declineIntro, getRevealOptions, revealToIntro, shareNote, type Intro, type SharedItem } from "@/lib/api";
 import { useIntros } from "@/lib/use-intros";
 import { useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
@@ -213,11 +213,10 @@ function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; opt
       <div className="space-y-2">
         <p className="font-display text-base font-bold leading-tight">Share how to reach you</p>
         <p className="text-sm text-ink/80">You both said yes. Share a way to meet.</p>
+        <NoteBox intro={intro} pid={pid} />
+        <p className="pt-2 text-sm font-medium text-neutral-500">Share something private</p>
         {options.length === 0 ? (
-          <p className="text-sm text-neutral-600">
-            Email, LinkedIn, or where you&apos;ll be in the room: add it in your interview and it appears here to share. Nothing is sent
-            unless you tick it.
-          </p>
+          <p className="text-sm text-neutral-500">Your private notes from the interview appear here once you have done it.</p>
         ) : (
           <>
             <p className="text-sm text-neutral-500">Only what you tick is shown, and only to {intro.other_name}.</p>
@@ -249,6 +248,12 @@ function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; opt
           </>
         )}
       </div>
+      {intro.note_from_them && (
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-neutral-500">How to reach {intro.other_name}</p>
+          <p className="whitespace-pre-wrap break-words text-[16px] leading-snug">{intro.note_from_them}</p>
+        </div>
+      )}
       {theirs.length > 0 && (
         <div className="space-y-1">
           <p className="text-sm font-medium text-neutral-500">They shared</p>
@@ -288,6 +293,56 @@ function PrepSection({ intro }: { intro: Intro }) {
         </ul>
       )}
       {answers.length > 0 && <p className="text-xs text-neutral-500">From {answers[0].source}, before your meeting. Their words, not ours.</p>}
+    </div>
+  );
+}
+
+const NOTE_MAX = 300;
+
+/** A free-text way to reach you, for the other person only. Nothing is prefilled or sent unless you write it. */
+function NoteBox({ intro, pid }: { intro: Intro; pid: string }) {
+  const [text, setText] = useState(intro.note_by_you ?? "");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function share() {
+    setSaving(true);
+    setError(null);
+    try {
+      await shareNote(intro.id, pid, text);
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not share.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor={`note-${intro.id}`} className="sr-only">
+        How to reach you
+      </label>
+      <textarea
+        id={`note-${intro.id}`}
+        value={text}
+        maxLength={NOTE_MAX}
+        rows={3}
+        onChange={(e) => {
+          setText(e.target.value);
+          setSaved(false);
+        }}
+        placeholder="Email, LinkedIn, or where you'll be in the room"
+        className="block w-full rounded-lg border border-ink/25 bg-white px-3 py-2 text-base leading-snug sm:text-[15px]"
+      />
+      {error && <ErrorBox message={error} />}
+      <div className="flex items-center gap-3">
+        <Button onClick={share} disabled={saving}>
+          {saving ? "Sharing…" : "Share"}
+        </Button>
+        <span className="text-sm text-neutral-500">{saved ? `Shared with ${intro.other_name}` : `Only ${intro.other_name} sees this.`}</span>
+      </div>
     </div>
   );
 }

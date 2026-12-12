@@ -108,13 +108,13 @@ def test_double_yes_listing_for_both_sides(requester, responder):
     assert r.json()["status"] == "requested"
     iid = r.json()["id"]
 
-    # Before acceptance: the sender sees match_id; the receiver does not. No headline, score or question.
+    # Before acceptance: both sides see match_id (the receiver is one of the two in that match). No headline, score or question.
     pre_sent = listing(requester)[iid]
     pre_recv = listing(responder)[iid]
     assert pre_sent["direction"] == "sent" and pre_sent["status"] == "requested"
     assert pre_recv["direction"] == "received" and pre_recv["status"] == "requested"
     assert set(pre_sent) == BASE_KEYS | {"match_id"}
-    assert set(pre_recv) == BASE_KEYS
+    assert set(pre_recv) == BASE_KEYS | {"match_id"}
     assert pre_sent["other_name"] == NAMES[responder]
     assert pre_recv["other_name"] == NAMES[requester]
 
@@ -136,10 +136,10 @@ def test_double_yes_listing_for_both_sides(requester, responder):
         assert row["score"] == 87
         if pid == "A":
             assert row["first_question"] == "What do you build, B?"
-            assert set(row) == BASE_KEYS | {"match_id", "headline", "score", "first_question", "revealed_by_you", "revealed_by_them", "can_reveal", "meeting"}
+            assert set(row) == BASE_KEYS | {"match_id", "headline", "score", "first_question", "revealed_by_you", "revealed_by_them", "can_reveal", "meeting", "note_by_you", "note_from_them"}
         else:
             assert "first_question" not in row
-            assert set(row) == BASE_KEYS | {"match_id", "headline", "score", "revealed_by_you", "revealed_by_them", "can_reveal", "meeting"}
+            assert set(row) == BASE_KEYS | {"match_id", "headline", "score", "revealed_by_you", "revealed_by_them", "can_reveal", "meeting", "note_by_you", "note_from_them"}
 
 
 def test_empty_headline_is_returned_as_empty_string():

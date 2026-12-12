@@ -541,6 +541,8 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
         row["revealed_by_you"] = _revealed(pid, i.id)
         row["revealed_by_them"] = _revealed(other, i.id)
+        row["note_by_you"] = i.notes.get(pid)
+        row["note_from_them"] = i.notes.get(other)
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
                                                  "proposed_by_you": m.proposed_by == pid}
@@ -548,8 +550,8 @@ def _row(i: intros.Intro, pid: str) -> dict:
             from app.platform import karumi
             row["prep_status"] = karumi.status_of(i)
             row["prep"] = [{"question": x.question, "answer": x.answer, "source": x.source} for x in i.prep]
-    elif sent and i.status == "requested":
-        row["match_id"] = i.match_id
+    elif i.status == "requested" and (sent or pid in (i.a_id, i.b_id)):
+        row["match_id"] = i.match_id                  # the receiver sees it too, if they are one of the two in that match
     return row
 
 
@@ -625,7 +627,8 @@ reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal 
 
 class RevealBody(BaseModel):
     by: str
-    revealed_item_ids: list[str] = Field(default_factory=list, max_length=20)
+    revealed_item_ids: list[str] | None = Field(None, max_length=20)    # None with a note: leave the earlier choice as it is
+    note: str | None = Field(None, max_length=2000)                       # free text, 300 characters once trimmed
 
 
 @app.get("/profiles/{pid}/reveal-options")
@@ -650,16 +653,23 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
     if not auth.has_owner(other):                       # seeded or simulated: accepted by its agent, no person said yes
         raise HTTPException(409, detail={"code": "no_person", "message": "Nobody can read a reveal to this attendee."})
     from app.matching import vault
-    ids = list(dict.fromkeys(body.revealed_item_ids))
-    if not ids and vault.get(body.by) is None:
-        reveal_log.info("reveal intro=%s by=%s to=%s items=- (no vault entry)", iid, body.by, other)
-        return _row(i, body.by)                       # nothing to reveal and no vault entry: nothing to store
-    try:
-        vault.record_reveal(body.by, iid, ids)
-    except ValueError as e:
-        reveal_log.warning("reveal refused intro=%s by=%s items=%s (%s)", iid, body.by, ",".join(ids), e)
-        raise HTTPException(422, detail={"code": "not_your_item", "message": str(e)})
-    reveal_log.info("reveal intro=%s by=%s to=%s items=%s", iid, body.by, other, ",".join(ids) or "-")
+    if body.note is not None and len(" ".join(body.note.split())) > intros.NOTE_MAX:
+        raise HTTPException(422, detail={"code": "note_too_long", "message": f"Keep it to {intros.NOTE_MAX} characters."})
+    if body.revealed_item_ids is not None or body.note is None:
+        ids = list(dict.fromkeys(body.revealed_item_ids or []))
+        if ids or vault.get(body.by) is not None:     # nothing to reveal and no vault entry: nothing to store
+            try:
+                vault.record_reveal(body.by, iid, ids)
+            except ValueError as e:
+                reveal_log.warning("reveal refused intro=%s by=%s items=%s (%s)", iid, body.by, ",".join(ids), e)
+                raise HTTPException(422, detail={"code": "not_your_item", "message": str(e)})
+        reveal_log.info("reveal intro=%s by=%s to=%s items=%s", iid, body.by, other, ",".join(ids) or "-")
+    if body.note is not None:
+        try:
+            i = intros.set_note(iid, body.by, body.note)
+        except intros.IntroError as e:
+            raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
+        reveal_log.info("note intro=%s by=%s to=%s chars=%d", iid, body.by, other, len(i.notes.get(body.by, "")))
     return _row(i, body.by)
 
 

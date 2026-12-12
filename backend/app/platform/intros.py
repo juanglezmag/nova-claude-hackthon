@@ -20,7 +20,7 @@ from app.platform.models import Intro, IntroError, Meeting
 from app.platform.store import store
 
 __all__ = ["Intro", "IntroError", "MAX_PENDING", "find_match", "request", "accept", "decline", "for_person",
-           "propose_meeting", "confirm_meeting"]
+           "propose_meeting", "confirm_meeting", "set_note", "NOTE_MAX"]
 
 MAX_PENDING = 4
 _lock = threading.RLock()                              # re-entrant: K1 updates prep fields under it
@@ -184,6 +184,25 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro
         if m.status == "confirmed":
             return intro
         intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()})})
+        store.intros[intro_id] = intro
+        return intro
+
+
+NOTE_MAX = 300
+
+
+def set_note(intro_id: str, by: str, note: str) -> Intro:
+    """After a double yes, either side leaves a free-text way to be reached. Only the other side reads it.
+    An empty note removes it. Whitespace (and line breaks) collapse to single spaces."""
+    note = " ".join((note or "").split())
+    if len(note) > NOTE_MAX:
+        raise IntroError("note_too_long", f"Keep it to {NOTE_MAX} characters.", 422)
+    with _lock:
+        intro = _accepted_for(intro_id, by)
+        notes = {k: v for k, v in intro.notes.items() if k != by}
+        if note:
+            notes[by] = note
+        intro = intro.model_copy(update={"notes": notes})
         store.intros[intro_id] = intro
         return intro
 

@@ -132,7 +132,7 @@ export interface Intro {
   status: IntroStatus;
   created_at: string;
   decided_at: string | null;
-  match_id?: string; // sent and pending, or accepted
+  match_id?: string; // pending (sent, or received), or accepted
   headline?: string | null; // accepted only
   score?: number; // accepted only
   first_question?: string; // accepted, and only for the side the match was computed for
@@ -141,6 +141,9 @@ export interface Intro {
   revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you
   prep_status?: "pending" | "done" | "failed"; // accepted only, and only when the stand's own agent was asked (K1)
   prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
+  note_by_you?: string | null; // accepted only: the way to reach you that you wrote
+  note_from_them?: string | null; // accepted only: the way to reach them that they wrote
+  // match_id also comes on received pending requests, when you are one of the two in that match
 }
 
 export interface PrepAnswer {
@@ -617,4 +620,13 @@ export function streamLive(handlers: LiveHandlers): () => void {
     finished = true;
     es.close();
   };
+}
+
+/** Leaves (or, with an empty text, removes) your free-text way to be reached. Up to 300 characters; the server trims it. */
+export function shareNote(introId: string, by: string, note: string): Promise<Intro> {
+  return request<Intro>(`/intros/${encodeURIComponent(introId)}/reveal`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by, note }),
+  }));
 }
