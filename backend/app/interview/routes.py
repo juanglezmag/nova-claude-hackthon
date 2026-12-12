@@ -209,12 +209,19 @@ def _check_bounds(card: InterviewCard) -> None:
             raise HTTPException(422, "card item too large")
 
 
-@router.post("/{iid}/confirm")
-def confirm(iid: str, card: InterviewCard, x_edit_token: str | None = Header(None)):
-    iv = _get(iid, x_edit_token)
+def prepare_confirm(iid: str, token: str | None, card: InterviewCard) -> Interview:
+    """Every check confirm runs (owner, interview still open, card owner, bounds), with the same HTTP errors and no
+    writes: Part 4 calls it before building the agent card, so a failure there leaves the interview untouched (#153)."""
+    iv = _get(iid, token)
     if card.person_id != iv.person_id:
         raise HTTPException(422, "card belongs to another person")
     _check_bounds(card)
+    return iv
+
+
+@router.post("/{iid}/confirm")
+def confirm(iid: str, card: InterviewCard, x_edit_token: str | None = Header(None)):
+    iv = prepare_confirm(iid, x_edit_token, card)
     with _lock:
         turns_ = user_turns(iv)
     card = validate_card(card, turns_)
