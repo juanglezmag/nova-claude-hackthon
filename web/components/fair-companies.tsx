@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   getAttendees,
   getEvent,
@@ -148,12 +148,7 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                   <ul className="divide-y divide-line border-y border-line">
                     {team.map((t) => (
                       <li key={t.id} className="flex min-w-0 items-center gap-3 py-2.5">
-                        {t.photo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={t.photo} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                        ) : (
-                          <Avatar name={t.name} />
-                        )}
+                        <PersonPhoto name={t.name} photo={t.photo} />
                         <div className="min-w-0 flex-1">
                           <p title={t.name} className="line-clamp-2 break-words font-medium leading-snug">
                             {t.name}
@@ -211,4 +206,14 @@ export function useFair(slug?: string) {
       }
     : null;
   return { ...state, data };
+}
+
+/** A stand person's LinkedIn photo; their initials when there is none or it fails to load (LinkedIn URLs expire). */
+function PersonPhoto({ name, photo }: { name: string; photo?: string }) {
+  const [broken, setBroken] = useState(false);
+  if (!photo || broken) return <Avatar name={name} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photo} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setBroken(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+  );
 }
