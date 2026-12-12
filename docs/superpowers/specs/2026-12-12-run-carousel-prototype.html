@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipos A · varias conversaciones a la vista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0a0a0a;--mint:#b8f5d0;--mint2:#3ec97a;--line:#e5e5e5;--n50:#fafafa;--n100:#f5f5f5;--n200:#e9e9e9;--n300:#d4d4d4;--n400:#a3a3a3;--n500:#737373;--n600:#525252;--ease:cubic-bezier(.2,.75,.2,1)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#f1f1ef;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+/* prototype chrome */
+.pbar{position:sticky;top:0;z-index:40;background:#f1f1ef;border-bottom:1px solid #dcdcd8}
+.pbar-in{max-width:1240px;margin:0 auto;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.ptitle{font-family:"Space Grotesk";font-weight:700;font-size:15px}
+.ptitle small{display:block;font:400 12.5px Inter;color:var(--n500)}
+.tabs{display:flex;gap:4px;background:#e4e4e0;padding:4px;border-radius:12px}
+.tab{padding:7px 14px;border-radius:9px;font-size:14px;font-weight:500;color:var(--n600);white-space:nowrap}
+.tab b{font-family:"Space Grotesk";margin-right:6px}
+.tab[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px #0002}
+.ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1px solid #d0d0cc;border-radius:9px;overflow:hidden}
+.seg button{padding:6px 10px;font-size:13px;color:var(--n600)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.pbtn{padding:6px 11px;font-size:13px;border:1px solid #d0d0cc;border-radius:9px;background:#fff}
+.layout{max-width:1240px;margin:0 auto;padding:24px 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.layout.phone{grid-template-columns:auto 1fr}
+.note{position:sticky;top:90px;font-size:14px;line-height:1.55;color:#333}
+.note h3{font-family:"Space Grotesk";font-size:20px;margin:0 0 6px}
+.note p{margin:0 0 10px}
+.note .k{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--n500);font-weight:600;margin:16px 0 6px}
+.note ul{margin:0;padding-left:18px}.note li{margin:3px 0}
+.note .src{color:var(--n500);font-size:12.5px}
+.pick{margin-top:16px;width:100%;padding:10px 12px;border-radius:10px;background:var(--ink);color:#fff;font-weight:500;font-size:14px}
+.pick.done{background:var(--mint);color:var(--ink)}
+/* app frame */
+.frame{background:#fff;border:1px solid #dcdcd8;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px -20px #0003}
+.phone .frame{width:390px;border-radius:36px;border:10px solid var(--ink)}
+.anav{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.logo{display:flex;align-items:center;gap:8px;font-family:"Space Grotesk";font-weight:700;font-size:16px}
+.logo i{position:relative;width:30px;height:20px}
+.logo i:before,.logo i:after{content:"";position:absolute;top:0;width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.logo i:after{right:0;background:var(--mint)}
+.phone .logo em{display:none}.logo em{font-style:normal}
+.anav span{font-size:14px;color:var(--n500)}
+.amain{padding:32px 32px 36px}
+.phone .amain{padding:22px 16px 28px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.head h1{font-family:"Space Grotesk";font-weight:700;font-size:36px;line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.phone .head h1{font-size:28px}
+.head p{margin:0;color:var(--n600);max-width:60ch}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;background:var(--ink);color:#fff;font-weight:500;font-size:15px}
+.cta[hidden]{display:none}
+.phone .cta{width:100%;justify-content:center}
+/* explain: what's happening (pull, on demand) */
+.why{margin-top:10px}
+.why summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;font-weight:500;list-style:none;text-decoration:underline;text-decoration-color:#0a0a0a40;text-underline-offset:4px}
+.why summary::-webkit-details-marker{display:none}
+.why summary:before{content:"?";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ink);font-size:11px;font-weight:700;text-decoration:none}
+.why[open] summary{margin-bottom:10px}
+.why ol{margin:0;padding:14px 16px 14px 34px;background:var(--n50);border-radius:12px;font-size:14.5px;max-width:62ch}
+.why li{margin:4px 0}
+/* checklist: the three steps, live */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 20px;padding:0;list-style:none}
+.phone .steps{grid-template-columns:1fr;gap:2px;margin:18px 0 16px}
+.stp{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid var(--line);transition:background .3s,border-color .3s}
+.phone .stp{padding:7px 10px;border:0;border-radius:9px}
+.stp .ic{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 12px "Space Grotesk";border:1.5px solid var(--n300);color:var(--n500);margin-top:1px}
+.stp .tt{font-weight:600;font-size:14.5px;line-height:1.3}
+.stp .sb{font-size:13px;color:var(--n500);line-height:1.35;margin-top:2px}
+.stp.done .ic{background:var(--ink);border-color:var(--ink);color:#fff}
+.stp.active{border-color:var(--ink);background:#fff;box-shadow:0 6px 18px -12px #0005}
+.phone .stp.active{background:var(--n50);box-shadow:none}
+.stp.active .ic{border-color:var(--ink);color:var(--ink);position:relative}
+.stp.active .ic:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--ink);animation:ring 1.6s infinite}
+@keyframes ring{from{opacity:.6;transform:scale(.8)}to{opacity:0;transform:scale(1.25)}}
+.stp.pending .tt{color:var(--n500)}
+.phone .stp.pending .sb,.phone .stp.done .sb{display:none}
+/* card */
+.vp{position:relative;overflow:hidden;transition:height .5s var(--ease);touch-action:pan-y}
+.card{position:absolute;top:0;left:0;display:flex;flex-direction:column;border:1px solid #0a0a0a24;border-radius:16px;background:#fff;overflow:hidden;
+  transition:transform .55s var(--ease),width .55s var(--ease),height .55s var(--ease),opacity .4s,border-color .3s,box-shadow .3s}
+.card.live{border-color:var(--ink)}
+.card.match{border-color:var(--ink)}
+.card header{display:flex;align-items:center;gap:11px;padding:14px 16px 11px}
+.nm{font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl{font-size:13px;color:var(--n500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid #0a0a0a26;background:#fff;font:700 12.5px "Space Grotesk"}
+.av.lit{background:var(--mint);border-color:transparent}
+.stl{display:flex;gap:9px;align-items:flex-start;padding:9px 16px;font-size:13.5px;line-height:1.4;background:var(--n50);border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:40px}
+.stl .sd{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--n300)}
+.stl.talking .sd,.stl.judging .sd{background:var(--ink);animation:pulse 1.2s infinite}
+.stl.match{background:var(--mint);border-color:transparent}.stl.match .sd{background:var(--ink)}
+.stl.nomatch{background:var(--n100)}.stl.nomatch .sd{background:var(--ink)}
+.stl b{font-weight:600}
+.stl span.t{min-width:0}
+@keyframes pulse{50%{opacity:.25}}
+.msgs{flex:1;min-height:0;overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;justify-content:flex-end;gap:11px;-webkit-mask-image:linear-gradient(#0000 0,#000 44px);mask-image:linear-gradient(#0000 0,#000 44px)}
+.who{font-size:12px;font-weight:500;color:var(--n500);margin-bottom:3px}
+.who em{font-style:normal;color:var(--n400)}
+.m{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.m.me{align-items:flex-end}
+.b{max-width:88%;padding:8px 13px;border-radius:17px 17px 17px 6px;background:var(--n100);white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.48}
+.m.me .b{background:var(--ink);color:#fff;border-radius:17px 17px 6px 17px}
+.compact .b{font-size:13.5px}
+.compact .who em{display:none}
+.rise{animation:rise .3s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.typing{display:inline-flex;gap:4px;padding:10px 13px;border-radius:17px 17px 17px 6px;background:var(--n100)}
+.m.me .typing{background:var(--ink);border-radius:17px 17px 6px 17px}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--ink);animation:blink 1.2s infinite both}
+.m.me .typing span{background:#fff}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.cfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--n500)}
+.link{font-size:14px;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:#0a0a0a40;text-underline-offset:4px;white-space:nowrap}
+.link:hover{text-decoration-color:var(--ink)}
+.compact .cfoot .cnt{display:none}
+/* A2: side cards are quieter but readable */
+.card.side{cursor:pointer;opacity:.92}
+.card.side:hover{opacity:1;box-shadow:0 10px 24px -18px #0006}
+.card.off{opacity:0;pointer-events:none}
+.card.center{box-shadow:0 22px 44px -26px #0006}
+/* navigation: faces, not dots */
+.nav{display:flex;align-items:center;gap:10px;margin-top:16px}
+.arrow{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid #0a0a0a26;display:flex;align-items:center;justify-content:center;font-size:17px;background:#fff}
+.arrow:hover:not(:disabled){border-color:var(--ink)}
+.arrow:disabled{opacity:.3;cursor:default}
+.strip{flex:1;position:relative;display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px}
+.win{position:absolute;top:0;bottom:0;border-radius:12px;background:var(--n100);transition:left .5s var(--ease),width .5s var(--ease);z-index:0}
+.face{position:relative;z-index:1;flex:1 0 64px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border-radius:10px;min-width:64px;transition:transform .55s var(--ease)}
+.face:hover .fn{text-decoration:underline}
+.face .fa{position:relative}
+.face .av{width:32px;height:32px;font-size:11px}
+.face .dot{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;background:var(--n300)}
+.face .dot.talking,.face .dot.judging{background:var(--ink);animation:pulse 1.2s infinite}
+.face .dot.match{background:var(--mint2)}.face .dot.nomatch{background:var(--ink)}
+.fn{font-size:12.5px;font-weight:500;line-height:1.1;white-space:nowrap}
+.fs{font-size:11px;color:var(--n500);line-height:1.1;white-space:nowrap}
+.face.cur .fn{font-weight:700}
+.phone .win{display:none!important}
+.phone .face.cur{background:var(--n100)}
+.under{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--n500);min-height:30px}
+.jump{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;padding:5px 12px;border-radius:99px;background:var(--ink);color:#fff;animation:rise .3s var(--ease) both}
+.jump:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mint);animation:pulse 1.2s infinite}
+.ghost{font-size:13px;font-weight:500;padding:5px 12px;border-radius:99px;border:1px solid #0a0a0a26;white-space:nowrap}
+.ghost:hover{border-color:var(--ink)}
+/* A2 narrator */
+.narr{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;margin:20px 0 18px;border-radius:14px;background:var(--ink);color:#fff}
+.narr .lb{flex:none;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--mint);padding-top:3px;display:flex;align-items:center;gap:7px}
+.narr .lb:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mint);animation:pulse 1.2s infinite}
+.narr .tx{flex:1;min-width:0;font:500 17px/1.35 "Space Grotesk"}
+.narr .tx small{display:block;font:400 13px Inter;color:#ffffffa0;margin-top:3px}
+.narr .nx{flex:none;align-self:center;font-size:13px;font-weight:500;padding:6px 12px;border-radius:99px;background:var(--mint);color:var(--ink);white-space:nowrap}
+.phone .narr{flex-direction:column;gap:6px}.phone .narr .nx{align-self:flex-start}
+.phone .narr .tx{font-size:15.5px}
+/* sheet */
+.scrim{position:fixed;inset:0;background:#0a0a0a59;z-index:60;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:61;top:0;right:0;bottom:0;width:min(560px,100%);background:#fff;display:flex;flex-direction:column;transform:translateX(102%);transition:transform .45s var(--ease);box-shadow:-20px 0 60px -30px #0006}
+.sheet.open{transform:none}
+body.phonemode .sheet{top:auto;left:50%;right:auto;width:390px;height:88vh;border-radius:22px 22px 0 0;transform:translate(-50%,102%)}
+body.phonemode .sheet.open{transform:translate(-50%,0)}
+.sh-top{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.sh-nav{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:var(--n500);font-variant-numeric:tabular-nums}
+.sh-nav .arrow{width:34px;height:34px;font-size:15px}
+.sh-body{flex:1;overflow-y:auto;padding:18px 20px 30px;display:flex;flex-direction:column;gap:13px}
+.sh-res{border-radius:14px;padding:16px;margin-top:10px;background:var(--n50)}
+.sh-res.good{background:var(--mint)}
+.sh-res h4{margin:0 0 8px;font:700 18px "Space Grotesk"}
+.sh-res ul{margin:0;padding-left:18px;font-size:14.5px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="pbar"><div class="pbar-in">
+  <div class="ptitle">Variantes de A: varias conversaciones a la vista y explicar qué pasa<small>Pantalla /run/{pid}. Datos simulados en directo. Nada se mueve solo.</small></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" data-v="A4"><b>A4</b>Pasos + foco</button>
+    <button class="tab" data-v="A1"><b>A1</b>Tres a la vista</button>
+    <button class="tab" data-v="A2"><b>A2</b>Foco y dos al lado</button>
+    <button class="tab" data-v="A3"><b>A3</b>Lo vivo, delante</button>
+  </div>
+  <div class="ctrls">
+    <div class="seg" id="dev"><button data-d="desk" aria-pressed="true">Escritorio</button><button data-d="phone" aria-pressed="false">Móvil</button></div>
+    <div class="seg" id="spd"><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button></div>
+    <button class="pbtn" id="restart">↺ Reiniciar</button>
+    <button class="pbtn" id="end">Saltar al final</button>
+  </div>
+</div></div>
+
+<div class="layout" id="layout">
+  <div class="frame">
+    <div class="anav"><div class="logo"><i></i><em>Agent networking</em></div><span>My profile</span></div>
+    <div class="amain">
+      <div class="head">
+        <div><h1 id="title"></h1><p id="subtitle"></p>
+          <details class="why"><summary>What's happening here?</summary>
+            <ol>
+              <li>Everyone here sent an agent. <b>Yours speaks for you</b>, using only what you told it in the interview. Theirs speaks for them.</li>
+              <li>Your agent talks to each person's agent for a minute, to see if a meeting is worth it for both of you.</li>
+              <li>Then it decides: <b>worth meeting</b>, or a <b>no</b> that saves you the time. You can read every word.</li>
+              <li>No one is introduced unless both of you say yes.</li>
+            </ol>
+          </details>
+        </div>
+        <a class="cta" id="cta" hidden>See who to meet</a>
+      </div>
+      <div id="view"></div>
+    </div>
+  </div>
+  <aside class="note" id="note"></aside>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-label="Full conversation"><div class="sh-top" id="shTop"></div><div class="stl" id="shStl"></div><div class="sh-body" id="shBody"></div></section>
+
+<script>
+/* ===== data ===== */
+const T=[
+ {name:"Sara Okafor",headline:"ML engineer · LLM evaluation",topic:"whether Sara wants to co-found",score:91,match:true,
+  reasons:["Wants to co-found and has shipped LLM evals in production","Free from January, based in Madrid","Asked for a call this week"],
+  turns:[[1,"Hi! Álvaro is building an AI recruiting tool and is looking for an ML engineer to co-found it. What is Sara working on right now?"],[0,"She leads evaluation for LLM features at a fintech. Two years building eval pipelines, and she wants to start something of her own next year."],[1,"That's exactly the gap. The hardest part for us is judging whether a match is good. Would she care about evaluation as the core of a product?"],[0,"Very much. She says evals are where most AI products quietly fail. Is it equity, salary, or both?"],[1,"Equity-led cofounder role, small salary once the pre-seed closes. Madrid or remote."],[0,"She's in Madrid and free from January. She'd like a 30-minute call this week."]]},
+ {name:"Marc Vidal",headline:"Founder · climate fintech",topic:"whether Marc's team could use the product",score:34,match:false,
+  reasons:["Looking for investors, Álvaro is not investing","No overlap in what either needs now"],
+  turns:[[1,"Hi Marc's agent. Álvaro wants to meet technical people and early design partners for an AI hiring tool."],[0,"Marc is raising a seed round for a carbon accounting app. He's mostly here to meet investors."],[1,"Álvaro isn't investing. Would Marc's team use an AI tool to hire engineers?"],[0,"Not for a while, they hired their whole team last quarter."],[1,"Understood. Then a meeting wouldn't be the best use of either's time today."],[0,"Agreed. Good luck with the build."]]},
+ {name:"Inés Romero",headline:"Product designer · freelance",topic:"whether Inés would be a design partner",score:74,match:true,
+  reasons:["Designs hiring flows for two HR startups","Open to being a design partner for a few weeks"],
+  turns:[[1,"Hi! Álvaro is looking for early design partners for an AI recruiting product. Does Inés work on hiring tools?"],[0,"Two of her current clients are HR startups. She designed the candidate flow for one of them."],[1,"Great. We need someone to test the first flows with real recruiters. Is she open to a short paid engagement?"],[0,"Yes, a few weeks in February would fit. She'd want to see the product first."],[1,"There's a working demo. Álvaro can show it in ten minutes at the event."],[0,"Then yes, worth meeting. She'll be near the design stands after lunch."]]},
+ {name:"Pablo Ruiz",headline:"Associate · early-stage fund",topic:"whether Pablo's fund looks at HR tech",score:41,match:false,
+  reasons:["The fund doesn't invest in HR tech","Could be useful later, not today"],
+  turns:[[1,"Hi Pablo's agent. Álvaro will raise a pre-seed in spring. Does Pablo's fund look at HR tech?"],[0,"Not really. They focus on developer tools and infrastructure."],[1,"The product is an AI agent platform underneath. Is that closer?"],[0,"Closer, but the buyer is HR, and that's outside the thesis."],[1,"Fair. Would Pablo want to hear about it once there's traction?"],[0,"Happy to get an update in a few months. No meeting needed today."]]},
+ {name:"Lucía Herrera",headline:"Head of Data · logistics scale-up",topic:"whether Lucía's team would run a pilot",score:82,match:true,
+  reasons:["Hiring 6 data engineers this quarter, the exact first use case","Would pilot with her team"],
+  turns:[[1,"Hi! Álvaro is building an AI tool that screens and matches technical candidates. Is Lucía hiring?"],[0,"Six data engineers this quarter. Screening is eating her team's week."],[1,"That's the first use case. Would she try a pilot with one of those roles?"],[0,"Maybe. Her worry is candidates getting a worse experience. How does it treat them?"],[1,"Every candidate gets a reason, never a silent no. And a human always makes the final call."],[0,"That's what she needs to hear. Worth meeting, she'd pilot with one role."]]},
+ {name:"Tomás Lindqvist",headline:"CTO · warehouse robotics",topic:"whether Tomás's team is hiring",score:22,match:false,
+  reasons:["Looking for robotics hardware partners","No hiring needs in the next six months"],
+  turns:[[1,"Hi Tomás's agent. Álvaro is looking for ML engineers and early customers for AI hiring."],[0,"Tomás is here for hardware partners, sensors mainly."],[1,"Is his team growing this year?"],[0,"No, the team is set for the next six months."],[1,"Then there's nothing to meet about today. Thanks!"],[0,"Thanks, likewise."]]},
+];
+const N=T.length, STEP=3, LEAD=2, JUDGE=4, STAGGER=4, GRACE=4;
+const startOf=i=>i*STAGGER, lastAt=i=>startOf(i)+LEAD+STEP*(T[i].turns.length-1), resultAt=i=>lastAt(i)+JUDGE;
+const END=Math.max(...T.map((_,i)=>resultAt(i)));
+function derive(i,tick){
+  const t=T[i],n=t.turns.length,s=startOf(i);
+  if(tick<s) return {shown:0,stage:"waiting",typing:false};
+  const shown=Math.max(0,Math.min(n,Math.floor((tick-s-LEAD)/STEP)+1));
+  if(shown<n){const next=s+LEAD+STEP*shown;return {shown,stage:"talking",typing:next-tick<=2};}
+  if(tick<resultAt(i)) return {shown,stage:"judging",typing:false};
+  return {shown,stage:t.match?"match":"nomatch",typing:false};
+}
+const fin=d=>d.stage==="match"||d.stage==="nomatch";
+const isLive=d=>d.stage==="talking"||d.stage==="judging";
+const first=n=>n.split(" ")[0];
+const ini=n=>n.split(" ").map(w=>w[0]).filter((_,k,a)=>k===0||k===a.length-1).join("");
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const av=(n,cls="")=>`<span class="av ${cls}" aria-hidden="true">${ini(n)}</span>`;
+const SHORT={waiting:"Up next",talking:"Talking",judging:"Deciding",match:"Worth meeting",nomatch:"Said no"};
+
+/* Status copy: action + what it is checking, never a bare "Talking". */
+function status(i,d){
+  const t=T[i],f=first(t.name);
+  if(d.stage==="waiting") return `<b>Up next.</b> Your agent will check ${t.topic}.`;
+  if(d.stage==="talking"){
+    if(d.typing){const me=t.turns[d.shown][0]; return me?`<b>Your agent is writing</b>, checking ${t.topic}.`:`<b>${f}'s agent is answering</b> for ${f}.`;}
+    return `<b>Checking</b> ${t.topic}.`;
+  }
+  if(d.stage==="judging") return `<b>Your agent is deciding</b> from the whole conversation.`;
+  if(d.stage==="match") return `<b>Worth meeting.</b> ${esc(t.reasons[0])}.`;
+  return `<b>Said no for you.</b> ${esc(t.reasons[0])}.`;
+}
+function bubbles(i,d,{grew=false}={}){
+  const t=T[i],f=first(t.name); let h="",seenMe=false,seenThem=false;
+  for(let k=0;k<d.shown;k++){const [me,txt]=t.turns[k];
+    let who=me?"Your agent":`${f}'s agent`;
+    if(me&&!seenMe){who+=` <em>· speaks for you</em>`;seenMe=true;} if(!me&&!seenThem){who+=` <em>· speaks for ${f}</em>`;seenThem=true;}
+    h+=`<div class="m ${me?"me":""} ${grew&&k===d.shown-1?"rise":""}"><div class="who">${who}</div><div class="b">${esc(txt)}</div></div>`;}
+  if(d.typing){const me=t.turns[d.shown][0]; h+=`<div class="m ${me?"me":""}"><div class="typing" aria-label="Typing"><span></span><span></span><span></span></div></div>`;}
+  if(d.stage==="waiting") h+=`<p style="margin:0;color:var(--n500);font-size:14px">The conversation will appear here when it starts.</p>`;
+  return h;
+}
+function cardInner(i,d,{compact=false,grew=false}={}){
+  const t=T[i];
+  return `<header>${av(t.name,d.stage==="match"?"lit":"")}<div style="min-width:0;flex:1"><div class="nm">${t.name}</div><div class="hl">${t.headline}</div></div></header>
+  <div class="stl ${d.stage}"><span class="sd"></span><span class="t">${status(i,d)}</span></div>
+  <div class="msgs">${bubbles(i,d,{grew})}</div>
+  <div class="cfoot"><span class="cnt">${d.shown} of ${t.turns.length} messages</span><button class="link" data-open="${i}">Read all →</button></div>`;
+}
+
+/* ===== state ===== */
+let tick=-1,speed=1,timer=null,D=T.map(()=>derive(0,-1)),variant="A4",phone=false,sheetI=null,picked=null;
+const $=(s,el=document)=>el.querySelector(s),$$=(s,el=document)=>[...el.querySelectorAll(s)];
+
+function header(){
+  const done=D.filter(fin).length,m=D.filter(d=>d.stage==="match").length,all=D.every(fin),started=D.some(d=>d.stage!=="waiting");
+  $("#title").textContent=all?`${m} people worth meeting`:"Your agent is meeting people";
+  $("#subtitle").textContent=all?`Your agent talked to ${N} people's agents and said no to ${N-m} for you. Read any conversation to see why.`
+    :`Your agent is talking to the agents of ${N} people picked for you, then it tells you who's worth meeting.`;
+  $("#cta").hidden=!all;
+}
+function stepsHTML(){
+  const done=D.filter(fin).length,live=D.filter(isLive).length,all=D.every(fin),started=D.some(d=>d.stage!=="waiting");
+  const st=[
+    {s:started?"done":"active",t:`Picked ${N} people for you`,b:"From the people here, by what you said in the interview."},
+    {s:all?"done":started?"active":"pending",t:"Your agent talks to their agents",b:all?`${N} conversations finished.`:started?`${done} of ${N} finished${live?` · ${live} talking now`:""}.`:"One by one, a minute each."},
+    {s:all?"active":"pending",t:"You see who's worth meeting",b:all?`${D.filter(d=>d.stage==="match").length} worth meeting. You decide whether to meet.`:"With the reasons, and every word they said."}];
+  return st.map((x,k)=>`<li class="stp ${x.s}"><span class="ic">${x.s==="done"?"✓":k+1}</span><div><div class="tt">${x.t}</div><div class="sb">${x.b}</div></div></li>`).join("");
+}
+
+/* ===== shared row engine (A1, A3) and focus engine (A2) ===== */
+function makeRow({sorted}){
+  return {
+    start:0,grid:false,sig:[],
+    order(){ if(!sorted) return T.map((_,i)=>i);
+      const rank=i=>{const d=D[i]; if(isLive(d)||(fin(d)&&tick-resultAt(i)<GRACE)) return 0; if(d.stage==="waiting") return 1; return d.stage==="match"?2:3;};
+      const all=D.every(fin)&&T.every((_,i)=>tick-resultAt(i)>=GRACE);
+      return T.map((_,i)=>i).sort((a,b)=>all?(rank(a)-rank(b)||T[b].score-T[a].score):(rank(a)-rank(b)||startOf(a)-startOf(b)));},
+    k(){const W=$("#vp").clientWidth; return W>=780?3:W>=520?2:1;},
+    mount(root){
+      this.sig=[];this.start=0;this.grid=false;
+      root.innerHTML=`<ol class="steps" id="steps"></ol>
+        <div class="vp" id="vp">${T.map((_,i)=>`<article class="card" data-i="${i}"></article>`).join("")}</div>
+        <div class="nav"><button class="arrow" id="prev" aria-label="Previous">←</button><div class="strip" id="strip"><span class="win" id="win"></span>${T.map((_,i)=>`<button class="face" data-i="${i}"></button>`).join("")}</div><button class="arrow" id="next" aria-label="Next">→</button></div>
+        <div class="under"><span id="count"></span><span style="display:flex;gap:8px;align-items:center"><span id="jumpw"></span>${sorted?`<button class="ghost" id="gridBtn">See all ${N}</button>`:""}</span></div>`;
+      $("#vp").addEventListener("click",e=>{const o=e.target.closest("[data-open]"); if(o) openSheet(+o.dataset.open);});
+      $$(".face").forEach(b=>b.onclick=()=>this.show(+b.dataset.i));
+      $("#prev").onclick=()=>this.move(-1); $("#next").onclick=()=>this.move(1);
+      if(sorted) $("#gridBtn").onclick=()=>{this.grid=!this.grid; this.layout(); this.update(true);};
+      swipe($("#vp"),dir=>this.move(dir));
+    },
+    move(dir){const k=this.k(); this.start=Math.max(0,Math.min(N-k,this.start+dir)); this.layout(); this.update(true);},
+    show(i){if(this.grid){openSheet(i);return;} const k=this.k(),p=this.order().indexOf(i); if(p<this.start) this.start=p; else if(p>=this.start+k) this.start=p-k+1; this.layout(); this.update(true);},
+    layout(){
+      const vp=$("#vp"); if(!vp) return; const W=vp.clientWidth,k=this.k(),gap=14,ord=this.order();
+      this.start=Math.max(0,Math.min(Math.max(0,N-k),this.start));
+      if(this.grid){
+        const cols=phone?1:3,cw=(W-gap*(cols-1))/cols,h=phone?250:270;
+        ord.forEach((i,p)=>{const c=$(`.card[data-i="${i}"]`);c.classList.add("compact");c.style.width=cw+"px";c.style.height=h+"px";
+          c.style.transform=`translate(${(p%cols)*(cw+gap)}px,${Math.floor(p/cols)*(h+gap)}px)`;c.style.opacity=1;});
+        vp.style.height=(Math.ceil(N/cols)*(h+gap)-gap)+"px"; return;
+      }
+      const peek=k===1?0.16:0.2, cw=(W-gap*k)/(k+peek), h=k===1?440:k===2?430:420;
+      ord.forEach((i,p)=>{const c=$(`.card[data-i="${i}"]`);c.classList.toggle("compact",k===3);c.style.width=cw+"px";c.style.height=h+"px";
+        c.style.transform=`translate(${(p-this.start)*(cw+gap)}px,0)`;c.style.opacity=(p<this.start-1||p>this.start+k)?0:1;});
+      vp.style.height=h+"px";
+    },
+    update(force){
+      $("#steps").innerHTML=stepsHTML();
+      const ord=this.order(),k=this.k();
+      if(sorted) this.layout();
+      $$(".card").forEach(c=>{const i=+c.dataset.i,d=D[i],s=[d.shown,d.stage,d.typing,c.classList.contains("compact")].join();
+        c.classList.toggle("live",isLive(d)); c.classList.toggle("match",d.stage==="match");
+        if(this.sig[i]===s&&!force) return; const grew=this.sig[i]&&d.shown>+this.sig[i].split(",")[0]; this.sig[i]=s;
+        c.innerHTML=cardInner(i,d,{grew});});
+      // faces follow the same order as the cards
+      const strip=$("#strip"),fw=strip.clientWidth/N;
+      $$(".face").forEach(b=>{const i=+b.dataset.i,d=D[i],p=ord.indexOf(i);b.style.order=p+1;
+        b.classList.toggle("cur",!this.grid&&p>=this.start&&p<this.start+k);
+        b.innerHTML=`<span class="fa">${av(T[i].name,d.stage==="match"?"lit":"")}<span class="dot ${d.stage}"></span></span><span class="fn">${first(T[i].name)}</span><span class="fs">${SHORT[d.stage]}</span>`;});
+      const w=$("#win"); w.style.display=this.grid?"none":"block"; w.style.left=(this.start*(100/N))+"%"; w.style.width=(k*(100/N))+"%";
+      $("#prev").disabled=this.grid||this.start<=0; $("#next").disabled=this.grid||this.start>=N-k;
+      $("#count").textContent=this.grid?`All ${N} conversations`:k===1?`${this.start+1} of ${N}`:`${this.start+1}–${Math.min(N,this.start+k)} of ${N}`;
+      if(sorted){$("#gridBtn").textContent=this.grid?"Back to the carousel":`See all ${N}`;}
+      // live conversations outside the view: offer the jump, never move by ourselves
+      const out=ord.filter((i,p)=>isLive(D[i])&&(this.grid?false:(p<this.start||p>=this.start+k)));
+      const jw=$("#jumpw"); const key=out.join();
+      if(jw.dataset.k!==key){jw.dataset.k=key; jw.innerHTML=out.length?`<button class="jump">Talking now: ${out.map(i=>first(T[i].name)).join(", ")} →</button>`:"";
+        if(out.length) jw.firstChild.onclick=()=>this.show(out[0]);}
+    }
+  };
+}
+function makeFocus(opts={}){
+  const rel=(i,c)=>{if(!opts.circular) return i-c; let r=((i-c)%N+N)%N; if(r>N/2) r-=N; return r;};
+  return {
+    idx:0,sig:[],
+    mount(root){
+      this.sig=[];this.idx=0;
+      root.innerHTML=`${opts.steps?'<ol class="steps" id="steps"></ol>':""}<div class="narr" id="narr"></div>
+        <div class="vp" id="vp">${T.map((_,i)=>`<article class="card" data-i="${i}"></article>`).join("")}</div>
+        <div class="nav"><button class="arrow" id="prev" aria-label="Previous">←</button><div class="strip" id="strip">${T.map((_,i)=>`<button class="face" data-i="${i}"></button>`).join("")}</div><button class="arrow" id="next" aria-label="Next">→</button></div>
+        <div class="under"><span id="count"></span><span></span></div>`;
+      $("#vp").addEventListener("click",e=>{const o=e.target.closest("[data-open]"); if(o){openSheet(+o.dataset.open);return;} const c=e.target.closest(".card"); if(c&&+c.dataset.i!==this.idx) this.show(+c.dataset.i);});
+      $$(".face").forEach(b=>b.onclick=()=>this.show(+b.dataset.i));
+      $("#prev").onclick=()=>this.show(this.idx-1); $("#next").onclick=()=>this.show(this.idx+1);
+      swipe($("#vp"),dir=>this.show(this.idx+dir));
+    },
+    show(i){this.idx=opts.circular?((i%N)+N)%N:Math.max(0,Math.min(N-1,i)); this.layout(); this.update(true);},
+    layout(){
+      const vp=$("#vp"); if(!vp) return; const W=vp.clientWidth,gap=14;
+      const cw=phone?W*0.8:Math.min(500,W*0.46), sw=phone?cw*0.9:(W-cw-2*gap)/2, ch=phone?460:450, sh=phone?400:390;
+      T.forEach((_,i)=>{const c=$(`.card[data-i="${i}"]`),r=rel(i,this.idx);
+        c.classList.toggle("center",r===0); c.classList.toggle("side",Math.abs(r)===1); c.classList.toggle("off",Math.abs(r)>1); c.classList.toggle("compact",r!==0);
+        let x,w=r===0?cw:sw,h=r===0?ch:sh,y=r===0?0:(ch-sh)/2;
+        if(r===0) x=(W-cw)/2; else if(r<0) x=(W-cw)/2-gap-sw+(r+1)*(sw+gap); else x=(W+cw)/2+gap+(r-1)*(sw+gap);
+        c.style.width=w+"px";c.style.height=h+"px";c.style.transform=`translate(${x}px,${y}px)`;});
+      vp.style.height=ch+"px";
+    },
+    update(force){
+      $$(".card").forEach(c=>{const i=+c.dataset.i,d=D[i],s=[d.shown,d.stage,d.typing,c.classList.contains("compact")].join();
+        c.classList.toggle("live",isLive(d)); c.classList.toggle("match",d.stage==="match");
+        if(this.sig[i]===s&&!force) return; const grew=this.sig[i]&&d.shown>+this.sig[i].split(",")[0]; this.sig[i]=s; c.innerHTML=cardInner(i,d,{grew});});
+      $$(".face").forEach(b=>{const i=+b.dataset.i,d=D[i];b.classList.toggle("cur",i===this.idx);
+        b.innerHTML=`<span class="fa">${av(T[i].name,d.stage==="match"?"lit":"")}<span class="dot ${d.stage}"></span></span><span class="fn">${first(T[i].name)}</span><span class="fs">${SHORT[d.stage]}</span>`;
+        b.style.background=i===this.idx?"var(--n100)":"";});
+      $("#prev").disabled=!opts.circular&&this.idx<=0; $("#next").disabled=!opts.circular&&this.idx>=N-1;
+      if(opts.steps) $("#steps").innerHTML=stepsHTML();
+      $("#count").textContent=`${this.idx+1} of ${N} · ${T[this.idx].name}`;
+      // narrator: plain sentence about the one in focus, plus what else is going on
+      const d=D[this.idx],t=T[this.idx],f=first(t.name),others=D.filter((x,j)=>j!==this.idx&&isLive(x)).length,done=D.filter(fin).length;
+      const all=D.every(fin);
+      const say= all?`All done. ${D.filter(x=>x.stage==="match").length} of ${N} are worth meeting, and your agent said no to the rest for you.`
+        : d.stage==="waiting"?`${f} is up next. Your agent will check ${t.topic}.`
+        : d.stage==="talking"?(d.typing&&!t.turns[d.shown][0]?`${f}'s agent is answering for ${f}. Your agent is checking ${t.topic}.`:`Your agent is checking ${t.topic}.`)
+        : d.stage==="judging"?`Your agent is reading its conversation with ${f}'s agent to decide.`
+        : d.stage==="match"?`Worth meeting: ${f}. ${t.reasons[0]}.`:`Your agent said no to ${f} for you. ${t.reasons[0]}.`;
+      const nextLive=[...Array(N).keys()].find(j=>j!==this.idx&&isLive(D[j]));
+      const sub=all?"Read any conversation to see why.":`${done} of ${N} finished${others?` · ${others} more talking now`:""}.`;
+      const html=`<span class="lb">${all?"Done":"Right now"}</span><div class="tx">${esc(say)}<small>${sub}</small></div>${fin(d)&&nextLive!==undefined?`<button class="nx" id="nx">Next: ${first(T[nextLive].name)} is talking →</button>`:""}`;
+      const n=$("#narr"); n.style.display=(opts.steps&&(narrMode==="off"||(narrMode==="live"&&all)))?"none":""; if(n.dataset.h!==html){n.dataset.h=html; n.innerHTML=html; const b=$("#nx"); if(b) b.onclick=()=>this.show(nextLive);}
+    }
+  };
+}
+let narrMode="live";
+const V={A4:makeFocus({circular:true,steps:true}),A1:makeRow({sorted:false}),A2:makeFocus(),A3:makeRow({sorted:true})};
+
+/* ===== sheet ===== */
+let shSig="";
+function openSheet(i){sheetI=i;shSig="";$("#sheet").classList.add("open");$("#scrim").classList.add("open");sheetUpdate(true);}
+function closeSheet(){sheetI=null;$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");}
+function sheetGo(dir){sheetI=(sheetI+dir+N)%N; V[variant].show&&V[variant].show(sheetI); sheetUpdate(true);}
+function sheetUpdate(force){
+  if(sheetI===null) return; const i=sheetI,d=D[i],t=T[i],s=[i,d.shown,d.stage,d.typing].join(); if(!force&&s===shSig) return;
+  const body=$("#shBody"),atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<40,same=shSig.split(",")[0]==i; shSig=s;
+  $("#shTop").innerHTML=`${av(t.name,d.stage==="match"?"lit":"")}<div style="min-width:0"><div class="nm">${t.name}</div><div class="hl">${t.headline}</div></div>
+    <div class="sh-nav"><button class="arrow" onclick="sheetGo(-1)" aria-label="Previous">←</button>${i+1}/${N}<button class="arrow" onclick="sheetGo(1)" aria-label="Next">→</button><button class="arrow" onclick="closeSheet()" aria-label="Close">✕</button></div>`;
+  $("#shStl").className="stl "+d.stage; $("#shStl").innerHTML=`<span class="sd"></span><span class="t">${status(i,d)}</span>`;
+  body.innerHTML=`${bubbles(i,d)}${fin(d)?`<div class="sh-res ${t.match?"good":""}"><h4>${t.match?"Worth meeting":"Your agent said no"} · ${t.score}/100</h4><ul>${t.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>`:""}`;
+  if(!same) body.scrollTop=0; else if(atBottom) body.scrollTop=body.scrollHeight;
+}
+$("#scrim").onclick=closeSheet;
+
+/* ===== loop & chrome ===== */
+function step(){ if(tick>END+GRACE+1){clearInterval(timer);timer=null;return;} tick++; D=T.map((_,i)=>derive(i,tick)); header(); V[variant].update(false); sheetUpdate(false);}
+function run(){clearInterval(timer);timer=setInterval(step,900/speed);}
+function mount(){V[variant].mount($("#view")); V[variant].layout(); header(); V[variant].update(true); note(); $$(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===variant));}
+function restart(){tick=-1;D=T.map(()=>derive(0,-1));mount();run();step();}
+function swipe(el,cb){let x0=null;el.addEventListener("pointerdown",e=>{x0=e.clientX});el.addEventListener("pointerup",e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>45)cb(dx<0?1:-1);});}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet(); if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const dir=e.key==="ArrowRight"?1:-1; if(sheetI!==null) sheetGo(dir); else if(V[variant].move) V[variant].move(dir); else V[variant].show(V[variant].idx+dir);}});
+
+const COMMON=`<div class="k">En las tres (por la investigación)</div><ul>
+<li><b>Nada se mueve solo.</b> Si hay conversaciones en marcha fuera de la vista, aparece «Talking now: … →» y tú decides. <span class="src">NN/g: no auto-avanzar en móvil.</span></li>
+<li><b>Caras en vez de puntos.</b> Cada conversación se ve con su cara, su nombre y su estado. <span class="src">NN/g: los puntos avisan poco y nadie adivina qué hay detrás.</span></li>
+<li><b>Siempre asoma la siguiente tarjeta.</b> <span class="src">NN/g: enseñar parte del siguiente es la señal más fuerte de que hay más.</span></li>
+<li><b>Estado con verbo y objeto</b>: «Checking whether Sara wants to co-found», no «Talking». <span class="src">Smashing 2026: acción + qué + límites.</span></li>
+<li><b>Los 3 pasos arriba</b> dicen en qué punto va todo, y «speaks for you / for Sara» en el primer mensaje de cada lado.</li>
+<li><b>Nada de guía superpuesta</b>: «What's happening here?» se abre solo si lo pides. <span class="src">NN/g: con tutorial 91 % de éxito, sin él 94 %.</span></li></ul>
+<div class="k">Copy por validar</div><p style="margin:0">«No one is introduced unless both of you say yes» sale de las presentaciones con doble sí de la plataforma. Conviene confirmarlo con Emilio.</p>`;
+const NOTES={
+ A4:{t:"A4 · Pasos + foco",p:"La mezcla de lo que elegiste: los 3 pasos de arriba sin tocar, y debajo el foco con dos al lado de A2. Ahora el carrusel da la vuelta: a la izquierda de la primera aparece la última, así nunca queda un hueco.",
+   g:["Nunca queda un lado vacío","Los pasos dicen en qué punto va todo y el narrador qué pasa en la del centro"],l:["Pasos y narrador juntos son dos capas de explicación: por eso el narrador se oculta al terminar","Al dar la vuelta, la última aparece junto a la primera, y eso puede confundir sobre el orden (las caras de abajo lo aclaran)"],extra:true},
+ A1:{t:"A1 · Tres a la vista",p:"El A que te gustó, con tres conversaciones enteras a la vez en escritorio, dos en tableta y una más el trozo de la siguiente en móvil. Las flechas y las caras mueven la ventana de una en una. La franja gris sobre las caras marca cuáles estás viendo.",
+   g:["Ves 3 a la vez, como pediste","El orden no cambia nunca: lo que miras se queda donde está"],l:["Con 3 columnas cada tarjeta es estrecha y se leen unos 4 mensajes","Las que empiezan tarde quedan fuera de la vista (lo resuelve «Talking now →»)"]},
+ A2:{t:"A2 · Foco y dos al lado",p:"Una conversación grande en el centro y las vecinas a los lados, más pequeñas pero legibles. Encima, un narrador en lenguaje llano cuenta qué está pasando en la del centro y cuántas más siguen en marcha.",
+   g:["La que mejor explica: el narrador es una frase que cualquiera entiende","Lectura cómoda en la del centro"],l:["En móvil se queda en una más los bordes de las vecinas","Pulsar una lateral para traerla al centro mueve todo el carrusel"]},
+ A3:{t:"A3 · Lo vivo, delante",p:"Como A1, pero ordenado por interés: las que están hablando siempre van primero, así que no hay que buscarlas. Cuando una termina, se queda unos segundos con su veredicto y luego se desliza a su sitio: primero las que merecen la pena, al final los «no». «See all» pasa a una cuadrícula para cuando son muchas.",
+   g:["Lo que pasa ahora siempre está a la vista sin tocar nada","Escala: con 15 conversaciones la cuadrícula sigue funcionando","Al terminar, las buenas quedan primero"],l:["Las tarjetas cambian de sitio: puede despistar si estabas leyendo una (por eso esperan unos segundos antes de moverse)"]}};
+function note(){const n=NOTES[variant];
+  $("#note").innerHTML=`<h3>${n.t}</h3><p>${n.p}</p>${n.extra?`<div class="k">Narrador (compáralo tú)</div><div class="seg" id="nm"><button data-n="live" aria-pressed="${narrMode==='live'}">Solo mientras hablan</button><button data-n="always" aria-pressed="${narrMode==='always'}">Siempre</button><button data-n="off" aria-pressed="${narrMode==='off'}">Sin narrador</button></div><p class="src" style="margin-top:6px">Mi recomendación: solo mientras hablan. Al terminar, el título y el paso 3 ya lo dicen.</p>`:""}<div class="k">Gana</div><ul>${n.g.map(x=>`<li>${x}</li>`).join("")}</ul><div class="k">Pierde</div><ul>${n.l.map(x=>`<li>${x}</li>`).join("")}</ul>${COMMON}
+  <button class="pick ${picked===variant?"done":""}" id="pick">${picked===variant?"✓ Elegida":"Me quedo con esta"}</button>`;
+  $$("#nm button").forEach(b=>b.onclick=()=>{narrMode=b.dataset.n;note();V[variant].update(true);});
+  $("#pick").onclick=()=>{picked=variant;window.brainstorm&&window.brainstorm.choice(variant,{text:NOTES[variant].t});note();};}
+$$(".tab").forEach(b=>b.onclick=()=>{variant=b.dataset.v;closeSheet();mount();});
+$$("#dev button").forEach(b=>b.onclick=()=>{phone=b.dataset.d==="phone";$$("#dev button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  $("#layout").classList.toggle("phone",phone);document.body.classList.toggle("phonemode",phone);V[variant].layout();V[variant].update(true);});
+$$("#spd button").forEach(b=>b.onclick=()=>{speed=+b.dataset.s;$$("#spd button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(timer)run();});
+$("#restart").onclick=restart;
+$("#end").onclick=()=>{tick=END+GRACE;step();};
+if(/^#A[1234]$/.test(location.hash)) variant=location.hash.slice(1);
+if(location.search.includes("phone")){phone=true;$("#layout").classList.add("phone");document.body.classList.add("phonemode");$$("#dev button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.d==="phone"));}
+if(location.search.includes("why")) document.querySelector(".why").open=true;
+addEventListener("resize",()=>{V[variant].layout();V[variant].update(true);});
+restart();
+</script>
+</body>
+</html>
