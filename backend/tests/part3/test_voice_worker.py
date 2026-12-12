@@ -143,3 +143,10 @@ def test_should_leave_on_disconnect_only_for_the_interviewed_person():
     assert worker.should_leave_on_disconnect("observer", "person-P1") is False
     assert worker.should_leave_on_disconnect(None, "person-P1") is False
     assert worker.should_leave_on_disconnect("", "") is False
+
+
+def test_entrypoint_is_picklable():
+    """LiveKit pickles entrypoint_fnc to start each job in a subprocess (#173): a local function crashes the worker."""
+    import pickle
+
+    assert pickle.loads(pickle.dumps(worker.entrypoint)) is worker.entrypoint
