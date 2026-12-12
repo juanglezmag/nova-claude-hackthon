@@ -63,7 +63,7 @@ export function IntrosView({ pid }: { pid: string }) {
                       {i.headline && <p className="truncate text-sm text-neutral-500">{i.headline}</p>}
                     </div>
                   </div>
-                  {i.first_question && (
+                  {bareQuestion(i.first_question) && (
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-neutral-500">{askLabel(i.other_name)}</p>
                       <p className="font-display text-lg font-medium leading-snug">“{bareQuestion(i.first_question)}”</p>

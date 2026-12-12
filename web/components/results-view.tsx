@@ -222,7 +222,7 @@ function MatchCard({
         </p>
       </div>
       <div className="space-y-5 px-5 pb-5 pt-5">
-        {m.verdict.first_question && (
+        {bareQuestion(m.verdict.first_question) && (
           <div className="space-y-1.5 border-l-2 border-ink pl-4">
             <Label>{askLabel(name)}</Label>
             <p className="font-display text-[21px] font-semibold leading-snug tracking-tight text-balance">
