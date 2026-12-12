@@ -39,7 +39,8 @@ const KIND_LABEL: Record<string, [string, string, string]> = {
 /** Stands grouped by company, in the order the organiser listed them. A stand with no company is its own. */
 function byCompany(stands: Attendee[]): [string, Attendee[]][] {
   const groups = new Map<string, Attendee[]>();
-  for (const s of stands) {
+  const ordered = [...stands].sort((a, b) => (a.stand_order ?? 1e9) - (b.stand_order ?? 1e9));
+  for (const s of ordered) {
     const key = s.company?.trim() || s.name;
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
@@ -153,7 +154,7 @@ function Companies({
             {byCompany(stands).map(([company, team], i) => {
               const p = partnerFor(company);
               const viaNova = team.filter((t) => t.in_nova);
-              // The company's hiring agent comes first in the stand list; its wants say what the company looks for.
+              // Stands come in the organiser's order, the company's hiring agent first: its wants say what the company looks for.
               const lookingFor = team.find((t) => t.looks_for?.length)?.looks_for ?? [];
               return (
                 <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
@@ -183,19 +184,6 @@ function Companies({
                     <div className="space-y-1.5">
                       <p className="text-[15px] font-medium leading-snug">{p.tagline}</p>
                       <p className="line-clamp-2 text-[15px] leading-snug text-neutral-600">{p.about}</p>
-                      {lookingFor.length > 0 && (
-                        <div className="pt-2">
-                          <p className="text-[13px] font-medium text-neutral-500">Their agent looks for</p>
-                          <ul className="mt-1 space-y-1">
-                            {lookingFor.map((w) => (
-                              <li key={w} className="flex gap-2 text-[15px] leading-snug">
-                                <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt" />
-                                <span className="line-clamp-2">{w}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
                       {p.jobs && p.jobs.length > 0 && (
                         <div className="pt-2">
                           <p className="text-[13px] font-medium text-neutral-500">Hiring now</p>
@@ -224,6 +212,19 @@ function Companies({
                         {p.website.replace(/^https?:\/\/(www\.)?/, "")}
                         <span className="sr-only"> (opens in a new tab)</span>
                       </a>
+                    </div>
+                  )}
+                  {lookingFor.length > 0 && (
+                    <div>
+                      <p className="text-[13px] font-medium text-neutral-500">Their agent looks for</p>
+                      <ul className="mt-1 space-y-1">
+                        {lookingFor.map((w, k) => (
+                          <li key={`${w}-${k}`} className="flex gap-2 text-[15px] leading-snug">
+                            <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt" />
+                            <span className="line-clamp-2">{w}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   )}
                   <ul className="divide-y divide-line border-y border-line">

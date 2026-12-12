@@ -36,6 +36,8 @@ export interface Attendee {
   photo?: string;
   /** Stands only: the first three things the company's agent looks for (its public card). */
   looks_for?: string[];
+  /** Stands only: position in the organiser's stand list (a company's hiring agent first). */
+  stand_order?: number;
 }
 
 export interface AgentCard {

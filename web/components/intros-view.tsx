@@ -64,7 +64,7 @@ export function IntrosView({ pid }: { pid: string }) {
                   </div>
                   {i.first_question && (
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-neutral-500">Ask first</p>
+                      <p className="text-sm font-medium text-neutral-500">Ask {i.other_name} first</p>
                       <p className="font-display text-lg font-medium leading-snug">“{i.first_question}”</p>
                     </div>
                   )}

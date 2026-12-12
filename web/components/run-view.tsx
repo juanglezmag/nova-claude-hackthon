@@ -23,12 +23,13 @@ import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { Empty, ErrorBox } from "@/components/states";
 import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
-
-const BUSY_RETRY_MS = 6000;
-const BUSY_AUTO_TRIES = 20; // about two minutes
 import { RunSteps, WhatsHappening } from "@/components/run-steps";
 import { isLive, narratorVisible, runSummary, stageOf } from "@/lib/run-carousel";
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
+
+/** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
+const BUSY_RETRY_MS = 6000;
+const BUSY_AUTO_TRIES = 20;
 
 interface Thread {
   candidate: Candidate;
@@ -145,19 +146,18 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
   const [attempt, setAttempt] = useState(0);
   // F2 (#284): when the server is full (busy, 429), try again by itself every few seconds, as at a fair many phones
   // send their agent at the same moment. The button stays for anyone who does not want to wait.
-  const busyTries = useRef(0);
+  // Counted per profile: another profile starts from zero without an effect resetting it.
+  const [busy, setBusy] = useState<{ pid: string; tries: number }>({ pid, tries: 0 });
+  const busyTries = busy.pid === pid ? busy.tries : 0;
+  const busyGaveUp = busyTries >= BUSY_AUTO_TRIES;
   useEffect(() => {
-    if (!(state.phase === "lost" && state.busy)) {
-      if (state.phase === "running" || state.phase === "done") busyTries.current = 0; // started: a later busy counts afresh
-      return;
-    }
-    if (busyTries.current >= BUSY_AUTO_TRIES) return;
+    if (!(state.phase === "lost" && state.busy) || busyGaveUp) return;
     const t = setTimeout(() => {
-      busyTries.current += 1;
+      setBusy({ pid, tries: busyTries + 1 });
       setAttempt((n) => n + 1);
     }, BUSY_RETRY_MS);
     return () => clearTimeout(t);
-  }, [state.phase, state.busy]);
+  }, [state.phase, state.busy, busyGaveUp, busyTries, pid]);
   const { byId, refresh } = useAttendees();
   // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
   const run = useRef<{ pid: string; id: string; received: number; autoRetries: number } | null>(null);
@@ -269,6 +269,7 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
   const startAgain = () => {
     run.current = null;
     wantNew.current = true;
+    setBusy({ pid, tries: 0 }); // a new run gets the automatic retries back
     setAttempt((n) => n + 1);
   };
 
@@ -331,10 +332,15 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
         <ErrorBox
           message={
             state.busy
-              ? "Lots of agents are starting right now. Yours starts by itself in a few seconds."
+              ? busyGaveUp
+                ? "Still busy. Press Retry to try again."
+                : "Lots of agents are starting right now. Yours starts by itself in a few seconds."
               : "The live connection dropped before the run finished."
           }
-          onRetry={() => setAttempt((n) => n + 1)}
+          onRetry={() => {
+            setBusy({ pid, tries: 0 }); // a manual retry gets the automatic ones back
+            setAttempt((n) => n + 1);
+          }}
         />
       )}
       {state.runErrors.map((m, i) => (
