@@ -343,6 +343,13 @@ export function getEventStats(slug: string): Promise<EventStats> {
   return request<EventStats>(`/events/${encodeURIComponent(slug)}/stats`);
 }
 
+/** F3 (#285): per company counts for the projector. Numbers and company names only. */
+export type CompanyCounts = { company: string; agents: number; candidates: number; matches: number; double_yes: number; meetings: number };
+
+export function getEventCompanies(slug: string): Promise<CompanyCounts[]> {
+  return request<CompanyCounts[]>(`/events/${encodeURIComponent(slug)}/companies`);
+}
+
 export function getEventAttendees(slug: string): Promise<Attendee[]> {
   return request<Attendee[]>(`/events/${encodeURIComponent(slug)}/attendees`);
 }
