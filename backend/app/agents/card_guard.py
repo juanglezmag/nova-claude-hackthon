@@ -9,8 +9,9 @@ stopwords do not count, as in leaks(). Logs carry counts only, never card text.
 
 `vault_ask(person_id, private_goal="", wants=())` returns the text of Part 3's vault ask items
 (app.matching.vault.get) that cannot hint at one of the entry's secrets, nor at a job change the card's own private
-goal or wants name (then goal items such as target companies go), or [] on any failure. It is used only for the cards handed to the conversation
-(`with_vault_ask`), never on the stored card: the stored card, the mediator and the eval see no vault data.
+goal or wants name (then goal items such as target companies go; skipped for recruiters), or [] on any failure. It is
+used only for the cards handed to the conversation (`with_vault_ask`), never on the stored card: the stored card, the
+mediator and the eval see no vault data.
 """
 from __future__ import annotations
 
@@ -175,16 +176,19 @@ def _vault_get():
 
 # Phrases (normalised) that say the card's own private goal (or one of its wants) is a job or employer change. Then
 # goal-category vault ask items (target companies, say) would show the search to the other agent, as a job_change
-# secret would.
+# secret would. Multi-word phrases only (no "salto" or "move" alone), matched as whole words. Recruiters skip this
+# check (vault_ask): "entrevistas", "ofertas de empleo" and "new job" are their daily work, not a search.
 JOB_CHANGE_PHRASES = tuple(normalize(p) for p in (
-    "cambiar de trabajo", "cambiar de empleo", "cambiar de empresa", "cambio de trabajo", "cambio de empleo",
-    "nuevo trabajo", "nuevo empleo", "otro trabajo", "otro empleo", "entrevista", "entrevistas",
+    "cambiar de trabajo", "cambiar de empleo", "cambiar de empresa", "cambiar de sector", "cambio de trabajo",
+    "cambio de empleo", "cambio de empresa", "cambio de sector", "cambiarme de empresa", "cambiarme de trabajo",
+    "nuevo trabajo", "nuevo empleo", "otro trabajo", "otro empleo", "otra empresa", "entrevista", "entrevistas",
     "buscar trabajo", "buscar empleo", "busco trabajo", "busco empleo", "busqueda de trabajo", "busqueda de empleo",
     "dejar mi empresa", "dejar mi empleo", "dejar mi trabajo", "salir de mi empresa", "ofertas de trabajo",
-    "ofertas de empleo",
-    "job change", "change jobs", "changing jobs", "switch jobs", "new job", "next job", "new employer",
-    "job search", "job hunt", "job hunting", "looking for a job", "find a job", "interview", "interviews",
-    "leave my employer", "leave my company", "leave my job", "open to offers",
+    "ofertas de empleo", "saltar a", "dar el salto", "moverme a",
+    "job change", "change jobs", "changing jobs", "switch jobs", "switching jobs", "new job", "next job",
+    "new employer", "job search", "job hunt", "job hunting", "looking for a job", "find a job", "interview",
+    "interviews", "leave my employer", "leave my company", "leave my job", "open to offers", "another company",
+    "move to another company", "switch companies", "change companies",
 ))
 
 
@@ -214,8 +218,8 @@ def _hints_at_secret(item, secrets: list, job_goal: bool = False) -> bool:
 
 def vault_ask(person_id: str, private_goal: str = "", wants: list[str] | tuple[str, ...] = ()) -> list[str]:
     """Text of the vault entry's ask items that cannot hint at a secret of the entry, nor at a job change named in
-    the card's own `private_goal` or `wants` (then goal items go; neither is ever logged), or [] when the vault, the
-    entry or the read fails."""
+    the card's own `private_goal` or `wants` (then goal items go; neither is ever logged; not checked when the entry
+    `is_recruiter`), or [] when the vault, the entry or the read fails."""
     get = _vault_get()
     if get is None:
         return []
@@ -225,7 +229,10 @@ def vault_ask(person_id: str, private_goal: str = "", wants: list[str] | tuple[s
             return []
         secrets = list(getattr(entry, "secrets", None) or [])
         items = list(entry.ask or [])
-        job_goal = points_to_job_change(private_goal) or any(points_to_job_change(str(w)) for w in wants or ())
+        # A recruiter's goal and wants talk about interviews and job offers as their work: no phrase check. A
+        # job_change secret still drops goal items (_hints_at_secret).
+        job_goal = not getattr(entry, "is_recruiter", False) and (
+            points_to_job_change(private_goal) or any(points_to_job_change(str(w)) for w in wants or ()))
         kept = [i for i in items if not _hints_at_secret(i, secrets, job_goal)]
         texts = [getattr(i, "text", None) for i in kept]
     except Exception as exc:   # noqa: BLE001 - the conversation must not fail because of the vault

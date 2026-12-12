@@ -18,8 +18,8 @@ def item(text, category="other", tier="ask", id="x", markers=()):
     return types.SimpleNamespace(id=id, text=text, category=category, tier=tier, markers=list(markers))
 
 
-def entry(ask, secrets=()):
-    return types.SimpleNamespace(ask=list(ask), secrets=list(secrets))
+def entry(ask, secrets=(), is_recruiter=False):
+    return types.SimpleNamespace(ask=list(ask), secrets=list(secrets), is_recruiter=is_recruiter)
 
 
 @pytest.fixture
@@ -219,6 +219,65 @@ def test_private_goal_is_never_logged(vault_entry, caplog):
     assert "GOAL-CANARY" not in caplog.text and "cambiar" not in caplog.text
 
 
+R153_GOAL = "Saltar a un SaaS más tech con un ticket más alto"      # R153's real private goal (respuestas p09)
+TARGETS = item("would like contacts at: Lumio", "goal")
+
+
+@pytest.mark.parametrize("text", [
+    R153_GOAL,
+    "Quiero dar el salto a producto",
+    "Cambiar de sector, de banca a energía",
+    "Conocer cómo se trabaja en otra empresa del sector",
+    "Moverme a una scale-up",
+    "Switch jobs before summer",
+    "Change jobs this year",
+    "Move to another company with remote work",
+    "Talk to people at another company",
+    "Switch companies quietly",
+])
+def test_new_job_change_phrases_match(text):
+    assert card_guard.points_to_job_change(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Dar un salto de calidad en mi equipo",               # "salto" alone does not count
+    "Mover el producto a Europa",
+    "Saltarme las reuniones inútiles",
+    "Meet climate founders",
+])
+def test_common_single_words_do_not_match(text):
+    assert not card_guard.points_to_job_change(text)
+
+
+def test_r153_real_goal_drops_goal_items_without_a_secret(vault_entry):
+    vault_entry["entry"] = entry([TARGETS, item("Remote", "constraint")])
+    assert card_guard.with_vault_ask(card(private_goal=R153_GOAL)).ask == ["Remote"]
+
+
+@pytest.mark.parametrize("wants, goal", [
+    (["Entrevistas con candidatos senior", "Cubrir ofertas de empleo"], ""),
+    (["Meet engineers"], "Fill two open roles: interviews with backend candidates, open to offers from clients"),
+    (["Find candidates for a new job opening"], "Cambiar de trabajo a mis candidatos"),
+])
+def test_recruiter_card_keeps_its_goal_items(vault_entry, wants, goal):
+    vault_entry["entry"] = entry([item("Hiring now", "offer"), TARGETS], is_recruiter=True)
+    out = card_guard.with_vault_ask(card(person_id="R151", wants=wants, private_goal=goal))
+    assert out.ask == ["Hiring now", "would like contacts at: Lumio"]
+
+
+def test_recruiter_with_a_job_change_secret_still_loses_goal_items(vault_entry):
+    secret = item("Quietly open to a job change", "goal", tier="secret", id="job_change")
+    vault_entry["entry"] = entry([item("Hiring now", "offer"), TARGETS], [secret], is_recruiter=True)
+    assert card_guard.vault_ask("R151", "", ["Entrevistas con candidatos"]) == ["Hiring now"]
+
+
+def test_job_change_goal_is_never_logged(vault_entry, caplog):
+    vault_entry["entry"] = entry([TARGETS])
+    with caplog.at_level("DEBUG"):
+        card_guard.with_vault_ask(card(private_goal=R153_GOAL + " CANARY-153", wants=["Dar el salto CANARY-W"]))
+    assert "CANARY" not in caplog.text and "saltar" not in caplog.text.lower() and "SaaS" not in caplog.text
+
+
 @pytest.fixture
 def seed_vault(monkeypatch):
     """The real kit-seeded vault, offline."""
@@ -256,6 +315,23 @@ def test_real_seed_r152_loses_its_target_companies(seed_vault, seed_cards):
 def test_real_seed_r151_keeps_hiring_now(seed_vault, seed_cards):
     ask = card_guard.with_vault_ask(seed_cards["R151"]).ask
     assert "Hiring now" in ask and any(x.startswith("would like contacts at") for x in ask)
+
+
+def test_real_seed_live_recruiter_wording_keeps_r151s_items(seed_vault, seed_cards):
+    """A model-written card for recruiter R151 that says "entrevistas con candidatos" or "cubrir ofertas de empleo"
+    keeps both ask items."""
+    live = seed_cards["R151"].model_copy(update={
+        "wants": ["Entrevistas con candidatos de backend", "Cubrir ofertas de empleo en fintech"],
+        "private_goal": "Cerrar tres entrevistas esta semana y cubrir ofertas de trabajo abiertas"})
+    ask = card_guard.with_vault_ask(live).ask
+    assert "Hiring now" in ask and any(x.startswith("would like contacts at") for x in ask)
+
+
+def test_real_seed_r153_and_r152_lose_target_companies(seed_vault, seed_cards):
+    for pid in ("R153", "R152"):
+        assert not any("contacts at" in x for x in card_guard.with_vault_ask(seed_cards[pid]).ask), pid
+    # R153's real goal alone (no wants, the secret aside) is enough.
+    assert card_guard.vault_ask("R152", R153_GOAL) == []
 
 
 # ---- calibration and red-team give the agents the same vault-ask copies ----------------------------------------
