@@ -284,6 +284,11 @@ n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no 
 - Cost: each candidate's run talks to every stand plus k others, so a fair with many stands means more conversations per run.
 - Who decides: the judge proposes, the double yes decides. Reasons shown to people are public only (the writer never sees private items, and the leak filter runs on everything that leaves). Matching candidates with stands is recruitment: under the EU AI Act that is high-risk (Annex III 4(a)); validate with an expert before using it with real candidates.
 
+## Production QA fixes (#267)
+
+- F4 writer: write.v2 has no example names any more (the model copied them), keeps the `name:` given and writes `first_question` in the transcript's language; the judge replaces raw person ids with names, the default question follows the conversation's language, and the leak filter no longer drops a reason for a marker that is in the owner's own public card.
+- F6 text interview: the code picks the next topic (one non-empty answer covers a topic, so none is asked twice in a row) and Haiku only writes the short reaction before the scripted question.
+
 ## Pending for Álvaro (needs keys or accounts)
 
 - #203: `python -m app.matching.cli judge R151 R153` and one pair that ends in "no", to check names, roles and the "no" reason on real output, then paste both into the PR.

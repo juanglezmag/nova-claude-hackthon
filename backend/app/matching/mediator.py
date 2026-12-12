@@ -19,7 +19,10 @@ SCORE_PROMPTS = {"v2": "score.v2.md", "v3": "score.v3.md"}
 DEFAULT_SCORE_PROMPT = "v3"  # v3 by default since the decide rule went to 60 / min 2 (#154); v2 with PART3_SCORE_PROMPT
 WRITE_PROMPTS = {"v1": "write.v1.md", "v2": "write.v2.md"}
 DEFAULT_WRITE_PROMPT = "v2"  # v2 since #203: first names instead of A/B, and a reason also for "no"; v1 with PART3_WRITE_PROMPT
-DEFAULT_QUESTION = "What are you focusing on this quarter?"
+# The opening question when the writer gives none, in the conversation's language (#267 F4).
+DEFAULT_QUESTIONS = {"es": "¿En qué te estás centrando este trimestre?",
+                     "en": "What are you focusing on this quarter?"}
+DEFAULT_QUESTION = DEFAULT_QUESTIONS["es"]
 # A "no" with nothing public to say (#203), in the conversation's language.
 NEUTRAL_NO_REASONS = {"es": "No hay un tema claro que os convenga tratar ahora",
                       "en": "There is no clear topic for you two to discuss right now"}
@@ -105,6 +108,25 @@ def name_labels(text: str, name_a: str, name_b: str) -> str:
     return _PERSON_LABEL.sub(lambda m: names[m[1]], text)
 
 
+# Person ids that can reach the writer's text: kit R###, simulated S###, hackathon H###, job fair JS##, QR/LinkedIn
+# sign-ups "L" + 8 hex (main.py). An id is only replaced when the store knows the person.
+_PERSON_ID = re.compile(r"\b(?:[RSH]\d{3}|JS\d{2}|L(?=[0-9a-f]*\d)[0-9a-f]{6,})\b")
+
+
+def _label_for_id(pid: str) -> str:
+    """display_label for a bare id; the id itself when the store does not know it."""
+    return display_label(AgentCard(person_id=pid, summary="", wants=[], offers=[]))
+
+
+def name_ids(text: str, names: dict[str, str]) -> str:
+    """Replace raw person ids with names (#267 F4: "Ld5c2191a solo contrata..."). The pair's own ids use `names`
+    (id -> name); any other known id gets its display label."""
+    for pid, name in names.items():
+        if pid and name:
+            text = re.sub(rf"(?<![\w-]){re.escape(pid)}(?![\w-])", lambda _: name, text)
+    return _PERSON_ID.sub(lambda m: _label_for_id(m[0]), text)
+
+
 def conversation_language(conv: Conversation) -> str:
     """"es" or "en", from common words in the transcript; Spanish on a tie (the event is in Madrid)."""
     words = re.findall(r"[a-záéíóúñü]+", " ".join(t.text for t in conv.turns).lower())
@@ -115,6 +137,15 @@ def conversation_language(conv: Conversation) -> str:
 
 def neutral_no_reason(conv: Conversation) -> str:
     return NEUTRAL_NO_REASONS[conversation_language(conv)]
+
+
+def default_question(conv: Conversation) -> str:
+    return DEFAULT_QUESTIONS[conversation_language(conv)]
+
+
+def card_public_text(card: AgentCard) -> str:
+    """What the person's own card shows to everyone: a secret marker found here is not a secret any more (#267 F4)."""
+    return " ".join([card.summary, *card.wants, *card.offers, card.style or ""])
 
 
 def public_card(card: AgentCard, ask: list[str], name: str = "") -> str:

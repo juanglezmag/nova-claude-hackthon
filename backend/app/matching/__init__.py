@@ -6,8 +6,9 @@ from app.matching import vault
 from app.matching.claude_client import LLMError
 from app.matching.leak import scrub
 from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist, shortlist_with_stands  # noqa: F401
-from app.matching.mediator import (MAX_ITEMS, Score, DEFAULT_QUESTION, conservative, name_labels, neutral_no_reason, pair_labels,
-                                   quotes_in_transcript, score_pair, write_pair)
+from app.matching.mediator import (MAX_ITEMS, Score, DEFAULT_QUESTION, card_public_text, conservative, default_question,  # noqa: F401
+                                   name_ids, name_labels, neutral_no_reason, pair_labels, quotes_in_transcript, score_pair,
+                                   write_pair)
 
 MATCH_THRESHOLD = 60  # was 65; lowered after measuring (#154): a 3/3 pair worth meeting scored 60 and was dropped
 MIN_SIDE_VALUE = 2  # was 3; a one-sided pair (4/2) can match when the giving side explicitly offers the help
@@ -24,36 +25,41 @@ def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
     fields = score_fields(sc)
     entries = [e for e in (vault.get(a.person_id), vault.get(b.person_id)) if e]
     names = pair_labels(a, b)
+    by_id = (names, dict(zip(ids, names)))
+    own = {a.person_id: card_public_text(a), b.person_id: card_public_text(b)}  # never scrub what a person made public
     if sc.outcome == "no":
-        fields["reasons"] = _no_reasons(conv, a, b, names, entries)
+        fields["reasons"] = _no_reasons(conv, a, b, by_id, entries, own)
         return build_verdict(*ids, fields, rejected=True)
-    fields["first_question"] = DEFAULT_QUESTION
+    fields["first_question"] = default_question(conv)
     if not sc.has_public_topic:
         return build_verdict(*ids, fields)
     try:
         words = write_pair(conv, a, b)
     except LLMError:  # keep the score; no reasons, default question
         return build_verdict(*ids, fields)
-    topic = scrub(_named([words.topic], names), entries)  # reasons[0] is the topic only if it survives
-    fields["reasons"] = (topic + scrub(_named(words.reasons, names), entries))[:MAX_ITEMS]
-    fields["evidence"] = scrub(quotes_in_transcript(words.evidence, conv), entries)[:MAX_ITEMS]
-    fields["first_question"] = (scrub(_named([words.first_question], names), entries) or [DEFAULT_QUESTION])[0]
+    topic = scrub(_named([words.topic], by_id), entries, own)  # reasons[0] is the topic only if it survives
+    fields["reasons"] = (topic + scrub(_named(words.reasons, by_id), entries, own))[:MAX_ITEMS]
+    fields["evidence"] = scrub(quotes_in_transcript(words.evidence, conv), entries, own)[:MAX_ITEMS]
+    fields["first_question"] = (scrub(_named([words.first_question], by_id), entries, own) or [default_question(conv)])[0]
     return build_verdict(*ids, fields)
 
 
-def _named(texts: list[str], names: tuple[str, str]) -> list[str]:
-    """Non-empty texts with A/B labels replaced by the two names (#203)."""
-    return [name_labels(t, *names) for t in texts if t and t.strip()]
+def _named(texts: list[str], by_id: tuple[tuple[str, str], dict[str, str]]) -> list[str]:
+    """Non-empty texts with A/B labels (#203) and raw person ids (#267 F4) replaced by the names. `by_id` is
+    ((name_a, name_b), {a_id: name_a, b_id: name_b})."""
+    (name_a, name_b), names = by_id
+    return [name_ids(name_labels(t, name_a, name_b), names) for t in texts if t and t.strip()]
 
 
-def _no_reasons(conv: Conversation, a: AgentCard, b: AgentCard, names: tuple[str, str], entries: list) -> list[str]:
+def _no_reasons(conv: Conversation, a: AgentCard, b: AgentCard, by_id: tuple, entries: list,
+                own: dict[str, str]) -> list[str]:
     """A "no" always carries at least one reason (#203): public ones from the writer, after the leak filter, else a fixed
     neutral line in the conversation's language. Haiku writes them. The writer still sees public data only; it learns the outcome, never the scorer's reasons."""
     try:
         words = write_pair(conv, a, b, outcome="no")
     except LLMError:
         return [neutral_no_reason(conv)]
-    return scrub(_named(words.reasons, names), entries)[:MAX_ITEMS] or [neutral_no_reason(conv)]
+    return scrub(_named(words.reasons, by_id), entries, own)[:MAX_ITEMS] or [neutral_no_reason(conv)]
 
 
 def score_fields(sc: Score) -> dict:
