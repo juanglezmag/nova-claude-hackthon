@@ -8,7 +8,7 @@ import re
 import threading
 import uuid
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi import Request, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -163,6 +163,22 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     pipeline.warm_nova(card_)
     livefeed.live.joined()
     return {"profile_id": pid, "edit_token": token, "card": card_}
+
+
+class AgentJoin(BaseModel):
+    consent: bool
+
+
+@app.post("/profiles/agent")
+def create_agent_profile(body: AgentJoin, request: Request):
+    """Bring your own agent (proof of concept): consent first, then a personal MCP connector URL. The profile has no card
+    until the user's assistant calls submit_profile."""
+    if not body.consent:
+        raise HTTPException(422, "consent is required")
+    pid = "L" + uuid.uuid4().hex[:8]
+    token = auth.new_token(pid)
+    base = str(request.base_url).rstrip("/")
+    return {"profile_id": pid, "edit_token": token, "connector_url": f"{base}/mcp/a/{token}"}
 
 
 @app.delete("/profiles/{pid}", status_code=204)
