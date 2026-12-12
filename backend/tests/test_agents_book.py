@@ -327,3 +327,27 @@ def test_a_person_with_an_off_grid_meeting_gets_no_slot_within_30_minutes(monkey
     run("ana", [match("ana", "sim")])
     [i] = [i for i in store.intros.values() if i.to_id == "sim"]
     assert i.meeting.at - (first + timedelta(minutes=1)) >= timedelta(minutes=30)
+
+
+# ---- #309, captain: cancelling is final. Nobody proposes another time on it and no booking reopens it --------------
+
+@pytest.mark.parametrize("who", ["ana", "bruno"])
+def test_cancel_is_final_no_side_proposes_another_time(who):
+    person("ana")
+    person("bruno")
+    run("ana", [match("ana", "bruno")])
+    [i] = store.intros.values()
+    client.post(f"/intros/{i.id}/meeting/cancel", json={"by": "ana"}, headers=h("ana"))
+    at = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    r = client.post(f"/intros/{i.id}/meeting", json={"by": who, "at": at, "place": "Mesa 1"}, headers=h(who))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "cancelled"
+    assert store.intros[i.id].meeting.status == "cancelled"
+
+
+def test_cancel_is_final_book_a_meeting_does_not_reopen_it(sent):
+    person("A"), person("S1")
+    i = intros.book_stand("S1", "A")
+    intros.cancel_meeting(i.id, "A")
+    again = intros.book_stand("S1", "A")
+    assert again.id == i.id and again.meeting == store.intros[i.id].meeting
+    assert again.meeting.status == "cancelled" and len(store.intros) == 1 and sent == [i.id]
