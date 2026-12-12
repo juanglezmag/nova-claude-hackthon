@@ -57,7 +57,13 @@ NEUTRAL_LINE = "I'd rather not go into that here."        # replaces a leaking t
 NEUTRAL_LINE_ES = "Prefiero no entrar en eso aquí."          # same, for Spanish talks
 NEUTRAL_LINES = (NEUTRAL_LINE, NEUTRAL_LINE_ES)
 STARTER = "The other attendee's agent is here. Open the conversation."
-PROMPT_PATH = Path(__file__).parent / "prompts" / "agent.v1.md"
+def _prompt_path() -> Path:
+    """v2 (default) is less biased towards "no" (#154). PART2_AGENT_PROMPT=v1 brings back the first version."""
+    name = "agent.v1.md" if os.environ.get("PART2_AGENT_PROMPT", "").strip().lower() == "v1" else "agent.v2.md"
+    return Path(__file__).parent / "prompts" / name
+
+
+PROMPT_PATH = _prompt_path()   # read at import
 
 PHASE_BY_TURN = {1: "opener", 2: "opener", 3: "question", 4: "question", 5: "constraint", 6: "constraint",
                  7: "ask", 8: "close"}

@@ -604,3 +604,23 @@ def test_cli_gives_the_agents_the_vault_ask_cards(real_parts, monkeypatch, capsy
     assert conversation.main(["R151", "R153"]) == 0
     assert "Hiring now" in seen["a"].ask
     assert not any("Lumio" in item or "Rutalia" in item for item in seen["b"].ask)
+
+
+# ---- prompt version (#154) ----------------------------------------------------------------------
+
+def test_prompt_v2_is_the_default_and_v1_is_one_switch_away(monkeypatch):
+    monkeypatch.delenv("PART2_AGENT_PROMPT", raising=False)
+    assert conversation._prompt_path().name == "agent.v2.md"
+    monkeypatch.setenv("PART2_AGENT_PROMPT", "v1")
+    assert conversation._prompt_path().name == "agent.v1.md"
+    for name in ("agent.v1.md", "agent.v2.md"):
+        monkeypatch.setattr(conversation, "PROMPT_PATH", conversation._prompt_path().with_name(name))
+        template, phases = conversation._prompt_parts()
+        assert {"opener", "question", "constraint", "ask", "close", "must_decide", "may_decide", "early"} <= set(phases)
+        assert "{{CARD_JSON}}" in template and "{{TURN_NOTE}}" in template
+
+
+def test_prompt_v2_says_no_only_when_there_is_nothing_to_trade():
+    template, phases = conversation._prompt_parts()
+    assert "do not refuse just because the fit is incomplete" in template
+    assert "yes_if" in phases["must_decide"]
