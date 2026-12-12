@@ -61,6 +61,8 @@ def erase_profile(pid: str) -> dict:
     intros = [i.id for i in store.intros.values() if pid in (i.from_id, i.to_id, i.a_id, i.b_id)]
     for iid in intros:
         store.intros.pop(iid, None)
+    for oid in [o.id for o in store.slot_offers.values() if o.candidate_id == pid]:
+        store.slot_offers.pop(oid, None)
     db = store.db
     other_runs = runlog.runs.scrub(pid)                 # before run_stages goes: it finds runs by their events
     run_ids = [r["id"] for r in db.q("SELECT id FROM runs WHERE person_id=?", (pid,))]
