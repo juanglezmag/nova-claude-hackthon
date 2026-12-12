@@ -20,6 +20,7 @@ import { standLogo } from "@/lib/partners";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { useIntros } from "@/lib/use-intros";
 import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
+import { AgentFace } from "@/components/company-agent";
 import { Empty, ErrorBox } from "@/components/states";
 import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
@@ -392,7 +393,8 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
 /** C10: the meetings this run's agents booked, shown as soon as the run is done. Nothing to press. */
 function BookedByAgents({ pid, ids, byId }: { pid: string; ids: string[]; byId: ReturnType<typeof useAttendees>["byId"] }) {
   const { intros } = useIntros(pid);
-  const booked = (intros ?? []).filter((i) => ids.includes(i.other_id) && bookedMeeting(i));
+  // #214: a company's hiring agent books its team agent, someone this run did not talk to (routed_from is who it did).
+  const booked = (intros ?? []).filter((i) => (ids.includes(i.other_id) || ids.includes(i.routed_from ?? "")) && bookedMeeting(i));
   if (!booked.length) return null;
   return (
     <section aria-label="Meetings booked" className="space-y-2">
@@ -400,7 +402,7 @@ function BookedByAgents({ pid, ids, byId }: { pid: string; ids: string[]; byId: 
       <ul className="divide-y divide-line">
         {booked.map((i) => (
           <li key={i.id} className="flex min-w-0 items-start gap-3 py-3.5">
-            <Avatar name={nameOf(byId, i.other_id)} />
+            <AgentFace name={nameOf(byId, i.other_id)} logo={standLogo(byId[i.other_id])} />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="truncate font-medium leading-tight">{nameOf(byId, i.other_id)}</p>
               <MeetingBooked intro={i} pid={pid} name={nameOf(byId, i.other_id)} />

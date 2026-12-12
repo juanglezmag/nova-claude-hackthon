@@ -214,6 +214,9 @@ export interface Intro {
   meeting?: Meeting | null; // accepted only: null until someone proposes a time
   prep_status?: "pending" | "done" | "failed"; // accepted only, and only when the stand's own agent was asked (K1)
   prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
+  routed_from?: string; // #214, accepted only: the company's hiring agent that passed you to this team agent
+  routed_from_name?: string; // "Karumi · Hiring"
+  route_reason?: string; // the hiring agent's own sentence naming the team (model text: show it quoted); may be ""
 }
 
 export interface PrepAnswer {

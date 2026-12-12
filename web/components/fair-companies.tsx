@@ -78,12 +78,13 @@ interface Booking {
   refresh: () => void;
 }
 
-/** C10, fair demo: an attendee books a meeting with a stand, matched or not. The company's yes is given. */
-function BookStand({ standId, company, booking }: { standId: string; company: string; booking: Booking }) {
+/** C10, fair demo: an attendee books a meeting with a stand, matched or not. The company's yes is given. It books the
+ * company's first listed stand; a meeting with any of its stands (#214: the team its hiring agent routed you to) counts. */
+function BookStand({ standId, others, company, booking }: { standId: string; others: string[]; company: string; booking: Booking }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<Intro | null>(null);
-  const existing = booking.intros.find((i) => i.other_id === standId && bookedMeeting(i)) ?? (made && bookedMeeting(made) ? made : undefined);
+  const existing = booking.intros.find((i) => (i.other_id === standId || others.includes(i.other_id)) && bookedMeeting(i)) ?? (made && bookedMeeting(made) ? made : undefined);
   if (existing) return <MeetingBooked intro={existing} pid={booking.pid} name={company} />;
 
   async function book() {
@@ -259,7 +260,7 @@ function Companies({
                       {team.length === 1 ? "1 agent ready to talk to yours" : `${team.length} agents ready to talk to yours`}
                     </p>
                   )}
-                  {booking && <BookStand standId={team[0].id} company={company} booking={booking} />}
+                  {booking && <BookStand standId={team[0].id} others={team.map((s) => s.id)} company={company} booking={booking} />}
                 </li>
               );
             })}

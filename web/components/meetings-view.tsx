@@ -6,6 +6,7 @@ import { cancelMeeting, confirmMeeting, proposeMeeting, type Intro } from "@/lib
 import { buildIcs, clashes as findClashes, dayLabel, isoToMadridWall, madridWallToIso, nextHalfHourWall, timeLabel } from "@/lib/meetings";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { RouteNote } from "@/components/meeting-booked";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 type Scheduled = Intro & { meeting: NonNullable<Intro["meeting"]> };
@@ -137,6 +138,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
           {m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}
         </Chip>
       </div>
+      <RouteNote intro={i} />
       {m.by_agents && <p className="text-sm text-neutral-500">Booked by your agents.</p>}
       {clash && <p className="text-[15px] text-red-800">Less than 30 minutes from another meeting. Move one of them.</p>}
       {m.status === "proposed" && m.proposed_by_you && <p className="text-[15px] text-neutral-600">Waiting for {i.other_name} to confirm.</p>}
