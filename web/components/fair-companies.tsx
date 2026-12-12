@@ -148,7 +148,12 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                   <ul className="divide-y divide-line border-y border-line">
                     {team.map((t) => (
                       <li key={t.id} className="flex min-w-0 items-center gap-3 py-2.5">
-                        <Avatar name={t.name} />
+                        {t.photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={t.photo} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                        ) : (
+                          <Avatar name={t.name} />
+                        )}
                         <div className="min-w-0 flex-1">
                           <p title={t.name} className="line-clamp-2 break-words font-medium leading-snug">
                             {t.name}
