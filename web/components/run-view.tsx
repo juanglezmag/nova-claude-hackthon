@@ -274,7 +274,9 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
           : "Finding the right people";
 
   return (
-    <div className="space-y-8">
+    // Embedded, it takes the width of its host and never sets it: the carousel's row of faces is as wide as the run has
+    // people, and a host that sizes to its content (the /join accordion is a grid) would grow past a phone and clip.
+    <div className={`space-y-8 ${embedded ? "[contain:inline-size]" : ""}`}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <Heading title={title} embedded={embedded}>
           <p aria-live="polite" className="max-w-[60ch]">

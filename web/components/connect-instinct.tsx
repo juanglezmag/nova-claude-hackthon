@@ -135,9 +135,13 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
 
   // Back from WhatsApp with a reloaded tab: resume waiting for the same profile (its link was shown once, so none here).
   const pending = useSyncExternalStore(noSubscribe, readPending, () => null);
+  // The profile that connected on this screen. Connecting clears the handoff (a secret) and the pending mark (for the
+  // next visit); the screen keeps showing it, so it lives here, not in either of them.
+  const [connected, setConnected] = useState<string | null>(null);
 
-  if (fresh) return <Waiting profileId={fresh.profileId} agentUrl={fresh.agentUrl} icon={icon} />;
-  if (pending !== null && pending === existing) return <Waiting profileId={pending} agentUrl={null} icon={icon} />;
+  const following = fresh?.profileId ?? (pending !== null && pending === existing ? pending : null) ?? connected;
+  if (following)
+    return <Waiting profileId={following} agentUrl={fresh?.agentUrl ?? null} icon={icon} onConnected={setConnected} />;
 
   async function go() {
     setBusy(true);
@@ -170,7 +174,17 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
 
 type Status = { phase: "waiting" } | { phase: "connected"; card: AgentCard | null };
 
-function Waiting({ profileId, agentUrl, icon }: { profileId: string; agentUrl: string | null; icon: boolean }) {
+function Waiting({
+  profileId,
+  agentUrl,
+  icon,
+  onConnected,
+}: {
+  profileId: string;
+  agentUrl: string | null;
+  icon: boolean;
+  onConnected: (profileId: string) => void;
+}) {
   const [url, setUrl] = useState(agentUrl);
   const [status, setStatus] = useState<Status>({ phase: "waiting" });
   const [unreachable, setUnreachable] = useState(false);
@@ -191,6 +205,8 @@ function Waiting({ profileId, agentUrl, icon }: { profileId: string; agentUrl: s
         if (!live) return;
         setUnreachable(false);
         if (s.connected) {
+          // Hold this screen first: writePending(null) and setHandoff(null) below clear what the box above picked it by.
+          onConnected(profileId);
           writePending(null);
           markAgentCardSeen(profileId);
           let card: AgentCard | null = null;
@@ -215,7 +231,7 @@ function Waiting({ profileId, agentUrl, icon }: { profileId: string; agentUrl: s
       live = false;
       clearTimeout(timer);
     };
-  }, [profileId]);
+  }, [profileId, onConnected]);
 
   if (status.phase === "connected")
     return (
