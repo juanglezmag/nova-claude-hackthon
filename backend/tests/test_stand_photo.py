@@ -71,8 +71,9 @@ def test_patching_one_stand_keeps_the_others(admin):  # noqa: F811
 
 def test_photo_hosts_are_an_allowlist():
     from app.platform.models import StandInfo
-    for ok in ("https://www.novatalent.com/about/team/andrea-marino.webp", "/partners/people/pablo-omenaca.webp", ""):
+    for ok in ("/partners/people/andrea-marino.webp", "https://media.licdn.com/dms/image/v2/x/0/1?e=1&v=beta&t=a_b-c", ""):
         assert StandInfo(photo=ok).photo == ok
-    for bad in ("https://www.novatalent.com/evil.webp", "/partners/people/x\"onerror=1", "//evil.example/x.png", "/admin"):
+    for bad in ("https://www.novatalent.com/about/team/x.webp", "/partners/people/../../admin", "/partners/people/%2e%2e/x",
+                "https://media.licdn.com/../evil.png", "/partners/people/x\"onerror=1", "//evil.example/x.png", "/admin"):
         with pytest.raises(ValidationError):
             StandInfo(photo=bad)
