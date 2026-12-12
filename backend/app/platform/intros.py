@@ -255,19 +255,37 @@ def _says_yes_alone(pid: str) -> bool:
     return is_stand(pid) or (not auth.has_owner(pid) and settings.unowned_answer() == "accept")
 
 
+def _grid_near(at: datetime, within: timedelta) -> list[datetime]:
+    """The BOOK_SLOT grid starts S with |S - at| < within, as people.meeting proposes them (on the slot boundary; the
+    event's offset is whole hours, so the UTC grid is the same). With within = BOOK_SLOT: the slots overlapping a
+    meeting of BOOK_SLOT that starts at `at`."""
+    step = int(BOOK_SLOT.total_seconds())
+    at = at.astimezone(timezone.utc)
+    epoch = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    first = epoch + timedelta(seconds=(int((at - within - epoch).total_seconds()) // step) * step)
+    out, s = [], first
+    while s < at + within:
+        if abs(s - at) < within:
+            out.append(s)
+        s += BOOK_SLOT
+    return out
+
+
 def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
     """The first free place and slot from now on, never one another live meeting already holds. Caller holds _lock."""
     from app.people.meeting import spots_for, suggest_meeting
     live_ = [i for i in store.intros.values()
              if i.id != intro.id and i.meeting is not None and i.meeting.status != "cancelled"]
     spots = spots_for()
-    taken: list[tuple[str, datetime]] = [(i.meeting.place, i.meeting.at) for i in live_]
-    # Neither person can be in two places: every slot closer than BOOK_GAP to one of their meetings is taken everywhere.
+    # #309 review (Codex): compare intervals, not start times. A meeting may start off the grid (a person typed 12:01):
+    # every grid slot whose 15 minutes overlap it is taken at its place, and every slot closer than BOOK_GAP to it is
+    # taken everywhere for its two people (neither can be in two places).
+    taken: list[tuple[str, datetime]] = []
     pair = {intro.from_id, intro.to_id}
     for i in live_:
+        taken.extend((i.meeting.place, at) for at in _grid_near(i.meeting.at, BOOK_SLOT))
         if pair & {i.from_id, i.to_id}:
-            for k in range(-BOOK_GAP_SLOTS + 1, BOOK_GAP_SLOTS):
-                taken.extend((p, i.meeting.at + k * BOOK_SLOT) for p in spots)
+            taken.extend((p, at) for at in _grid_near(i.meeting.at, BOOK_SLOT * BOOK_GAP_SLOTS) for p in spots)
     s = suggest_meeting(intro.id, now, taken, spots, slot_min=int(BOOK_SLOT.total_seconds() // 60))
     other = intro.to_id if by == intro.from_id else intro.from_id
     return Meeting(at=datetime.fromisoformat(s["at"]).astimezone(timezone.utc), place=s["place"], proposed_by=by,

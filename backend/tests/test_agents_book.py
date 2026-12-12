@@ -1,4 +1,6 @@
 """Part 4. C10 (#297): after a run the agents book the meeting, no request. Company stands say yes for the demo."""
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -289,3 +291,39 @@ def test_review_a_time_proposed_to_a_stand_is_a_double_yes_at_once(sent, monkeyp
     store.intros[i.id] = store.intros[i.id].model_copy(update={"yes_signalled": False})
     intros.propose_meeting(i.id, "A", i.meeting.at + timedelta(hours=1), "Stand 2")   # the stand confirms by itself
     assert signals == [i.id]
+
+
+def _off_grid_meeting(a, b, at, place):
+    from app.platform.models import Intro, Meeting
+    now = datetime.now(timezone.utc)
+    i = Intro(id=f"m-{a}-{b}", match_id="x", a_id=a, b_id=b, score=80, first_question="", from_id=a, to_id=b,
+              status="accepted", created_at=now, decided_at=now,
+              meeting=Meeting(at=at, place=place, proposed_by=a, status="confirmed", updated_at=now))
+    store.intros[i.id] = i
+
+
+def _first_slot(monkeypatch):
+    from app.people.meeting import spots_for, suggest_meeting
+    now = datetime(2026, 12, 13, 9, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(intros, "_now", lambda: now)
+    for p in ("ana", "sim", "x", "y"):
+        person(p, live=False)
+    return datetime.fromisoformat(suggest_meeting("probe", now, [], spots_for())["at"]).astimezone(timezone.utc), spots_for()
+
+
+def test_a_table_held_off_the_grid_is_not_booked_on_top(monkeypatch):
+    """#309 review (Codex): x and y typed 12:01 at table 1. The agents' 12:00 slot at that table overlaps it."""
+    first, spots = _first_slot(monkeypatch)
+    _off_grid_meeting("x", "y", first + timedelta(minutes=1), spots[0])
+    run("ana", [match("ana", "sim")])
+    [i] = [i for i in store.intros.values() if i.from_id == "ana"]
+    assert (i.meeting.place, i.meeting.at) != (spots[0], first)
+    assert not (i.meeting.place == spots[0] and abs(i.meeting.at - (first + timedelta(minutes=1))) < timedelta(minutes=15))
+
+
+def test_a_person_with_an_off_grid_meeting_gets_no_slot_within_30_minutes(monkeypatch):
+    first, spots = _first_slot(monkeypatch)
+    _off_grid_meeting("ana", "x", first + timedelta(minutes=1), spots[1])  # ana typed 12:01 elsewhere
+    run("ana", [match("ana", "sim")])
+    [i] = [i for i in store.intros.values() if i.to_id == "sim"]
+    assert i.meeting.at - (first + timedelta(minutes=1)) >= timedelta(minutes=30)
