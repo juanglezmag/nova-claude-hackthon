@@ -931,7 +931,7 @@ def request_intro(mid: str, body: ByBody, x_edit_token: str | None = Header(None
 
 @app.get("/profiles/{pid}/beer")
 def beer(pid: str, x_edit_token: str | None = Header(None)):
-    from app.people.highlights import highlights
+    from app.people import highlights
     from app.platform.models import BeerCard
 
     auth.require_owner(pid, x_edit_token)
@@ -954,7 +954,7 @@ def beer(pid: str, x_edit_token: str | None = Header(None)):
             conversation_id=cid, person_id=other, matched=results[cid].is_match,
             display_name=mcp_server.public_line(person.display_name, mcp_server.MAX_NAME) or "Attendee",
             headline=mcp_server.public_line(person.headline, mcp_server.MAX_TEXT) or "",
-            highlights=highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id)),
+            highlights=highlights.ready(c, store.cards.get(c.a_id), store.cards.get(c.b_id)),   # never waits for the model
             cheers=state, meeting=i.meeting if i else None, intro_id=i.id if i else None))
     return cards
 

@@ -1,11 +1,14 @@
 """BEER1 (#337): highlights of a person-to-person conversation. Stubs only: no Claude call."""
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
 
 from app.contracts import AgentCard, Conversation, Person, Turn
 from app.people import highlights as hl
-from app.platform.store import store
+from app.platform.intros import BAR
+from app.platform.models import Highlight, Intro, Meeting
+from app.platform.store import Store, store
 
 PRIVATE = {
     "private_goal": "quiero dejar mi empresa en secreto antes de marzo",
@@ -112,6 +115,56 @@ def test_a_failed_call_is_not_cached():
     out = hl.highlights(conv("c3"), a, b, client=stub)
     assert out and "c3" not in store.highlights
 
+
+# ---- BEER4: English ------------------------------------------------------------------------------------------------
+
+OLD_ROW = [Highlight(kind="funny", text="Los dos agentes se cayeron bien."), Highlight(kind="common", text="Os gusta el jazz."),
+           Highlight(kind="curious", text="Nadie lo esperaba.")]                    # saved before BEER4: no `lang`
+
+
+def test_fixed_lines_and_prompt_are_in_english(monkeypatch):
+    monkeypatch.setenv("MOCK_LLM", "1")
+    a, b = cards()
+    out = [h.text for h in hl.highlights(conv(), a, b)]
+    assert out == [hl.FIXED[0].text, "You both like jazz.", hl.FIXED[2].text]
+    text = " ".join(h.text for h in hl.FIXED) + hl.PROMPT_PATH.read_text(encoding="utf-8")
+    assert text.isascii() and "Write in English" in text and "Spanish" not in text
+    assert BAR == "Bar after the event"
+
+
+def test_spanish_rows_are_made_again_once_in_english():
+    store.highlights["c1"] = list(OLD_ROW)
+    stub = Stub([("funny", "One"), ("common", "Two"), ("curious", "Three")])
+    a, b = cards()
+    out = hl.highlights(conv(), a, b, client=stub)
+    assert [h.text for h in out] == ["One", "Two", "Three"] and store.highlights["c1"] == out
+    hl.highlights(conv(), a, b, client=stub)
+    assert stub.calls == 1
+
+
+def test_a_spanish_row_stays_when_the_model_fails():
+    store.highlights["c1"] = list(OLD_ROW)
+    a, b = cards()
+    hl.highlights(conv(), a, b, client=Stub([("funny", "x")], stop="max_tokens"))
+    assert store.highlights["c1"] == OLD_ROW
+
+
+def test_rows_saved_in_spanish_load_from_disk(tmp_path):
+    """Production keeps its database: the old bar name reads in English and the old highlights are still there."""
+    path = str(tmp_path / "s.sqlite")
+    now = datetime(2026, 12, 13, 19, tzinfo=timezone.utc)
+    first = Store(path)
+    first.highlights["c1"] = OLD_ROW
+    for iid, place in (("i1", "Bar after the event"), ("i2", "Stand 2")):
+        first.intros[iid] = Intro(id=iid, kind="beer", match_id="c1", a_id="a", b_id="b", score=0, first_question="",
+                                  from_id="a", to_id="b", status="accepted", created_at=now,
+                                  meeting=Meeting(at=now, place=place, proposed_by="a", status="confirmed", updated_at=now))
+    first.db.x("UPDATE intros SET json = replace(json, 'Bar after the event', 'Bar tras el evento')")
+    first.db.x("UPDATE highlights SET json = replace(json, ',\"lang\":\"\"', '')")
+    assert "lang" not in first.db.q("SELECT json FROM highlights")[0]["json"]
+    again = Store(path)
+    assert {i.id: i.meeting.place for i in again.intros.values()} == {"i1": BAR, "i2": "Stand 2"}
+    assert again.highlights["c1"] == OLD_ROW
 
 class CutOff:
     """A client whose reply is cut off mid-JSON: messages.parse raises pydantic's ValidationError (seen in production)."""
