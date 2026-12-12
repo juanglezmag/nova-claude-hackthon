@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { JoinForm } from "@/components/join-form";
+import { JoinFormForEvent } from "@/components/join-form-for-event";
 
 const choice =
   "block rounded-xl border bg-white p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -20,7 +22,9 @@ export default function Page() {
         </Link>
       </nav>
       <div id="join-form" className="scroll-mt-24">
-        <JoinForm />
+        <Suspense fallback={<JoinForm />}>
+          <JoinFormForEvent />
+        </Suspense>
       </div>
     </div>
   );
