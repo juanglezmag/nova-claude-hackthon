@@ -9,9 +9,9 @@ candidate's agent talks to "Prosper AI · Hiring" about real roles, requirements
 | Company | Ways of working | Who they hire | Open roles near us | Source |
 |---|---|---|---|---|
 | Karumi (YC F25) | In person, founders next to you, ship in week one; do things that don't scale, ego is the enemy, hard opinions loosely held | People who ship, go deep, own it end to end; a link beats a cover letter | Product Engineer (Madrid), AI/ML Harness Engineer (Madrid/NY, new grads ok), FDE, Customer Success, Marketing | karumi.ai/careers.md, YC jobs |
-| Prosper AI | Founder mindset: ownership and hard work; ex-MIT/HBS/Bain, olympiad medalists; ~40 people, $35M | Rigorous technical degree; 2+ years building end to end; product, ops or consulting for PMs | AI Product Manager (Madrid, Barcelona), AI Engineer, Product Engineer, FDE (Barcelona, hybrid 3-4 days) | jobs.ashbyhq.com/prosper-ai |
+| Prosper AI | Founder mindset: ownership and hard work; ex-MIT/HBS/Bain, olympiad medalists; $35M raised | Rigorous technical degree; 2+ years end to end (AI Engineer), more for senior roles; product, ops or consulting for PMs | AI Product Manager (Madrid, Barcelona), AI Engineer, Product Engineer, FDE (Barcelona office; FDE 3-4 days) | jobs.ashbyhq.com/prosper-ai |
 | Nova | 12 principles: members first, humble top performers, bar raisers, true owners, critical challengers, lean | On merit, the same assessment for everyone | None open today (LinkedIn first) | novatalent.com/careers |
-| Claude Community | A community, not an employer; Anthropic's principle "do the simple thing that works" | Builders with Claude; Anthropic values what you can do, not where you learned it | None (Anthropic roles only on anthropic.com/careers) | anthropic.com/careers |
+| Claude Community | A community, not an employer; Anthropic's principle "do the simple thing that works" | Builders with Claude; Anthropic values what you can do, not where you learned it | None (Anthropic roles only on anthropic.com/careers) | anthropic.com/careers; the community's own offer is written by us, marked in the JSON |
 
 Not used: the LinkedIn job pulled for "Nova" (Senior Electrical Engineer, Fremont) belongs to another company.
 
