@@ -1,8 +1,8 @@
 """Part 1. English public fields for the event's seeded people (#322).
 
 `data/seed_public_en.json` is written by hand, keyed by person id: `headline`, `interests` and `offers` are translations
-of the Person's public fields, item by item, and `hobbies` of extra["hobbies"] (#343) where it has them. Nothing private goes in that file: no survey answers that are not already
-public, no goals, `ask` or dealbreakers.
+of the Person's public fields, item by item, and `hobbies` of extra["hobbies"] (#343) where it has them. Nothing private goes in that file: no survey
+answers that are not already public, no goals, `ask` or dealbreakers.
 
 Applied only by `app.people.load_event_attendees`. The kit, the vault and the kit facts keep reading the Spanish
 originals, so secrets and the deterministic matching rules do not change. Live and Nova people are never touched.

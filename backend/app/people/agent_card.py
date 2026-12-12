@@ -129,8 +129,15 @@ def user_message(person: Person) -> str:
     return f"<person_data>\n{blob}\n</person_data>\n\n{ask}"
 
 
-def system_prompt() -> str:
-    return PROMPT_PATH.read_text(encoding="utf-8")
+LANGUAGE_RULE = "- Write in the language of the person's own answers."
+ENGLISH_RULE = "- Write every field in English, private_goal and dealbreakers included, also when the data is in Spanish."
+
+
+def system_prompt(person: Person | None = None) -> str:
+    """The prompt file. For a seeded person in English (#322) its language rule is replaced: with both the rule and the
+    request in the user message, the model still wrote some whole cards in Spanish."""
+    text = PROMPT_PATH.read_text(encoding="utf-8")
+    return text.replace(LANGUAGE_RULE, ENGLISH_RULE) if person is not None and wants_english(person) else text
 
 
 # ---- LLM ---------------------------------------------------------------------------------------
@@ -144,7 +151,7 @@ def llm_card(person: Person, client=None) -> tuple[AgentCard, CardStats]:
         response = client.messages.parse(
             model=MODEL,
             max_tokens=4000,
-            system=system_prompt(),
+            system=system_prompt(person),
             messages=[{"role": "user", "content": user_message(person)}],
             output_config={"effort": "low"},
             output_format=CardDraft,

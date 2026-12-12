@@ -127,3 +127,13 @@ def test_hobbies_are_translated_one_by_one_and_none_is_added(pairs, monkeypatch)
         assert all(seen.setdefault(a, b) == b for a, b in zip(es, en)), old.id
         assert agents.build_card(new).interests == en
     assert len(seen) == len(set(seen.values())) > 0
+
+
+def test_the_prompt_asks_for_one_language_only(pairs):
+    """With the file's own rule still there, a real run wrote R022's whole card in Spanish."""
+    from app.people import agent_card
+    seeded = pairs[0][1]
+    live = Person(id="L1", source="live", display_name="Ana", extra={"language": "en"})
+    assert agent_card.LANGUAGE_RULE in agent_card.system_prompt() == agent_card.system_prompt(live)
+    assert agent_card.LANGUAGE_RULE not in agent_card.system_prompt(seeded)
+    assert agent_card.ENGLISH_RULE in agent_card.system_prompt(seeded)
