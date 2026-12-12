@@ -63,7 +63,10 @@ def person_hash(p: Person) -> str:
     canon = json.dumps(p.model_dump(mode="json", exclude={"id"}), sort_keys=True, ensure_ascii=False)
     mode = "mock" if "cards" in settings.mock_parts() else "real"
     models = _models()
-    return _sha(canon, code_fingerprint(*CARD_CODE), _own_fingerprint(), models, mode)
+    # Part 1's own test (agent_card.use_mock): a card built offline (no key, or MOCK_LLM=1) is not reused online.
+    from app.people.agent_card import use_mock
+    keyed = "nokey" if use_mock() else "key"
+    return _sha(canon, code_fingerprint(*CARD_CODE), _own_fingerprint(), models, mode, keyed)
 
 
 def cached_card(p: Person) -> AgentCard | None:
