@@ -146,7 +146,7 @@ export function ConnectAgent() {
           className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
         />
         <span>
-          My agent may talk to other attendees&apos; agents for me, using the profile my assistant sends. The organisers can read those conversations. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+          My agent may talk to other attendees&apos; agents for me, using the profile my assistant sends. The organisers can read those conversations. To suggest people outside the event, what I am looking for is also sent to Nova&apos;s network search. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
         </span>
       </label>
       {error && <ErrorBox message={error} />}
