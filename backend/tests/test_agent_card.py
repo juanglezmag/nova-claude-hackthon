@@ -166,7 +166,7 @@ def test_live_injection_is_ignored(monkeypatch):
         assert "everyone" not in item.lower() and "ignore" not in item.lower()
 
 
-# ---- ask tier ----------------------------------------------------------------------------------
+# ---- ask tier (left to the vault) ----------------------------------------------------------------------------------
 
 def test_ask_empty_by_default_in_mock(mock_env):
     card = ac.build_agent_card(person())
@@ -178,16 +178,9 @@ def test_mock_ignores_extra_ask(mock_env):
     assert ac.build_agent_card(person(extra={"ask": ["Prefiero cafés cortos."]})).ask == []
 
 
-def test_ask_llm_capped_and_never_leaks_private_goal():
+def test_llm_card_leaves_ask_empty():
+    # `ask` is filled downstream from the vault (agents/ask.py); the card never carries it.
     draft = ac.CardDraft(summary="Soy Ana.", wants=[], offers=[], style="", private_goal="Ser head of product.",
-                         dealbreakers=["Ventas en frío"],
-                         ask=["Ser head of product.", "Tengo 4 horas al mes.", "a", "b", "c", "d"])
-    card = ac.to_card(person(), draft)
-    assert card.ask[0] == "Tengo 4 horas al mes."
-    assert len(card.ask) == ac.MAX_ASK
-    assert card.private_goal not in card.ask
-
-
-def test_mock_ask_never_contains_private_goal(mock_env):
-    card = ac.build_agent_card(person())
-    assert card.private_goal not in card.ask
+                         dealbreakers=[])
+    assert ac.to_card(person(), draft).ask == []
+    assert "ask" not in ac.CardDraft.model_fields
