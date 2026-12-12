@@ -75,7 +75,7 @@ dd {
     box-shadow 150ms ease;
 }
 .field::placeholder {
-  color: #8a8f98;
+  color: #6b7280;
 }
 @media (hover: hover) and (pointer: fine) {
   .field:hover {
@@ -220,5 +220,12 @@ dd {
 @media (prefers-reduced-motion: reduce) {
   .tick-in {
     animation: none;
+  }
+}
+
+/* Phones only: keep a focused field clear of the sticky Create my agent bar (static from sm up). */
+@media (max-width: 639px) {
+  html {
+    scroll-padding-bottom: 9rem;
   }
 }
