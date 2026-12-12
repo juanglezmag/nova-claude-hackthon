@@ -181,6 +181,35 @@ def test_scorer_uses_v2_prompt(monkeypatch, judge):
     assert "<debrief>" in next(c for c in fake.calls if c[0] is Score)[1]
 
 
+def test_score_prompt_v3_is_chosen_by_env(monkeypatch, judge):
+    monkeypatch.setenv("PART3_SCORE_PROMPT", "v3")
+    fake = use(monkeypatch, Fake())
+    judge(conv(), card("A1"), card("B1"))
+    system = next(c for c in fake.calls if c[0] is Score)[1]
+    assert "even when the agents said no" in system and "<debrief>" in system
+
+
+@pytest.mark.parametrize("value", [None, "v2", "V2 ", "v9", ""])
+def test_score_prompt_defaults_to_v2(monkeypatch, judge, value):
+    from app.matching import mediator
+    if value is None:
+        monkeypatch.delenv("PART3_SCORE_PROMPT", raising=False)
+    else:
+        monkeypatch.setenv("PART3_SCORE_PROMPT", value)
+    assert mediator.score_prompt_version() == "v2"
+    fake = use(monkeypatch, Fake())
+    judge(conv(), card("A1"), card("B1"))
+    assert "even when the agents said no" not in next(c for c in fake.calls if c[0] is Score)[1]
+
+
+def test_score_prompts_share_output_fields():
+    """v3 changes the weighing, not the schema: every Score field is described in both prompts."""
+    from app.matching import mediator
+    for name in mediator.SCORE_PROMPTS.values():
+        text = (mediator.PROMPTS / name).read_text(encoding="utf-8")
+        assert all(f"{f}" in text for f in Score.model_fields), name
+
+
 def test_no_debrief_field_still_works(monkeypatch, judge):
     fake = use(monkeypatch, Fake())
     judge(conv(), card("A1"), card("B1"))
