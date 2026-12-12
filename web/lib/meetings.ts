@@ -86,7 +86,7 @@ export function buildIcs(m: { id: string; at: string; name: string; place: strin
     `DTEND:${stamp(end)}`,
     `SUMMARY:${esc(`Meet ${m.name}`)}`,
     `LOCATION:${esc(m.place)}`,
-    m.question ? `DESCRIPTION:${esc(`Ask first: ${m.question}`)}` : "",
+    m.question ? `DESCRIPTION:${esc(`Ask ${m.name}: ${m.question}`)}` : "",
     "END:VEVENT",
     "END:VCALENDAR",
   ]

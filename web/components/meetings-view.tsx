@@ -114,7 +114,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium leading-tight">{i.other_name}</p>
           <p className="break-words text-[15px] text-neutral-600">{m.place}</p>
-          {i.first_question && <p className="mt-1 break-words text-[15px]">Ask first: “{i.first_question}”</p>}
+          {i.first_question && <p className="mt-1 break-words text-[15px]">Ask {i.other_name}: “{i.first_question}”</p>}
         </div>
         <Chip tone={m.status === "confirmed" ? "good" : "muted"}>
           {m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}
