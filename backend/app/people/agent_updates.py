@@ -6,12 +6,15 @@ sentence made from one event of the profile's latest run, numbered with that eve
 received"), so the numbers only grow, gaps are allowed and a reader resumes with ?after=N.
 
 Privacy: this text leaves the system for an agent we do not control. Only public fields are read, by name: the other
-person's display_name and headline, a match's score, its first reason and first question. Never a card's private_goal,
+person's display_name and headline, a match's score, its first reason and the first question the user can ask. Never a card's private_goal,
 dealbreakers or ask, never a verdict's evidence, never an email, never a turn's text. Every value is one clipped line.
 """
 from __future__ import annotations
 
+import re
+import time
 from dataclasses import dataclass, field
+from datetime import datetime
 
 MAX_NAME = 80
 MAX_HEADLINE = 120
@@ -101,7 +104,44 @@ def _shortlist(data: dict) -> str:
     return s
 
 
-def _result(data: dict) -> str:
+# "Alma could ask Marta:", "Marta could then ask Irene:", "Lucía podría preguntarle a Marta:": who asks whom.
+_ASKS = re.compile(r"([^:.?!¿]{1,80}?)\s+(?:could|can|might|should)\s+(?:then\s+|also\s+|first\s+)?ask\s+([^:]{1,80}?)\s*:"
+                   r"|([^:.?!¿]{1,80}?)\s+(?:podría|puede|debería)\s+(?:luego\s+|también\s+)?preguntar(?:le)?(?:\s+a)?\s+"
+                   r"([^:]{1,80}?)\s*:", re.IGNORECASE)
+_QUESTION = re.compile(r"¿[^?¿]{2,}\?|[^?¿.!:]{2,}\?")
+
+
+def _names_in(text: str, name: str) -> bool:
+    """Whether `text` (a short "Alma" or "Marta Salvador") names this person: a word of 3+ letters of their name."""
+    words = {w for w in re.findall(r"\w+", name.lower()) if len(w) >= 3}
+    return any(w in words for w in re.findall(r"\w+", text.lower()))
+
+
+def _first_question(raw, me: str, other: str) -> str:
+    """The judge's first_question as one question the user asks: `¿...?`, or "" when there is none on the user's side.
+    "<X> could ask <Y>:" prefixes go; a part where the other person asks the user is skipped; of several, the first."""
+    text = _one(raw, 2 * MAX_TEXT)
+    marks = list(_ASKS.finditer(text))
+    parts: list[tuple[str, str]] = [(text[:marks[0].start()] if marks else text, "me")]   # unprefixed: the user's
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        asker, target = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        me_a, ot_a = _names_in(asker, me), _names_in(asker, other)
+        me_t, ot_t = _names_in(target, me), _names_in(target, other)
+        side = ("me" if (me_a and not ot_a) or (ot_t and not me_t) else
+                "other" if (ot_a and not me_a) or (me_t and not ot_t) else "unclear")
+        parts.append((text[m.end():end], side))
+    for body, side in parts:
+        if side != "me":
+            continue
+        q = _QUESTION.search(body)
+        if q:
+            q = q.group(0).strip()
+            return _one(q if q.startswith("¿") else "¿" + q[0].lower() + q[1:], MAX_TEXT)
+    return ""
+
+
+def _result(data: dict, me: str) -> str:
     who = _who(data.get("with"))
     if who is None:
         return ""
@@ -111,12 +151,12 @@ def _result(data: dict) -> str:
     v = data.get("verdict") if isinstance(data.get("verdict"), dict) else {}
     reasons = v.get("reasons") if isinstance(v.get("reasons"), list) else []
     reason = _one(reasons[0], MAX_TEXT) if reasons else ""
-    s = f"{who[0]}: {'buen encaje' if match else 'no esta vez'}{score}."
+    s = f"{who[0]}: {'buen encaje' if match else 'esta vez no'}{score}."
     if reason:
         s += f" Por qué: {reason.rstrip('.')}."
-    question = _one(v.get("first_question"), MAX_TEXT) if match else ""
+    question = _first_question(v.get("first_question"), me, who[0]) if match else ""
     if question:
-        s += f" Primera pregunta: {question}"
+        s += f" Pregúntale: {question}"
     return s
 
 
@@ -147,13 +187,54 @@ def _done(pid: str, data: dict, any_result: bool) -> str:
     return f"{s} {DONE_MARK}"
 
 
-def lines(pid: str, events: list) -> list[tuple[int, str]]:
-    """The feed of one run: (number, sentence). `events` is the run's event list (RunEvent-like: .type, .data)."""
+TOGETHER_S = 3.0          # conversations that start within this many seconds of the first one share one line
+
+
+def _ts(ev) -> float | None:
+    at = getattr(ev, "at", None)
+    if isinstance(at, str):
+        try:
+            at = datetime.fromisoformat(at)
+        except ValueError:
+            return None
+    return at.timestamp() if isinstance(at, datetime) else None
+
+
+def _talking(names: list[str]) -> str:
+    """"Hablando con Ana Ruiz..." or "Hablando con 5 a la vez: Alma, Irene, Lucía, Julián y Marta." (first names, the
+    full name when two share one)."""
+    if len(names) == 1:
+        return f"Hablando con {names[0]}..."
+    firsts = [n.split(" ")[0] for n in names]
+    shown = [f if firsts.count(f) == 1 else n for f, n in zip(firsts, names)]
+    return f"Hablando con {len(names)} a la vez: {', '.join(shown[:-1])} y {shown[-1]}."
+
+
+def lines(pid: str, events: list, now: float | None = None) -> list[tuple[int, str]]:
+    """The feed of one run: (number, sentence). `events` is the run's event list (RunEvent-like: .type, .data, .at).
+    Conversations that start together (within TOGETHER_S) are one line, numbered at the first of them. While such a
+    group may still grow, it and every line after it are held back, so a line never changes once it has been read."""
+    from app.platform.store import store
+    now = time.time() if now is None else now
     name = _event_name(pid)
+    me = store.people.get(pid)
+    me_name = me.display_name if me is not None else ""
     out = [(1, f"Perfil recibido. Estás dentro del evento {name}." if name else "Perfil recibido. Estás dentro del evento.")]
     talking: set[str] = set()
+    group: dict | None = None                     # {"n": line number, "at": first start, "names": [...]}
     any_result = False
+    finished = bool(events) and events[-1].type == "done"
+
+    def close() -> None:
+        nonlocal group
+        if group and group["names"]:
+            out.append((group["n"], _talking(group["names"])))
+        group = None
+
     for seq, ev in enumerate(events, 1):
+        at = _ts(ev)
+        if group and (at is None or group["at"] is None or at > group["at"] + TOGETHER_S):
+            close()                               # this event comes after the window: the group can no longer grow
         data = ev.data if isinstance(ev.data, dict) else {}
         t = ""
         if ev.type == "shortlist":
@@ -162,10 +243,13 @@ def lines(pid: str, events: list) -> list[tuple[int, str]]:
             cid = data.get("with")
             if isinstance(cid, str) and cid not in talking:
                 talking.add(cid)
-                n = _named(cid)
-                t = f"Hablando con {n}..." if n else ""
+                who = _who(cid)
+                if who is not None:
+                    if group is None:
+                        group = {"n": seq + 1, "at": at, "names": []}
+                    group["names"].append(who[0])
         elif ev.type == "result":
-            t = _result(data)
+            t = _result(data, me_name)
             any_result = any_result or bool(t)
         elif ev.type == "error":
             t = _error(data)
@@ -173,7 +257,12 @@ def lines(pid: str, events: list) -> list[tuple[int, str]]:
             t = _done(pid, data, any_result)
         if t:
             out.append((seq + 1, t))
-    return out
+    if group:
+        if finished or group["at"] is None or now > group["at"] + TOGETHER_S:
+            close()
+        else:                                     # still open: hold it and everything numbered after it
+            out = [x for x in out if x[0] < group["n"]]
+    return sorted(out)
 
 
 def feed(pid: str | None) -> Feed:
