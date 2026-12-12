@@ -3,7 +3,7 @@
 Order: the tombstone first (from then on no run can write this person back, and no new run starts for them), then the
 run of theirs in flight is cancelled, then the deletes. A run of someone else that has them as a candidate keeps going
 without them. Removed: person, agent card, edit token (last, so a retry after a crash still works), own results,
-conversations the person took part in (and the other attendees' results that point at them), intros they sent or
+conversations the person took part in and their beer highlights (and the other attendees' results that point at them), intros they sent or
 received, their runs with events and stage timings, their name inside other people's runs (events and stage rows),
 pair_cache rows that include them, and Part 3's private vault entry (app.matching.vault.delete, which holds the
 secrets, ask items, do_not_tell and reveal choices that the interview confirm stores for live sign-ups).
@@ -50,6 +50,7 @@ def erase_profile(pid: str) -> dict:
     convs = [cid for cid, c in store.conversations.items() if pid in (c.a_id, c.b_id)]
     for cid in convs:
         store.conversations.pop(cid, None)
+        store.highlights.pop(cid, None)             # BEER1: they quote the erased person's card
     gone = set(convs)
     for owner, rows in store.results.items():           # other attendees' results that point at this person
         if owner == pid:

@@ -117,3 +117,12 @@ def test_late_event_and_full_bar(monkeypatch):
         intros.accept(pending.id, "C")
     assert store.intros[pending.id].status == "requested"
 
+
+
+def test_erase_drops_highlights(monkeypatch):
+    from app.platform import erase
+    monkeypatch.setattr(erase, "_part3", lambda pid: None)
+    cards("A")
+    assert "one" in store.highlights
+    erase.erase_profile("B")
+    assert "one" not in store.highlights
