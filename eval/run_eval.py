@@ -43,7 +43,9 @@ def person(row: dict) -> Person:
 
 def _cache_path(cache: Path, method: str, a: str, b: str) -> Path:
     model = (os.environ.get("PART3_MODEL") or "default").replace("/", "_")
-    return cache / f"{method}__{a}__{b}__{model}.json"
+    prompt = mediator.score_prompt_version()  # v2 keeps the old names, so existing caches still replay
+    suffix = "" if prompt == mediator.DEFAULT_SCORE_PROMPT else f"__score{prompt}"
+    return cache / f"{method}__{a}__{b}__{model}{suffix}.json"
 
 
 def _read_cache(path: Path) -> dict | None:
@@ -112,7 +114,8 @@ def run(pairs: list[dict], methods: list[str], cache: Path) -> dict[str, dict]:
 def report(results: dict[str, dict], n: int, day: str) -> str:
     lines = [f"# Eval {day}", "",
              f"Thresholds (frozen before scoring): MATCH_THRESHOLD = {MATCH_THRESHOLD}, MIN_SIDE_VALUE = {MIN_SIDE_VALUE}.",
-             f"Model override: {os.environ.get('PART3_MODEL') or 'none (Sonnet 5.5 scorer and writer)'}. n = {n}.", "",
+             f"Model override: {os.environ.get('PART3_MODEL') or 'none (Sonnet 5.5 scorer and writer)'}. "
+             f"Scorer prompt: score.{mediator.score_prompt_version()}. n = {n}.", "",
              "| method | accuracy | precision | recall | TP | FP | FN | TN | errors | FP same_area | FP random |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for m, r in results.items():

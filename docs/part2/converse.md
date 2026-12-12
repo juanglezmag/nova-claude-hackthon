@@ -3,7 +3,7 @@
 ## What exists
 
 - `backend/app/agents/conversation.py`: `converse(a, b, max_turns=8, on_turn=None, client=None) -> Conversation`. `agents.converse(a, b, max_turns=8, on_turn=None)` delegates to it (no `client` there; the signature stays as in `backend/README.md`).
-- `backend/app/agents/prompts/agent.v1.md`: the agent system prompt (template plus per-turn phase notes).
+- `backend/app/agents/prompts/agent.v2.md`: the agent system prompt (template plus per-turn phase notes). v2 (#154) says "no" only when nothing serves the human's `wants` or uses their `offers`; an incomplete but plausible fit is "yes_if". `agent.v1.md` is the first version, kept as a fallback.
 - `backend/tests/test_agents_converse.py`: 47 offline tests with a fake client (fake clock and sleep where time matters).
 
 How a conversation runs:
@@ -20,7 +20,7 @@ How a conversation runs:
 - Slow turns: before each turn, if the time left before the no-new-turn margin is under two average turns so far, that turn gets the `close` phase and the `must_decide` rule, so a talk cut by the deadline still ends with each side's decision. The usual rule (a speaker's last turn by `max_turns` must decide) and the early-stop rules are unchanged.
 - Failure: `anthropic.AnthropicError`, `pydantic.ValidationError`, `stop_reason != "end_turn"`, no parsed output or empty text end the conversation with the turns so far. A failure or the time limit leaving fewer than 2 turns raises `RuntimeError` (the pipeline turns it into a per-candidate error).
 - Tokens of every response, failed ones included, are summed into `input_tokens` / `output_tokens`; `model` is set.
-- One log line per conversation: model, turns, seconds, tokens, `stopped_early`, `end` (max_turns, decided, failure, deadline), `leak_hits`, grounding counts, `retries` and `forced_decide` (turns given the must-decide rule by time). No text.
+- One log line per conversation: model, `prompt` (version), turns, seconds, tokens, `stopped_early`, `end` (max_turns, decided, failure, deadline), `leak_hits`, grounding counts, `retries` and `forced_decide` (turns given the must-decide rule by time). No text.
 
 ## Env vars
 
@@ -28,6 +28,7 @@ How a conversation runs:
 |---|---|---|
 | `ANTHROPIC_API_KEY` | none | needed for real calls; empty means every conversation fails at turn 1 |
 | `PART2_MODEL` | `claude-sonnet-5-5` | model per turn; use `claude-haiku-5-5` for cheap manual runs |
+| `PART2_AGENT_PROMPT` | v2 | `v1` uses `agent.v1.md`; read on each turn, so a CLI's `--env-file` works |
 | `PART2_CONVERSE_TIMEOUT_S` | `45` | no new turn starts after this minus 7 s (38 s); client timeout 12 s, SDK retries off; converse retries a transient error once (above) |
 | `PART2_DEBRIEF` | off | `1` runs the debrief hook (below) |
 

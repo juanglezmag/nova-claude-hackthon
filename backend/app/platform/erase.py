@@ -75,5 +75,6 @@ def erase_profile(pid: str) -> dict:
     _part3(pid)
     auth.drop_connector_tokens(pid)             # already dead through the tombstone; this frees the rows
     store.edit_tokens.pop(pid, None)
+    store.event_of.pop(pid, None)
     return {"conversations": len(convs), "intros": len(intros), "runs": len(run_ids), "other_runs": other_runs,
             "pair_cache": pairs}

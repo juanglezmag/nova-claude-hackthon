@@ -27,6 +27,7 @@ MAX_TEXT = 4000
 NO_VAULT_SOURCES = ("simulated", "nova")  # these people never get a vault entry
 
 MAX_USER_TURNS = 2 * len(script.REQUIRED) + 6
+MAX_AGENT_TURNS = 2 * MAX_USER_TURNS  # voice: greeting, one or two segments per answer, closing
 MAX_ITEMS, MAX_ITEM_TEXT, MAX_MARKERS, MAX_MARKER = 40, 500, 10, 80
 
 _lock = threading.RLock()
@@ -88,6 +89,17 @@ def _persist() -> None:
             vault.save_section("interviews", data)
         except Exception as exc:
             log.warning("interviews snapshot not written (%s)", type(exc).__name__)
+
+
+def forget(pid: str) -> None:
+    """Drop every interview of `pid` from memory and from the snapshot (profile delete, #143).
+    Loads the snapshot first, so a later lazy load cannot bring the deleted interviews back."""
+    _ensure()
+    with _lock:
+        for iid in [k for k, v in _interviews.items() if v.person_id == pid]:
+            del _interviews[iid]
+            _voice_started.discard(iid)
+    _persist()
 
 
 def _get(iid: str, token: str | None) -> Interview:
@@ -168,6 +180,8 @@ def transcript(iid: str, body: Transcript, x_worker_token: str | None = Header(N
             raise HTTPException(404, "unknown interview")
         if body.role == "user" and _answered(iv) >= MAX_USER_TURNS:
             return Response(status_code=204)  # same bound as /turns: ignore, do not fail the worker
+        if body.role == "agent" and sum(1 for role, _ in iv.turns if role == "agent") >= MAX_AGENT_TURNS:
+            return Response(status_code=204)  # bound storage on the agent side too
         iv.turns.append((body.role, body.text))
     _persist()
     return Response(status_code=204)
@@ -182,7 +196,8 @@ def start_voice(iid: str, x_edit_token: str | None = Header(None)):
         first = iid not in _voice_started
         _voice_started.add(iid)
     try:
-        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}", dispatch=first)
+        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}", dispatch=first,
+                                         started_at=iv.started_at)
     except voice.VoiceUnavailable as exc:
         if first:
             with _lock:
@@ -209,12 +224,19 @@ def _check_bounds(card: InterviewCard) -> None:
             raise HTTPException(422, "card item too large")
 
 
-@router.post("/{iid}/confirm")
-def confirm(iid: str, card: InterviewCard, x_edit_token: str | None = Header(None)):
-    iv = _get(iid, x_edit_token)
+def prepare_confirm(iid: str, token: str | None, card: InterviewCard) -> Interview:
+    """Every check confirm runs (owner, interview still open, card owner, bounds), with the same HTTP errors and no
+    writes: Part 4 calls it before building the agent card, so a failure there leaves the interview untouched (#153)."""
+    iv = _get(iid, token)
     if card.person_id != iv.person_id:
         raise HTTPException(422, "card belongs to another person")
     _check_bounds(card)
+    return iv
+
+
+@router.post("/{iid}/confirm")
+def confirm(iid: str, card: InterviewCard, x_edit_token: str | None = Header(None)):
+    iv = prepare_confirm(iid, x_edit_token, card)
     with _lock:
         turns_ = user_turns(iv)
     card = validate_card(card, turns_)

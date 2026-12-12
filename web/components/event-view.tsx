@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { getAttendees, getEvent, type Attendee } from "@/lib/api";
 import { useMyProfileId } from "@/lib/my-profile";
 import { useLoad } from "@/lib/use-load";
@@ -11,7 +11,10 @@ const SOURCE_LABEL: Record<Attendee["source"], string> = {
   dataset: "Attendee",
   nova: "Nova member",
   live: "Joined here",
+  simulated: "Attendee",
 };
+
+const FIRST = 12; // a phone shows a dozen, then "Show everyone"
 
 function formatDates(starts: string, ends: string): string {
   const s = new Date(starts);
@@ -121,8 +124,22 @@ export function EventView() {
         {attendees.length === 0 ? (
           <Empty title="No one yet">Be the first to join.</Empty>
         ) : (
-          <ul className="grid gap-x-8 sm:grid-cols-2">
-            {attendees.map((a) => (
+          <AttendeeList attendees={attendees} myId={myId} />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function AttendeeList({ attendees, myId }: { attendees: Attendee[]; myId: string | null }) {
+  const [all, setAll] = useState(false);
+  // You first, then everyone else in the order the event lists them.
+  const sorted = [...attendees.filter((a) => a.id === myId), ...attendees.filter((a) => a.id !== myId)];
+  const shown = all ? sorted : sorted.slice(0, FIRST);
+  return (
+    <>
+          <ul id="attendee-list" className="grid gap-x-8 sm:grid-cols-2">
+            {shown.map((a) => (
               <li
                 key={a.id}
                 className="flex min-w-0 items-center gap-3 border-b border-line py-3.5"
@@ -149,9 +166,17 @@ export function EventView() {
               </li>
             ))}
           </ul>
-        )}
-      </section>
-    </div>
+      {sorted.length > FIRST && (
+        <button
+          onClick={() => setAll((v) => !v)}
+          aria-expanded={all}
+          aria-controls="attendee-list"
+          className="inline-flex min-h-11 items-center text-[15px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+        >
+          {all ? "Show fewer" : `Show all ${sorted.length} people`}
+        </button>
+      )}
+    </>
   );
 }
 
