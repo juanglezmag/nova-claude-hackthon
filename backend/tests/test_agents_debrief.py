@@ -299,3 +299,62 @@ def test_a_person_deleted_during_the_debrief_is_not_written_back():
         assert dbr.for_conversation("conv-1") == {} and dbr.last_usage("conv-1") == (0, 0)
     finally:
         tombstone._reset()
+
+
+def test_delete_between_tombstone_check_and_write_cannot_write_back(monkeypatch):
+    """A delete (mark, then forget) that starts right after the tombstone check must not leave the debrief stored."""
+    from app.platform import tombstone
+    tombstone._reset()
+    real_is_erased = tombstone.is_erased
+    deleter: list[threading.Thread] = []
+
+    def is_erased_then_delete(pid):
+        erased = real_is_erased(pid)
+        if pid == "B" and not deleter:        # last check passed: a delete of B starts now, on another thread
+            t = threading.Thread(target=lambda: (tombstone.mark("B"), dbr.forget("B")))
+            deleter.append(t)
+            t.start()
+            t.join(0.3)                       # without the lock it finishes here, before the write
+        return erased
+
+    monkeypatch.setattr(tombstone, "is_erased", is_erased_then_delete)
+    try:
+        out = dbr.run_for(CONV, A, B, client=FakeClient())
+        deleter[0].join(5)
+        assert not deleter[0].is_alive()
+        assert set(out) == {"A", "B"}         # the caller still gets both debriefs
+        assert dbr.for_conversation("conv-1") == {} and dbr.last_usage("conv-1") == (0, 0)
+    finally:
+        monkeypatch.setattr(tombstone, "is_erased", real_is_erased)
+        tombstone._reset()
+
+
+def _break_tombstone_import(monkeypatch):
+    import sys
+
+    import app.platform
+    monkeypatch.delattr(app.platform, "tombstone", raising=False)
+    monkeypatch.setitem(sys.modules, "app.platform.tombstone", None)   # import now raises ImportError
+
+
+def _break_tombstone_write(monkeypatch):
+    import sqlite3
+
+    from app.platform import tombstone
+
+    def boom(ids, write):
+        raise sqlite3.OperationalError("unable to open database file /secret/railway/path.db")
+
+    monkeypatch.setattr(tombstone, "write_unless_erased", boom)
+
+
+@pytest.mark.parametrize("breaker", [_break_tombstone_import, _break_tombstone_write])
+def test_unusable_tombstone_skips_storing_and_never_raises(monkeypatch, caplog, breaker):
+    breaker(monkeypatch)
+    with caplog.at_level("WARNING", logger=dbr.log.name):
+        out = dbr.run_for(CONV, A, B, client=FakeClient())
+    assert set(out) == {"A", "B"}             # both finished debriefs are returned
+    assert dbr.for_conversation("conv-1") == {} and dbr.last_usage("conv-1") == (0, 0)   # fail closed: not stored
+    warnings = [r.getMessage() for r in caplog.records if "not stored" in r.getMessage()]
+    assert len(warnings) == 1
+    assert "Error" in warnings[0] and "/secret" not in warnings[0]   # exception type only, never its message
