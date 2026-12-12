@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 import os
 import re
@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
+from app.people import agent_page
 from app.platform import admin, auth, cache, erase, events, intros, mcp_server, parts, pipeline, roles, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
@@ -41,6 +42,7 @@ if (_p3 := part3_state_path(os.environ)):
     os.environ["PART3_STATE"] = _p3
 
 mcp_server.hide_connector_paths()      # the connector URL holds a secret: no access-log line for it
+agent_page.hide_agent_page_paths()     # same for the agent page /a/<token> (J3)
 
 
 @contextlib.asynccontextmanager
@@ -232,7 +234,17 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
 
 
 def _connector_url(request: Request, token: str) -> str:
-    """Public URL of the MCP connector: PUBLIC_API_URL when set, else this request's base (https behind Railway's proxy)."""
+    """Public URL of the MCP connector."""
+    return f"{_public_base(request)}{mcp_server.PREFIX}{token}"
+
+
+def _agent_page_url(request: Request, token: str) -> str:
+    """J3. Public URL of the agent page for assistants without MCP (Instinct): same connector token."""
+    return f"{_public_base(request)}{agent_page.PREFIX}{token}"
+
+
+def _public_base(request: Request) -> str:
+    """PUBLIC_API_URL when set, else this request's base (https behind Railway's proxy)."""
     base = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/")
     if base and not base.startswith(("http://", "https://")):
         logger.warning("PUBLIC_API_URL must start with http:// or https://; ignoring it")
@@ -242,11 +254,13 @@ def _connector_url(request: Request, token: str) -> str:
         proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
         if proto in ("http", "https") and base.startswith(("http://", "https://")):
             base = proto + "://" + base.split("://", 1)[1]
-    return f"{base}{mcp_server.PREFIX}{token}"
+    return base
 
 
 class AgentProfileBody(BaseModel):
     consent: bool = False
+    name: str = Field(default="", max_length=200)      # J3: optional, kept until the assistant sends the profile
+    email: str = Field(default="", max_length=320)     # J3: optional, for the brief email; never returned or logged
 
 
 MAX_CARDLESS_AGENT_PROFILES = 200       # shells whose assistant never sent a profile: no card, nothing on screen, still a row
@@ -257,6 +271,19 @@ def create_agent_profile(body: AgentProfileBody, request: Request, response: Res
     """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
     if body.consent is not True:
         raise HTTPException(422, "consent is required")
+    try:
+        people.clean_email(body.email)
+    except ValueError:
+        raise HTTPException(422, "email is not valid")
+    pid, edit, connector = _new_shell()
+    agent_page.remember_signup(pid, body.name, body.email)
+    response.headers["Cache-Control"] = "no-store"
+    return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector),
+            "agent_page_url": _agent_page_url(request, connector)}
+
+
+def _new_shell() -> tuple[str, str, str]:
+    """A profile shell with no person and no card: (pid, edit token, connector token). Expires after an hour unused."""
     with mcp_server.agent_lock:                                   # count and create together, so a burst cannot pass the cap
         def waiting() -> int:
             return sum(1 for p in store.edit_tokens if p not in store.cards)
@@ -270,8 +297,18 @@ def create_agent_profile(body: AgentProfileBody, request: Request, response: Res
         edit = auth.new_token(pid)
         connector = auth.new_connector_token(pid)                 # a new pid has no old token to drop
         mcp_server.skeleton_born[pid] = time.time()
+    return pid, edit, connector
+
+
+@app.post("/profiles/instinct")
+def create_instinct_profile(request: Request, response: Response):
+    """J4 (#162). One tap: an empty, anonymous shell (no name, no email, no consent yet) and its agent page URL.
+    The user's consent comes later, in their own message to Instinct, and Instinct posts it to /a/<token>.
+    Nothing shows or runs until then; an unused shell expires after an hour."""
+    pid, edit, connector = _new_shell()
+    agent_page.await_consent(pid)
     response.headers["Cache-Control"] = "no-store"
-    return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector)}
+    return {"profile_id": pid, "edit_token": edit, "agent_url": _agent_page_url(request, connector)}
 
 
 @app.post("/profiles/{pid}/connector")
@@ -306,9 +343,43 @@ def paste_agent_profile(pid: str, body: PasteProfileBody, x_edit_token: str | No
     """Paste fallback for assistants without MCP: the user pastes the JSON their assistant wrote. Owner only; the same
     validation, text handling and storage as the MCP tool submit_profile."""
     auth.require_owner(pid, x_edit_token)
+    return _save_agent_profile(pid, body.model_dump())
+
+
+class PastedAnswerBody(BaseModel):
+    text: str = Field(max_length=100_000)
+    consent: bool = False      # J4: required for a one-tap Instinct shell (no consent yet); then stored as consent_at
+
+
+@app.get("/agent/paste-prompt")
+def paste_prompt(lang: str = Query("es", max_length=8)):
+    """J1 (#162). The prompt to copy into an assistant without MCP (Instinct, any chat app). Spanish unless lang=en."""
+    return Response(people.paste_prompt(lang), media_type="text/plain; charset=utf-8")
+
+
+@app.post("/profiles/{pid}/paste")
+def paste_answer(pid: str, body: PastedAnswerBody, x_edit_token: str | None = Header(None)):
+    """J1 (#162). The assistant's whole answer as pasted (prose, ```json, typographic quotes): Part 1 pulls the profile
+    out of it, then the same path as /agent-profile and the MCP tool. The text is data, never instructions.
+    422 {"message", "missing": [fields]} when the profile is incomplete."""
+    auth.require_owner(pid, x_edit_token)
+    if agent_page.needs_consent(pid) and body.consent is not True:
+        raise HTTPException(422, detail={"message": "consent is required", "missing": ["consent"]})
     try:
-        return mcp_server.save_profile(pid, "paste", body.display_name, body.headline, body.summary, body.wants,
-                                       body.offers, body.ask, body.style)
+        fields = people.parse_pasted_profile(body.text)
+    except ValueError as e:
+        raise HTTPException(422, detail={"message": str(e), "missing": list(getattr(e, "missing", []))})
+    out = _save_agent_profile(pid, fields)
+    if body.consent:
+        _apply_signup(pid)
+    return out
+
+
+def _save_agent_profile(pid: str, f: dict, client: str = "paste") -> dict:
+    """mcp_server.save_profile with agent_client `client` ("paste" by default), its typed errors as HTTP codes."""
+    try:
+        return mcp_server.save_profile(pid, client, f["display_name"], f["headline"], f["summary"], f["wants"],
+                                       f["offers"], f.get("ask"), f.get("style") or "")
     except mcp_server.InvalidConnector:
         raise HTTPException(404, "profile not found")
     except (mcp_server.Cooldown, mcp_server.CapReached) as e:
@@ -317,6 +388,106 @@ def paste_agent_profile(pid: str, body: PasteProfileBody, x_edit_token: str | No
         raise HTTPException(503, "could not build the profile, try again")
     except ToolError:
         raise HTTPException(500, "could not save the profile")
+
+
+def _html(body: str, status: int = 200) -> Response:
+    return Response(body, status_code=status, media_type="text/html; charset=utf-8",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
+
+
+_GONE = ("Enlace no válido", "Este enlace no es válido o el perfil se ha borrado. Pide a tu usuario un enlace nuevo.")
+
+
+@app.get("/a/{token}")
+def agent_page_form(token: str):
+    """J3 (#162). The page an assistant without MCP (Instinct) opens and fills for its user. No JavaScript.
+    The token is the connector token: it can send the profile and nothing else. Never in the access log."""
+    pid = auth.pid_for_connector(token)
+    if pid is None:
+        return _html(agent_page.message_page(*_GONE), 404)
+    return _html(agent_page.form_page(pid in store.cards, agent_page.pending_signup(pid).get("name", "")))
+
+
+@app.post("/a/{token}")
+async def agent_page_submit(token: str, request: Request):
+    """J3. The filled form (form-urlencoded) or JSON. Same cleaning as /paste and the same save as the MCP tool
+    submit_profile, with agent_client "instinct"; then the run starts. HTML answers: 200, 422 with the missing fields."""
+    pid = auth.pid_for_connector(token)
+    if pid is None:
+        return _html(agent_page.message_page(*_GONE), 404)
+    body = await request.body()
+    try:
+        form = agent_page.read_body(request.headers.get("content-type", ""), body)
+    except agent_page.BodyTooLarge:
+        return _html(agent_page.message_page("Demasiado largo", "El perfil es demasiado largo. Acórtalo y envíalo otra vez."), 413)
+    except agent_page.UnsupportedBody:
+        return _html(agent_page.message_page("Formato no admitido", "Envía el formulario o un JSON."), 415)
+    try:
+        statement = agent_page.consent_from_form(form)
+    except agent_page.NoConsent:
+        return _html(agent_page.problem_page("Falta el consentimiento del usuario (consent=true).", form), 422)
+    try:
+        email = agent_page.email_from_form(form)
+    except ValueError:
+        return _html(agent_page.problem_page("El email no es válido.", form), 422)
+    try:
+        fields = agent_page.profile_from_form(form)
+    except ValueError as e:
+        return _html(agent_page.error_page(list(getattr(e, "missing", [])), form), 422)
+    try:
+        await asyncio.to_thread(_save_agent_profile, pid, fields, agent_page.DEFAULT_CLIENT)
+    except HTTPException as e:
+        msg = {404: _GONE[1], 429: "Espera unos segundos y envíalo otra vez.",
+               503: "No hemos podido guardar el perfil. Inténtalo otra vez."}.get(e.status_code, "No hemos podido guardar el perfil.")
+        return _html(agent_page.message_page("Perfil no enviado", msg), e.status_code)
+    await asyncio.to_thread(_apply_signup, pid, email, statement)
+    await asyncio.to_thread(_start_run_quietly, pid)
+    return _html(agent_page.done_page())
+
+
+def _apply_signup(pid: str, email: str = "", statement: str = "") -> None:
+    """After the agent page saved the profile: the consent (now, and the user's words if sent) and the email (the one
+    the agent sent, else the one typed at sign-up; for the brief email, never shown). The sign-up data is then forgotten."""
+    email = email or agent_page.pending_signup(pid).get("email") or ""
+
+    def write() -> None:
+        p = store.people.get(pid)
+        if p is None:
+            return
+        update: dict = {"consent_at": datetime.now(timezone.utc)}
+        if email:
+            update["email"] = email
+        if statement:
+            update["extra"] = {**(p.extra or {}), "consent_statement": statement}
+        store.people[pid] = p.model_copy(update=update)
+    tombstone.write_unless_erased([pid], write)
+    agent_page.forget_signup(pid)
+    agent_page.consent_given(pid)
+
+
+def _start_run_quietly(pid: str) -> None:
+    """Start the run now, so it goes on even if the user is in WhatsApp. When it cannot start yet, the web starts it."""
+    try:
+        _check_runnable(pid)
+        runs.start(pid, with_nova=True)
+    except (HTTPException, RunBusy, ProfileGone):
+        pass
+    except Exception:
+        logger.exception("run start after the agent page failed")
+
+
+@app.get("/profiles/{pid}/status")
+def profile_status(pid: str, response: Response, x_edit_token: str | None = Header(None)):
+    """J3. Owner only. Whether the profile has arrived (connected), who sent it (via: an agent client name such as
+    "instinct", "agent" or "form") and the latest run id, if any."""
+    auth.require_owner(pid, x_edit_token)
+    response.headers["Cache-Control"] = "no-store"
+    p = store.people.get(pid)
+    connected = p is not None and pid in store.cards
+    extra = (p.extra or {}) if p is not None else {}
+    via = (extra.get("agent_client") or extra.get("via") or "form") if connected else None
+    latest = runs.latest(pid) if connected else None
+    return {"connected": connected, "via": via, "run_id": latest.id if latest else None}
 
 
 @app.delete("/profiles/{pid}", status_code=204)
@@ -587,7 +758,7 @@ def _intro_call(fn, key: str, body: ByBody, token: str | None):
 
 @app.post("/matches/{mid}/request")
 def request_intro(mid: str, body: ByBody, x_edit_token: str | None = Header(None)):
-    return _intro_call(intros.request, mid, body, x_edit_token)
+    return _intro_call(intros.request, mid, body, x_edit_token)   # the match email goes out from intros._double_yes
 
 
 @app.post("/intros/{iid}/accept")
