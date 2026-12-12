@@ -30,6 +30,8 @@ PART3_MODEL=claude-haiku-5-5 PYTHONPATH=backend python eval/run_eval.py --method
 
 Options: `--pairs`, `--out` (default `eval/results`), `--cache` (default `eval/results/cache`, gitignored), `--date`. Scorer results are cached (file name includes `PART3_MODEL`; entries carry a schema marker and whether `Verdict` has `outcome`, and a mismatch is ignored), so a rerun costs nothing. Delete the cache when #48 lands or prompts change. A failed call (any exception) counts as "no", shows in the `errors` column and is never cached. Report numbers from a Sonnet 5.5 run only.
 
+Gold set (#154): `--pairs eval/gold_pairs.json` adds a gold report (mutual and one-sided positives found, false positives by trap, score histogram) for both decision rules. `--replay` reads the cache only and never calls a model. `--vault live` scores with the platform's default vault seed, cached separately. See `docs/part3/README.md`, "Gold eval".
+
 ## What is committed
 
 `pairs.json`, the scripts, and `eval/results/<date>.md`: one aggregate table (accuracy, precision, recall, confusion counts, false positives by kind, always-no baseline). No verdict text, no kit text. The cache is never committed.

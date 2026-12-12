@@ -259,6 +259,20 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 
 n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no baseline 0.70. #174 merged for the run: to fill in.
 
+## Gold eval (#154)
+
+- `eval/gold_pairs.json`: the hand-labelled gold set, ids only plus type and one line of why. 19 positives (11 mutual, 8 one-sided; `shape`, `strength`) and 16 hard negatives, each with its `trap`: `same_employer`, `wrong_level`, `same_target`, `past_employer`, `nothing_to_trade`. 8 of the 19 positives involve R170, R171, R172 or R023, who are not event attendees (age filter 25-44).
+- `eval/gold.py`: replays decision rules (`old 65 / min 3`, `new 60 / min 2`) on the cached scorer results. It reports positives found, mutual and one-sided separately, false positives by trap, the score histogram and which positives the new rule misses. Counts, not rates.
+- `run_eval.py --replay`: cache only, never calls a model; an uncached pair counts as missing. `--vault live` scores with the platform's default vault seed instead of the kit seed for everyone in the pairs, and caches under its own names (`__vaultlive`).
+- Commands (need `ANTHROPIC_API_KEY`; Sonnet 5.5 is the default model, use a new cache folder):
+  ```
+  PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --pairs eval/gold_pairs.json --cache eval/results/cache-gold-<date>
+  PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --pairs eval/gold_pairs.json --cache eval/results/cache-gold-<date> --vault live
+  PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --pairs eval/gold_pairs.json --cache eval/results/cache-gold-<date> --replay
+  ```
+  Add `PART3_SCORE_PROMPT=v2` or `v3` to compare prompts; each prompt and each vault variant has its own cache files.
+- Result: not measured (no key). When shown, say that n is small (35), that the labels are one person's, and that the threshold was changed after measuring.
+
 ## Pending for Álvaro (needs keys or accounts)
 
 If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
@@ -270,5 +284,6 @@ If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` fir
 - Task 7 steps 1, 2 and 5: create the LiveKit Cloud free project, get a Gemini key and the Live API price, take the spike measurements, do manual voice runs in ES and EN, record a backup. Ask Part 4 to pin `livekit-agents`, `livekit-plugins-google` and `livekit-api`.
 - Task 7 spike: measure whether the last answer's transcript arrives before `end_interview` is called (else `can_end` undercounts), and whether input transcription is on by default.
 - Task 8 step 4: `PYTHONPATH=backend python eval/run_eval.py --methods all`, then copy the table here.
+- #154 gold: the three commands under "Gold eval", then paste the gold table here and in the PR.
 - #154: v2 against v3 on `mediator_vault,full` with a new `--cache` folder (command under "Scorer prompt v3"), then fill its table and decide the default.
 - A second teammate fills `label_blind` in `eval/pairs.json`.
