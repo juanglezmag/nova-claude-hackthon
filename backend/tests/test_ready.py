@@ -119,7 +119,7 @@ def test_edit_token_is_only_in_the_sign_up_response():
     assert token
     for path in ("/health", "/ready", "/event", "/event/attendees", f"/profiles/{pid}/card",
                  f"/profiles/{pid}/matches", f"/profiles/{pid}/intros", f"/profiles/{pid}/run", "/openapi.json"):
-        resp = client.get(path)
+        resp = client.get(path, headers={"X-Edit-Token": token})     # the owner's own requests never echo it
         assert resp.status_code == 200, path
         assert token not in resp.text, path
     owner = client.get(f"/profiles/{pid}/card", headers={"X-Edit-Token": token})

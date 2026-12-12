@@ -1,33 +1,44 @@
 """Part 4. HTTP API. Run: uvicorn app.main:app --reload"""
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 import re
-import secrets
 import threading
 import uuid
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
-from app.platform import intros, parts, pipeline
+from app.platform import auth, cache, intros, parts, pipeline
 from app.platform import runs as runlog
 from app.platform.runs import RunBusy, runs
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
+# Part 3's vault and interviews snapshot (PART3_STATE) lives next to the SQLite file unless set: one volume keeps both.
+def part3_state_path(env) -> str | None:
+    """Where Part 3's snapshot goes when PART3_STATE is unset: part3.json next to a file DB_PATH; None in memory."""
+    db = (env.get("DB_PATH") or "").strip()
+    if (env.get("PART3_STATE") or "").strip() or db in ("", ":memory:"):
+        return None
+    return os.path.join(os.path.dirname(os.path.abspath(db)), "part3.json")
+
+
+if (_p3 := part3_state_path(os.environ)):
+    os.environ["PART3_STATE"] = _p3
+
 app = FastAPI(title="Agent networking API")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Run-Id"])
 parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
 runlog.recover()         # close runs that were in flight when the process died
 runlog.prune_events()    # drop saved conversation text older than RUN_EVENTS_TTL_H
+cache.prune_pairs()      # and saved pairs older than PAIR_CACHE_TTL_H
 
 
 def _seed_in_background() -> None:
@@ -85,13 +96,6 @@ def _read_upload(f: UploadFile) -> bytes:
     return data
 
 
-def _token_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
-def _owner(pid: str, token: str | None) -> bool:
-    saved = store.edit_tokens.get(pid)                     # only the hash is stored
-    return bool(saved and token and secrets.compare_digest(saved, _token_hash(token)))
 
 
 @app.post("/profiles")
@@ -119,21 +123,20 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     except Exception:
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not build the profile, try again")
+    token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
     store.people[pid] = p
     store.cards[pid] = card_
-    token = secrets.token_urlsafe(16)
-    store.edit_tokens[pid] = _token_hash(token)
+    pipeline.warm_nova(card_)
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 
 @app.post("/profiles/{pid}/intro")
 def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None = Header(None)):
     """Video or audio intro. Updates the person and rebuilds the agent card. Owner only."""
+    auth.require_owner(pid, x_edit_token)              # 403 for unknown, seeded and other people alike
     p0 = store.people.get(pid)
     if p0 is None or p0.source != "live":
         raise HTTPException(404)
-    if not _owner(pid, x_edit_token):
-        raise HTTPException(403, "edit token missing or wrong")
     data = _read_upload(media)
     try:
         r = interview.intro_from_media(data, media.content_type or "")
@@ -149,6 +152,7 @@ def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None 
         raise HTTPException(502, "could not update the profile, try again")
     store.people[pid] = p
     store.cards[pid] = card_
+    pipeline.warm_nova(card_)
     return {"intro": r, "card": card_}
 
 
@@ -159,7 +163,7 @@ def card(pid: str, x_edit_token: str | None = Header(None)):
     if pid not in store.cards or (p is not None and p.source == "nova"):   # no card for real Nova people
         raise HTTPException(404)
     c = store.cards[pid]
-    if _owner(pid, x_edit_token):
+    if auth.is_owner(pid, x_edit_token):
         return c
     return _public_card(c)
 
@@ -211,11 +215,11 @@ def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | N
 
 
 @app.post("/profiles/{pid}/runs")
-def start_run(pid: str):
+def start_run(pid: str, with_nova: bool = Query(True)):
     """Creates the run of this profile, or returns the one in flight (one at a time per profile)."""
     _check_runnable(pid)
     try:
-        state = runs.start(pid)
+        state = runs.start(pid, with_nova=with_nova)
     except RunBusy:
         raise HTTPException(429, "busy, try again")
     return {"run_id": state.id, "status": "running" if state.running else state.status,
@@ -244,15 +248,18 @@ def metrics():
 
 
 @app.get("/profiles/{pid}/matches")
-def matches(pid: str):
-    return store.results.get(pid, [])
+def matches(pid: str, x_edit_token: str | None = Header(None)):
+    """Verdicts, reasons and conversation ids: owner only. The live run stays open (EventSource sends no headers)."""
+    auth.require_owner(pid, x_edit_token)
+    return [pipeline._public_result(r) for r in store.results.get(pid, [])]
 
 
 @app.get("/conversations/{cid}")
 def conversation(cid: str):
     if cid not in store.conversations:
         raise HTTPException(404)
-    return store.conversations[cid]
+    # debrief (#78): each agent's post-call notes, which may hold a concern about the other person. Never served (ask #88).
+    return store.conversations[cid].model_dump(mode="json", exclude={"debrief"})
 
 
 class ByBody(BaseModel):
@@ -271,12 +278,30 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row.update(match_id=i.match_id, headline=p.headline if p else None, score=i.score)
         if pid == i.a_id:
             row["first_question"] = i.first_question
+        row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
+        row["revealed_by_you"] = _revealed(pid, i.id)
+        row["revealed_by_them"] = _revealed(other, i.id)
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row
 
 
-def _intro_call(fn, key: str, body: ByBody):
+def _revealed(person_id: str, intro_id: str) -> list[dict]:
+    """The secrets `person_id` chose to reveal for this intro (Part 3 vault). Only ever shown after a double yes."""
+    from app.matching import vault
+    try:
+        entry = vault.get(person_id)
+    except Exception:
+        logger.exception("vault read failed")
+        return []
+    if entry is None:
+        return []
+    own = {s.id: s for s in entry.secrets}
+    return [{"id": k, "category": own[k].category, "text": own[k].text} for k in entry.revealed.get(intro_id, []) if k in own]
+
+
+def _intro_call(fn, key: str, body: ByBody, token: str | None):
+    auth.require_owner(body.by, token)                 # only the person themselves can ask, accept or decline
     try:
         return _row(fn(key, body.by), body.by)
     except intros.IntroError as e:
@@ -284,20 +309,65 @@ def _intro_call(fn, key: str, body: ByBody):
 
 
 @app.post("/matches/{mid}/request")
-def request_intro(mid: str, body: ByBody):
-    return _intro_call(intros.request, mid, body)
+def request_intro(mid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.request, mid, body, x_edit_token)
 
 
 @app.post("/intros/{iid}/accept")
-def accept_intro(iid: str, body: ByBody):
-    return _intro_call(intros.accept, iid, body)
+def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.accept, iid, body, x_edit_token)
 
 
 @app.post("/intros/{iid}/decline")
-def decline_intro(iid: str, body: ByBody):
-    return _intro_call(intros.decline, iid, body)
+def decline_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.decline, iid, body, x_edit_token)
+
+
+reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)
+
+
+class RevealBody(BaseModel):
+    by: str
+    revealed_item_ids: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.get("/profiles/{pid}/reveal-options")
+def reveal_options(pid: str, x_edit_token: str | None = Header(None)):
+    """Your own secrets, to tick which ones to reveal after a double yes. Owner only."""
+    auth.require_owner(pid, x_edit_token)
+    from app.matching import vault
+    return [{"id": s.id, "category": s.category, "text": s.text} for s in vault.reveal_options(pid)]
+
+
+@app.post("/intros/{iid}/reveal")
+def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
+    """After both said yes, each side may reveal some of their own secrets to the other (ask #102). Owner only;
+    a foreign item id is 422. Sending the list again replaces the earlier choice."""
+    auth.require_owner(body.by, x_edit_token)
+    i = store.intros.get(iid)
+    if i is None or body.by not in (i.from_id, i.to_id):
+        raise HTTPException(404, detail={"code": "not_found", "message": "No such intro for this person."})
+    if i.status != "accepted":
+        raise HTTPException(409, detail={"code": "not_accepted", "message": "Reveal only after both said yes."})
+    other = i.to_id if body.by == i.from_id else i.from_id
+    if not auth.has_owner(other):                       # seeded or simulated: accepted by its agent, no person said yes
+        raise HTTPException(409, detail={"code": "no_person", "message": "Nobody can read a reveal to this attendee."})
+    from app.matching import vault
+    ids = list(dict.fromkeys(body.revealed_item_ids))
+    if not ids and vault.get(body.by) is None:
+        reveal_log.info("reveal intro=%s by=%s to=%s items=- (no vault entry)", iid, body.by, other)
+        return _row(i, body.by)                       # nothing to reveal and no vault entry: nothing to store
+    try:
+        vault.record_reveal(body.by, iid, ids)
+    except ValueError as e:
+        reveal_log.warning("reveal refused intro=%s by=%s items=%s (%s)", iid, body.by, ",".join(ids), e)
+        raise HTTPException(422, detail={"code": "not_your_item", "message": str(e)})
+    reveal_log.info("reveal intro=%s by=%s to=%s items=%s", iid, body.by, other, ",".join(ids) or "-")
+    return _row(i, body.by)
 
 
 @app.get("/profiles/{pid}/intros")
-def profile_intros(pid: str):
+def profile_intros(pid: str, x_edit_token: str | None = Header(None)):
+    """Who asked whom is private: owner only."""
+    auth.require_owner(pid, x_edit_token)
     return [_row(i, pid) for i in intros.for_person(pid)]

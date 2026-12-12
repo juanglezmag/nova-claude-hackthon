@@ -174,8 +174,8 @@ def test_data_going_back_gets_the_card_for_that_data(env):
     assert s.cards["s1"].summary == "S1"
 
 
-def test_seed_people_ask_from_networking_hours():
+def test_seed_people_leave_ask_to_the_vault():
+    # An extra["ask"] from the seed would block the vault fill in agents (#128), which only runs on an empty ask.
     from app.people.seed import to_person
     p = to_person({"id": "x1", "nombre_ficticio": "A", "p16_horas_mes_networking": 5}, [])
-    assert p.extra["ask"] == ["Dedico unas 5 horas al mes a networking."]
-    assert "ask" not in to_person({"id": "x2", "nombre_ficticio": "B"}, []).extra
+    assert "ask" not in p.extra
