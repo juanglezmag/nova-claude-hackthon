@@ -110,3 +110,13 @@ def test_full_run_at_a_fair_talks_to_the_stands(monkeypatch):
             for t in (store.event_of, store.edit_tokens, store.cards, store.people, store.results):
                 t.pop(pid, None)
         store.events.pop("st-fair", None)
+
+
+def test_spread_reaches_every_company_first(monkeypatch):
+    from app.contracts import Person
+    from app.platform.store import store
+    ppl = {pid: Person(id=pid, display_name=pid, source="live", extra={"company": comp})
+           for pid, comp in [("a1", "Lumen"), ("a2", "Lumen"), ("a3", "Lumen"), ("b1", "Vela"), ("b2", "vela "), ("c1", "Norte")]}
+    ppl["d1"] = Person(id="d1", display_name="d1", source="live")
+    monkeypatch.setattr(store, "people", ppl)
+    assert pipeline._spread(["a1", "a2", "a3", "b1", "b2", "c1", "d1"]) == ["a1", "b1", "c1", "d1", "a2", "b2", "a3"]

@@ -213,10 +213,12 @@ What exists:
 - The greeting is a paraphrase of `OPENING`, not verbatim (a realtime model has no separate text to speech). It also says the interviewer is an AI assistant (AI Act art. 50 transparency; validate with a human expert).
 - `can_end` counts committed speech segments in voice, so "enough segments" is a proxy, not "all topics covered". The hard cap and the prompt cover the rest.
 - Prompt: `worker/prompts/voice.v1.md` holds only the voice-specific rules. `build_instructions(language)` is `script_prompt(language, "voice")` plus that file (its leading header comment stripped); instructions are set on the Agent only.
-- Env: the API and the worker need the same `WORKER_TOKEN`; the worker also takes `API_BASE_URL`, `GOOGLE_API_KEY`, the LiveKit variables, optional `GEMINI_VOICE` and `GEMINI_MODEL`.
+- Env: the API and the worker need the same `WORKER_TOKEN`; the worker also takes `API_BASE_URL`, `GOOGLE_API_KEY`, the LiveKit variables, optional `GEMINI_VOICE`, `GEMINI_MODEL` (default `gemini-3.1-flash-live-preview`) and `VOICE_CUSTOM_VAD` (default off).
 - Tests: `backend/tests/part3/test_voice_token.py` (fake `livekit` modules in `sys.modules`) and `test_voice_worker.py` (httpx mocked). No network, no LiveKit. The glue itself is not tested.
 
 Run (needs keys and the three packages, see Pending): `python -m app.interview.worker.main dev`.
+
+- C4 voice fix (2026-12-12, production "agent never spoke"): the warning `received server content but no active generation` means Gemini answered the greeting's `generate_reply` with an empty turn (reproduced offline against livekit-agents 1.9.2 with a faked Gemini socket). The worker now greets from `Interviewer.on_enter` with one retry, defaults to `gemini-3.1-flash-live-preview` (override `GEMINI_MODEL`), uses Gemini's own turn detection unless `VOICE_CUSTOM_VAD=1`, and preloads the plugin in `prewarm`. Unverified until a live run: that 3.1 greets on the first turn, and why the person's speech got no answer (best guess: our low-sensitivity end-of-turn setting kept the turn open).
 
 [UNVERIFIED: check against installed versions] Names written from memory, never run. All are in `voice.py` (`_create`) and `worker/main.py` (`run_session`, `main`, constants at the top):
 

@@ -2,8 +2,8 @@
 
 The worker talks to the API over HTTP only (API_BASE_URL, header X-Worker-Token = WORKER_TOKEN). The pure logic
 (instructions, the end_interview decision, the hard cap, transcript posting) is plain Python, tested without LiveKit.
-Every livekit-agents / livekit-plugins-google name is in `run_session` and `main`, marked [UNVERIFIED]: neither package
-is installed in this repo, so check them against the installed versions on the first real run.
+The livekit-agents / livekit-plugins-google names in `run_session`, `prewarm` and `main` were read against the installed
+1.9.2 source (C4 voice fix). What only a real LiveKit room and Gemini key can show is still marked [UNVERIFIED].
 The worker never calls /finish (owner-only): it sends the data message card_ready and the web client does.
 """
 from __future__ import annotations
@@ -28,8 +28,14 @@ NOT_YET = "Not yet, continue with the next topic"
 CARD_READY = {"type": "card_ready"}
 DATA_TOPIC = "interview"
 DEFAULT_API_BASE = "http://localhost:8000"
-DEFAULT_VOICE = "Puck"  # [UNVERIFIED] a Gemini Live prebuilt voice name; override with GEMINI_VOICE
-SILENCE_MS = 2250  # [UNVERIFIED] end of turn after about 2 to 2.5 s of silence, low sensitivity (see run_session)
+DEFAULT_VOICE = "Puck"  # in the plugin's Voice list and its default (api_proto.py); override with GEMINI_VOICE
+# Used when GEMINI_MODEL is unset. In the plugin's LiveAPIModels and KNOWN_GEMINI_API_MODELS (realtime_api.py). Not the
+# plugin default (gemini-2.5-flash-native-audio-preview-12-2025): on 2.5 generate_reply sends our instructions as a
+# model turn plus a "." user turn, and production got an empty turn back (no greeting). On 3.1 the plugin sends them as
+# a user turn instead. [UNVERIFIED: needs a live test] Set GEMINI_MODEL to go back to 2.5.
+DEFAULT_MODEL = "gemini-3.1-flash-live-preview"
+SILENCE_MS = 2250  # [UNVERIFIED] only with VOICE_CUSTOM_VAD=1: end of turn after ~2.25 s of silence, low sensitivity
+GREETING_ATTEMPTS = 2  # one retry when the model answers the greeting with an empty turn (generate_reply times out)
 LEAVE_GRACE_SECONDS = 15  # absolute stop for the whole wind-down, even if playout never ends
 FLUSH_SECONDS = 5  # how long leave waits for queued turns to be stored
 RETRY_BACKOFF_SECONDS = 0.5
@@ -185,15 +191,62 @@ class InterviewState:
         return text
 
 
-# ---- LiveKit glue (thin; every name here is [UNVERIFIED: check against installed versions]) ----
+def custom_vad_enabled() -> bool:
+    return os.getenv("VOICE_CUSTOM_VAD", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def realtime_model_kwargs() -> dict:
+    """kwargs for google.realtime.RealtimeModel. By default only voice and model, so the plugin keeps Gemini's own
+    turn detection. VOICE_CUSTOM_VAD=1 adds our slower end-of-turn setting (it may keep a turn open in a noisy room)."""
+    kwargs: dict = {"voice": os.getenv("GEMINI_VOICE") or DEFAULT_VOICE,
+                    "model": os.getenv("GEMINI_MODEL") or DEFAULT_MODEL}
+    if custom_vad_enabled():
+        from google.genai import types  # only the worker image has google-genai
+
+        kwargs["realtime_input_config"] = types.RealtimeInputConfig(
+            automatic_activity_detection=types.AutomaticActivityDetection(
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW, silence_duration_ms=SILENCE_MS))
+    return kwargs
+
+
+async def greet(session, language: str, attempts: int = GREETING_ATTEMPTS) -> bool:
+    """Speak the opening. Called from Interviewer.on_enter (the pattern of livekit's basic_agent example).
+    A failed realtime reply does not raise: SpeechHandle.exception() holds it (e.g. RealtimeError when Gemini answers
+    with an empty turn), so check it, log it and retry once. Never raises: a missing greeting must not kill the job."""
+    for attempt in range(1, attempts + 1):
+        try:
+            handle = session.generate_reply(instructions=greeting_instructions(language))
+            await handle
+            error = handle.exception()
+        except Exception as exc:
+            error = exc
+        if error is None:
+            log.info("greeting spoken (attempt %d)", attempt)
+            return True
+        log.warning("greeting failed (%s), attempt %d of %d", type(error).__name__, attempt, attempts)
+    log.error("no greeting after %d attempts; waiting for the person to speak", attempts)
+    return False
+
+
+def prewarm(proc) -> None:
+    """WorkerOptions.prewarm_fnc: import the heavy modules once per process, before a job arrives. Production logged
+    'event loop blocked during import; preload the module in prewarm' (3.9 s) when the job imported them.
+    The plugin also must register on the main thread (livekit.agents.plugin.Plugin.register_plugin)."""
+    import google.genai.types  # noqa: F401
+    import livekit.agents  # noqa: F401
+    import livekit.plugins.google  # noqa: F401
+
+    log.info("worker process prewarmed")
+
+
+# ---- LiveKit glue (thin; names checked against livekit-agents 1.9.2 source unless marked [UNVERIFIED]) ----
 
 async def run_session(ctx) -> None:
-    from google.genai import types  # [UNVERIFIED] used for the end-of-turn setting
-    from livekit.agents import Agent, AgentSession, RoomInputOptions, function_tool  # [UNVERIFIED] livekit-agents 1.x
-    from livekit.plugins import google  # [UNVERIFIED] livekit-plugins-google
+    from livekit.agents import Agent, AgentSession, function_tool, room_io
+    from livekit.plugins import google
 
     iid, language = parse_dispatch_metadata(ctx.job.metadata)  # dispatch metadata, never room metadata
-    participant = await ctx.wait_for_participant()  # [UNVERIFIED] never greet an empty room
+    participant = await ctx.wait_for_participant()  # JobContext.wait_for_participant; never greet an empty room
     # the clock counts from the interview's start (the API's can_end uses the same), not from the person joining
     state = InterviewState(iid, language, ApiClient(), started_at=dispatch_started_at(ctx.job.metadata, time.time()))
     queue: asyncio.Queue = asyncio.Queue()  # one consumer keeps turns in order
@@ -222,8 +275,8 @@ async def run_session(ctx) -> None:
 
     async def wind_down(say: str | None) -> None:
         if say:
-            await session.generate_reply(instructions=say)  # [UNVERIFIED]
-        handle = getattr(session, "current_speech", None)  # [UNVERIFIED] may cut the goodbye short
+            await session.generate_reply(instructions=say)  # awaiting the SpeechHandle waits for playout
+        handle = getattr(session, "current_speech", None)  # [UNVERIFIED] behaviour: may cut the goodbye short
         if handle is not None:
             await handle.wait_for_playout()
         try:
@@ -241,13 +294,13 @@ async def run_session(ctx) -> None:
             log.warning("wind-down cut short (%s)", type(exc).__name__)
         try:
             if card_ready:
-                await ctx.room.local_participant.publish_data(  # [UNVERIFIED]
+                await ctx.room.local_participant.publish_data(  # rtc.LocalParticipant.publish_data
                     json.dumps(CARD_READY), reliable=True, topic=DATA_TOPIC)
         except Exception as exc:
             log.warning("card_ready not sent (%s)", type(exc).__name__)
         sender_task.cancel()
         state.api.close()
-        ctx.shutdown()  # [UNVERIFIED] leaves the room
+        ctx.shutdown()  # JobContext.shutdown; leaves the room
 
     async def hard_cap() -> None:
         await asyncio.sleep(max(0.0, state.started_at + script.HARD_CAP_SECONDS - time.time()))
@@ -255,6 +308,10 @@ async def run_session(ctx) -> None:
             await leave(card_ready=True, say=closing_instructions(language))
 
     class Interviewer(Agent):
+        async def on_enter(self) -> None:
+            # livekit's documented place for the first reply (examples/voice_agents/basic_agent.py)
+            await greet(self.session, language)
+
         @function_tool
         async def end_interview(self) -> str:
             """Call once every topic is covered and you have said the closing line."""
@@ -263,32 +320,28 @@ async def run_session(ctx) -> None:
                 spawn(leave(card_ready=True))  # the model speaks the goodbye from this reply
             return reply
 
-    model_kwargs = {"model": os.environ["GEMINI_MODEL"]} if os.getenv("GEMINI_MODEL") else {}
-    session = AgentSession(llm=google.beta.realtime.RealtimeModel(  # [UNVERIFIED] class path and kwargs
-        voice=os.getenv("GEMINI_VOICE", DEFAULT_VOICE),
-        # input transcription: rely on the plugin default [UNVERIFIED that it is on]; instructions live on the Agent
-        realtime_input_config=types.RealtimeInputConfig(  # [UNVERIFIED] end of turn: ~2.25 s silence, low sensitivity
-            automatic_activity_detection=types.AutomaticActivityDetection(
-                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW, silence_duration_ms=SILENCE_MS)),
-        **model_kwargs,
-    ))
+    # input and output transcription are on by default in the plugin (AudioTranscriptionConfig()); instructions live
+    # on the Agent. google.realtime is the documented path (google.beta.realtime is the same module re-exported).
+    kwargs = realtime_model_kwargs()
+    log.info("starting voice session (model=%s, custom_vad=%s)", kwargs["model"], "realtime_input_config" in kwargs)
+    session = AgentSession(llm=google.realtime.RealtimeModel(**kwargs))
 
-    @session.on("conversation_item_added")  # [UNVERIFIED] event name; fires once per committed turn
+    @session.on("conversation_item_added")  # fires once per committed turn; the item can be a handoff (no role)
     def _on_item(ev) -> None:
         role = {"user": "user", "assistant": "agent"}.get(getattr(ev.item, "role", ""))
         text = getattr(ev.item, "text_content", "") or ""
         if role and text.strip():
             queue.put_nowait((role, text))
 
-    @ctx.room.on("participant_disconnected")  # [UNVERIFIED] event name and handler signature (rtc.Room)
+    @ctx.room.on("participant_disconnected")  # rtc.Room event, handler gets the RemoteParticipant
     def _on_disconnect(p) -> None:
         if should_leave_on_disconnect(getattr(p, "identity", None), participant.identity):
             spawn(leave(card_ready=False))  # abandoned: no closing line, stop burning minutes
 
+    # RoomInputOptions is deprecated in 1.9.2 (room_io/types.py); RoomOptions takes participant_identity
     await session.start(room=ctx.room, agent=Interviewer(instructions=build_instructions(language)),
-                        room_input_options=RoomInputOptions(participant_identity=participant.identity))  # [UNVERIFIED]
+                        room_options=room_io.RoomOptions(participant_identity=participant.identity))
     spawn(hard_cap())
-    await session.generate_reply(instructions=greeting_instructions(language))  # [UNVERIFIED]
 
 
 async def entrypoint(ctx) -> None:
@@ -299,9 +352,10 @@ async def entrypoint(ctx) -> None:
 
 def main() -> None:
     require_worker_token()  # fail at start, not on the first turn
-    from livekit.agents import WorkerOptions, cli  # [UNVERIFIED]
+    from livekit.agents import WorkerOptions, cli
 
-    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint, agent_name=voice.AGENT_NAME))  # reads `dev` from argv
+    # WorkerOptions is an alias of ServerOptions in 1.9.2; prewarm is module level so it pickles like entrypoint
+    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint, prewarm_fnc=prewarm, agent_name=voice.AGENT_NAME))
 
 
 if __name__ == "__main__":

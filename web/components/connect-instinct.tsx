@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
 import {
   ApiError,
   createInstinctProfile,
@@ -17,7 +16,7 @@ import { markAgentCardSeen, markAgentProfile } from "@/lib/agent-profile";
 import { saveProfileId, useMyProfileId } from "@/lib/my-profile";
 import { CopyButton } from "@/components/connect-agent";
 import { ErrorBox } from "@/components/states";
-import { Button, ButtonLink, PageTitle, TextLink, buttonClass } from "@/components/ui";
+import { Button, ButtonLink, TextLink, buttonClass } from "@/components/ui";
 
 // Instinct's WhatsApp number, international format without "+" (for example 34600000000). Read at build time.
 const WA_NUMBER = (process.env.NEXT_PUBLIC_INSTINCT_WA_NUMBER || "").replace(/[^0-9]/g, "");
@@ -99,16 +98,6 @@ export function InstinctMark({ icon }: { icon?: boolean }) {
   );
 }
 
-/** Link to /join/instinct, for the sign-up pages. */
-export function InstinctLink({ icon }: { icon?: boolean }) {
-  return (
-    <ButtonLink href="/join/instinct" variant="secondary" className="w-full sm:w-auto">
-      <InstinctMark icon={icon} />
-      Connect with Instinct
-    </ButtonLink>
-  );
-}
-
 /** J4: the whole connection in one tap. Creates an empty, anonymous profile, then opens WhatsApp to Instinct with the
  * message already written (it carries the agent page link and the user's consent). Without a WhatsApp number the
  * waiting screen shows the message to copy. Returns an error message, or null when it went on to the waiting screen. */
@@ -138,42 +127,7 @@ async function oneTap(goWaiting: () => void): Promise<string | null> {
   }
 }
 
-/** The button on /join: one tap and Instinct does the rest. With a profile already on this device it goes to
- * /join/instinct first, which says that a new one replaces it here. */
-export function InstinctOneTap({ icon = false, className = "" }: { icon?: boolean; className?: string }) {
-  const router = useRouter();
-  const existing = useMyProfileId();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function go() {
-    if (existing) return router.push("/join/instinct");
-    setBusy(true);
-    setError(null);
-    const e = await oneTap(() => router.push("/join/instinct"));
-    setBusy(false);
-    setError(e);
-  }
-
-  return (
-    <div className={className}>
-      <button type="button" onClick={go} disabled={busy} aria-busy={busy} className="block w-full text-left disabled:opacity-60">
-        <p className="flex items-center gap-2 font-display text-lg font-bold">
-          <InstinctMark icon={icon} />
-          {busy ? "Opening WhatsApp…" : "Connect with Instinct"}
-        </p>
-        <p className="text-[15px] text-neutral-600">One tap: Instinct already knows you and fills in your profile on WhatsApp.</p>
-      </button>
-      {error && (
-        <div className="mt-3">
-          <ErrorBox message={error} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** /join/instinct: the waiting screen after the tap; on a direct visit, the same one-tap button. */
+/** The Instinct box on /join: the one-tap button, then the live wait (also after a reload, back from WhatsApp). */
 export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
   const existing = useMyProfileId();
   const fresh = useSyncExternalStore(subscribeHandoff, () => handoff, () => null);
@@ -195,12 +149,10 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
 
   return (
     <div className="max-w-xl space-y-7">
-      <PageTitle title="Connect with Instinct">
-        <p>
-          Instinct already knows you. One tap opens WhatsApp with a message for it: press Send and Instinct fills in your profile for this event. Nothing to type here. Nothing private is shared.{" "}
-          <TextLink href="/terms">Terms</TextLink>
-        </p>
-      </PageTitle>
+      <p className="max-w-[60ch] text-[15px] text-neutral-600">
+        Instinct already knows you. One tap opens WhatsApp with a message for it: press Send and Instinct fills in your profile for this event. Nothing to type here. Nothing private is shared.{" "}
+        <TextLink href="/terms">Terms</TextLink>
+      </p>
       {existing && (
         <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
           You already have a profile on this device. A new one replaces it here: this device would lose the key to the old one. <TextLink href="/me">Open my profile</TextLink> instead?
@@ -208,11 +160,10 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
       )}
       {error && <ErrorBox message={error} />}
       <div className="flex flex-wrap items-center gap-4">
-        <Button type="button" onClick={go} disabled={busy}>
+        <Button type="button" onClick={go} disabled={busy} aria-busy={busy} className="w-full sm:w-auto">
           <InstinctMark icon={icon} />
           {busy ? "Opening WhatsApp…" : "Connect with Instinct"}
         </Button>
-        <TextLink href="/join">Or tell us about you instead</TextLink>
       </div>
     </div>
   );
@@ -274,10 +225,10 @@ function Waiting({ profileId, agentUrl }: { profileId: string; agentUrl: string 
   if (status.phase === "connected")
     return (
       <div className="max-w-xl space-y-6">
-        <h1 ref={heading} tabIndex={-1} aria-live="polite" className="flex items-center gap-3 font-display text-[32px] font-bold leading-[1.05] tracking-tight outline-none sm:text-[40px]">
+        <h3 ref={heading} tabIndex={-1} aria-live="polite" className="flex items-center gap-3 font-display text-2xl font-bold leading-[1.05] tracking-tight outline-none">
           <span aria-hidden className="h-4 w-4 shrink-0 rounded-full border-2 border-ink bg-mint" />
           Connected via Instinct
-        </h1>
+        </h3>
         {status.card?.summary && <p className="leading-relaxed">{status.card.summary}</p>}
         <p className="text-sm text-neutral-500">This is the public summary other agents will see. Your agent is meeting people now.</p>
         {runError && <ErrorBox message={runError} />}
@@ -293,9 +244,9 @@ function Waiting({ profileId, agentUrl }: { profileId: string; agentUrl: string 
   return (
     <div className="max-w-xl space-y-8">
       <div className="space-y-2">
-        <h1 ref={heading} tabIndex={-1} className="font-display text-[32px] font-bold leading-[1.05] tracking-tight outline-none sm:text-[40px]">
+        <h3 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold leading-[1.05] tracking-tight outline-none">
           Pulsa Enviar en WhatsApp. Instinct se encarga del resto.
-        </h1>
+        </h3>
         <p className="text-neutral-600">Instinct fills in your profile with what it knows about you, asks you on WhatsApp only what is missing, and tells you when you are in.</p>
       </div>
 

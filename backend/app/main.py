@@ -102,7 +102,14 @@ def event():
 def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
     stands = set(events.stand_ids(events.get(slug)))
     return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
-             "is_stand": p.id in stands} for p in people_]
+             "is_stand": p.id in stands, **({"company": c} if p.id in stands and (c := _company(p)) else {})}
+            for p in people_]
+
+
+def _company(p) -> str:
+    """The company a stand works for (Person.extra.company, set by the dataset or the organiser). Plain text, clipped."""
+    c = (p.extra or {}).get("company")
+    return c.strip()[:80] if isinstance(c, str) else ""
 
 
 @app.get("/event/attendees")
@@ -741,25 +748,12 @@ def _intro_call(fn, key: str, body: ByBody, token: str | None):
 
 @app.post("/matches/{mid}/request")
 def request_intro(mid: str, body: ByBody, x_edit_token: str | None = Header(None)):
-    row = _intro_call(intros.request, mid, body, x_edit_token)
-    if row.get("status") == "accepted":    # a crossed request (or an agent's instant yes) is already the double yes
-        _email_match(row["id"])
-    return row
+    return _intro_call(intros.request, mid, body, x_edit_token)   # the match email goes out from intros._double_yes
 
 
 @app.post("/intros/{iid}/accept")
 def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
-    row = _intro_call(intros.accept, iid, body, x_edit_token)
-    _email_match(iid)
-    return row
-
-
-def _email_match(iid: str) -> None:
-    """D10: email both sides of the double yes, in a thread; never breaks the answer."""
-    try:
-        people.notify_match(store.intros.get(iid))
-    except Exception:
-        logger.warning("match email not started for intro %s", iid)
+    return _intro_call(intros.accept, iid, body, x_edit_token)
 
 
 @app.post("/intros/{iid}/decline")

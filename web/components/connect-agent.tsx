@@ -14,7 +14,7 @@ import {
 import { markAgentCardSeen, markAgentProfile, serverLostProfile } from "@/lib/agent-profile";
 import { removeProfileFromDevice, saveProfileId, useMyProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
-import { Button, ButtonLink, PageTitle, SectionTitle, TextLink } from "@/components/ui";
+import { Button, ButtonLink, SectionTitle } from "@/components/ui";
 
 const POLL_MS = 5000;
 const SLOW_POLL_MS = 15000;
@@ -78,7 +78,7 @@ export function extractJsonObject(raw: string): Record<string, unknown> | null {
   return null;
 }
 
-type ClientId = "claude" | "code" | "gemini" | "chatgpt" | "other";
+type ClientId ="claude" | "code" | "gemini" | "chatgpt" | "other";
 const CLIENTS: { id: ClientId; label: string }[] = [
   { id: "claude", label: "Claude" },
   { id: "code", label: "Claude Code" },
@@ -87,6 +87,7 @@ const CLIENTS: { id: ClientId; label: string }[] = [
   { id: "other", label: "Other assistants" },
 ];
 
+/** The "Connect your own agent" box on /join (the box gives the heading and the other ways to join). */
 export function ConnectAgent() {
   const existing = useMyProfileId();
   const [replace, setReplace] = useState(false);
@@ -116,7 +117,7 @@ export function ConnectAgent() {
   if (existing && !replace)
     return (
       <div className="max-w-xl space-y-6">
-        <PageTitle title="You already have a profile on this device" />
+        <p className="font-medium">You already have a profile on this device</p>
         <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
           A new connector replaces it here. The old profile stays on the server, but this device would lose the key to open, change or delete it. Open it instead, or replace it only if you are sure.
         </p>
@@ -133,11 +134,9 @@ export function ConnectAgent() {
 
   return (
     <div className="max-w-xl space-y-7">
-      <PageTitle title="Connect your own agent">
-        <p>
-          Your assistant already knows you. It drafts your profile and sends it to us in two tiers: public, and shared only if asked. Your assistant shows you the draft before sending; once sent, the public part is what other agents see.
-        </p>
-      </PageTitle>
+      <p className="max-w-[60ch] text-[15px] text-neutral-600">
+        Your assistant already knows you. It drafts your profile and sends it to us in two tiers: public, and shared only if asked. Your assistant shows you the draft before sending; once sent, the public part is what other agents see.
+      </p>
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug">
         <input
           id="agent-consent"
@@ -155,7 +154,6 @@ export function ConnectAgent() {
         <Button type="button" onClick={onCreate} disabled={busy}>
           {busy ? "Creating your connector…" : "Create my connector"}
         </Button>
-        <TextLink href="/join">Or tell us about you instead</TextLink>
       </div>
     </div>
   );
@@ -309,13 +307,9 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
   return (
     <div className="max-w-2xl space-y-10">
       <div className="space-y-2">
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="font-display text-[32px] font-bold leading-[1.05] tracking-tight text-balance outline-none sm:text-[40px]"
-        >
+        <h3 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold leading-[1.05] tracking-tight text-balance outline-none">
           Your connector is ready
-        </h1>
+        </h3>
         <p className="max-w-[60ch] text-neutral-600">Add it to your assistant, then ask it to join the event for you.</p>
       </div>
 
