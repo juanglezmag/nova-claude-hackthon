@@ -11,6 +11,9 @@ The user's own assistant (claude.ai, Claude Code, ChatGPT) joins the event throu
   `{profile_id, edit_token, connector_url}`. Without consent it answers 422.
 - Rotate: `POST /profiles/{pid}/connector` with `X-Edit-Token` (owner only) replaces the URL; the old one answers 404
   at once. Only one connector token is live per profile, and the new URL is shown only in that response.
+- Paste fallback (assistants without MCP): `POST /profiles/{pid}/agent-profile` with `X-Edit-Token` (owner only) and the
+  `submit_profile` body; same validation, clipping and storage (`mcp_server.save_profile`). Errors: 403 not owner, 422 bad
+  body, 429 cooldown or profile cap, 503 card build failed.
 - It dies with the profile: `DELETE /profiles/{pid}` removes the token and the URL answers 404.
 - Base of the URL: env `PUBLIC_API_URL`, else the request's base URL with the scheme from `X-Forwarded-Proto`.
 
