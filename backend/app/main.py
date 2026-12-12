@@ -186,6 +186,45 @@ def card(pid: str, x_edit_token: str | None = Header(None)):
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}     # compared literally by a test
 
 
+# Interview (Part 3, ask #102). Our confirm runs first (same path, registered before the router): it calls Part 3's
+# confirm, then writes the returned public items into the Person and the ask items into extra["ask"] and rebuilds
+# the agent card. Never through /intro, which would keep the full transcript, secrets included.
+INTERVIEW_INTERESTS = {"goal", "background", "other"}       # public categories that read as interests; "offer" -> offers
+
+
+def _apply_interview(pid: str, shown: dict) -> None:
+    p0 = store.people.get(pid)
+    if p0 is None:
+        return
+    public = shown.get("public") or []
+    ask = [i["text"] for i in shown.get("ask") or [] if i.get("text")]
+    add_i = [i["text"] for i in public if i.get("category") in INTERVIEW_INTERESTS and i.get("text")]
+    add_o = [i["text"] for i in public if i.get("category") == "offer" and i.get("text")]
+    merge = lambda old, new: list(dict.fromkeys([*old, *new]))  # noqa: E731
+    p = p0.model_copy(update={"interests": merge(p0.interests, add_i), "offers": merge(p0.offers, add_o),
+                              "extra": {**p0.extra, "ask": ask}})
+    try:
+        card_ = agents.build_card(p)
+    except Exception:
+        logger.exception("build_card after interview failed for %s", pid)
+        raise HTTPException(502, detail={"code": "card_failed", "message": "Card saved, but the agent card could not be rebuilt."})
+    store.people[pid] = p
+    store.cards[pid] = card_
+
+
+@app.post("/interviews/{iid}/confirm")
+def interview_confirm(iid: str, body: dict, x_edit_token: str | None = Header(None)):
+    from app.interview.card import InterviewCard
+    from app.interview.routes import confirm as part3_confirm
+    card_in = InterviewCard.model_validate(body)
+    shown = part3_confirm(iid, card_in, x_edit_token)        # owner check, validation and vault live in Part 3
+    _apply_interview(card_in.person_id, shown)
+    return shown
+
+
+app.include_router(interview.router)
+
+
 def _check_runnable(pid: str) -> None:
     if pipeline.seed_state["status"] not in ("done", "error") and BACKGROUND_SEED:
         raise HTTPException(503, "warming up")

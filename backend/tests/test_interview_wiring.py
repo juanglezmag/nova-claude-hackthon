@@ -1,0 +1,92 @@
+"""Ask #102: the interview router is mounted, and confirming the card writes public items into the Person, ask items
+into extra["ask"], rebuilds the agent card and never stores secrets or the transcript in the Person."""
+import pytest
+from fastapi.testclient import TestClient
+
+from app import agents
+from app.interview import routes as router_mod
+from app.interview.card import CardItem, Evidence, InterviewCard
+from app.main import app
+from app.matching import vault
+from app.platform import auth
+from app.platform.store import store
+
+client = TestClient(app)
+SECRET = "Looks for a new job at Acme"
+
+
+def item(id, tier, cat, text, quote, markers=()):
+    return CardItem(id=id, tier=tier, category=cat, text=text, markers=list(markers), evidence=[Evidence(quote=quote)])
+
+
+@pytest.fixture
+def owner(monkeypatch):
+    # Part 3's own check compares against the raw token (reported on #90); use the platform one, as #90 will.
+    monkeypatch.setattr(router_mod, "_owner", auth.is_owner)
+
+    def _ask(model, system, user, schema, max_tokens=8000):
+        return schema(question="And what else?")
+    monkeypatch.setattr(router_mod, "ask", _ask)
+    r = client.post("/profiles", data={"name": "Ana", "interests": "design", "offers": "figma", "cv_text": "Designer"})
+    pid, token = r.json()["profile_id"], r.json()["edit_token"]
+    yield pid, {"X-Edit-Token": token}
+    vault._reset()
+    router_mod._reset()
+
+
+def _interview(pid, h, text):
+    iid = client.post("/interviews", json={"person_id": pid, "language": "en"}, headers=h).json()["interview_id"]
+    client.post(f"/interviews/{iid}/turns", json={"text": text}, headers=h)
+    return iid
+
+
+def test_router_is_mounted_and_owner_only(owner):
+    pid, h = owner
+    assert client.post("/interviews", json={"person_id": pid, "language": "en"}).status_code == 403
+    assert client.post("/interviews", json={"person_id": pid, "language": "en"}, headers=h).status_code == 200
+
+
+def test_confirm_writes_public_and_ask_and_rebuilds_the_card(owner, monkeypatch):
+    pid, h = owner
+    built = []
+    real = agents.build_card
+    monkeypatch.setattr(agents, "build_card", lambda p: built.append(p) or real(p))
+    iid = _interview(pid, h, "I am looking for a new job at Acme, tell nobody. I mentor designers and want to meet founders")
+    card = InterviewCard(person_id=pid, language="en", headline="Ana", items=[
+        item("s", "secret", "goal", SECRET, "looking for a new job", ["acme"]),
+        item("g", "public", "goal", "Meet founders", "want to meet founders"),
+        item("o", "public", "offer", "Mentoring designers", "I mentor designers"),
+        item("k", "ask", "offer", "Intro to a hiring founder", "want to meet founders"),
+    ])
+    r = client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h)
+    assert r.status_code == 200, r.text
+    p = store.people[pid]
+    assert p.interests == ["design", "Meet founders"] and p.offers == ["figma", "Mentoring designers"]
+    assert p.extra["ask"] == ["Intro to a hiring founder"]
+    assert SECRET not in p.model_dump_json() and "tell nobody" not in p.model_dump_json()
+    assert not getattr(p, "intro_transcript", "")
+    assert built and built[-1].extra["ask"] == ["Intro to a hiring founder"]
+    assert store.cards[pid] is not None
+    assert [i.id for i in vault.get(pid).secrets] == ["s"]
+
+
+def test_confirm_needs_the_owner(owner):
+    pid, h = owner
+    iid = _interview(pid, h, "hello")
+    card = InterviewCard(person_id=pid, items=[])
+    assert client.post(f"/interviews/{iid}/confirm", json=card.model_dump()).status_code == 403
+    assert client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers={"X-Edit-Token": "nope"}).status_code == 403
+
+
+def test_a_failed_card_rebuild_is_a_clean_502(owner, monkeypatch):
+    pid, h = owner
+    iid = _interview(pid, h, "I mentor designers")
+    before = store.people[pid]
+
+    def boom(p):
+        raise RuntimeError("model down")
+    monkeypatch.setattr(agents, "build_card", boom)
+    card = InterviewCard(person_id=pid, items=[item("o", "public", "offer", "Mentoring designers", "I mentor designers")])
+    r = client.post(f"/interviews/{iid}/confirm", json=card.model_dump(), headers=h)
+    assert r.status_code == 502 and r.json()["detail"]["code"] == "card_failed"
+    assert store.people[pid] == before
