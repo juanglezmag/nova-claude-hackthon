@@ -203,7 +203,8 @@ export function CopyButton({ text, label, className = "", onCopied }: { text: st
 }
 
 export function Code({ children }: { children: string }) {
-  return <code className="block overflow-x-auto whitespace-pre rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{children}</code>;
+  // Wraps instead of scrolling: a one-line URL set the width of the whole panel on a phone (Fable audit, P0).
+  return <code className="block max-w-full whitespace-pre-wrap break-all rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{children}</code>;
 }
 
 /** The connector URL, its copy button and the password warning. */
