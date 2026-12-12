@@ -219,6 +219,10 @@ def cancel_meeting(intro_id: str, by: str) -> Intro:
 
 # ---- C10: the agents book the meeting ------------------------------------------------------------------------------
 
+BOOK_SLOT = timedelta(minutes=15)       # people.meeting's default slot
+BOOK_GAP_SLOTS = 2                      # one person's booked meetings are at least 30 minutes apart (the web's clash rule)
+
+
 def is_stand(pid: str) -> bool:
     """A stand of its event (a company that recruits). Its yes to a meeting is given: the fair demo."""
     try:
@@ -235,10 +239,18 @@ def _says_yes_alone(pid: str) -> bool:
 
 def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
     """The first free place and slot from now on, never one another live meeting already holds. Caller holds _lock."""
-    from app.people.meeting import spots_for, suggest_meeting, taken_from_intros
-    held = taken_from_intros(i for i in store.intros.values()
-                             if i.id != intro.id and i.meeting is not None and i.meeting.status != "cancelled")
-    s = suggest_meeting(intro.id, now, held, spots_for())
+    from app.people.meeting import spots_for, suggest_meeting
+    live_ = [i for i in store.intros.values()
+             if i.id != intro.id and i.meeting is not None and i.meeting.status != "cancelled"]
+    spots = spots_for()
+    taken: list[tuple[str, datetime]] = [(i.meeting.place, i.meeting.at) for i in live_]
+    # Neither person can be in two places: every slot closer than BOOK_GAP to one of their meetings is taken everywhere.
+    pair = {intro.from_id, intro.to_id}
+    for i in live_:
+        if pair & {i.from_id, i.to_id}:
+            for k in range(-BOOK_GAP_SLOTS + 1, BOOK_GAP_SLOTS):
+                taken.extend((p, i.meeting.at + k * BOOK_SLOT) for p in spots)
+    s = suggest_meeting(intro.id, now, taken, spots, slot_min=int(BOOK_SLOT.total_seconds() // 60))
     other = intro.to_id if by == intro.from_id else intro.from_id
     return Meeting(at=datetime.fromisoformat(s["at"]).astimezone(timezone.utc), place=s["place"], proposed_by=by,
                    status="confirmed" if _says_yes_alone(other) else "proposed", updated_at=now, by_agents=True)

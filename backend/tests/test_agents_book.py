@@ -171,3 +171,16 @@ def test_booking_a_stand_needs_the_owner():
     person("ana")
     person("S1", live=False)
     assert client.post("/stands/S1/meeting", json={"by": "ana"}).status_code == 403
+
+
+def test_one_person_is_never_booked_twice_within_30_minutes():
+    person("ana")
+    others = [f"sim{n}" for n in range(5)]
+    for o in others:
+        person(o, live=False)
+    run("ana", [match("ana", o) for o in others])
+    person("bea")
+    run("bea", [match("bea", "sim0")])                             # sim0 already meets ana
+    for who in ("ana", "sim0"):
+        times = sorted(i.meeting.at for i in store.intros.values() if who in (i.from_id, i.to_id))
+        assert all((b - a).total_seconds() >= 30 * 60 for a, b in zip(times, times[1:])), times
