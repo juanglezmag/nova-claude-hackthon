@@ -232,8 +232,20 @@ def _team_agents(person_id: str) -> set[str]:
     return company_route.team_ids(rec) if rec is not None else set()
 
 
+ROUTE_REASON_MAX = 120
+
+
+def _route_reason(r: MatchResult) -> str:
+    """#309 review (Emilio 6): why the candidate is routed, short and clean: the judge's first public reason (the "why
+    you fit" the candidate already sees), one line, at most ROUTE_REASON_MAX characters. Never text of the private
+    conversation; only the candidate is shown it (main._row)."""
+    from app.platform import mcp_server
+    first = next((x for x in r.verdict.reasons if isinstance(x, str) and x.strip()), "")
+    return mcp_server.public_line(first, ROUTE_REASON_MAX)
+
+
 def _routes(person_id: str, matches: list[MatchResult]) -> dict[str, tuple[str, str]]:
-    """Company route: for each match with a company's hiring agent, the team agent it named (and why), by match id."""
+    """Company route: for each match with a company's hiring agent, the team agent it named and why, by match id."""
     rec = _fair_record(person_id)
     if rec is None:
         return {}
@@ -241,8 +253,8 @@ def _routes(person_id: str, matches: list[MatchResult]) -> dict[str, tuple[str, 
     for r in matches:
         other = r.b_id if r.a_id == person_id else r.a_id
         try:
-            if (hit := company_route.route(rec, other, store.conversations.get(r.conversation_id))) is not None:
-                out[r.conversation_id] = hit
+            if (team := company_route.route(rec, other, store.conversations.get(r.conversation_id))) is not None:
+                out[r.conversation_id] = (team, _route_reason(r))
         except Exception:
             logger.exception("company route failed for a match of %s", person_id)
     return out

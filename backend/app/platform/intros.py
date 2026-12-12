@@ -341,7 +341,7 @@ def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro
         return Intro(id=uuid.uuid4().hex, match_id=m.conversation_id, a_id=a_id, b_id=b_id, score=m.score,
                      first_question=m.verdict.first_question, from_id=by, to_id=to_id,
                      status="accepted", created_at=now, decided_at=now,
-                     routed_from=routed_from, route_reason=reason[:300])
+                     routed_from=routed_from, route_reason=reason[:120])
 
     with _lock:
         if routed_from:                                 # an earlier run already routed `by` from this hiring agent
@@ -352,7 +352,7 @@ def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro
         out = _book_pair(by, to_id, new)
         intro = out[0]
         if intro is not None and routed_from and not intro.routed_from:   # the pair met before, e.g. booked at the fair
-            intro = intro.model_copy(update={"routed_from": routed_from, "route_reason": reason[:300]})
+            intro = intro.model_copy(update={"routed_from": routed_from, "route_reason": reason[:120]})
             store.intros[intro.id] = intro
             out = (intro, *out[1:])
     _after_booking(by, *out)

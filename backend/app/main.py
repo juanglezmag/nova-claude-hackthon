@@ -872,7 +872,7 @@ def _row(i: intros.Intro, pid: str) -> dict:
             row["routed_from"] = i.routed_from
             row["routed_from_name"] = mcp_server.public_line(via.display_name, mcp_server.MAX_NAME) if via else ""
             if pid == i.from_id:                     # the hiring agent's sentence is from the candidate's private talk:
-                row["route_reason"] = mcp_server.public_line(i.route_reason, 300)   # only the candidate reads it
+                row["route_reason"] = mcp_server.public_line(i.route_reason, 120)   # only the candidate reads it
         if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
             from app.platform import karumi
             row["prep_status"] = karumi.status_of(i)

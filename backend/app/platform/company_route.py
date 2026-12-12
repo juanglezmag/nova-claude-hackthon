@@ -19,7 +19,6 @@ from app.platform.models import EventRecord
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
-REASON_MAX = 300
 _SEP = r"\s*[·•|:\-–—]?\s*"
 
 
@@ -104,16 +103,6 @@ def team_ids(rec: EventRecord | None) -> set[str]:
     return {t for c in companies(rec, rec.stands) for t in c.teams}
 
 
-def _sentence(text: str, at: int) -> str:
-    """The sentence of `text` around position `at`, one line, clipped."""
-    start = max(text.rfind(m, 0, at) for m in (". ", "! ", "? ", "\n"))
-    start = 0 if start < 0 else start + 1
-    ends = [i for i in (text.find(m, at) for m in (". ", "! ", "? ", "\n")) if i >= 0]
-    end = min(ends) + 1 if ends else len(text)
-    s = " ".join(text[start:end].split())
-    return s if len(s) <= REASON_MAX else s[: REASON_MAX - 1].rstrip() + "…"
-
-
 def _named(text: str, teams: list[str]) -> list[tuple[int, str]]:
     """Every team a turn names, with where: by its whole name, or by the team part alone ("Engineering")."""
     hits = {}
@@ -125,10 +114,10 @@ def _named(text: str, teams: list[str]) -> list[tuple[int, str]]:
     return sorted((at, t) for t, at in hits.items())
 
 
-def route(rec: EventRecord | None, front_id: str, conv: Conversation | None) -> tuple[str, str] | None:
-    """(team agent id, reason) when `front_id` is a company's hiring agent with teams; None keeps the meeting with it.
-    Only the hiring agent's closing turn (its last one) decides: if it names exactly one team, that team, and the reason
-    is that sentence. If it names none or several, the company's only team (no reason); with several teams, None."""
+def route(rec: EventRecord | None, front_id: str, conv: Conversation | None) -> str | None:
+    """The team agent `front_id` routes to, when it is a company's hiring agent with teams; None keeps the meeting with
+    it. Only the hiring agent's closing turn (its last one) decides: if it names exactly one team, that team. If it names
+    none or several, the company's only team; with several teams, None. No text of the conversation leaves here."""
     if rec is None or not rec.stands or front_id not in rec.stands:
         return None
     comp = next((c for c in companies(rec, rec.stands) if front_id in c.fronts), None)
@@ -137,6 +126,5 @@ def route(rec: EventRecord | None, front_id: str, conv: Conversation | None) -> 
     mine = [t.text for t in (conv.turns if conv else []) if t.speaker == front_id and isinstance(t.text, str)]
     named = _named(mine[-1], comp.teams) if mine else []
     if len(named) == 1:
-        at, team = named[0]
-        return team, _sentence(mine[-1], at)
-    return (comp.teams[0], "") if len(comp.teams) == 1 else None
+        return named[0][1]
+    return comp.teams[0] if len(comp.teams) == 1 else None
