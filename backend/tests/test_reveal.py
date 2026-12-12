@@ -1,5 +1,7 @@
 """Ask #102: after a double yes each side may reveal some of its own secrets to the other. Owner only; never before
 both said yes; a foreign id is 422; the other side sees exactly what was revealed for that intro and nothing else."""
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -42,11 +44,27 @@ def world(monkeypatch):
     vault._reset()
 
 
-def _intro(accept=True):
+def _intro(accept=True, meet=True):
     iid = client.post("/matches/m1/request", json={"by": "A"}, headers=h("A")).json()["id"]
     if accept:
         assert client.post(f"/intros/{iid}/accept", json={"by": "B"}, headers=h("B")).status_code == 200
+    if accept and meet:                          # C10: contact only once the meeting is confirmed
+        at = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+        assert client.post(f"/intros/{iid}/meeting", json={"by": "A", "at": at, "place": "Barra"}, headers=h("A")).status_code == 200
+        assert client.post(f"/intros/{iid}/meeting/confirm", json={"by": "B"}, headers=h("B")).status_code == 200
     return iid
+
+
+def test_no_reveal_until_the_meeting_is_confirmed():
+    iid = _intro(meet=False)
+    r = client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A"))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "no_meeting"
+    at = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    client.post(f"/intros/{iid}/meeting", json={"by": "A", "at": at, "place": "Barra"}, headers=h("A"))
+    r = client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A"))
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "no_meeting"          # proposed is not enough
+    client.post(f"/intros/{iid}/meeting/confirm", json={"by": "B"}, headers=h("B"))
+    assert client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A")).status_code == 200
 
 
 def _row(pid, iid):

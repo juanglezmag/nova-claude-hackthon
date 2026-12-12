@@ -19,7 +19,7 @@ candidates who asked to meet their company. No accounts and no passwords.
 
 | Sees | Never sees |
 |---|---|
-| Candidates who asked to meet the company | Candidates who did not ask (only a number) |
+| Candidates who matched and got a meeting, or asked for one | Everyone else (only a number) |
 | Public headline, score, public reasons | Agent conversations, private goals, notes |
 | What a candidate chose to share with the stand after the yes | Requests of any other company or event |
 
@@ -27,9 +27,11 @@ The code cannot edit or delete the stand: that still needs the stand's own key, 
 
 ## Rules in the code
 
-- A company with a live code **answers for itself**: nothing is accepted on its behalf. `recruiters.answers(pid)` says so.
-  **For #297** (stands say yes for the demo): skip the automatic yes when `recruiters.answers(stand_id)` is true. So for
-  the demo one company can have a code and a person, and the others can say yes at once.
+- A company with a live code **answers for itself**: nothing is accepted or confirmed on its behalf
+  (`recruiters.answers`). With #297 the agents still book the meeting, but at such a stand it waits for the team:
+  **Confirm this time** or **Can't make it**. Stands without a code say yes at once, as before. So for the demo one
+  company can have a code and a person, and the others book directly.
+- The company of a stand is the organiser's (`company_route.company_name`), never the name the stand gives itself.
 - A stand whose company has a live code can have 60 requests waiting, because a team answers them. People, and stands
   without a code, keep the cap of 4.
 - Codes (about 60 bits) and sign-ins are stored as hashes. A sign-in lasts 7 days. After 20 wrong codes in a minute from
@@ -49,7 +51,7 @@ The code cannot edit or delete the stand: that still needs the stand's own key, 
 | `POST /recruiter/logout` | recruiter | Ends this sign-in |
 | `GET /recruiter/inbox` | recruiter | Company, stands, numbers and requests |
 | `POST /recruiter/intros/{id}/accept`, `/decline` | recruiter | Answers a request |
-| `POST /recruiter/intros/{id}/meeting`, `/meeting/confirm` | recruiter | Proposes or confirms a time |
+| `POST /recruiter/intros/{id}/meeting`, `/meeting/confirm`, `/meeting/cancel` | recruiter | Proposes, confirms or cancels a time |
 
 ## Not now
 

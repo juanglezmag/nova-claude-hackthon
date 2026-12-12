@@ -140,3 +140,6 @@ export const proposeRecruiterMeeting = (token: string, id: string, at: string, p
 
 export const confirmRecruiterMeeting = (token: string, id: string, seenAt: string) =>
   request<RecruiterRequest>(introPath(id, "meeting/confirm"), asRecruiter(token, json({ at: seenAt })));
+
+export const cancelRecruiterMeeting = (token: string, id: string) =>
+  request<RecruiterRequest>(introPath(id, "meeting/cancel"), asRecruiter(token, { method: "POST" }));

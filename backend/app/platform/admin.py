@@ -79,7 +79,10 @@ def _intro_event(i) -> str:
 
 
 def _double_yes(slug: str) -> list:
-    return [i for i in list(store.intros.values()) if i.status == "accepted" and _intro_event(i) == slug]
+    """Intros both people said yes to. A meeting the agents booked counts once the person confirmed it (C10, #309 review):
+    until then only the agents agreed."""
+    from app.platform.models import is_double_yes
+    return [i for i in list(store.intros.values()) if is_double_yes(i) and _intro_event(i) == slug]
 
 
 def counts(rec: EventRecord) -> dict:
@@ -105,7 +108,7 @@ def _counts(rec: EventRecord) -> dict:
             "stands": len(events.stand_ids(rec)),
             "runs": sum(1 for r in list(store.results) if events.event_of(r) == slug),
             "conversations": len(convs), "matches": sum(1 for c in convs.values() if c[2]),
-            "double_yes": len(yes), "meetings": sum(1 for i in yes if i.meeting is not None)}
+            "double_yes": len(yes), "meetings": sum(1 for i in yes if i.meeting is not None and i.meeting.status != "cancelled")}
 
 
 def stand_counts(rec: EventRecord) -> list[dict]:
@@ -119,7 +122,8 @@ def stand_counts(rec: EventRecord) -> list[dict]:
         out.append({"person_id": sid, "name": store.people[sid].display_name, "conversations": len(mine),
                     "matches": sum(1 for c in mine if c[2]),
                     "double_yes": sum(1 for i in yes if sid in (i.from_id, i.to_id)),
-                    "company": info.company if info else "", "in_nova": bool(info and info.in_nova)})
+                    "company": info.company if info else "", "in_nova": bool(info and info.in_nova),
+                    "role": info.role if info else ""})
     return out
 
 
@@ -164,7 +168,7 @@ def company_counts(rec: EventRecord) -> list[dict]:
                   and not (i.from_id in all_stands and i.to_id in all_stands)]
         out.append({"company": company, "agents": len(sids), "candidates": len(candidates),
                     "matches": sum(1 for c in mine if c[2]), "double_yes": len(theirs),
-                    "meetings": sum(1 for i in theirs if i.meeting is not None)})
+                    "meetings": sum(1 for i in theirs if i.meeting is not None and i.meeting.status != "cancelled")})
     out.sort(key=lambda r: (-r["candidates"], r["company"]))
     out = out[:MAX_COMPANIES]
     with _cache_lock:
@@ -243,7 +247,8 @@ def patch_event(slug: str, body: EventPatch):
             merged[pid] = StandInfo(company=(i.company if "company" in sent else old.company).strip(),
                                     in_nova=i.in_nova if "in_nova" in sent else old.in_nova,
                                     photo=i.photo if "photo" in sent else old.photo,
-                                    title=" ".join((i.title if "title" in sent else old.title).split()))
+                                    title=" ".join((i.title if "title" in sent else old.title).split()),
+                                    role=i.role if "role" in sent else old.role)
         upd["stand_info"] = merged
     if "stands" in upd or "stand_info" in upd:            # no stale photo or title for someone who is no longer a stand
         keep = set(upd["stands"]) if "stands" in upd else set(events.stand_ids(rec))

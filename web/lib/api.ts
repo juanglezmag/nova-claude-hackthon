@@ -186,12 +186,13 @@ export type RunEvent =
 
 export type IntroStatus = "requested" | "accepted" | "declined";
 
-/** Where and when two people who both said yes will meet. One proposes, the other confirms. */
+/** Where and when two people who both said yes will meet. One proposes, the other confirms or says they can't. */
 export interface Meeting {
   at: string; // ISO 8601, UTC
   place: string;
-  status: "proposed" | "confirmed";
+  status: "proposed" | "confirmed" | "cancelled";
   proposed_by_you: boolean;
+  by_agents?: boolean; // booked by the agents at the end of a run (C10), not typed by a person
 }
 
 /** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
@@ -214,6 +215,9 @@ export interface Intro {
   meeting?: Meeting | null; // accepted only: null until someone proposes a time
   prep_status?: "pending" | "done" | "failed"; // accepted only, and only when the stand's own agent was asked (K1)
   prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
+  routed_from?: string; // #214, accepted only: the company's hiring agent that passed you to this team agent
+  routed_from_name?: string; // "Karumi · Hiring"
+  route_reason?: string; // candidate only: why you fit, the judge's public reason in one line (<=120 chars); may be ""
 }
 
 export interface PrepAnswer {
@@ -580,6 +584,16 @@ export function confirmMeeting(introId: string, by: string, seenAt?: string): Pr
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(seenAt ? { by, at: seenAt } : { by }),
   }));
+}
+
+/** "I can't make it": either side cancels the meeting; either may propose another time afterwards. */
+export function cancelMeeting(introId: string, by: string): Promise<Intro> {
+  return introCall(`/intros/${encodeURIComponent(introId)}/meeting/cancel`, by);
+}
+
+/** Fair demo: book a meeting with a company stand of your event, matched or not. The company's yes is given. */
+export function bookStandMeeting(standId: string, by: string): Promise<Intro> {
+  return introCall(`/stands/${encodeURIComponent(standId)}/meeting`, by);
 }
 
 export function getIntros(profileId: string): Promise<Intro[]> {

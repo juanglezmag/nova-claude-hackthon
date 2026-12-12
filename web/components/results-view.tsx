@@ -15,6 +15,7 @@ import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { standLogo } from "@/lib/partners";
 import { askLabel, bareQuestion, topMatches } from "@/lib/brief";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { AgentFace } from "@/components/company-agent";
 import {
   Button,
@@ -293,6 +294,7 @@ function IntroAction({
     }
   }
 
+  if (existing && bookedMeeting(existing)) return <MeetingBooked intro={existing} pid={ctx.pid} name={name} />;
   if (existing?.status === "accepted")
     return (
       <div className="enter flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-3">

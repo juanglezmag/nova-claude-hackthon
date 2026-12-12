@@ -9,7 +9,7 @@ from app.interview.card import CardItem, InterviewCard
 from app.main import app
 from app.matching import vault
 from app.platform import admin as admin_mod
-from app.platform import auth, events, intros, mcp_server, recruiters
+from app.platform import auth, events, intros, mcp_server, recruiters, tombstone
 from app.platform.models import EventRecord, StandInfo
 from app.platform.store import store
 
@@ -32,6 +32,7 @@ def fair(monkeypatch):
     monkeypatch.setattr(admin_mod, "CACHE_TTL", 0)
     tables = ("people", "event_of", "edit_tokens", "results", "intros", "events", "recruiter_codes", "recruiter_sessions")
     before = {t: set(getattr(store, t)) for t in tables}
+    tombstone._reset()
     recruiters._wrong.clear()
     recruiters.forget_indexes()
     vault._reset()
@@ -42,7 +43,8 @@ def fair(monkeypatch):
         person(pid, name)
     store.events[SLUG] = store.events[SLUG].model_copy(update={
         "stands": ["LkH", "LkE", "LpH"],
-        "stand_info": {"LkH": StandInfo(company="Karumi"), "LkE": StandInfo(company="karumi ")}})
+        "stand_info": {"LkH": StandInfo(company="Karumi"), "LkE": StandInfo(company="karumi "),
+                       "LpH": StandInfo(company="Prosper AI")}})
     store.people["Ssim"] = Person(id="Ssim", source="simulated", display_name="Sam Lee")
     person("Lana", "Ana Ruiz", headline="Data engineer")
     person("Lbea", "Bea Gil")
@@ -54,6 +56,7 @@ def fair(monkeypatch):
         table = getattr(store, t)
         for k in set(table) - keys:
             table.pop(k, None)
+    tombstone._reset()
     recruiters._wrong.clear()
     recruiters.forget_indexes()
     vault._reset()
@@ -101,7 +104,7 @@ def test_codes_need_the_organiser():
 def test_companies_are_grouped_and_a_code_is_shown_once():
     rows = {r["company"]: r for r in client.get(CODES, headers=AUTH).json()}
     assert rows["Karumi"]["stands"] == ["Karumi · Hiring", "Karumi · Engineering"]       # "karumi " is the same company
-    assert "Prosper AI" in rows and not rows["Karumi"]["has_code"]                       # from the stand's own name
+    assert "Prosper AI" in rows and not rows["Karumi"]["has_code"]
     c = code()
     assert c.startswith("KARUMI-") and len(c) == len("KARUMI-7F4K-92QX-M3TB")
     after = client.get(CODES, headers=AUTH)
@@ -295,6 +298,7 @@ def test_the_cap_at_the_default_event_with_and_without_a_stand_list(monkeypatch)
     person("LmH", "Initech · Hiring", slug=main)
     assert events.record(main).stands is None             # stands come from events.stand_ids, not the record
     monkeypatch.setattr(events, "stand_ids", lambda rec: ["LmH"] if rec.event.id == main else rec.stands or [])
+    store.people["LmH"] = store.people["LmH"].model_copy(update={"extra": {"company": "Initech"}})
     r = client.post(f"/admin/events/{main}/recruiter-codes", json={"company": "Initech"}, headers=AUTH)
     assert r.status_code == 201, r.text
     monkeypatch.setattr(intros, "MAX_PENDING_STAND", 6)
@@ -362,3 +366,64 @@ def test_erasing_a_candidate_removes_them_from_the_inbox():
     h = sign_in(code())
     assert client.delete("/profiles/Lana", headers={"X-Edit-Token": TOKENS["Lana"]}).status_code == 204
     assert inbox(h)["requests"] == []
+
+
+# ---- C10 (#297): the agents book the meeting, the team confirms it ----
+
+def run_books(who: str, stand: str) -> str:
+    cid = match(who, stand)
+    return intros.book(next(m for m in store.results[who] if m.conversation_id == cid), who).id
+
+
+def test_a_stand_cannot_name_itself_into_a_company():
+    person("LxX", "Karumi · Sales")
+    rec = store.events[SLUG]
+    store.events[SLUG] = rec.model_copy(update={"stands": [*rec.stands, "LxX"]})
+    code()
+    assert not recruiters.answers("LxX", "Lana") and recruiters.answers("LkH", "Lana")
+
+
+def test_agents_book_and_the_team_confirms_only_where_there_is_a_code():
+    vault.put_card(InterviewCard(person_id="Lana", items=[CardItem(id="s1", tier="secret", category="goal", text="Leaving in March")]), "", None)
+    h = sign_in(code())
+    assert store.intros[run_books("Lana", "LpH")].meeting.status == "confirmed"       # no code: its yes is given
+    iid = run_books("Lana", "LkH")
+    vault.record_reveal("Lana", iid, ["s1"])
+    (row,) = inbox(h)["requests"]
+    assert row["status"] == "accepted" and not row["can_answer"] and row["answered_by"] == ""
+    assert row["meeting"]["status"] == "proposed" and row["meeting"]["by_agents"] and not row["meeting"]["proposed_by_you"]
+    assert row["shared"] == []                            # nobody at the company has said yes yet
+    assert client.post(f"/recruiter/intros/{iid}/meeting/confirm", json={"at": row["meeting"]["at"]}, headers=h).status_code == 200
+    (row,) = inbox(h)["requests"]
+    assert row["meeting"]["status"] == "confirmed" and row["answered_by"] == "Ana P" and len(row["shared"]) == 1
+    mine = client.get("/profiles/Lana/intros", headers={"X-Edit-Token": TOKENS["Lana"]}).json()
+    assert {i["other_id"]: i.get("answered_by") for i in mine} == {"LpH": None, "LkH": "Ana P"}
+
+
+def test_the_team_can_cancel_its_own_meetings_only():
+    h = sign_in(code())
+    own, other = run_books("Lana", "LkH"), run_books("Lbea", "LpH")
+    assert client.post(f"/recruiter/intros/{other}/meeting/cancel", headers=h).status_code == 404
+    r = client.post(f"/recruiter/intros/{own}/meeting/cancel", headers=h)
+    assert r.status_code == 200 and r.json()["meeting"]["status"] == "cancelled" and r.json()["shared"] == []
+    assert store.intros[other].meeting.status == "confirmed"
+
+
+def test_booking_from_the_fair_waits_for_the_team_and_has_a_cap(monkeypatch):
+    code()
+    monkeypatch.setattr(intros, "MAX_PENDING_STAND", 1)
+    assert intros.book_stand("LkH", "Lana").meeting.status == "proposed"
+    r = client.post("/stands/LkH/meeting", json={"by": "Lbea"}, headers={"X-Edit-Token": TOKENS["Lbea"]})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "cap_reached"
+    client.delete(CODES, params={"company": "Karumi"}, headers=AUTH)
+    assert intros.book_stand("LkH", "Lbea").meeting.status == "confirmed"
+
+
+def test_a_candidates_new_time_also_waits_for_the_team():
+    h = sign_in(code())
+    iid = run_books("Lana", "LkH")
+    at = now() + timedelta(hours=5)
+    assert intros.propose_meeting(iid, "Lana", at, "Coffee bar").meeting.status == "proposed"
+    r = client.post(f"/recruiter/intros/{iid}/meeting", json={"at": at.isoformat(), "place": "Stand 1"}, headers=h)
+    assert r.status_code == 200 and r.json()["meeting"]["proposed_by_you"] and r.json()["answered_by"] == "Ana P"
+    assert intros.confirm_meeting(iid, "Lana").meeting.status == "confirmed"

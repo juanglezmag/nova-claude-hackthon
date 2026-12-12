@@ -129,10 +129,9 @@ def _looks_for(pid: str) -> list[str]:
 
 
 def _company(p, rec=None) -> str:
-    """The company a stand works for: what the organiser set, else Person.extra.company from the dataset. Clipped."""
-    info = rec.stand_info.get(p.id) if rec else None
-    c = info.company if info and info.company else (p.extra or {}).get("company")
-    return c.strip()[:80] if isinstance(c, str) else ""
+    """The company a stand works for: the same rule the server groups by (company_route.company_name)."""
+    from app.platform import company_route
+    return company_route.company_name(rec, p.id, p)
 
 
 def _in_nova(p, rec=None) -> bool:
@@ -869,7 +868,13 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row["revealed_by_them"] = _revealed(other, i.id)
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
-                                                 "proposed_by_you": m.proposed_by == pid}
+                                                 "proposed_by_you": m.proposed_by == pid, "by_agents": m.by_agents}
+        if i.routed_from:                            # #214: a company's hiring agent passed the candidate to this team
+            via = store.people.get(i.routed_from)
+            row["routed_from"] = i.routed_from
+            row["routed_from_name"] = mcp_server.public_line(via.display_name, mcp_server.MAX_NAME) if via else ""
+            if not intros.is_stand(pid):             # the hiring agent's sentence is about the candidate: only they read it
+                row["route_reason"] = mcp_server.public_line(i.route_reason, 120)   # only the candidate reads it
         if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
             from app.platform import karumi
             row["prep_status"] = karumi.status_of(i)
@@ -935,6 +940,19 @@ def confirm_meeting(iid: str, body: ConfirmMeetingBody, x_edit_token: str | None
         raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
 
 
+@app.post("/intros/{iid}/meeting/cancel")
+def cancel_meeting(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    """C10: "I can't make it". Either side cancels the meeting; the slot is free again and either may propose another."""
+    return _intro_call(intros.cancel_meeting, iid, body, x_edit_token)
+
+
+@app.post("/stands/{sid}/meeting")
+def book_stand_meeting(sid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    """C10, fair demo: book a meeting with a company stand of your event, matched or not. The company's yes is given:
+    the intro is accepted and the meeting confirmed at once. Anyone who is not a stand answers 409 not_a_stand."""
+    return _intro_call(intros.book_stand, sid, body, x_edit_token)
+
+
 reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)
 
 
@@ -964,6 +982,8 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
     other = i.to_id if body.by == i.from_id else i.from_id
     if not auth.has_owner(other):                       # seeded or simulated: accepted by its agent, no person said yes
         raise HTTPException(409, detail={"code": "no_person", "message": "Nobody can read a reveal to this attendee."})
+    if i.meeting is None or i.meeting.status != "confirmed":     # C10: contact only once both have a time and a place
+        raise HTTPException(409, detail={"code": "no_meeting", "message": "Reveal once the meeting is confirmed."})
     from app.matching import vault
     ids = list(dict.fromkeys(body.revealed_item_ids))
     if not ids and vault.get(body.by) is None:

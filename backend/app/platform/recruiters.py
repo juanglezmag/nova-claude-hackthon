@@ -22,9 +22,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.contracts import MatchResult, now
 from app.platform import admin as admin_mod
-from app.platform import events, intros, mcp_server
+from app.platform import company_route, events, intros, mcp_server
 from app.platform.auth import token_hash
-from app.platform.models import EventRecord, Intro, IntroError, RecruiterCode, RecruiterSession
+from app.platform.models import EventRecord, Intro, IntroError, RecruiterCode, RecruiterSession, is_double_yes
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
@@ -42,23 +42,12 @@ _index_lock = threading.Lock()
 
 # ---- companies and codes --------------------------------------------------------------------------------------------
 
-def company_of(rec: EventRecord, sid: str) -> str:
-    """The company of a stand: what the organiser set, else the dataset's, else "Karumi" from "Karumi · Hiring". "" if none."""
-    info, p = rec.stand_info.get(sid), store.people.get(sid)
-    if info and info.company.strip():
-        return info.company.strip()
-    extra = (p.extra or {}).get("company") if p else None
-    if isinstance(extra, str) and extra.strip():
-        return extra.strip()[:80]
-    head, sep, _ = (p.display_name if p else "").partition(" · ")
-    return head.strip()[:80] if sep else ""
-
-
 def companies(rec: EventRecord) -> dict[str, list[str]]:
-    """company -> its stand ids, in the organiser's order. Names that differ only in case are one company."""
+    """company -> its stand ids, in the organiser's order: the company route's rule, never the stand's own name. Case is
+    ignored."""
     out: dict[str, list[str]] = {}
     for sid in events.stand_ids(rec):
-        name = company_of(rec, sid)
+        name = company_route.company_name(rec, sid)
         if name:
             out.setdefault(next((c for c in out if c.casefold() == name.casefold()), name), []).append(sid)
     return out
@@ -77,7 +66,7 @@ def _codes_of(slug: str, company: str) -> list[str]:
 
 def answers(stand_id: str, other_id: str) -> bool:
     """True when a company with a live code staffs this stand at `other_id`'s event: its team answers, so nothing may be
-    accepted or confirmed on its behalf. #297's automatic yes must check this too."""
+    accepted or confirmed on its behalf (intros._answers_alone, intros._says_yes_alone)."""
     slug = events.event_of(other_id)
     return any(c.slug == slug and stand_id in _stands_of(slug, c.company) for c in store.recruiter_codes.values())
 
@@ -244,8 +233,8 @@ def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
     if i.status == "accepted":
         meet = i.meeting
         row["meeting"] = None if meet is None else {"at": meet.at, "place": meet.place, "status": meet.status,
-                                                    "proposed_by_you": meet.proposed_by == sid}
-        row["shared"] = intros.revealed(other, i.id)          # what the candidate chose to show this stand after the yes
+                                                    "proposed_by_you": meet.proposed_by == sid, "by_agents": meet.by_agents}
+        row["shared"] = intros.revealed(other, i.id) if is_double_yes(i) else []    # what the candidate chose to show this stand after the yes
     return row
 
 
@@ -311,7 +300,7 @@ class MeetingBody(BaseModel):
 
 @router.post("/recruiter/intros/{iid}/meeting")
 def propose(iid: str, body: MeetingBody, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.propose_meeting(iid, sid, body.at, body.place))
+    return _act(iid, r, lambda sid: intros.propose_meeting(iid, sid, body.at, body.place, r.name))
 
 
 class ConfirmBody(BaseModel):
@@ -320,7 +309,13 @@ class ConfirmBody(BaseModel):
 
 @router.post("/recruiter/intros/{iid}/meeting/confirm")
 def confirm(iid: str, body: ConfirmBody, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.confirm_meeting(iid, sid, body.at))
+    return _act(iid, r, lambda sid: intros.confirm_meeting(iid, sid, body.at, r.name))
+
+
+@router.post("/recruiter/intros/{iid}/meeting/cancel")
+def cancel(iid: str, r: Recruiter = Depends(current)):
+    """"We can't make it": the slot is free again and either side may propose another time."""
+    return _act(iid, r, lambda sid: intros.cancel_meeting(iid, sid))
 
 
 # ---- organiser ------------------------------------------------------------------------------------------------------
