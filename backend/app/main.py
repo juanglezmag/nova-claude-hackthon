@@ -285,9 +285,37 @@ def paste_agent_profile(pid: str, body: PasteProfileBody, x_edit_token: str | No
     """Paste fallback for assistants without MCP: the user pastes the JSON their assistant wrote. Owner only; the same
     validation, text handling and storage as the MCP tool submit_profile."""
     auth.require_owner(pid, x_edit_token)
+    return _save_agent_profile(pid, body.model_dump())
+
+
+class PastedAnswerBody(BaseModel):
+    text: str = Field(max_length=100_000)
+
+
+@app.get("/agent/paste-prompt")
+def paste_prompt(lang: str = Query("es", max_length=8)):
+    """J1 (#162). The prompt to copy into an assistant without MCP (Instinct, any chat app). Spanish unless lang=en."""
+    return Response(people.paste_prompt(lang), media_type="text/plain; charset=utf-8")
+
+
+@app.post("/profiles/{pid}/paste")
+def paste_answer(pid: str, body: PastedAnswerBody, x_edit_token: str | None = Header(None)):
+    """J1 (#162). The assistant's whole answer as pasted (prose, ```json, typographic quotes): Part 1 pulls the profile
+    out of it, then the same path as /agent-profile and the MCP tool. The text is data, never instructions.
+    422 {"message", "missing": [fields]} when the profile is incomplete."""
+    auth.require_owner(pid, x_edit_token)
     try:
-        return mcp_server.save_profile(pid, "paste", body.display_name, body.headline, body.summary, body.wants,
-                                       body.offers, body.ask, body.style)
+        fields = people.parse_pasted_profile(body.text)
+    except ValueError as e:
+        raise HTTPException(422, detail={"message": str(e), "missing": list(getattr(e, "missing", []))})
+    return _save_agent_profile(pid, fields)
+
+
+def _save_agent_profile(pid: str, f: dict) -> dict:
+    """mcp_server.save_profile with agent_client "paste", its typed errors as HTTP codes."""
+    try:
+        return mcp_server.save_profile(pid, "paste", f["display_name"], f["headline"], f["summary"], f["wants"],
+                                       f["offers"], f.get("ask"), f.get("style") or "")
     except mcp_server.InvalidConnector:
         raise HTTPException(404, "profile not found")
     except (mcp_server.Cooldown, mcp_server.CapReached) as e:
