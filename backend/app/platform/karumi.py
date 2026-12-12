@@ -30,7 +30,7 @@ TIMEOUT_S = 15.0                 # per call, whole call
 DEADLINE_S = 40.0                # all questions of one intro
 STALE_S = 120                    # a "pending" older than this has no thread behind it (restart): shown as failed
 MAX_BYTES = 200_000
-MAX_ANSWER = 600
+MAX_ANSWER = 320
 ROLE = "I act for a job candidate who will meet your team at a job fair stand. "
 QUESTIONS = ("What does the product do, and who uses it?",
              "Walk me through the main workflow a new team member would work on.",

@@ -133,6 +133,14 @@ export interface Intro {
   can_reveal?: boolean; // accepted only: false when the other side is a seeded or simulated attendee
   revealed_by_you?: SharedItem[]; // accepted only: your secrets you chose to show them
   revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you
+  prep_status?: "pending" | "done" | "failed"; // accepted only, and only when the stand's own agent was asked (K1)
+  prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
+}
+
+export interface PrepAnswer {
+  question: string;
+  answer: string;
+  source: string;
 }
 
 export type Tier = "public" | "ask" | "secret";
