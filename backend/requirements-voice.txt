@@ -2,5 +2,4 @@
 # Versions asked by Part 3 (#102), unverified against a real LiveKit room. Pinned with ==.
 -r requirements.txt
 livekit-agents==1.9.2
-livekit-api==2.0.1
 livekit-plugins-google==1.9.2
