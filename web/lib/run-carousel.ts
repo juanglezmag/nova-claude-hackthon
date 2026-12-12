@@ -59,11 +59,9 @@ export function statusCopy(
     case "waiting":
       return { lead: "Up next.", rest: ` Your agent will talk to ${o.first}'s agent.` };
     case "talking":
-      return o.myTurnNext
-        ? { lead: "Your agent is writing", rest: ` to ${o.first}'s agent.` }
-        : { lead: `${o.first}'s agent is answering`, rest: ` for ${o.first}.` };
+      return o.myTurnNext ? { lead: "Your agent is writing", rest: "…" } : { lead: `${o.first}'s agent is replying`, rest: "…" };
     case "judging":
-      return { lead: "Your agent is deciding", rest: " from the whole conversation." };
+      return { lead: "Your agent is deciding", rest: "…" };
     case "match":
       return { lead: "Worth meeting.", rest: sentence(o.reason) };
     case "nomatch":
@@ -92,7 +90,7 @@ export function steps(o: { total: number; finished: number; live: number; matche
     ? `${o.total} ${o.total === 1 ? "conversation" : "conversations"} finished.`
     : started
       ? `${o.finished} of ${o.total} finished${o.live ? ` · ${o.live} talking now` : ""}.`
-      : "One by one, a minute each.";
+      : "A short chat with each one, all at once.";
   return [
     {
       state: picked ? "done" : "active",
@@ -108,22 +106,30 @@ export function steps(o: { total: number; finished: number; live: number; matche
   ];
 }
 
-/** One plain sentence about the conversation in focus, and a count of the rest. */
-export function narratorCopy(
-  stage: Stage,
-  o: { first: string; reason?: string; myTurnNext: boolean; finished: number; total: number; othersLive: number },
-): { say: string; sub: string } {
+/** The narrator: the story of the conversation in focus, in one plain sentence. Counts live in the steps, not here. */
+export function narratorCopy(stage: Stage, o: { first: string; reason?: string; myTurnNext: boolean }): string {
   const f = o.first;
-  const say = {
-    waiting: `${f} is up next. Your agent will talk to ${f}'s agent.`,
-    talking: o.myTurnNext ? `Your agent is writing to ${f}'s agent.` : `${f}'s agent is answering for ${f}.`,
-    judging: `Your agent is reading its conversation with ${f}'s agent to decide.`,
-    match: `Worth meeting: ${f}.${sentence(o.reason)}`,
-    nomatch: `Your agent said no to ${f} for you.${sentence(o.reason)}`,
+  return {
+    waiting: `${f} is next.`,
+    talking: `Your agent and ${f}'s agent are talking: is it worth you two meeting?`,
+    judging: `Your agent is deciding whether ${f} is worth your time.`,
+    match: `${f} is worth meeting.${sentence(o.reason)}`,
+    nomatch: `Not ${f} this time.${sentence(o.reason)}`,
     failed: `The conversation with ${f}'s agent could not finish.`,
   }[stage];
-  const sub = `${o.finished} of ${o.total} finished${o.othersLive ? ` · ${o.othersLive} more talking now` : ""}.`;
-  return { say, sub };
+}
+
+/** The line under the page title: what is happening and what the person has to do (nothing). */
+export function runSummary(phase: string, o: { total: number; matches: number; busy?: boolean }): string {
+  if (phase === "connecting") return "Your agent is choosing who to talk to, from what you said in the interview.";
+  if (phase === "running") return "Your agent is talking to each person's agent to see who is worth your time. You don't have to do anything.";
+  if (phase === "lost") return o.busy ? "Nothing has started yet." : "Results so far may be incomplete.";
+  if (phase !== "done" || o.total === 0) return "";
+  const talked = `Your agent talked to ${o.total} ${o.total === 1 ? "person" : "people"} for you`;
+  const no = o.total - o.matches;
+  if (o.matches === 0) return `${talked} and said no to ${o.total === 1 ? "them" : "all of them"}.`;
+  if (no === 0) return `${talked}. ${o.total === 1 ? "They are" : "All of them are"} worth meeting.`;
+  return `${talked} and said no to ${no} of them.`;
 }
 
 /** The narrator is there only while conversations are going: not while connecting, after a drop, or when done. */

@@ -20,7 +20,7 @@ import { Empty, ErrorBox } from "@/components/states";
 import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
 import { RunSteps, WhatsHappening } from "@/components/run-steps";
-import { isLive, narratorVisible, stageOf } from "@/lib/run-carousel";
+import { isLive, narratorVisible, runSummary, stageOf } from "@/lib/run-carousel";
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 
 interface Thread {
@@ -238,16 +238,10 @@ export function RunView({ pid }: { pid: string }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <PageTitle title={title}>
-          <p aria-live="polite">
-            {state.phase === "connecting" &&
-              "Searching the attendees and Nova members for the people most worth your time."}
-            {state.phase === "running" &&
-              `${finished} of ${total} conversations finished.`}
-            {state.phase === "done" &&
-              `From ${total} ${total === 1 ? "conversation" : "conversations"}. Your agent said no to the rest for you.`}
-            {state.phase === "lost" &&
-              (state.busy ? "Nothing has started yet." : "Results so far may be incomplete.")}
+          <p aria-live="polite" className="max-w-[60ch]">
+            {runSummary(state.phase, { total, matches, busy: state.busy })}
           </p>
+          <WhatsHappening />
         </PageTitle>
         {state.phase === "done" && (
           <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
@@ -256,16 +250,13 @@ export function RunView({ pid }: { pid: string }) {
         )}
       </div>
 
-      <div className="space-y-3">
-        <WhatsHappening />
-        <RunSteps
-          total={total}
-          finished={finished}
-          live={stages.filter(isLive).length}
-          matches={matches}
-          done={state.phase === "done"}
-        />
-      </div>
+      <RunSteps
+        total={total}
+        finished={finished}
+        live={stages.filter(isLive).length}
+        matches={matches}
+        done={state.phase === "done"}
+      />
 
       {state.phase === "lost" && (
         <ErrorBox
@@ -288,6 +279,8 @@ export function RunView({ pid }: { pid: string }) {
         </Empty>
       )}
 
+      {total === 0 && state.phase === "connecting" && <Picking />}
+
       {total > 0 && (
         <RunLive
           pid={pid}
@@ -296,6 +289,15 @@ export function RunView({ pid }: { pid: string }) {
           connected={state.phase !== "lost"}
           onRetry={() => setAttempt((n) => n + 1)}
         />
+      )}
+
+      {state.phase === "done" && total > 0 && (
+        <div className="flex flex-col items-start gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[15px] text-neutral-700">You decide who to meet. Nobody is introduced until you both say yes.</p>
+          <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
+            See who to meet →
+          </ButtonLink>
+        </div>
       )}
 
       {state.outside.length > 0 && <OutsideRoom items={state.outside} />}
@@ -325,6 +327,21 @@ function OutsideRoom({ items }: { items: OutsideItem[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** While the agent picks people: the shape of what is coming, so the page does not look empty or stuck. */
+function Picking() {
+  return (
+    <div role="status" className="relative overflow-hidden rounded-xl border border-dashed border-ink/20 px-5 py-14 text-center">
+      <div aria-hidden className="mx-auto mb-5 flex w-fit -space-x-2">
+        {[0, 1, 2].map((k) => (
+          <span key={k} className="h-10 w-10 animate-pulse rounded-full border-2 border-white bg-neutral-100" />
+        ))}
+      </div>
+      <p className="font-display text-lg font-semibold">Choosing who your agent should talk to…</p>
+      <p className="mt-1 text-[15px] text-neutral-600">Their conversations will appear here as soon as they start.</p>
+    </div>
   );
 }
 
