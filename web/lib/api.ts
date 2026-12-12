@@ -739,3 +739,48 @@ export function streamLive(handlers: LiveHandlers): () => void {
     es.close();
   };
 }
+
+// ---------- J6: the participant's progress (read with the connector token, never stored) ----------
+
+export type ProgressStateName = "profile_received" | "searching" | "suggestions_ready" | "brief_sent";
+
+export interface ProgressState {
+  n: number;
+  state: ProgressStateName;
+  /** Short Spanish label written by the API ("Perfil recibido", "2 sugerencias listas"). */
+  label: string;
+  /** ISO 8601, UTC. */
+  at: string | null;
+  /** The people behind this state are synthetic or seed profiles. */
+  simulated: boolean;
+  count?: number;
+}
+
+export interface Progress {
+  source: string;
+  profile: string | null;
+  status: "waiting_profile" | "waiting_run" | "running" | "done" | "failed";
+  done: boolean;
+  notify: boolean;
+  states: ProgressState[];
+}
+
+/** J6: the four progress states of the profile behind this token, as data. */
+export function getProgress(token: string): Promise<Progress> {
+  return request<Progress>(`/a/${encodeURIComponent(token)}/updates`, { headers: { Accept: "application/json" } });
+}
+
+/** J6: the participant's switch for their assistant's notices. 409 until the profile has arrived. */
+export async function setProgressNotify(token: string, notify: boolean): Promise<boolean> {
+  const b = await request<{ notify: boolean }>(`/a/${encodeURIComponent(token)}/notify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ notify }),
+  });
+  return b.notify === true;
+}
+
+/** J6: the progress view's address for a connector token (in the fragment: never sent to the web server). */
+export function progressPath(token: string): string {
+  return `/progress#${encodeURIComponent(token)}`;
+}
