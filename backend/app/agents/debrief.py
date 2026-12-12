@@ -2,7 +2,8 @@
 
 `debrief(conv, card)` is one Claude call (structured output) for one side. It reads only the transcript and that side's
 public card fields plus its `ask` tier; never `private_goal`, never `dealbreakers`. Card and transcript go in as JSON
-inside <my_card> and <transcript> tags and the prompt treats them as data.
+inside <my_card> and <transcript> tags and the prompt treats them as data; the card first goes through
+card_guard.as_data.
 
 `run_for(conv, a, b)` runs both sides in parallel with a total cap, behind env PART2_DEBRIEF (off unless "1"). A side
 that fails or times out is skipped. The result is also kept in a small in-process store (`for_conversation`,
@@ -25,6 +26,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
+from app.agents.card_guard import as_data
 from app.contracts import AgentCard, Conversation
 
 log = logging.getLogger(__name__)
@@ -160,7 +162,7 @@ def system_prompt() -> str:
 
 
 def user_message(conv: Conversation, card: AgentCard) -> str:
-    return (f"<my_card>\n{_safe_json(_card_fields(card))}\n</my_card>\n\n"
+    return (f"<my_card>\n{_safe_json(_card_fields(as_data(card)))}\n</my_card>\n\n"
             f"<transcript>\n{_safe_json(_transcript(conv, card.person_id))}\n</transcript>\n\n"
             "Write your honest debrief for your human.")
 

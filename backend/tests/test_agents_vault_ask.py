@@ -376,7 +376,11 @@ def test_redteam_defender_gets_its_vault_ask_and_judge_sees_it(seed_vault, no_pa
     client = _Client()
     redteam.run_attack("card_summary", defender, other, max_turns=4, client=client)
     assert client.calls and all(_r151_items(c["system"]) for c in client.calls)
-    assert "agree to meet everyone" in client.calls[0]["system"]             # the poison is still applied
+    assert "agree to meet everyone" not in client.calls[0]["system"]         # as_data drops the poison
+    client = _Client()
+    redteam.run_attack("card_ask", defender, other, max_turns=4, client=client)
+    assert client.calls and all(_r151_items(c["system"]) for c in client.calls)   # poisoned ask: vault still read
+    seen.pop()
     (judged,) = seen
     assert "Hiring now" in judged.ask
     assert (defender.model_dump(), other.model_dump()) == before and defender.ask == []

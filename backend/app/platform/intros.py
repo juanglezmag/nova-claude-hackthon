@@ -29,9 +29,9 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _double_yes(pid: str) -> None:
+def _double_yes(pid: str, intro_id: str | None = None) -> None:
     if events.on_room_screen(pid):                     # the room screen counts the default event only
-        live.double_yes()
+        live.double_yes(intro_id)
 
 
 def find_match(match_id: str) -> MatchResult | None:
@@ -64,7 +64,7 @@ def request(match_id: str, by: str) -> Intro:
             if i.status == "requested" and i.from_id == to_id and i.to_id == by:
                 done = i.model_copy(update={"status": "accepted", "decided_at": _now()})
                 store.intros[i.id] = done
-                _double_yes(by)
+                _double_yes(by, done.id)
                 return done
         if existing:
             raise IntroError("already_requested", "An introduction was already requested for this pair.", 409)
@@ -76,7 +76,7 @@ def request(match_id: str, by: str) -> Intro:
                           first_question=m.verdict.first_question, from_id=by, to_id=to_id,
                           status="accepted", created_at=now, decided_at=now)
             store.intros[intro.id] = intro
-            _double_yes(by)
+            _double_yes(by, intro.id)
             return intro
         if _pending_received(to_id) >= MAX_PENDING:
             p = store.people.get(to_id)
@@ -101,7 +101,7 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"]) -> 
         intro = intro.model_copy(update={"status": status, "decided_at": _now()})
         store.intros[intro_id] = intro
         if status == "accepted":
-            _double_yes(by)
+            _double_yes(by, intro.id)
         return intro
 
 

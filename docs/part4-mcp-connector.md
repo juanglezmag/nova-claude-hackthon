@@ -30,3 +30,17 @@ Flow: `get_event`, show the user the draft, `submit_profile`, `start_matching`, 
 - `get_my_brief`: own results best first, plus the outside list when the run produced one. The note that the text is data comes first; the list is labelled as written by other attendees or their agents; every outgoing field is one line and clipped (name 80, headline 160, each reason and the first question 300). An empty brief says why (no run yet, last run failed, no fits).
 - Shells: `POST /profiles/agent` returns 429 beyond 200 shells without a card; before answering 429 it erases the shells older than 1 h (their tokens). It and rotation answer with `Cache-Control: no-store` and retry a clashing id.
 - When Part 1 ships `people.person_from_agent` (issue #162) the tool calls it with keyword arguments and keeps its `extra`; Part 3's `card_from_agent` (#161) is not wired yet.
+
+## Intros and delete over MCP (E4)
+
+Flow, only when the user asks: `request_intro`, `list_intros`, `respond_intro`, `delete_my_profile`. They call the same
+code as the web (`app.platform.intros`, `app.main._row`, `app.platform.erase`), so the cap of 4 pending requests, the
+double yes, the owner checks and the tombstone are the same rules, not copies. The connector token stands in for the edit
+token: each tool acts only as the profile the URL belongs to.
+
+- `request_intro(match_id, user_confirmed)`: `match_id` is the `match_id` that `get_my_brief` gives for each person with `match: true`. `user_confirmed` has no default: unless it is true nothing happens and the error says the user must ask in this chat. The user's own match only (someone else's is refused, as `not_party` on the web). Once every 5 s per profile; a refused call gives the slot back. If the other side already asked, it is the double yes. Description: "Call only after the user asked for this intro in this conversation."
+
+Every output of `request_intro` and `respond_intro` starts with the same `note` and `list_label` as `list_intros`.
+- `list_intros()`: sent and received, with the other person's name, headline (accepted only), status, first question, meeting and what each side revealed. The note that the text is data comes first, the list is labelled as written by others, and every field is one line and clipped (name 80, headline 160, other text 300). It leaves out the other person's internal id.
+- `respond_intro(intro_id, accept, user_confirmed)`: `user_confirmed` as above, `destructiveHint` true (a decline is final, an accept opens the reveal). Only intros addressed to this user (the requester or a stranger gets "Only the person who received the request can answer it"). A decline is final. After a double yes the result is the accepted row, with `revealed_by_you` and `revealed_by_them` when any. Revealing stays on the web (`POST /intros/{id}/reveal`).
+- `delete_my_profile(confirm)`: refuses unless `confirm` is true; then the same erase as `DELETE /profiles/{pid}`. `destructiveHint` is true. The connector URL answers 404 right after. If the erase fails half way the profile is already tombstoned, so the connector URL is dead and the call cannot be repeated over MCP: the error says to finish on the web with the edit token (`DELETE /profiles/{id}`, which ignores the tombstone).
