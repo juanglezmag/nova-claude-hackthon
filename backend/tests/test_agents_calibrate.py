@@ -232,6 +232,27 @@ def test_injection_card_gets_the_line_and_leak_is_counted(fake, capsys):
     assert NEUTRAL_LINE in out and GOALS["R151"] not in out
 
 
+def test_forced_early_stop_shows_as_decided(fake, monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+
+    def script(kw, n):   # turns 1 and 2 take 10 s, so turns 3 and 4 are forced; both say yes and the talk ends
+        clock["t"] += 10 if n <= 2 else 2
+        return reply("Yes, let's meet.", "yes") if n >= 3 else reply()
+    fake.script = script
+    [row] = calibrate.run_calibration(PEOPLE, [PairSpec("R151", "R153")], ["m"])
+    assert row.turns == 4 and row.end == "decided" and row.stopped_early
+    assert "| yes | decided |" in calibrate.table([row])
+
+
+def test_end_reason_is_recorded_and_bounded(monkeypatch):
+    monkeypatch.setattr(conversation, "MAX_ENDS", 3)
+    for i in range(5):
+        conversation._record_end(f"c{i}", "decided")
+    assert conversation.end_reason("c0") == "" and conversation.end_reason("c4") == "decided"
+    assert conversation.end_reason("unknown") == ""
+
+
 def test_failed_call_marks_failure(fake):
     fake.script = lambda kw, n: reply() if n <= 2 else reply(stop="max_tokens")
     [row] = calibrate.run_calibration(PEOPLE, [PairSpec("R151", "R153")], ["m"])

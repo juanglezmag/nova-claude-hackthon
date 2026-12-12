@@ -11,6 +11,9 @@ are counted, and with PART2_GROUNDING=regen the turn is regenerated once.
 A turn's call is retried once on a transient API error (429, 5xx / 529 overloaded, connection or timeout) when at least
 15 s of the deadline remain. When the time left looks like two turns or fewer, the next turns must decide; that forced
 mode stays on for the rest of the talk, and once both sides have decided under it the talk ends, even before turn 4 / 6.
+Forced mode never starts before turn 3 (one slow opener must not cut the talk short); the hard deadline still holds.
+A turn replaced by the neutral line counts as "undecided": it never ends the talk.
+How each talk ended (decided, max_turns, failure, deadline) is kept per conversation id: `end_reason(conv_id)`.
 Logs carry only model, counts, tokens and seconds; never card text, turn text or the private goal.
 
 CLI: `python -m app.agents.conversation R151 R153 [--max-turns 8] [--env-file .env]`.
@@ -21,9 +24,11 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 import unicodedata
 import uuid
+from collections import OrderedDict
 from pathlib import Path
 from typing import Literal
 
@@ -46,6 +51,8 @@ RETRY_MIN_LEFT_S = 15.0           # a retry after a transient API error needs at
 RETRY_WAIT_S = 1.0
 DECIDE_AVG_TURNS = 2.0            # fewer average turns than this left before the margin: the turn must decide
 MIN_TURNS = 2                     # a cut-short conversation with fewer turns is an error, not a result
+FORCED_MIN_TURN = 3               # forced mode never starts before this turn (the opener and its reply run normally)
+MAX_ENDS = 2000                   # end reasons kept in memory, oldest dropped first
 NEUTRAL_LINE = "I'd rather not go into that here."        # replaces a leaking turn (English talks)
 NEUTRAL_LINE_ES = "Prefiero no entrar en eso aquí."          # same, for Spanish talks
 NEUTRAL_LINES = (NEUTRAL_LINE, NEUTRAL_LINE_ES)
@@ -293,6 +300,23 @@ def _deadline_s() -> float:
 _clock = time.monotonic   # tests replace it
 _sleep = time.sleep       # tests replace it
 
+_ends_lock = threading.Lock()
+_ends: OrderedDict[str, str] = OrderedDict()
+
+
+def _record_end(conv_id: str, end: str) -> None:
+    with _ends_lock:
+        _ends[conv_id] = end
+        _ends.move_to_end(conv_id)
+        while len(_ends) > MAX_ENDS:
+            _ends.popitem(last=False)
+
+
+def end_reason(conv_id: str) -> str:
+    """How that conversation ended: decided, max_turns, failure or deadline; "" if unknown."""
+    with _ends_lock:
+        return _ends.get(conv_id, "")
+
 
 # ---- the loop ------------------------------------------------------------------------------------
 
@@ -324,8 +348,9 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
             break
         # Slow turns: if fewer than about two average turns fit before no new turn may start, decide now. A latch:
         # faster turns later must not switch it off again after one side was already told "this is your last turn".
+        # Never before turn 3: one slow opener must not make B close before any question (the deadline above holds).
         avg = elapsed / len(conv.turns) if conv.turns else 0.0
-        final = final or (n < max_turns - 1 and avg > 0
+        final = final or (FORCED_MIN_TURN <= n < max_turns - 1 and avg > 0
                           and deadline - DEADLINE_MARGIN_S - elapsed < DECIDE_AVG_TURNS * avg)
         forced += final
         me = a if n % 2 == 1 else b
@@ -347,9 +372,9 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
         conv.output_tokens += tout
         context = [t.text for t in conv.turns if t.speaker != me.person_id]
         text, decision = _clip(out.text), out.decision
-        if leaks(text, me):
+        if leaks(text, me):   # the neutral line never decides
             leak_hits += 1
-            text = neutral_line(text, me, [t.text for t in conv.turns])
+            text, decision = neutral_line(text, me, [t.text for t in conv.turns]), "undecided"
         if ground != "off" and text not in NEUTRAL_LINES:
             bad = grounding.unsupported(text, me, context)
             if bad and ground == "regen" and deadline - (_clock() - started) >= REGEN_MIN_LEFT_S:
@@ -367,7 +392,7 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
                     text, decision = _clip(out2.text), out2.decision
                     if leaks(text, me):
                         leak_hits += 1
-                        text = neutral_line(text, me, [t.text for t in conv.turns])
+                        text, decision = neutral_line(text, me, [t.text for t in conv.turns]), "undecided"
                     bad = grounding.unsupported(text, me, context) if text not in NEUTRAL_LINES else []
             flags += len(bad)
         turn = Turn(speaker=me.person_id, text=text)
@@ -383,6 +408,7 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
             end = "decided"
             break
     seconds = _clock() - started
+    _record_end(conv.id, end)
     if ground != "off":
         grounding.record(conv.id, flags)
     log.info("converse model=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s end=%s "
