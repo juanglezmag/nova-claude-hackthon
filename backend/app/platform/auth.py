@@ -84,3 +84,15 @@ def drop_connector_tokens(pid: str) -> int:
     for h in gone:
         store.connector_tokens.pop(h, None)
     return len(gone)
+
+
+def rotate_connector_token(pid: str) -> str | None:
+    """Drop every connector token of `pid` and issue a new one, atomically with respect to erase: at most one is live.
+    None when the profile was erased."""
+    out: list[str] = []
+
+    def write() -> None:
+        drop_connector_tokens(pid)
+        out.append(new_connector_token(pid))
+
+    return out[0] if tombstone.write_unless_erased([pid], write) else None

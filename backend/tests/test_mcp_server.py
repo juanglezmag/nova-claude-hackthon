@@ -194,3 +194,128 @@ def test_dns_rebinding_blocks_a_foreign_host(monkeypatch, token):
         r = c.post(f"/mcp/a/{token}/", headers={**HEADERS, "Host": "api.example.com"},
                    json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
         assert r.status_code == 200
+
+
+# --- issuing and rotating connector URLs (POST /profiles/agent, POST /profiles/{pid}/connector) ---
+
+def _path(url: str) -> str:
+    assert url.endswith(tuple("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"))
+    return "/mcp/a/" + url.split("/mcp/a/", 1)[1] + "/"
+
+
+def _event(client, path):
+    return json.loads(call_get_event(client, path)["content"][0]["text"])
+
+
+def _cleanup(pid):
+    auth.drop_connector_tokens(pid)
+    for table in (store.people, store.cards, store.edit_tokens):
+        table.pop(pid, None)
+    tombstone._reset()
+
+
+def test_agent_profile_needs_consent(client):
+    assert client.post("/profiles/agent", json={}).status_code == 422
+    assert client.post("/profiles/agent", json={"consent": False}).status_code == 422
+    assert client.post("/profiles/agent").status_code == 422
+
+
+def test_issue_rotate_delete_end_to_end(client):
+    r = client.post("/profiles/agent", json={"consent": True})
+    assert r.status_code == 200
+    body = r.json()
+    pid, edit = body["profile_id"], body["edit_token"]
+    try:
+        assert len(pid) == 9 and pid[0] == "L"
+        assert body["connector_url"].startswith("http://testserver/mcp/a/")
+        old = _path(body["connector_url"])
+        assert rpc(client, old, "initialize", INIT).status_code == 200
+        assert _event(client, old)["profile_status"] == "no_card"
+
+        assert client.post(f"/profiles/{pid}/connector").status_code == 403           # not the owner
+        assert client.post(f"/profiles/{pid}/connector", headers={"X-Edit-Token": "wrong"}).status_code == 403
+        assert rpc(client, old, "initialize", INIT).status_code == 200                # a failed rotation changes nothing
+
+        rot = client.post(f"/profiles/{pid}/connector", headers={"X-Edit-Token": edit})
+        assert rot.status_code == 200
+        new = _path(rot.json()["connector_url"])
+        assert new != old
+        assert rpc(client, old, "initialize", INIT).status_code == 404
+        assert rpc(client, new, "initialize", INIT).status_code == 200
+        assert _event(client, new)["event"]["name"]
+        assert sum(1 for p in store.connector_tokens.values() if p == pid) == 1       # at most one live token
+
+        assert client.delete(f"/profiles/{pid}", headers={"X-Edit-Token": edit}).status_code == 204
+        assert rpc(client, new, "initialize", INIT).status_code == 404
+        assert client.post(f"/profiles/{pid}/connector", headers={"X-Edit-Token": edit}).status_code in (403, 404)
+    finally:
+        _cleanup(pid)
+
+
+def test_connector_url_base(client, monkeypatch):
+    monkeypatch.delenv("PUBLIC_API_URL", raising=False)
+    made = []
+    try:
+        r = client.post("/profiles/agent", json={"consent": True}, headers={"X-Forwarded-Proto": "https"})
+        made.append(r.json()["profile_id"])
+        assert r.json()["connector_url"].startswith("https://testserver/mcp/a/")
+        monkeypatch.setenv("PUBLIC_API_URL", "https://api.example.com/")
+        r = client.post("/profiles/agent", json={"consent": True}, headers={"X-Forwarded-Proto": "http"})
+        made.append(r.json()["profile_id"])
+        assert r.json()["connector_url"].startswith("https://api.example.com/mcp/a/")
+        assert "//mcp" not in r.json()["connector_url"]
+    finally:
+        for pid in made:
+            _cleanup(pid)
+
+
+def test_rotation_races_with_erase(client):
+    """Rotating a profile that was just erased issues nothing."""
+    pid = "LROTERASE"
+    store.edit_tokens[pid] = auth.token_hash("x")
+    tombstone.mark(pid)
+    try:
+        assert auth.rotate_connector_token(pid) is None
+        assert not any(p == pid for p in store.connector_tokens.values())
+    finally:
+        _cleanup(pid)
+
+
+def test_health_reports_mcp(client):
+    assert client.get("/health").json()["mcp"] is True
+
+
+def test_health_mcp_false_when_it_failed_to_start(monkeypatch):
+    monkeypatch.setattr(mcp_server, "build_app", lambda: (_ for _ in ()).throw(BaseExceptionGroup("g", [ValueError("x")])))
+    with TestClient(fastapi_app) as c:
+        assert c.get("/health").json()["mcp"] is False
+
+
+def test_websocket_is_closed_not_ignored(client):
+    from starlette.websockets import WebSocketDisconnect
+    with pytest.raises(WebSocketDisconnect) as e:
+        with client.websocket_connect("/mcp/a/whatever/"):
+            pass
+    assert e.value.code == 1008
+
+
+def test_origins_and_hosts_env(monkeypatch):
+    monkeypatch.setenv("MCP_ALLOWED_HOSTS", "api.example.com")
+    monkeypatch.setenv("MCP_ALLOWED_ORIGINS", "https://claude.ai, https://x.example")
+    s = mcp_server.security()
+    assert s.enable_dns_rebinding_protection and s.allowed_hosts == ["api.example.com"]
+    assert s.allowed_origins == ["https://claude.ai", "https://x.example"]
+
+
+def test_warning_when_hosts_unset(monkeypatch, caplog):
+    monkeypatch.delenv("MCP_ALLOWED_HOSTS", raising=False)
+    with caplog.at_level(logging.WARNING, logger="platform.mcp"):
+        with TestClient(fastapi_app):
+            pass
+    assert "MCP_ALLOWED_HOSTS is not set" in caplog.text
+    caplog.clear()
+    monkeypatch.setenv("MCP_ALLOWED_HOSTS", "a.example")
+    with caplog.at_level(logging.WARNING, logger="platform.mcp"):
+        with TestClient(fastapi_app):
+            pass
+    assert "MCP_ALLOWED_HOSTS is not set" not in caplog.text

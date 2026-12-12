@@ -8,7 +8,7 @@ import re
 import threading
 import uuid
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -72,7 +72,8 @@ else:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active()}
+    return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active(),
+            "mcp": mcp_server.running_now()}
 
 
 @app.get("/ready")
@@ -162,6 +163,44 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     pipeline.warm_nova(card_)
     livefeed.live.joined()
     return {"profile_id": pid, "edit_token": token, "card": card_}
+
+
+def _connector_url(request: Request, token: str) -> str:
+    """Public URL of the MCP connector: PUBLIC_API_URL when set, else this request's base (https behind Railway's proxy)."""
+    base = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/")
+    if not base:
+        base = str(request.base_url).rstrip("/")
+        proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if proto in ("http", "https") and base.startswith(("http://", "https://")):
+            base = proto + "://" + base.split("://", 1)[1]
+    return f"{base}{mcp_server.PREFIX}{token}"
+
+
+class AgentProfileBody(BaseModel):
+    consent: bool = False
+
+
+@app.post("/profiles/agent")
+def create_agent_profile(body: AgentProfileBody, request: Request):
+    """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
+    if body.consent is not True:
+        raise HTTPException(422, "consent is required")
+    pid = "L" + uuid.uuid4().hex[:8]
+    edit = auth.new_token(pid)
+    connector = auth.rotate_connector_token(pid)
+    if connector is None:
+        raise HTTPException(500, "could not create the profile, try again")
+    return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector)}
+
+
+@app.post("/profiles/{pid}/connector")
+def rotate_connector(pid: str, request: Request, x_edit_token: str | None = Header(None)):
+    """Owner only. Replaces the connector URL: the old one stops working at once. The new one is shown only here."""
+    auth.require_owner(pid, x_edit_token)
+    token = auth.rotate_connector_token(pid)
+    if token is None:
+        raise HTTPException(404, "profile not found")
+    return {"connector_url": _connector_url(request, token)}
 
 
 @app.delete("/profiles/{pid}", status_code=204)

@@ -9,7 +9,12 @@ start, it is logged and the rest of the API keeps serving. The delegate resolves
 request: an unknown or erased token is a 404 with one fixed body; the tool-level check is a second line.
 
 Env MCP_ALLOWED_HOSTS (comma list of Host header values, e.g. "api.example.com,api.example.com:*") turns DNS rebinding
-protection on with that list. Unset or "*": protection is off, so local runs and tests work. Set it in Railway."""
+protection on with that list. Unset or "*": protection is off (a warning is logged at startup), so local runs and tests
+work. Set it in Railway. MCP_ALLOWED_ORIGINS (comma list of Origin values) narrows the Origin header the same way.
+
+Connector URL: the URL is the credential. Edge and proxy logs (Railway, a CDN) may record it even though this app does
+not; rotate it with POST /profiles/{pid}/connector (owner only, the old URL dies at once); it dies with the profile.
+Issued by POST /profiles/agent (first time) and POST /profiles/{pid}/connector (rotation). See docs/part4-mcp-connector.md."""
 from __future__ import annotations
 
 import contextlib
@@ -69,11 +74,16 @@ def get_event(ctx: Context) -> dict:
             "how_to_profile": HOW_TO_PROFILE}
 
 
+def _csv(name: str) -> list[str]:
+    return [x.strip() for x in os.getenv(name, "").split(",") if x.strip()]
+
+
 def security() -> TransportSecuritySettings:
-    hosts = [h.strip() for h in os.getenv("MCP_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    hosts = _csv("MCP_ALLOWED_HOSTS")
+    origins = _csv("MCP_ALLOWED_ORIGINS")
     if not hosts or "*" in hosts:
         return TransportSecuritySettings(enable_dns_rebinding_protection=False)
-    return TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts)
+    return TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts, allowed_origins=origins)
 
 
 def build_app():
@@ -95,8 +105,11 @@ class Delegate:
         await send({"type": "http.response.body", "body": raw})
 
     async def __call__(self, scope, receive, send):
+        if scope["type"] == "websocket":                              # MCP here is plain HTTP: refuse, do not hang
+            await receive()
+            return await send({"type": "websocket.close", "code": 1008})
         if scope["type"] != "http":
-            return
+            raise RuntimeError(f"unsupported ASGI scope type {scope['type']!r}")
         token = (scope.get("path_params") or {}).get("token")
         if auth.pid_for_connector(token) is None:                     # unknown and erased look the same
             return await self._reply(send, 404, {"detail": INVALID})
@@ -112,12 +125,14 @@ delegate = Delegate()
 @contextlib.asynccontextmanager
 async def running():
     """Inside the FastAPI lifespan: builds and starts the MCP app, fresh each time. A failure is logged, never raised."""
+    if not _csv("MCP_ALLOWED_HOSTS"):
+        log.warning("MCP_ALLOWED_HOSTS is not set: DNS rebinding protection is off. Set it in production.")
     async with contextlib.AsyncExitStack() as stack:
         try:
             app = build_app()
             await stack.enter_async_context(app.router.lifespan_context(app))
             delegate.current = app
-        except Exception:
+        except (Exception, BaseExceptionGroup):
             log.exception("MCP failed to start; the rest of the API keeps serving")
         try:
             yield
@@ -151,3 +166,8 @@ def hide_connector_paths() -> None:
     lg = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, _HideConnector) for f in lg.filters):
         lg.addFilter(_HideConnector())
+
+
+def running_now() -> bool:
+    """True while the MCP app of this startup is up (what /health reports as "mcp")."""
+    return delegate.current is not None
