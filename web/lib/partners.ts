@@ -102,3 +102,11 @@ export function partnerFor(company: string): Partner | undefined {
   const key = norm(company);
   return key ? PARTNERS.find((p) => p.match.some((m) => norm(m) === key)) : undefined;
 }
+
+/** The logo of a stand's company (a partner), from what /event/attendees already sends: `is_stand` and `company`, or
+ * the agent's name ("Prosper AI · Hiring") when no company is set. Anyone else, or another company: undefined. */
+export function standLogo(a?: { name?: string; is_stand?: boolean; company?: string }): string | undefined {
+  if (!a?.is_stand) return undefined;
+  const lead = a.name?.includes("·") ? a.name.split("·")[0] : "";
+  return (partnerFor(a.company ?? "") ?? (lead ? partnerFor(lead) : undefined))?.logo;
+}
