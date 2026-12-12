@@ -17,13 +17,17 @@ NOW = datetime(2026, 12, 13, 16, tzinfo=timezone.utc)
 
 @pytest.fixture(autouse=True)
 def setup(monkeypatch, run_auth):
+    from app.platform import tombstone
+    tombstone._reset()                         # the erase test tombstones B
     monkeypatch.setenv("MOCK_LLM", "1")
     monkeypatch.setenv("UNOWNED_ANSWER", "accept")
     monkeypatch.setattr(intros, "_now", lambda: NOW)
     for name in ("people", "conversations", "results", "intros", "edit_tokens", "cards", "highlights", "event_of"):
         monkeypatch.setattr(store, name, {})
+    from app.contracts import AgentCard
     for pid in "ABC":
         store.people[pid] = Person(id=pid, source="live", display_name=pid, headline="Developer")
+        store.cards[pid] = AgentCard(person_id=pid, summary="", wants=[], offers=[], interests=[f"Juggles {pid}"])
         tokens[pid] = auth.new_token(pid)
     add("one")
 
@@ -67,11 +71,12 @@ def test_double_yes_and_cancel():
     i = post("/conversations/one/cheers").json()
     assert i["kind"] == "beer" and i["status"] == "requested"
     assert cards("A")[0]["cheers"] == "sent"
-    received = cards("B")[0]
-    assert received["cheers"] == "received" and received["meeting"] is None
-    path = "/intros/" + received["intro_id"]
+    blind = cards("B")[0]                       # BEER5 (#352): B cannot tell that A said Cheers
+    assert blind["cheers"] == "none" and blind["meeting"] is None and blind["intro_id"] is None
+    path = "/intros/" + i["id"]
     assert post(path + "/accept").status_code == 403
-    assert post(path + "/accept", "B").json()["meeting"]["place"] == intros.BAR
+    assert post("/conversations/one/cheers", "B").json()["meeting"]["place"] == intros.BAR   # B's own Cheers: double yes
+    assert cards("A")[0]["cheers"] == cards("B")[0]["cheers"] == "accepted"
     assert not is_double_yes(store.intros[i["id"]])
     assert post(path + "/meeting/cancel").status_code == 200
     assert post("/conversations/two/cheers", "B").json()["meeting"]["status"] == "cancelled"
@@ -126,3 +131,28 @@ def test_erase_drops_highlights(monkeypatch):
     assert "one" in store.highlights
     erase.erase_profile("B")
     assert "one" not in store.highlights
+
+
+def test_card_shows_public_interests_only():
+    from app.contracts import AgentCard
+    store.cards["B"] = AgentCard(person_id="B", summary="", wants=[], offers=[], interests=["Escalada", "Masa madre"],
+                                 private_goal="Cambiar de trabajo", ask=["Salario"], dealbreakers=["Cripto"])
+    card = cards("A")[0]
+    assert card["interests"] == ["Escalada", "Masa madre"]
+    assert not {"Cambiar de trabajo", "Salario", "Cripto"} & set(str(card).split("'"))
+
+
+def test_pending_cheers_is_blind_in_requests():
+    post("/conversations/one/cheers")
+    seen = client.get("/profiles/B/intros", headers=headers("B")).json()
+    assert [r for r in seen if r.get("kind") == "beer"] == []
+    assert [r["kind"] for r in client.get("/profiles/A/intros", headers=headers("A")).json()] == ["beer"]
+
+
+def test_dull_conversations_are_hidden_unless_there_is_a_cheers():
+    from app.contracts import AgentCard
+    for pid in "AB":
+        store.cards[pid] = AgentCard(person_id=pid, summary="", wants=[], offers=[])
+    assert cards("A") == []
+    post("/conversations/one/cheers")
+    assert [c["cheers"] for c in cards("A")] == ["sent"]

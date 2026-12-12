@@ -104,8 +104,8 @@ def test_mock_is_fixed_and_clean(monkeypatch):
     monkeypatch.setenv("MOCK_LLM", "1")
     a, b = cards()
     out = hl.highlights(conv("c2"), a, b)
-    assert [h.kind for h in out] == ["funny", "common", "curious"]
-    assert "jazz" in out[1].text.casefold()            # a public interest both share
+    assert [h.kind for h in out] == ["common", "curious"]   # BEER5: fun facts from the public hobbies, no filler
+    assert "jazz" in out[0].text.casefold() and hl.is_fun(out)
     assert leaks(out) == [] and all(len(h.text) <= 120 for h in out)
 
 
@@ -126,7 +126,7 @@ def test_fixed_lines_and_prompt_are_in_english(monkeypatch):
     monkeypatch.setenv("MOCK_LLM", "1")
     a, b = cards()
     out = [h.text for h in hl.highlights(conv(), a, b)]
-    assert out == [hl.FIXED[0].text, "You both like jazz.", hl.FIXED[2].text]
+    assert out[0] == "Common ground: jazz."
     text = " ".join(h.text for h in hl.FIXED) + hl.PROMPT_PATH.read_text(encoding="utf-8")
     assert text.isascii() and "Write in English" in text and "Spanish" not in text
     assert BAR == "Bar after the event"
@@ -179,4 +179,16 @@ class CutOff:
 def test_a_reply_cut_off_mid_json_gives_fixed_highlights_not_an_error():
     a, b = cards()
     out = hl.highlights(conv("c4"), a, b, client=CutOff())
-    assert len(out) >= 3 and "c4" not in store.highlights   # the fixed lines, not cached: the next open tries again
+    assert out and "c4" not in store.highlights   # the fixed lines, not cached: the next open tries again
+
+
+def test_no_fun_no_filler(monkeypatch):
+    """BEER5 (#352): the model may say nothing was fun; that is saved as [] and the tab hides it."""
+    stub = Stub([])
+    a, b = cards()
+    assert hl.highlights(conv("c9"), a, b, client=stub) == [] and store.highlights["c9"] == []
+    assert not hl.is_fun([]) and not hl.is_fun(list(hl.FIXED))
+    monkeypatch.setenv("MOCK_LLM", "1")
+    dull = [c.model_copy(update={"interests": []}) for c in cards()]
+    out = hl.highlights(conv("c10"), *dull)
+    assert [h.text for h in out] == [h.text for h in hl.FIXED] and not hl.is_fun(out)

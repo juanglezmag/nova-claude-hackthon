@@ -96,8 +96,7 @@ def test_first_open_does_not_wait_for_the_model_and_a_later_open_shows_the_real_
     for n in range(12):
         add(f"c{n}")
     model.release.clear()                                     # the model hangs: the tab still answers
-    fixed = [h.text for h in hl.FIXED]
-    assert texts() == {f"c{n}": fixed for n in range(12)}
+    assert texts() == {}                                      # BEER5 (#352): nothing fun yet, so nothing shown yet
     assert texts("B") == texts()                              # more opens while it works: nothing is asked twice
     assert store.highlights == {}
     model.release.set()
@@ -129,7 +128,7 @@ def test_a_failed_call_is_not_repeated_on_every_poll(model, monkeypatch):
         model.calls.clear()
         hl._retry_at.clear()
         for _ in range(3):
-            assert texts() == {"c": [h.text for h in hl.FIXED]}
+            assert texts() == {}                              # BEER5 (#352): generic lines are not shown
             idle()
         assert model.calls == ["c"] and store.highlights == {}
     model.fail = False

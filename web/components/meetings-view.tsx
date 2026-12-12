@@ -67,7 +67,7 @@ export function CancelledNote({ name, meeting }: { name: string; meeting: Meetin
 }
 
 export function MeetingsView({ pid }: { pid: string }) {
-  const { intros, error, refresh } = useIntros(pid);
+  const { intros, error, refresh } = useIntros(pid, true);
 
   if (error && !intros) return <ErrorBox message={error} onRetry={refresh} />;
   if (!intros) return <Loading label="Loading your meetings…" />;
