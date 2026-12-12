@@ -7,6 +7,7 @@
 | `GET /event`, `/event/attendees`, `/health`, `/ready` | anyone (attendees: public fields, never Nova people) |
 | `GET /profiles/{pid}/card` | anyone gets public fields; the owner gets the full card |
 | `POST /profiles/{pid}/intro` | owner |
+| `DELETE /profiles/{pid}` | owner. 204, always (a run in flight is cancelled, never a 409); see below |
 | `GET /profiles/{pid}/matches` | owner (verdicts, reasons, conversation ids) |
 | `GET /profiles/{pid}/intros` | owner (who asked whom) |
 | `POST /matches/{mid}/request`, `POST /intros/{iid}/accept\|decline` | the owner of `by` |
@@ -18,3 +19,11 @@ Attendees nobody signs in for (seeded, simulated) have no token. Their agent ans
 Deploying this over an existing database: live profiles created before it have no token and would behave as unowned. Wipe the database (or recreate those profiles) when it goes out.
 
 Open for the team: whether `/run` should also need the token (it would need a fetch-based stream in the front instead of `EventSource`).
+
+## Delete my profile and the tombstone
+
+`DELETE /profiles/{pid}` sets a tombstone for the id first (memory plus the `erased_ids` table, so it survives a restart), cancels that profile's run in flight, and then deletes: person, card, results, conversations, intros, runs, run events, stage rows, `pair_cache`, Part 3's vault entry (`app.matching.vault.delete`) and, when Part 3 adds it, its interviews (`app.interview.routes.forget(pid)`, ask #143). Other people's runs that name the profile lose its events and its shortlist entry. From the tombstone on, run events, conversations, results, pair cache rows, run rows and stage rows about that id are refused, so a run that was already going cannot write it back; `POST /profiles/{pid}/runs` and `GET /profiles/{pid}/run` answer 404. The front clears the saved id and token after any 204, and after a 403 whose card then answers 404.
+
+## Front setting: `NEXT_PUBLIC_SITE_URL`
+
+Public address of the front, used by the `/room` QR (`https://host`, no path; no scheme means https). Set it on Vercel. Without it the QR uses the page's own origin, and `/room` shows a warning when that host is localhost or a private IP.

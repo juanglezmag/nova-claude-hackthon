@@ -11,7 +11,7 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import cache, settings, usage
+from app.platform import cache, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
 
@@ -311,11 +311,17 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         with lock:
             results = sorted(got.values(), key=lambda r: (r.is_match, r.score), reverse=True)
             errors = errors_base + sum(1 for v in outcome.values() if v == "error")
-            if results or not errors:
-                store.results[person_id] = results
-            else:    # only errors: keep the last good results. Old results beat an empty demo screen; the stream
-                     # still says matches 0, and /matches returns the earlier list.
-                store.results.setdefault(person_id, [])
+
+            def save() -> None:
+                nonlocal results
+                results = [r for r in results if not (tombstone.is_erased(r.a_id) or tombstone.is_erased(r.b_id))]
+                if results or not errors:
+                    store.results[person_id] = results
+                else:    # only errors: keep the last good results. Old results beat an empty demo screen; the stream
+                         # still says matches 0, and /matches returns the earlier list.
+                    store.results.setdefault(person_id, [])
+
+            tombstone.write_unless_erased([person_id], save)      # a deleted profile gets no results back
             matches = sum(r.is_match for r in results)
             log(runlog.end, "done", conversations=len(results), errors=errors, matches=matches)
             if not closed:
@@ -349,6 +355,11 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     log(runlog.candidates, len(cands))
     safe_emit(RunEvent(type="shortlist", data={"candidates": [_public_candidate(c) for c in cands], "outside": outside}))
 
+    def save_conv(conv) -> bool:
+        """Store a conversation unless one of its two people was deleted meanwhile (checked atomically with the delete)."""
+        return tombstone.write_unless_erased([conv.a_id, conv.b_id, person_id],
+                                             lambda: store.conversations.__setitem__(conv.id, conv))
+
     def task(c) -> None:
         """Ends with one result or one error for the candidate, or with nothing if the run was cancelled or abandoned."""
         if cancelled() or abandoned.is_set():
@@ -358,14 +369,17 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         stale = threading.Event()                # this conversation timed out: its turns stop
         t0 = time.perf_counter()
 
+        def gone() -> bool:                      # either side was deleted while the conversation ran
+            return tombstone.is_erased(person_id) or tombstone.is_erased(cid)
+
         def stop() -> bool:
-            return cancelled() or abandoned.is_set() or stale.is_set() or cid in outcome
+            return cancelled() or abandoned.is_set() or stale.is_set() or cid in outcome or gone()
 
         try:
             other = store.cards[cid]
 
             def on_turn(t):
-                if abandoned.is_set() or stale.is_set() or cancelled():
+                if abandoned.is_set() or stale.is_set() or cancelled() or gone():
                     raise ConversationCancelled(cid)      # stop calling Claude, not only stop emitting (ask #109)
                 safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
 
@@ -388,7 +402,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                 if stop():
                     return
                 log(runlog.stage, "converse", _ms(t0), cid, model=runlog.CACHED)
-                store.conversations[conv.id] = conv
+                if not save_conv(conv):
+                    return
                 log(runlog.stage, "judge", 0, cid, model=runlog.CACHED)
             else:
                 try:
@@ -400,7 +415,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                     return
                 log(runlog.stage, "converse", _ms(t0), cid, model=conv.model or u.model,
                     input_tokens=u.input_tokens or conv.input_tokens, output_tokens=u.output_tokens or conv.output_tokens)
-                store.conversations[conv.id] = conv
+                if not save_conv(conv):
+                    return
                 stage = stage_of[cid] = "judge"
                 t0 = time.perf_counter()
                 try:
@@ -413,7 +429,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                 log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
                 try:
                     if key is not None and not _is_live(me) and not _is_live(other) and not _fallback_verdict(conv, v):
-                        cache.put_pair(key, conv, v)     # only a conversation that finished and was judged in time
+                        tombstone.write_unless_erased(   # only a conversation that finished and was judged in time,
+                            [person_id, cid], lambda: cache.put_pair(key, conv, v))     # and of two people still here
                 except Exception:
                     logger.exception("pair cache write failed (run=%s)", run_id)
             safe_emit(RunEvent(type="verdict", data={**_public_verdict(v), "with": cid}))
