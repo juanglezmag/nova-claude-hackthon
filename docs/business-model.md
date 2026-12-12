@@ -4,7 +4,7 @@ How Beforehand makes money. Prices and volumes are **our hypotheses**: no organi
 
 ## One line
 
-The candidate joins for free. The company with a stand pays to leave the fair with meetings already confirmed, with candidates its own agent has already interviewed. The fair's organiser sells it and keeps a share.
+The candidate joins for free. The company with a stand pays **470 € per fair** to leave it with meetings already confirmed, with candidates its own agent has already interviewed. The fair's organiser sells it and keeps a share. The numbers here are the same as on the pitch slides (`docs/pitch/`, slide 4).
 
 ## 1. The pain that is already paid for
 
@@ -23,8 +23,8 @@ The candidate joins for free. The company with a stand pays to leave the fair wi
 
 ## 3. Pricing (hypotheses)
 
-1. **"Stand + Beforehand": 400 € per stand per fair.** The launch product, sold by the organiser together with the stand. We keep 70 % and the organiser keeps 30 %.
-   - It adds 13 % to 35 % to the stand price.
+1. **"Stand + Beforehand": 470 € per company per fair**, whatever the number of agents the company runs (hiring and teams). The launch product, sold by the organiser together with the stand. We keep 70 % and the organiser keeps 30 %.
+   - It adds 16 % to 41 % to the stand price.
    - Exhibitors already pay add-ons of 50 to 400 $ per exhibitor for lead capture apps, so this is a familiar purchase.
 2. **Per confirmed meeting: 15 € per meeting with a double yes, capped per fair.** Phase 2. The company pays only when something happens, and it is the thing we measure best.
 3. **Annual company agent: 3,000 € a year.** For companies that go to many fairs: the agent keeps its roles, its culture and its history. This is the recurring part.
@@ -34,11 +34,11 @@ The candidate joins for free. The company with a stand pays to leave the fair wi
 
 | Item | Value |
 |---|---|
-| Stands | 120 |
-| Take-up | 50 % → 60 stands |
-| Revenue | 60 × 400 € = **24,000 €** |
-| Our share (70 %) | 16,800 € |
-| Organiser share (30 %) | 7,200 € |
+| Companies with a stand | 120 |
+| Take-up | 50 % → 60 companies |
+| Revenue | 60 × 470 € = **28,200 €** |
+| Our share (70 %) | 19,740 € |
+| Organiser share (30 %) | 8,460 € |
 | Variable cost | ~0.20 € per candidate for Claude runs × 1,000 candidates ≈ **200 €** |
 | Gross margin | **> 95 %** |
 
@@ -46,7 +46,8 @@ The cost per candidate is an estimate. It must be confirmed with the per-run tok
 
 ## 5. Market
 
-- **Spain, bottom-up:** about 80 university job fairs a year × about 120 stands ≈ 9,600 stands. At 400 €, the ceiling is about **3.8 M€ a year** from universities alone, before sector fairs such as IFEMA. Both inputs are our assumptions: we found no national count of university job fairs.
+- **Market, high case (as on slide 4):** companies spend **up to 770 M€** a year on job fair stands and the staff time behind them, and our service is worth **up to 113 M€** a year: 2,400 fairs × 100 companies × 470 €. Both are our own high-case estimates.
+- **Beachhead, Spain, bottom-up:** about 80 university job fairs a year × about 120 companies ≈ 9,600 company-fairs. At 470 €, about **4.5 M€ a year** from universities alone, before sector fairs such as IFEMA. Both inputs are our assumptions: we found no national count of university job fairs.
 - **Global:** estimates for event networking and matchmaking software in 2025 range from **0.6 to 3.7 bn $**, growing about 11 % to 12 % a year. The spread comes from each publisher's definition of the market.
 - **Expansion path:**
   1. Job fairs in Spain.
@@ -72,18 +73,18 @@ The cost per candidate is an estimate. It must be confirmed with the per-run tok
 
 | Risk | Mitigation |
 |---|---|
-| The price is not validated | 3 interviews with university careers services and 3 with companies that attend fairs, before setting a price |
+| The price (470 €) is not validated | 3 interviews with university careers services and 3 with companies that attend fairs, before setting a price |
 | The organiser will not give up margin | A 30 % share, or a flat licence |
 | Privacy and trust | Explicit consent, tiers of what is shared, and a double yes before anything private is revealed. Part of the product, not an add-on. |
 | Model cost grows with long conversations | The per-run token log and a cap on turns per conversation. Re-measure before setting prices. |
 
 ## 9. Pitch line (30 s)
 
-> "A stand at Forempleo costs 3,000 €, and the company spends the day in a queue of CVs. For 400 € more, its agent interviews every candidate before the fair and leaves with meetings both sides have confirmed. The candidate pays nothing. The organiser sells it as an add-on and keeps 30 %. One fair pays for the platform."
+> "A stand at Forempleo costs 3,000 €, and the company spends the day in a queue of CVs. For 470 € more, its agent interviews every candidate before the fair and leaves with meetings both sides have confirmed. The candidate pays nothing. The organiser sells it as an add-on and keeps 30 %. One fair pays for the platform."
 
 ## Open questions for the team
 
-- **Price:** is 400 € the right anchor, or should we lead with the per-meeting fee?
+- **Price:** is 470 € the right anchor, or should we lead with the per-meeting fee?
 - **Nova:** a channel partner, or a data partner with a revenue share?
 - **Validation:** who among our contacts runs a careers service or attends fairs as a company?
 
