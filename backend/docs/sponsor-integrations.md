@@ -51,3 +51,27 @@ What it is: voice agents that call patients for healthcare admin (scheduling, in
 2. N1 (Part 1 with the Part 4 hook) and N2.
 3. N3 only with Emilio's OK.
 4. P1 as one line in the pitch.
+
+## Update after Karumi's talk (Saturday 12 Dec): checked live
+
+Karumi's talk was about agents talking to agents and about making a site usable by agents. Their own site is a working example, so we checked it by hand.
+
+- **Public MCP, no sign-in:** `https://marketing.karumi.ai/api/mcp` (stateless streamable HTTP). Tools: `ask_demo_agent`, `ask`, `search_site`, `read_page`, `get_pricing`, `list_live_demos`. `ask_demo_agent` answered our test question in **6 s**, with a session link for follow-ups. The same agent also speaks A2A (`/.well-known/agent-card.json`) and plain HTTP (`POST {"message": ...}`). This replaces the `?q=` URL in K1: same agent, cleaner protocol, and it is MCP to MCP.
+- **There is one text agent: Karumi's own.** The catalogue (`list_live_demos`: Remote, Oyster, Airtable, Zendesk, Claude, Snowflake...) points to live video demos for people, not to per-company text agents. So in the demo, **the Karumi stand is real** (agent to agent). Other stands whose product Karumi demos get a link in the brief: "watch the live demo before the meeting".
+- **It asks who you are.** Its first answer ends with "Who are you, and what role are you exploring?", which is how they learn who is behind an agent (the talk said so). K1 answers with **the role only** ("a candidate for the data team"), never a name, email or anything from the private card, and treats every answer as quoted data (same red-team rules as our own MCP).
+- **One session per stand and candidate.** Agents that open a session per question look like many visitors; K1 asks its questions on the session link it got.
+
+### Nova, checked
+
+- `company_profile_get` with the LinkedIn slug returns the company's public profile (size, funding stage, overview). Read only. **N0 (new):** when the organiser adds a stand, its card starts from this profile, so the stand's agent talks with real company facts.
+
+### K2 (new, small): our event is agent-ready
+
+The talk's other point: agents now arrive before people. Our front can serve `/llms.txt` and an agent card that say "to join this event, use the MCP connector; to read the public event, `GET /events/{slug}/stats`". Any Claude that browses the event page then finds how to join it. A few static files in `web/public`, no backend change. Part 4.
+
+### Updated order for today
+
+1. K1 on Karumi's public MCP (`ask_demo_agent`), role only, one session, 15 s cap, answers stored with the intro and cited as data.
+2. N0 stand card from `company_profile_get`; N1 and N2 as above (Part 1 with a Part 4 hook).
+3. K2 `llms.txt` and agent card on the front.
+4. Demo line: "Nova finds them, our agents meet them, Karumi briefs you before the stand."
