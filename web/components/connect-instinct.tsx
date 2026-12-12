@@ -57,8 +57,9 @@ function subscribeHandoff(l: () => void) {
   return () => handoffListeners.delete(l);
 }
 
-function whatsAppLink(message: string): string | null {
-  return WA_NUMBER ? `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}` : null;
+/** WhatsApp with the text written: to Instinct's number, or the chat picker when there is none. */
+function whatsAppLink(message: string): string {
+  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
 /** Agent page URL from a connector URL (same secret): /mcp/a/<t> -> /a/<t>. */
@@ -98,24 +99,23 @@ export function InstinctMark({ icon }: { icon?: boolean }) {
   );
 }
 
-/** J4: the whole connection in one tap. Creates an empty, anonymous profile, then opens WhatsApp to Instinct with the
- * message already written (it carries the agent page link and the user's consent). Without a WhatsApp number the
- * waiting screen shows the message to copy. Returns an error message, or null when it went on to the waiting screen. */
-async function oneTap(goWaiting: () => void): Promise<string | null> {
-  // Opened now, inside the tap, so the browser does not block it; pointed at WhatsApp once the link exists.
-  const tab = WA_NUMBER ? window.open("about:blank", "_blank") : null;
+/** J4/J5: the whole connection in one tap. Creates an empty, anonymous profile, then opens WhatsApp to Instinct with
+ * the message already written (it carries the agent page link and the user's consent). Safari iOS only opens a window
+ * from the tap itself, not after an await, so the window is opened synchronously in the tap and pointed at wa.me once
+ * the profile exists; this page stays behind it as the waiting screen. If the browser blocks the window anyway, the
+ * waiting screen's "Open WhatsApp" button is a real link: the next tap opens it. Returns an error, or null. */
+async function oneTap(): Promise<string | null> {
+  const tab = window.open("about:blank", "_blank");
   try {
     const res = await createInstinctProfile();
     markAgentProfile(res.profileId);
     saveProfileId(res.profileId, res.editToken);
     writePending(res.profileId);
     setHandoff({ profileId: res.profileId, agentUrl: res.agentUrl });
-    const wa = whatsAppLink(instinctMessage(res.agentUrl));
-    if (tab && wa) {
+    if (tab) {
       tab.opener = null;
-      tab.location.href = wa;
+      tab.location.href = whatsAppLink(instinctMessage(res.agentUrl));
     }
-    goWaiting();
     return null;
   } catch (err) {
     tab?.close();
@@ -137,13 +137,13 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
   // Back from WhatsApp with a reloaded tab: resume waiting for the same profile (its link was shown once, so none here).
   const pending = useSyncExternalStore(noSubscribe, readPending, () => null);
 
-  if (fresh) return <Waiting profileId={fresh.profileId} agentUrl={fresh.agentUrl} />;
-  if (pending !== null && pending === existing) return <Waiting profileId={pending} agentUrl={null} />;
+  if (fresh) return <Waiting profileId={fresh.profileId} agentUrl={fresh.agentUrl} icon={icon} />;
+  if (pending !== null && pending === existing) return <Waiting profileId={pending} agentUrl={null} icon={icon} />;
 
   async function go() {
     setBusy(true);
     setError(null);
-    setError(await oneTap(() => {}));
+    setError(await oneTap());
     setBusy(false);
   }
 
@@ -171,7 +171,7 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
 
 type Status = { phase: "waiting" } | { phase: "connected"; card: AgentCard | null };
 
-function Waiting({ profileId, agentUrl }: { profileId: string; agentUrl: string | null }) {
+function Waiting({ profileId, agentUrl, icon }: { profileId: string; agentUrl: string | null; icon: boolean }) {
   const [url, setUrl] = useState(agentUrl);
   const [status, setStatus] = useState<Status>({ phase: "waiting" });
   const [unreachable, setUnreachable] = useState(false);
@@ -239,7 +239,6 @@ function Waiting({ profileId, agentUrl }: { profileId: string; agentUrl: string 
     );
 
   const message = url ? instinctMessage(url) : null;
-  const wa = message ? whatsAppLink(message) : null;
 
   return (
     <div className="max-w-xl space-y-8">
@@ -252,19 +251,16 @@ function Waiting({ profileId, agentUrl }: { profileId: string; agentUrl: string 
 
       {message ? (
         <section className="space-y-3" aria-label="Message for Instinct">
-          {wa ? (
-            <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "w-full sm:w-auto")}>
-              <InstinctMark />
-              WhatsApp didn&apos;t open? Open it
-            </a>
-          ) : (
-            <p className="text-[15px]">Send this message to Instinct:</p>
-          )}
-          <details className="text-sm" open={!wa}>
-            <summary className="cursor-pointer text-neutral-500">{wa ? "See the message" : "The message"}</summary>
+          <a href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer" data-testid="instinct-whatsapp" className={buttonClass("primary", "w-full sm:w-auto")}>
+            <InstinctMark icon={icon} />
+            Open WhatsApp
+          </a>
+          <p className="text-[15px] text-neutral-600">{WA_NUMBER ? "Pulsa Enviar en WhatsApp." : "Elige el chat de Instinct y pulsa Enviar."}</p>
+          <details className="text-sm">
+            <summary className="cursor-pointer text-neutral-500">See or copy the message</summary>
             <p className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-neutral-100 p-3 text-[14px]">{message}</p>
+            <CopyButton text={message} label="Copy the message" className="mt-2" />
           </details>
-          <CopyButton text={message} label="Copy the message" className="w-full sm:w-auto" />
           <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px]">
             <strong className="font-medium">The link works like a password</strong> for sending your profile. Send it only to Instinct.
           </p>
