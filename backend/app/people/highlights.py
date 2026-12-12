@@ -43,7 +43,7 @@ MODEL = "claude-haiku-5-5"
 LANG = "en"
 PROMPT_PATH = Path(__file__).parent / "prompts" / "highlights.md"
 TEXT_MAX = 120
-MIN_ITEMS, MAX_ITEMS = 3, 5
+MAX_ITEMS = 5
 TURNS_MAX = 40                       # a long conversation: its first turns are enough for a few fun lines
 TURN_CHARS = 600
 
@@ -107,7 +107,7 @@ def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: Age
             drafted = _llm(conversation, cards, client)
             if drafted is None:
                 return _fixed(cards)                   # not cached: the next open tries the model again
-            out = _pad(clean(drafted, cards, _emails(conversation)), cards)
+            out = clean(drafted, cards, _emails(conversation))   # BEER5 (#352): [] = nothing fun, no filler
         out = [h.model_copy(update={"lang": LANG}) for h in out]
         # Atomic with the erase's tombstone: after it nothing is written; before it, the erase deletes what we wrote.
         if not tombstone.write_unless_erased((conversation.a_id, conversation.b_id),
@@ -200,26 +200,35 @@ def warm(person_id: str) -> int:
 
 
 def _fixed(cards: list[AgentCard]) -> list[Highlight]:
-    """The mock: fixed lines; the "common" one names a public interest both cards share, when there is one."""
+    """Without the model (mock, or a failed call): the fun facts in the public cards. A hobby both share, then one
+    hobby of each person. No public hobby at all: the generic FIXED lines, which `is_fun` treats as nothing fun."""
+    out: list[Highlight] = []
     if len(cards) == 2:
         mine = {i.casefold(): i for i in cards[0].interests}
         shared = [mine[i.casefold()] for i in cards[1].interests if i.casefold() in mine]
         if shared:
-            text = _cut(scrub_contact(f"You both like {shared[0]}."))
-            if text and not _private_hit(text, cards):
-                return [FIXED[0], Highlight(kind="common", text=text), FIXED[2]]
-    return list(FIXED)
+            out.append(Highlight(kind="common", text=_cut(scrub_contact(f"Common ground: {_low(shared[0])}."))))
+    for c in cards:
+        hobby = next((i for i in c.interests if all(i.casefold() not in h.text.casefold() for h in out)), None)
+        if hobby:
+            who = _name(c.person_id).split()[0] if c.person_id in store.people else "One of you"
+            out.append(Highlight(kind="curious", text=_cut(scrub_contact(f"{who}: {_low(hobby)}."))))
+    out = [h for h in out if h.text and not _private_hit(h.text, cards)]
+    return out or list(FIXED)
 
 
-def _pad(items: list[Highlight], cards: list[AgentCard]) -> list[Highlight]:
-    """At least MIN_ITEMS: the fixed lines of a missing kind fill the gap."""
-    out = list(items[:MAX_ITEMS])
-    for f in _fixed(cards):
-        if len(out) >= MIN_ITEMS:
-            break
-        if all(h.text != f.text for h in out):
-            out.append(f)
-    return out
+def _low(t: str) -> str:
+    t = t.strip().rstrip(".")
+    return t[:1].lower() + t[1:] if t[1:2].islower() else t
+
+
+GENERIC = {h.text for h in FIXED}
+
+
+def is_fun(items: list[Highlight]) -> bool:
+    """BEER5 (#352): the tab shows a conversation only when it has a real fun line, not just the generic ones."""
+    return any(h.text not in GENERIC for h in items)
+
 
 
 # ---- privacy -------------------------------------------------------------------------------------------------------
