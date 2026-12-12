@@ -444,3 +444,19 @@ def test_cli_without_key(monkeypatch, capsys):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert conversation.main(["R001", "R002"]) == 2
     assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+
+
+def test_cli_gives_the_agents_the_vault_ask_cards(real_parts, monkeypatch, capsys):
+    """The CLI runs the same cards agents.converse would: R151's vault ask items reach its agent."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    monkeypatch.setenv("MOCK_LLM", "1")                       # Part 1's card builder: no model call
+    seen = {}
+
+    def fake_converse(a, b, max_turns=8, on_turn=None, client=None):
+        seen["a"], seen["b"] = a, b
+        return Conversation(id="cli", a_id=a.person_id, b_id=b.person_id, turns=[], model="fake")
+
+    monkeypatch.setattr(conversation, "converse", fake_converse)
+    assert conversation.main(["R151", "R153"]) == 0
+    assert "Hiring now" in seen["a"].ask
+    assert not any("Lumio" in item or "Rutalia" in item for item in seen["b"].ask)

@@ -455,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
     pa, pb = attendees[args.a_id], attendees[args.b_id]
     names = {pa.id: pa.display_name or pa.id, pb.id: pb.display_name or pb.id}
     card_a, card_b = agents.build_card(pa), agents.build_card(pb)
+    from app.agents import card_guard                       # same vault-ask cards as agents.converse uses
+    card_a, card_b = card_guard.with_vault_ask(card_a), card_guard.with_vault_ask(card_b)
     t0 = time.monotonic()
     conv = converse(card_a, card_b, max_turns=args.max_turns,
                     on_turn=lambda t: print(f"\n[{names.get(t.speaker, t.speaker)}] {t.text}", flush=True))
