@@ -1,3 +1,4 @@
+import { askLabel } from "@/lib/brief";
 /** Meetings: pure helpers. Every time people type or read is Madrid time, whatever clock their device has. */
 
 export const TZ = "Europe/Madrid";
@@ -86,7 +87,7 @@ export function buildIcs(m: { id: string; at: string; name: string; place: strin
     `DTEND:${stamp(end)}`,
     `SUMMARY:${esc(`Meet ${m.name}`)}`,
     `LOCATION:${esc(m.place)}`,
-    m.question ? `DESCRIPTION:${esc(`Ask ${m.name}: ${m.question}`)}` : "",
+    m.question ? `DESCRIPTION:${esc(`${askLabel(m.name)}: ${m.question}`)}` : "",
     "END:VEVENT",
     "END:VCALENDAR",
   ]
