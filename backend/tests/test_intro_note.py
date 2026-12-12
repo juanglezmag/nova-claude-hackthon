@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.contracts import MatchResult, Person, Verdict
 from app.main import app
+from app.interview.card import CardItem, InterviewCard
 from app.matching import vault
 from app.platform import auth, tombstone
 from app.platform import intros as intros_mod
@@ -33,6 +34,8 @@ def world(monkeypatch):
     for pid in ("A", "B", "C"):
         store.people[pid] = Person(id=pid, source="live", display_name=pid)
         h(pid)
+    for pid, sid, text in (("A", "a1", "Leaving my job in March"), ("B", "b1", "Hiring a CTO quietly")):
+        vault.put_card(InterviewCard(person_id=pid, items=[CardItem(id=sid, tier="secret", category="goal", text=text)]), "", None)
     v = Verdict(a_id="A", b_id="B", value_for_a=4, value_for_b=4, dealbreaker_hit=False, evidence=[], first_question="q", reasons=["r"])
     store.results["A"] = [MatchResult(a_id="A", b_id="B", is_match=True, score=80, verdict=v, conversation_id="m1")]
     yield
@@ -96,10 +99,61 @@ def test_only_the_other_side_sees_it_and_each_has_their_own():
     assert (b["note_by_you"], b["note_from_them"]) == ("Stand 12", "a@x.com")
 
 
-def test_note_does_not_clear_revealed_items():
+def _reveal(iid, by, **body):
+    return client.post(f"/intros/{iid}/reveal", json={"by": by, **body}, headers=h(by))
+
+
+def _items(pid, iid):
+    return [x["id"] for x in _row(pid, iid)["revealed_by_you"]]
+
+
+def test_note_alone_keeps_what_was_revealed():
     iid = _intro()
+    assert _reveal(iid, "A", revealed_item_ids=["a1"]).status_code == 200
     assert _note(iid, "A", "a@x.com").status_code == 200
-    assert _row("A", iid)["revealed_by_you"] == []
+    assert _items("A", iid) == ["a1"]
+    assert [x["id"] for x in _row("B", iid)["revealed_by_them"]] == ["a1"]
+    assert _row("B", iid)["note_from_them"] == "a@x.com"
+
+
+def test_bare_request_keeps_the_earlier_choice_and_note():
+    iid = _intro()
+    assert _reveal(iid, "A", revealed_item_ids=["a1"], note="a@x.com").status_code == 200
+    assert _reveal(iid, "A").status_code == 200
+    assert _items("A", iid) == ["a1"]        
+    assert _row("B", iid)["note_from_them"] == "a@x.com"
+
+
+def test_note_with_empty_ids_clears_the_items_and_sets_the_note():
+    iid = _intro()
+    assert _reveal(iid, "A", revealed_item_ids=["a1"]).status_code == 200
+    assert _reveal(iid, "A", revealed_item_ids=[], note="a@x.com").status_code == 200
+    assert _items("A", iid) == []
+    assert _row("B", iid)["note_from_them"] == "a@x.com"
+
+
+def test_note_with_a_foreign_item_is_422_and_saves_nothing():
+    iid = _intro()
+    r = _reveal(iid, "A", revealed_item_ids=["b1"], note="a@x.com")
+    assert r.status_code == 422, r.text
+    assert r.json()["detail"]["code"] == "not_your_item"
+    assert not store.intros[iid].notes
+
+
+def test_log_has_the_length_but_never_the_text(caplog):
+    iid = _intro()
+    with caplog.at_level("INFO", logger="app.reveal"):
+        assert _note(iid, "A", "secret@x.com please").status_code == 200
+    logs = " ".join(r.getMessage() for r in caplog.records if r.name == "app.reveal")
+    assert "chars=19" in logs
+    assert "secret@x.com" not in logs
+
+
+def test_too_long_is_note_too_long_in_the_same_format_even_for_huge_input():
+    iid = _intro()
+    r = _note(iid, "A", "x" * 5000)
+    assert r.status_code == 422
+    assert r.json()["detail"]["code"] == "note_too_long"
 
 
 def test_deleting_a_profile_deletes_the_notes():

@@ -71,7 +71,7 @@ export function IntrosView({ pid }: { pid: string }) {
                   )}
                   {i.prep_status && <PrepSection intro={i} />}
                   {SHOW_CONVERSATIONS && i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
-                  <RevealSection intro={i} pid={pid} options={options} />
+                  <RevealSection intro={i} pid={pid} options={options} onSaved={refresh} />
                 </div>
               </li>
             ))}
@@ -178,7 +178,7 @@ function useRevealOptions(pid: string, enabled: boolean): SharedItem[] | null {
 }
 
 /** After a double yes: tick which of your own private items this person sees. Nothing is ticked by default. */
-function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; options: SharedItem[] | null }) {
+function RevealSection({ intro, pid, options, onSaved }: { intro: Intro; pid: string; options: SharedItem[] | null; onSaved: () => void }) {
   const [picked, setPicked] = useState<string[] | null>(null); // null: show what the server has
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -213,7 +213,7 @@ function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; opt
       <div className="space-y-2">
         <p className="font-display text-base font-bold leading-tight">Share how to reach you</p>
         <p className="text-sm text-ink/80">You both said yes. Share a way to meet.</p>
-        <NoteBox intro={intro} pid={pid} />
+        <NoteBox intro={intro} pid={pid} onSaved={onSaved} />
         <p className="pt-2 text-sm font-medium text-neutral-500">Share something private</p>
         {options.length === 0 ? (
           <p className="text-sm text-neutral-500">Your private notes from the interview appear here once you have done it.</p>
@@ -300,18 +300,20 @@ function PrepSection({ intro }: { intro: Intro }) {
 const NOTE_MAX = 300;
 
 /** A free-text way to reach you, for the other person only. Nothing is prefilled or sent unless you write it. */
-function NoteBox({ intro, pid }: { intro: Intro; pid: string }) {
+function NoteBox({ intro, pid, onSaved }: { intro: Intro; pid: string; onSaved: () => void }) {
   const [text, setText] = useState(intro.note_by_you ?? "");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<null | "shared" | "removed">(null);
   const [error, setError] = useState<string | null>(null);
 
   async function share() {
     setSaving(true);
     setError(null);
     try {
-      await shareNote(intro.id, pid, text);
-      setSaved(true);
+      const row = await shareNote(intro.id, pid, text);
+      setText(row.note_by_you ?? "");
+      setSaved(row.note_by_you ? "shared" : "removed");
+      onSaved(); // reload the list; it is also polled every few seconds, so the other side's note shows up by itself
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not share.");
     } finally {
@@ -331,7 +333,7 @@ function NoteBox({ intro, pid }: { intro: Intro; pid: string }) {
         rows={3}
         onChange={(e) => {
           setText(e.target.value);
-          setSaved(false);
+          setSaved(null);
         }}
         placeholder="Email, LinkedIn, or where you'll be in the room"
         className="block w-full rounded-lg border border-ink/25 bg-white px-3 py-2 text-base leading-snug sm:text-[15px]"
@@ -341,7 +343,7 @@ function NoteBox({ intro, pid }: { intro: Intro; pid: string }) {
         <Button onClick={share} disabled={saving}>
           {saving ? "Sharing…" : "Share"}
         </Button>
-        <span className="text-sm text-neutral-500">{saved ? `Shared with ${intro.other_name}` : `Only ${intro.other_name} sees this.`}</span>
+        <span className="text-sm text-neutral-500">{saved === "shared" ? `Shared with ${intro.other_name}` : saved === "removed" ? "Removed" : `Only ${intro.other_name} sees this.`}</span>
       </div>
     </div>
   );

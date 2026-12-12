@@ -148,7 +148,7 @@ export function RunView({ pid }: { pid: string }) {
   const [attempt, setAttempt] = useState(0);
   const { byId, refresh } = useAttendees();
   // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
-  const run = useRef<{ pid: string; id: string; received: number; autoRetries: number } | null>(null);
+  const run = useRef<{ pid: string; id: string; received: number; autoRetries: number; reused: boolean } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -169,11 +169,21 @@ export function RunView({ pid }: { pid: string }) {
         },
         onConnectionError: () => {
           if (!live) return;
+          // A remembered run that cannot be replayed (its events are gone: the stream answers 204, which the browser
+          // reports as a dropped connection before any event): forget it and start a new one.
+          if (r.reused && r.received === 0) {
+            forgetRun(r.pid);
+            begin();
+            return;
+          }
           // A phone that locks its screen drops the stream: try again by itself a few times, then offer Retry.
           if (r.autoRetries < 3) {
             r.autoRetries += 1;
             timer = setTimeout(() => live && resume(r), 1500);
           } else {
+            // Retry must not reuse this run: start from a fresh one.
+            forgetRun(r.pid);
+            run.current = null;
             dispatch({ type: "lost" });
           }
         },
@@ -193,19 +203,19 @@ export function RunView({ pid }: { pid: string }) {
           if (last) {
             try {
               await getRun(last);
-              return last;
+              return { id: last, reused: true };
             } catch {
               forgetRun(pid); // the server forgot it (restart): start a new one
             }
           }
           const id = await startRun(pid);
           if (live) rememberRun(pid, id);
-          return id;
+          return { id, reused: false };
         })
         .then(
-          (id) => {
-            if (!live || !id) return;
-            run.current = { pid, id, received: 0, autoRetries: 0 };
+          (started) => {
+            if (!live || !started) return;
+            run.current = { pid, id: started.id, received: 0, autoRetries: 0, reused: started.reused };
             follow(run.current);
           },
           (e) => {

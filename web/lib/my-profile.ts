@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { forgetAgentProfile, isAgentProfile } from "@/lib/agent-profile";
 import { forgetEditToken, saveEditToken } from "@/lib/edit-token";
+import { forgetRun } from "@/lib/last-run";
 
 // The profile id of this browser's attendee. Convenience only: the app works without it.
 const KEY = "agent-networking.profile-id";
@@ -37,6 +38,7 @@ export function forgetProfileId(id: string, force = false) {
 /** Forgets the profile on this device (id, edit token, agent flags). Use after the server confirmed it is gone. */
 export function removeProfileFromDevice(id: string) {
   forgetEditToken(id); // always: the token is worthless once the profile is gone
+  forgetRun(id); // its last run went with it
   forgetProfileId(id, true);
   forgetAgentProfile(id);
 }

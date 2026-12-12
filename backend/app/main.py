@@ -627,8 +627,8 @@ reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal 
 
 class RevealBody(BaseModel):
     by: str
-    revealed_item_ids: list[str] | None = Field(None, max_length=20)    # None with a note: leave the earlier choice as it is
-    note: str | None = Field(None, max_length=2000)                       # free text, 300 characters once trimmed
+    revealed_item_ids: list[str] | None = Field(None, max_length=20)    # absent: leave the earlier choice as it is
+    note: str | None = None                                               # free text, 300 characters once trimmed (note_too_long)
 
 
 @app.get("/profiles/{pid}/reveal-options")
@@ -655,8 +655,8 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
     from app.matching import vault
     if body.note is not None and len(" ".join(body.note.split())) > intros.NOTE_MAX:
         raise HTTPException(422, detail={"code": "note_too_long", "message": f"Keep it to {intros.NOTE_MAX} characters."})
-    if body.revealed_item_ids is not None or body.note is None:
-        ids = list(dict.fromkeys(body.revealed_item_ids or []))
+    if body.revealed_item_ids is not None:               # absent: leave the earlier choice as it is
+        ids = list(dict.fromkeys(body.revealed_item_ids))
         if ids or vault.get(body.by) is not None:     # nothing to reveal and no vault entry: nothing to store
             try:
                 vault.record_reveal(body.by, iid, ids)
