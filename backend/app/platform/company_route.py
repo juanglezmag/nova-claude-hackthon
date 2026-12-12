@@ -34,11 +34,31 @@ def _name(pid: str) -> str:
     return (p.display_name if p else "") or ""
 
 
-def company_of(rec: EventRecord | None, pid: str) -> str:
-    """The organiser's company for the stand (StandInfo.company), lower case and trimmed. None set: its own company."""
+def company_name(rec: EventRecord | None, pid: str, person=None) -> str:
+    """The company a stand works for, as shown: the organiser's (StandInfo.company), else Person.extra.company from the
+    dataset. Empty when neither. One rule for the server's grouping and the web's company cards (#309 r2)."""
     info = rec.stand_info.get(pid) if rec is not None else None
-    company = info.company.strip().lower() if info is not None else ""
-    return company or pid
+    c = info.company if info is not None and info.company else None
+    if not c:
+        p = person if person is not None else store.people.get(pid)
+        c = (p.extra or {}).get("company") if p is not None else None
+    return c.strip()[:80] if isinstance(c, str) else ""
+
+
+def company_of(rec: EventRecord | None, pid: str) -> str:
+    """The grouping key: company_name lower case. None set: the stand is its own company."""
+    return company_name(rec, pid).lower() or pid
+
+
+def front_of(rec: EventRecord | None, stand_id: str, has_card: set[str]) -> str | None:
+    """The stand a candidate books for this stand's company: the same choice fronts_with_card makes for a run."""
+    if rec is None or not rec.stands:
+        return None
+    key = company_of(rec, stand_id)
+    for c in companies(rec, rec.stands):
+        if c.key == key:
+            return next((s for s in c.fronts if s in has_card), None) or next((t for t in c.teams if t in has_card), None)
+    return None
 
 
 def role_of(rec: EventRecord | None, pid: str) -> str:

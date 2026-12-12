@@ -413,7 +413,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             tombstone.write_unless_erased([person_id], save)      # a deleted profile gets no results back
             # C10 books only for a person someone owns: a seeded or simulated runner (scripts/warm.sh before the doors
             # open) books nobody, so it never fills the tables or the stands' timetable (#309 review, Zheng).
-            if not tombstone.is_erased(person_id) and auth.has_owner(person_id):
+            # A company's agent never books from its own run: candidates book (one meeting per company holds) (#309 r2).
+            if not tombstone.is_erased(person_id) and auth.has_owner(person_id) and not intros.is_stand(person_id):
                 try:      # C10: the agents book every match's meeting before done, so the screen shows it at once
                     matched = [r for r in results if r.is_match]      # a company's hiring agent books its team (#214)
                     intros.book_matches(person_id, matched, _routes(person_id, matched))

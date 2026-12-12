@@ -129,10 +129,9 @@ def _looks_for(pid: str) -> list[str]:
 
 
 def _company(p, rec=None) -> str:
-    """The company a stand works for: what the organiser set, else Person.extra.company from the dataset. Clipped."""
-    info = rec.stand_info.get(p.id) if rec else None
-    c = info.company if info and info.company else (p.extra or {}).get("company")
-    return c.strip()[:80] if isinstance(c, str) else ""
+    """The company a stand works for: the same rule the server groups by (company_route.company_name)."""
+    from app.platform import company_route
+    return company_route.company_name(rec, p.id, p)
 
 
 def _in_nova(p, rec=None) -> bool:
@@ -871,7 +870,7 @@ def _row(i: intros.Intro, pid: str) -> dict:
             via = store.people.get(i.routed_from)
             row["routed_from"] = i.routed_from
             row["routed_from_name"] = mcp_server.public_line(via.display_name, mcp_server.MAX_NAME) if via else ""
-            if pid == i.from_id:                     # the hiring agent's sentence is from the candidate's private talk:
+            if not intros.is_stand(pid):             # the hiring agent's sentence is about the candidate: only they read it
                 row["route_reason"] = mcp_server.public_line(i.route_reason, 120)   # only the candidate reads it
         if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
             from app.platform import karumi
