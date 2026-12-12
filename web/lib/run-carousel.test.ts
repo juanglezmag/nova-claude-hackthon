@@ -47,7 +47,8 @@ test("statusCopy does not double the full stop of a reason", () => {
 
 test("steps follow the run: picking, talking, results", () => {
   const states = (o: Parameters<typeof steps>[0]) => steps(o).map((s) => s.state);
-  assert.deepEqual(states({ total: 6, finished: 0, live: 0, matches: 0, done: false }), ["active", "pending", "pending"]);
+  assert.deepEqual(states({ total: 0, finished: 0, live: 0, matches: 0, done: false }), ["active", "pending", "pending"]);
+  assert.deepEqual(states({ total: 6, finished: 0, live: 0, matches: 0, done: false }), ["done", "active", "pending"]);
   const running = steps({ total: 6, finished: 0, live: 4, matches: 0, done: false });
   assert.deepEqual(running.map((s) => s.state), ["done", "active", "pending"]);
   assert.equal(running[1].sub, "0 of 6 finished · 4 talking now.");
@@ -79,4 +80,17 @@ test("stageOf says failed when there is an error, even with a result", () => {
   assert.equal(stageOf({ turns: [], judging: false, result, error: null }), "match");
   assert.equal(stageOf({ turns: [{ speaker: "a", text: "hi" }], judging: false, result: null, error: null }), "talking");
   assert.equal(stageOf({ turns: [], judging: false, result: null, error: null }), "waiting");
+});
+
+test("steps with nobody picked and the run done: only the last step is active", () => {
+  const states = steps({ total: 0, finished: 0, live: 0, matches: 0, done: true }).map((s) => s.state);
+  assert.deepEqual(states, ["done", "done", "active"]);
+});
+
+test("statusCopy after the connection drops does not claim anyone is still talking", () => {
+  const off = { first: "Sara", myTurnNext: true, connected: false };
+  assert.deepEqual(statusCopy("talking", off), { lead: "Connection dropped.", rest: " This is what was said so far." });
+  assert.deepEqual(statusCopy("judging", off), { lead: "Connection dropped.", rest: " This is what was said so far." });
+  assert.deepEqual(statusCopy("waiting", off), { lead: "Connection dropped.", rest: " This conversation had not started." });
+  assert.deepEqual(statusCopy("match", { ...off, reason: "Co-founder" }), { lead: "Worth meeting.", rest: " Co-founder." });
 });

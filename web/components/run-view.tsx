@@ -293,6 +293,8 @@ export function RunView({ pid }: { pid: string }) {
           pid={pid}
           threads={state.order.map((id) => ({ id, name: nameOf(byId, id), headline: byId[id]?.headline, t: state.threads[id] }))}
           showNarrator={narratorVisible(state.phase, stages)}
+          connected={state.phase !== "lost"}
+          onRetry={() => setAttempt((n) => n + 1)}
         />
       )}
 
@@ -327,7 +329,19 @@ function OutsideRoom({ items }: { items: OutsideItem[] }) {
 }
 
 /** The carousel and the full-conversation sheet, with the conversation in focus and the one open shared between them. */
-function RunLive({ pid, threads, showNarrator }: { pid: string; threads: CarouselThread[]; showNarrator: boolean }) {
+function RunLive({
+  pid,
+  threads,
+  showNarrator,
+  connected,
+  onRetry,
+}: {
+  pid: string;
+  threads: CarouselThread[];
+  showNarrator: boolean;
+  connected: boolean;
+  onRetry: () => void;
+}) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   return (
@@ -340,12 +354,15 @@ function RunLive({ pid, threads, showNarrator }: { pid: string; threads: Carouse
         showNarrator={showNarrator}
         onOpen={setOpenId}
         keysEnabled={openId === null}
+        connected={connected}
       />
       <ConversationSheet
         pid={pid}
         threads={threads}
         openId={openId}
         onClose={() => setOpenId(null)}
+        connected={connected}
+        onRetry={onRetry}
         onMove={(id) => {
           setOpenId(id);
           setFocusId(id);

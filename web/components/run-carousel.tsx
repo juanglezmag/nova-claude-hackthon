@@ -47,12 +47,27 @@ const DOT: Record<Stage, string> = {
 };
 
 /** What is happening in one conversation, in words: who is writing, or how it ended. */
-export function StatusLine({ stage, first, reason, myTurnNext }: { stage: Stage; first: string; reason?: string; myTurnNext: boolean }) {
-  const c = statusCopy(stage, { first, reason, myTurnNext });
+export function StatusLine({
+  stage,
+  first,
+  reason,
+  myTurnNext,
+  connected = true,
+  clamp = false,
+}: {
+  stage: Stage;
+  first: string;
+  reason?: string;
+  myTurnNext: boolean;
+  connected?: boolean;
+  clamp?: boolean;
+}) {
+  const c = statusCopy(stage, { first, reason, myTurnNext, connected });
+  const dot = !connected && isLive(stage) ? "bg-neutral-400" : DOT[stage];
   return (
     <p aria-live="polite" className={`flex min-h-10 items-start gap-2.5 border-y border-line px-4 py-2 text-[13.5px] leading-snug ${LINE[stage]}`}>
-      <span aria-hidden className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${DOT[stage]}`} />
-      <span className="min-w-0">
+      <span aria-hidden className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${dot}`} />
+      <span className={`min-w-0 ${clamp ? "line-clamp-3" : ""}`}>
         <strong className="font-semibold">{c.lead}</strong>
         {c.rest}
       </span>
@@ -61,13 +76,27 @@ export function StatusLine({ stage, first, reason, myTurnNext }: { stage: Stage;
 }
 
 /** The messages: yours on the right, theirs on the left. The first one of each side says who it speaks for. */
-export function Bubbles({ pid, name, turns, stage, myTurnNext }: { pid: string; name: string; turns: Turn[]; stage: Stage; myTurnNext: boolean }) {
+export function Bubbles({
+  pid,
+  name,
+  turns,
+  stage,
+  myTurnNext,
+  connected = true,
+}: {
+  pid: string;
+  name: string;
+  turns: Turn[];
+  stage: Stage;
+  myTurnNext: boolean;
+  connected?: boolean;
+}) {
   const first = firstName(name);
   const firstMine = turns.findIndex((t) => t.speaker === pid);
   const firstTheirs = turns.findIndex((t) => t.speaker !== pid);
   return (
     <>
-      {stage === "waiting" && <li className="text-[14px] text-neutral-500">The conversation will appear here when it starts.</li>}
+      {stage === "waiting" && connected && <li className="text-[14px] text-neutral-500">The conversation will appear here when it starts.</li>}
       {stage === "failed" && turns.length === 0 && (
         <li className="text-[14px] text-neutral-500">Your agent could not reach {first}&apos;s agent this time.</li>
       )}
@@ -91,7 +120,7 @@ export function Bubbles({ pid, name, turns, stage, myTurnNext }: { pid: string; 
           </li>
         );
       })}
-      {stage === "talking" && (
+      {stage === "talking" && connected && (
         <li aria-label="Typing" className={`flex ${myTurnNext ? "justify-end" : "justify-start"}`}>
           <span className={`typing flex gap-1 rounded-2xl px-3.5 py-3 ${myTurnNext ? "rounded-br-md bg-ink" : "rounded-bl-md bg-neutral-100"}`}>
             {[0, 1, 2].map((k) => (
@@ -125,18 +154,20 @@ function Card({
   role,
   onOpen,
   onFocus,
+  connected,
 }: {
   pid: string;
   th: CarouselThread;
   role: Role;
   onOpen: (id: string) => void;
   onFocus: (id: string) => void;
+  connected: boolean;
 }) {
   const stage = stageOf(th.t);
   const first = firstName(th.name);
   const myTurnNext = nextSpeakerIsMe(th.t.turns, pid);
   const reason = th.t.result?.verdict.reasons[0];
-  const border = stage === "match" ? "border-cobalt" : isLive(stage) && role === "center" ? "border-ink" : "border-ink/15";
+  const border = stage === "match" ? "border-cobalt" : connected && isLive(stage) && role === "center" ? "border-ink" : "border-ink/15";
   return (
     <section
       aria-label={`Conversation with ${th.name}`}
@@ -154,13 +185,13 @@ function Card({
           {th.headline && <p className="truncate text-[13px] text-neutral-500">{th.headline}</p>}
         </div>
       </header>
-      <StatusLine stage={stage} first={first} reason={reason} myTurnNext={myTurnNext} />
+      <StatusLine stage={stage} first={first} reason={reason} myTurnNext={myTurnNext} connected={connected} clamp />
       <ol
         className={`flex min-h-0 flex-1 flex-col justify-end gap-3 overflow-hidden px-4 py-3.5 [mask-image:linear-gradient(transparent,black_44px)] ${
           role === "side" ? "[&_p]:text-[13.5px]" : ""
         }`}
       >
-        <Bubbles pid={pid} name={th.name} turns={th.t.turns} stage={stage} myTurnNext={myTurnNext} />
+        <Bubbles pid={pid} name={th.name} turns={th.t.turns} stage={stage} myTurnNext={myTurnNext} connected={connected} />
       </ol>
       <footer className="flex min-h-11 items-center justify-between gap-2 border-t border-line px-4 py-2 text-[13px] text-neutral-500">
         <span className={role === "center" && th.t.turns.length > 0 ? "" : "invisible"}>
@@ -202,6 +233,7 @@ export function RunCarousel({
   showNarrator,
   onOpen,
   keysEnabled,
+  connected = true,
 }: {
   pid: string;
   threads: CarouselThread[];
@@ -210,6 +242,7 @@ export function RunCarousel({
   showNarrator: boolean;
   onOpen: (id: string) => void;
   keysEnabled: boolean;
+  connected?: boolean;
 }) {
   const [trackRef, W] = useWidth<HTMLDivElement>();
   const faceRow = useRef<HTMLDivElement>(null);
@@ -225,6 +258,7 @@ export function RunCarousel({
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
       if (e.key === "ArrowRight") go(idx + 1);
       if (e.key === "ArrowLeft") go(idx - 1);
     };
@@ -235,7 +269,11 @@ export function RunCarousel({
   useEffect(() => {
     const row = faceRow.current;
     const el = row?.children[idx] as HTMLElement | undefined;
-    if (row && el) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+    if (!row || !el) return;
+    // Measured against the row itself, so the arrow and the page margin do not shift it.
+    const left = el.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollTo({ left: left - row.clientWidth / 2 + el.clientWidth / 2, behavior: still ? "auto" : "smooth" });
   }, [idx]);
 
   const phone = W > 0 && W < 640;
@@ -318,7 +356,7 @@ export function RunCarousel({
                 className={`absolute left-0 top-0 motion-safe:transition-[transform,width,height,opacity] ${EASE} ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
                 style={{ width: p.w, height: p.h, transform: `translate(${p.x}px, ${p.y}px)` }}
               >
-                <Card pid={pid} th={th} role={role} onOpen={onOpen} onFocus={onFocus} />
+                <Card pid={pid} th={th} role={role} onOpen={onOpen} onFocus={onFocus} connected={connected} />
               </div>
             );
           })}
@@ -336,6 +374,7 @@ export function RunCarousel({
               <button
                 key={th.id}
                 type="button"
+                data-face={th.id}
                 aria-current={cur ? "true" : undefined}
                 aria-label={`${th.name}: ${SHORT_STATE[st]}`}
                 onClick={() => onFocus(th.id)}

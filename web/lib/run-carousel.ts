@@ -48,7 +48,13 @@ export function nextSpeakerIsMe(turns: Turn[], me: string): boolean {
 const sentence = (s?: string) => (s ? ` ${s.trim().replace(/\.+$/, "")}.` : "");
 
 /** The status line under a card: a bold lead, then the rest. */
-export function statusCopy(stage: Stage, o: { first: string; reason?: string; myTurnNext: boolean }): { lead: string; rest: string } {
+export function statusCopy(
+  stage: Stage,
+  o: { first: string; reason?: string; myTurnNext: boolean; connected?: boolean },
+): { lead: string; rest: string } {
+  if (o.connected === false && !isFinished(stage)) {
+    return { lead: "Connection dropped.", rest: stage === "waiting" ? " This conversation had not started." : " This is what was said so far." };
+  }
   switch (stage) {
     case "waiting":
       return { lead: "Up next.", rest: ` Your agent will talk to ${o.first}'s agent.` };
@@ -80,6 +86,7 @@ export type StepState = "done" | "active" | "pending";
 
 /** The three steps on top of the run: picking, talking, results. */
 export function steps(o: { total: number; finished: number; live: number; matches: number; done: boolean }): { state: StepState; title: string; sub: string }[] {
+  const picked = o.total > 0 || o.done;
   const started = o.total > 0 && (o.live > 0 || o.finished > 0 || o.done);
   const talking = o.done
     ? `${o.total} ${o.total === 1 ? "conversation" : "conversations"} finished.`
@@ -88,11 +95,11 @@ export function steps(o: { total: number; finished: number; live: number; matche
       : "One by one, a minute each.";
   return [
     {
-      state: started ? "done" : "active",
+      state: picked ? "done" : "active",
       title: o.total ? `Picked ${o.total} ${o.total === 1 ? "person" : "people"} for you` : "Picking people for you",
       sub: "From the people here, by what you said in the interview.",
     },
-    { state: o.done ? "done" : started ? "active" : "pending", title: "Your agent talks to their agents", sub: talking },
+    { state: o.done ? "done" : picked ? "active" : "pending", title: "Your agent talks to their agents", sub: talking },
     {
       state: o.done ? "active" : "pending",
       title: "You see who's worth meeting",

@@ -13,12 +13,16 @@ export function ConversationSheet({
   openId,
   onClose,
   onMove,
+  connected = true,
+  onRetry,
 }: {
   pid: string;
   threads: CarouselThread[];
   openId: string | null;
   onClose: () => void;
   onMove: (id: string) => void;
+  connected?: boolean;
+  onRetry?: () => void;
 }) {
   const open = openId !== null;
   // Keep showing the last conversation while the sheet slides out.
@@ -31,25 +35,48 @@ export function ConversationSheet({
   const body = useRef<HTMLDivElement>(null);
   const atBottom = useRef(false);
   const closeBtn = useRef<HTMLButtonElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
 
   const move = (d: number) => n && onMove(threads[(((i + d) % n) + n) % n].id);
 
-  // Focus goes into the sheet on open and back to what opened it on close.
+  // Focus goes into the sheet on open. On close it goes back to the conversation last shown, which may not be
+  // the one that opened it: its "Read all" if that card is in view, otherwise its face under the carousel.
   useEffect(() => {
     if (open) {
-      opener.current = document.activeElement as HTMLElement | null;
+      wasOpen.current = true;
       closeBtn.current?.focus();
-    } else {
-      opener.current?.focus();
-      opener.current = null;
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      const visible = (el: Element | null) => (el && !el.closest("[inert]") ? (el as HTMLElement) : null);
+      const back =
+        visible(document.querySelector(`[data-open="${CSS.escape(shownId ?? "")}"]`)) ??
+        visible(document.querySelector(`[data-face="${CSS.escape(shownId ?? "")}"]`));
+      back?.focus();
     }
-  }, [open]);
+  }, [open, shownId]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") return onClose();
+      // aria-modal: Tab stays inside the sheet instead of reaching the page under the scrim.
+      if (e.key === "Tab" && panel.current) {
+        const items = [...panel.current.querySelectorAll<HTMLElement>("button, a[href], [tabindex]:not([tabindex='-1'])")];
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        const inside = panel.current.contains(document.activeElement);
+        if (e.shiftKey && (document.activeElement === first || !inside)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
       if (e.key === "ArrowRight") move(1);
       if (e.key === "ArrowLeft") move(-1);
     };
@@ -79,6 +106,7 @@ export function ConversationSheet({
         className={`fixed inset-0 z-40 bg-ink/35 motion-safe:transition-opacity motion-safe:duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
       <section
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={th ? `Conversation with ${th.name}` : "Conversation"}
@@ -108,17 +136,31 @@ export function ConversationSheet({
                 </button>
               </div>
             </header>
-            <StatusLine stage={stage} first={firstName(th.name)} reason={result?.verdict.reasons[0]} myTurnNext={nextSpeakerIsMe(th.t.turns, pid)} />
+            <StatusLine
+              stage={stage}
+              first={firstName(th.name)}
+              reason={result?.verdict.reasons[0]}
+              myTurnNext={nextSpeakerIsMe(th.t.turns, pid)}
+              connected={connected}
+            />
+            {!connected && onRetry && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 border-b border-red-300 bg-red-50 px-4 py-2 text-[14px] text-red-900">
+                <p>The live connection dropped before the run finished.</p>
+                <button type="button" onClick={onRetry} className="min-h-11 font-medium underline underline-offset-4">
+                  Try again
+                </button>
+              </div>
+            )}
             <div
               ref={body}
               onScroll={(e) => {
                 const el = e.currentTarget;
                 atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
               }}
-              className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 pt-4"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-4"
             >
               <ol className="flex flex-col gap-3.5">
-                <Bubbles pid={pid} name={th.name} turns={th.t.turns} stage={stage} myTurnNext={nextSpeakerIsMe(th.t.turns, pid)} />
+                <Bubbles pid={pid} name={th.name} turns={th.t.turns} stage={stage} myTurnNext={nextSpeakerIsMe(th.t.turns, pid)} connected={connected} />
               </ol>
               {result && (
                 <div className={`mt-5 rounded-xl p-4 ${result.is_match ? "bg-wash" : "bg-neutral-50"}`}>
