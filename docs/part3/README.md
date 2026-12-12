@@ -288,6 +288,7 @@ n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no 
 
 - F4 writer: write.v2 has no example names any more (the model copied them), keeps the `name:` given and writes `first_question` in the transcript's language; the judge replaces raw person ids with names, the default question follows the conversation's language, and the leak filter no longer drops a reason for a marker that is in the owner's own public card.
 - F6 text interview: the code picks the next topic (one non-empty answer covers a topic, so none is asked twice in a row) and Haiku only writes the short reaction before the scripted question.
+- #287 writer (write.v3, default; `PART3_WRITE_PROMPT=v2` switches back): company agents keep their whole "<Company> · <Team>" name, in a candidate-stand pair the first question goes from the candidate to the stand, `first_question` is only the question (any "X could ask Y:" prefix is stripped; the web adds "Ask <other>: "), and a candidate-stand brief uses the candidate's profile language (declared, latest interview, else CV and card text), never the transcript's.
 
 ## Pending for Álvaro (needs keys or accounts)
 
