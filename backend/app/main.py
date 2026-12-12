@@ -14,7 +14,7 @@ import uuid
 from urllib.parse import urlencode
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from mcp.server.mcpserver.exceptions import ToolError
@@ -717,12 +717,26 @@ def _stream(state: runlog.RunState, last_event_id: str | None, after: int | None
                              headers={**SSE_HEADERS, "X-Run-Id": state.id})
 
 
-@app.get("/profiles/{pid}/run")
+def run_owner(pid: str, x_edit_token: str | None = Header(None)) -> None:
+    """#267: starting or following a profile's run is for its owner: a run costs money and its verdicts are private."""
+    auth.require_owner(pid, x_edit_token)
+
+
+def conversation_reader(cid: str, x_edit_token: str | None = Header(None)) -> None:
+    """#267: a conversation is for the two people in it (the turns hold what each agent shared)."""
+    c = store.conversations.get(cid)
+    if c is None:
+        raise HTTPException(404)
+    if auth.pid_for_token(x_edit_token) not in (c.a_id, c.b_id):
+        raise HTTPException(403, detail={"code": "not_owner", "message": "Only the two people in this conversation can read it."})
+
+
+@app.get("/profiles/{pid}/run", dependencies=[Depends(run_owner)])
 def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | None = Header(None)):
     """Server-sent events: shortlist, turn, verdict, result, error, done. Joins the run in flight or starts one.
     A reconnect (Last-Event-ID or after) never starts a run: it follows the profile's latest run, or answers 204 if the
     profile has none. An id beyond the end of that run cannot belong to it (another tab started a newer one), so it is
-    ignored and the stream starts from the beginning of the latest run."""
+    ignored and the stream starts from the beginning of the latest run. Owner only (#267): it can start a paid run."""
     _check_runnable(pid)
     if last_event_id or after is not None:
         state = runs.latest(pid)
@@ -740,9 +754,10 @@ def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | N
         raise HTTPException(404)
 
 
-@app.post("/profiles/{pid}/runs")
+@app.post("/profiles/{pid}/runs", dependencies=[Depends(run_owner)])
 def start_run(pid: str, with_nova: bool = Query(True)):
-    """Creates the run of this profile, or returns the one in flight (one at a time per profile)."""
+    """Creates the run of this profile, or returns the one in flight (one at a time per profile). Owner only (#267):
+    a run costs money and its verdicts are private. The stream URL it returns is the capability to follow it."""
     _check_runnable(pid)
     try:
         state = runs.start(pid, with_nova=with_nova)
@@ -782,7 +797,7 @@ def matches(pid: str, x_edit_token: str | None = Header(None)):
     return [pipeline._public_result(r) for r in store.results.get(pid, [])]
 
 
-@app.get("/conversations/{cid}")
+@app.get("/conversations/{cid}", dependencies=[Depends(conversation_reader)])
 def conversation(cid: str):
     if cid not in store.conversations:
         raise HTTPException(404)

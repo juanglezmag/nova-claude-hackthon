@@ -1,7 +1,7 @@
 // Every call to the backend lives here, so a route change touches one file.
 // Contract: backend/app/main.py and backend/app/contracts.py on main.
 
-import { getEditToken } from "@/lib/edit-token";
+import { anyEditToken, getEditToken } from "@/lib/edit-token";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8765").replace(/\/+$/, "");
 
@@ -456,7 +456,9 @@ export function getMatches(profileId: string): Promise<MatchResult[]> {
 }
 
 export function getConversation(conversationId: string): Promise<Conversation> {
-  return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`);
+  // Only the two people in it may read it: the server finds who is asking from this device's edit token.
+  const token = anyEditToken();
+  return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`, token ? { headers: { "X-Edit-Token": token } } : {});
 }
 
 // ---------- Interview ----------
@@ -567,7 +569,7 @@ export interface RunHandlers {
  */
 export async function startRun(profileId: string): Promise<string> {
   try {
-    const r = await request<{ run_id: string }>(`/profiles/${encodeURIComponent(profileId)}/runs`, { method: "POST" });
+    const r = await request<{ run_id: string }>(`/profiles/${encodeURIComponent(profileId)}/runs`, asOwner(profileId, { method: "POST" }));
     return r.run_id;
   } catch (e) {
     if (e instanceof ApiError && e.status === 429) {
