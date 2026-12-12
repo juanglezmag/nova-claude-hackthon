@@ -68,18 +68,18 @@ def test_brief_carries_no_private_field_or_secret(brief):
 
 def test_render_three_matches_and_outside(brief):
     subject, html, text = render(brief, ME)
-    assert "3 personas" in subject
-    assert html.count("De qué hablar") == 3
-    assert html.count("perfil de ejemplo") == 2            # S1 and H3 are simulated; L2 is live
-    assert "Fuera de la sala" in html and "A*** R." in html
-    assert 'name="viewport"' in html and "Hola Lucía" in html
+    assert "3 people" in subject
+    assert html.count("What to talk about") == 3
+    assert html.count("example profile") == 2            # S1 and H3 are simulated; L2 is live
+    assert "Outside the room" in html and "A*** R." in html
+    assert 'name="viewport"' in html and "Hi Lucía" in html
     for item in text.split("\n\n")[2:5]:                    # one block per person, each under 120 words
         assert 0 < len(item.split()) < 120
 
 
 def test_render_without_outside_has_no_outside_section():
     b = build_brief(ME.id, RESULTS, [ME, *OTHERS], [])
-    assert "Fuera de la sala" not in render(b, ME)[1]
+    assert "Outside the room" not in render(b, ME)[1]
 
 
 def test_render_escapes_html():
@@ -152,7 +152,7 @@ def test_send_posts_to_resend_and_logs_neither_address_nor_body(live_send, brief
     assert url == brief_email.RESEND_URL and kw["headers"]["Authorization"] == "Bearer re_test"
     assert kw["json"]["to"] == [ADDR] and kw["json"]["from"] == "Brief <brief@example.org>" and kw["timeout"]
     assert "re_123" in caplog.text
-    assert ADDR not in caplog.text and "Marta Ejemplo" not in caplog.text and "De qué hablar" not in caplog.text
+    assert ADDR not in caplog.text and "Marta Ejemplo" not in caplog.text and "What to talk about" not in caplog.text
 
 
 @pytest.mark.parametrize("raw,ok", [("  a@b.co ", "a@b.co"), ("", ""), (None, "")])
@@ -171,21 +171,21 @@ def test_preview_script_writes_html(tmp_path):
     out = tmp_path / "sub" / "out.html"
     assert brief_email.main(["--preview", str(out)]) == 0
     html = out.read_text(encoding="utf-8")
-    assert "De qué hablar" in html and "perfil de ejemplo" in html and "Fuera de la sala" in html
-    assert "Os vemos en Mesa 3, junto al escenario, sáb 12/12, 18:30" in html
+    assert "What to talk about" in html and "example profile" in html and "Outside the room" in html
+    assert "We meet at Table 3, next to the stage, sat 12/12, 18:30" in html
 
 
 # ---------- C9 (#170): the meeting point of a double yes ----------
 
 def intro(other, status="accepted", meeting_status="confirmed", at="2026-12-12T17:30:00+00:00", sent=True):
-    m = None if meeting_status is None else {"at": at, "place": "Mesa 3, junto al escenario", "status": meeting_status}
+    m = None if meeting_status is None else {"at": at, "place": "Table 3, next to the stage", "status": meeting_status}
     a, b = (ME.id, other) if sent else (other, ME.id)
     return {"id": f"i_{other}", "from_id": a, "to_id": b, "status": status, "meeting": m}
 
 
 def test_render_shows_a_confirmed_meeting_on_that_person_only(brief):
     _, html, text = render(brief, ME, [intro("S1", sent=False)])
-    line = "Os vemos en Mesa 3, junto al escenario, sáb 12/12, 18:30"      # 17:30 UTC is 18:30 in Madrid
+    line = "We meet at Table 3, next to the stage, sat 12/12, 18:30"      # 17:30 UTC is 18:30 in Madrid
     assert html.count(line) == 1 and text.count(line) == 1
     s1, l2 = text.index("Marta Ejemplo"), text.index("Diego")
     assert s1 < text.index(line) < l2
@@ -197,7 +197,7 @@ def test_render_without_a_confirmed_meeting_is_unchanged(brief):
               [intro("S1", status="requested")], [intro("S1", at="not a date")],
               [{**intro("S1"), "from_id": "X", "to_id": "S1"}]):           # someone else's intro
         assert render(brief, ME, i) == plain
-    assert "Os vemos" not in plain[1] and "Os vemos" not in plain[2]
+    assert "We meet" not in plain[1] and "We meet" not in plain[2]
 
 
 def test_render_reads_intro_objects_and_escapes_the_place(brief):
@@ -205,18 +205,18 @@ def test_render_reads_intro_objects_and_escapes_the_place(brief):
     m = NS(at=datetime(2026, 12, 13, 10, 0, tzinfo=timezone.utc), place="<b>Barra</b>", status="confirmed")
     i = NS(id="i", from_id="L2", to_id=ME.id, status="accepted", meeting=m)
     _, html, text = render(brief, ME, [i])
-    assert "Os vemos en &lt;b&gt;Barra&lt;/b&gt;, dom 13/12, 11:00" in html and "<b>Barra" not in html
-    assert "Os vemos en <b>Barra</b>, dom 13/12, 11:00" in text
+    assert "We meet at &lt;b&gt;Barra&lt;/b&gt;, sun 13/12, 11:00" in html and "<b>Barra" not in html
+    assert "We meet at <b>Barra</b>, sun 13/12, 11:00" in text
 
 
-# ---------- D10: "Quiero quedar" ----------
+# ---------- D10: "Request to meet" ----------
 
 def test_every_person_has_a_quiero_quedar_button_to_the_app(brief, monkeypatch):
     monkeypatch.setenv("FRONT_URL", "https://app.example.org/")
     _, html, text = render(brief, ME, [])
     link = "https://app.example.org/results/L1"
-    assert html.count(f'href="{link}"') == len(brief.items) and html.count("Quiero quedar") == len(brief.items)
-    assert text.count(f"Quiero quedar: {link}") == len(brief.items)
+    assert html.count(f'href="{link}"') == len(brief.items) and html.count("Request to meet") == len(brief.items)
+    assert text.count(f"Request to meet: {link}") == len(brief.items)
 
 
 def test_front_url_defaults_to_localhost_and_ignores_junk(brief, monkeypatch):

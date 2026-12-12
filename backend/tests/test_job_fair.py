@@ -131,7 +131,7 @@ def test_brief_item_says_who_can_refer_and_the_stand_meeting():
                   created_at=datetime.now(timezone.utc))
     _, html, text = brief_email.render(brief, student, intros=[intro])
     assert "Can refer you internally at Nubeca" in text and "Can refer you internally at Nubeca" in html
-    assert "Reunión en su stand: Stand Nubeca, dom 13/12, 11:30" in text
+    assert "Meeting at their stand: Stand Nubeca, sun 13/12, 11:30" in text
     assert text.count("Can refer you") == 1                                 # not on the other student
 
 
@@ -139,6 +139,6 @@ def test_match_email_names_the_stand():
     student, staff, _ = _pair()
     meeting = {"at": "2026-12-13T11:30:00+01:00", "place": "Stand Nubeca", "status": "confirmed"}
     _, html, text = match_email.render_match(student, staff, _match("JS01", "JF-R010"), meeting)
-    assert "Can refer you internally at Nubeca" in text and "Reunión en su stand (confirmada): Stand Nubeca" in text
+    assert "Can refer you internally at Nubeca" in text and "Meeting at their stand (confirmed): Stand Nubeca" in text
     _, _, plain = match_email.render_match(staff, student, _match("JF-R010", "JS01"), meeting)
-    assert "recomendarte" not in plain and "Quedada confirmada" in plain
+    assert "recomendarte" not in plain and "Meeting confirmed" in plain

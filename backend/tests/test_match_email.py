@@ -69,9 +69,9 @@ def test_both_live_sides_get_the_same_suggested_meeting_and_a_confirm_link(net):
     assert len(places) == 1                                   # both read the same place
     for kw, me, them in ((calls[0], "ana", "Bruno Ejemplo"), (calls[1], "bruno", "Ana Prueba")):
         text = kw["json"]["text"]
-        assert them in kw["json"]["subject"] and "Quedada sugerida" in text and "sáb 12/12, 18:15" in text
+        assert them in kw["json"]["subject"] and "Meeting suggested" in text and "sat 12/12, 18:15" in text
         assert f'href="https://app.example.org/meetings/{me}"' in kw["json"]["html"]
-        assert f"Confirmar quedada: https://app.example.org/meetings/{me}" in text
+        assert f"Confirm meeting: https://app.example.org/meetings/{me}" in text
         assert "Los dos construís agentes." in text
 
 
@@ -79,17 +79,17 @@ def test_first_question_only_for_the_side_it_was_written_for(net):
     calls, _ = net
     match_email.send_match(setup(), now=NOW)
     assert "¿Qué agente tenéis en producción?" in calls[0]["json"]["text"]
-    assert "Pregunta para empezar" not in calls[1]["json"]["text"]
+    assert "A question to start" not in calls[1]["json"]["text"]
 
 
-@pytest.mark.parametrize("status,title", [("proposed", "Quedada propuesta"), ("confirmed", "Quedada confirmada")])
+@pytest.mark.parametrize("status,title", [("proposed", "Meeting proposed"), ("confirmed", "Meeting confirmed")])
 def test_a_meeting_already_on_the_intro_wins_over_the_suggestion(net, status, title):
     calls, _ = net
     m = Meeting(at=datetime(2026, 12, 13, 10, 30, tzinfo=timezone.utc), place="Stand 12", proposed_by="ana",
                 status=status, updated_at=NOW)
     match_email.send_match(setup(meeting=m), now=NOW)
     for kw in calls:
-        assert f"{title}: Stand 12, dom 13/12, 11:30" in kw["json"]["text"]
+        assert f"{title}: Stand 12, sun 13/12, 11:30" in kw["json"]["text"]
         assert not any(p in kw["json"]["text"] for p in DEFAULT_SPOTS)
 
 
@@ -153,7 +153,7 @@ def test_carries_no_private_field_no_secret_and_no_edit_token(net, caplog):
             assert secret not in b
         assert "token" not in b.lower()
     log = caplog.text
-    assert ANA_ADDR not in log and BRUNO_ADDR not in log and "Bruno Ejemplo" not in log and "Quedada" not in log
+    assert ANA_ADDR not in log and BRUNO_ADDR not in log and "Bruno Ejemplo" not in log and "Meeting" not in log
     assert "re_1" in log and "re_2" in log
 
 
@@ -167,13 +167,13 @@ def test_render_escapes_html():
 def test_render_without_a_meeting_points_to_the_app():
     me, other = Person(id="a", source="live", display_name="Ana"), Person(id="b", source="live", display_name="Bea")
     _, _, text = match_email.render_match(me, other, None, None)
-    assert "Elegid sitio y hora en la app." in text and "Confirmar quedada: https://app.example.org/meetings/a" in text
+    assert "Choose a place and time in the app." in text and "Confirm meeting: https://app.example.org/meetings/a" in text
 
 
 def test_preview_script_writes_html(tmp_path):
     out = tmp_path / "m.html"
     assert match_email.main(["--preview", str(out)]) == 0
-    assert "Confirmar quedada" in out.read_text(encoding="utf-8")
+    assert "Confirm meeting" in out.read_text(encoding="utf-8")
 
 
 # ---------- The hook in POST /intros/{iid}/accept (Part 4) ----------
