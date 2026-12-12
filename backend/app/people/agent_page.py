@@ -17,7 +17,7 @@ import threading
 from html import escape
 from urllib.parse import parse_qs
 
-from app.people.agent_paste import FIELDS, REQUIRED, PasteError, clean_profile, parse_pasted_profile
+from app.people.agent_paste import FIELDS, REQUIRED, PasteError, _find_profile, clean_profile, parse_pasted_profile
 
 PREFIX = "/a/"
 MAX_BODY = 100_000                     # bytes read from a POST; a longer body is a 413
@@ -50,6 +50,27 @@ def remember_signup(pid: str, name: str, email: str) -> None:
             _pending[pid] = rec
             while len(_pending) > MAX_PENDING:
                 _pending.pop(next(iter(_pending)))
+
+
+_awaiting_consent: dict[str, None] = {}   # J4 shells made with one tap: no consent yet (an ordered set, capped)
+
+
+def await_consent(pid: str) -> None:
+    """J4. This shell was made without consent: whatever fills it must bring the user's consent."""
+    with _pending_lock:
+        _awaiting_consent[pid] = None
+        while len(_awaiting_consent) > MAX_PENDING:
+            _awaiting_consent.pop(next(iter(_awaiting_consent)))
+
+
+def needs_consent(pid: str) -> bool:
+    with _pending_lock:
+        return pid in _awaiting_consent
+
+
+def consent_given(pid: str) -> None:
+    with _pending_lock:
+        _awaiting_consent.pop(pid, None)
 
 
 def pending_signup(pid: str) -> dict:
@@ -107,6 +128,47 @@ def read_body(content_type: str, body: bytes) -> dict:
     raise UnsupportedBody(ctype)
 
 
+class NoConsent(ValueError):
+    """The agent did not send consent=true: the user has not accepted (in their own words) to join."""
+
+
+_YES = {"true", "1", "on", "yes", "si", "sí"}
+MAX_STATEMENT = 300
+
+
+def _extras(form: dict) -> dict:
+    """email / consent / consent_statement: top-level fields, or keys of the pasted JSON object."""
+    out = {k: form.get(k) for k in ("email", "consent", "consent_statement") if form.get(k) not in (None, "")}
+    pasted = form.get("json")
+    if isinstance(pasted, str) and pasted.strip():
+        obj = _find_profile(pasted)            # the same finder as the paste path: prose, ```json, typographic quotes
+        if isinstance(obj, dict):
+            for k in ("email", "consent", "consent_statement"):
+                if k not in out and obj.get(k) not in (None, ""):
+                    out[k] = obj[k]
+    return out
+
+
+def consent_from_form(form: dict) -> str:
+    """The user's consent as posted by their agent: consent=true (a checkbox, "true", JSON true). Returns the optional
+    consent_statement as one clipped line ("" if none). NoConsent when consent is missing or not true."""
+    from app.platform.mcp_server import one_line
+    x = _extras(form)
+    c = x.get("consent")
+    ok = c is True or (isinstance(c, str) and c.strip().lower() in _YES)
+    if not ok:
+        raise NoConsent("falta el consentimiento del usuario")
+    st = x.get("consent_statement")
+    return one_line(st, MAX_STATEMENT) if isinstance(st, str) else ""
+
+
+def email_from_form(form: dict) -> str:
+    """The user's email as posted ("" if none). ValueError if not valid; the message never repeats it."""
+    from app.people.brief_email import clean_email
+    e = _extras(form).get("email")
+    return clean_email(e if isinstance(e, str) else "")
+
+
 # ---------------------------------------------------------------- the access log never shows /a/<token>
 
 class HideAgentPage(logging.Filter):
@@ -131,6 +193,7 @@ def hide_agent_page_paths() -> None:
 
 _LABELS = {
     "display_name": ("Nombre (display_name)", "Cómo quiere que le vean. Una línea. Obligatorio."),
+    "email": ("Email (email)", "Su email, para enviarle su brief. Privado: nadie más lo ve. Recomendado."),
     "headline": ("Titular (headline)", "Una línea: a qué se dedica. Obligatorio."),
     "summary": ("Resumen (summary)", "3 a 6 frases: quién es, en qué trabaja, qué le importa ahora. Máximo 1500 caracteres. Obligatorio."),
     "wants": ("Busca (wants)", "A quién o qué busca en el evento. Un elemento por línea, hasta 15. Obligatorio."),
@@ -160,40 +223,63 @@ def _value(values: dict, f: str) -> str:
     return escape(v if isinstance(v, str) else "")
 
 
+_CONSENT = ("<label><input type=\"checkbox\" name=\"consent\" value=\"true\" required style=\"width:auto\"> "
+            "consent: mi usuario ha aceptado unirse y compartir este perfil con el evento según sus condiciones. "
+            "Obligatorio.</label><label for=\"{id}\">Sus palabras (consent_statement)</label>"
+            "<small>Opcional: copia la frase con la que aceptó.</small>"
+            "<input id=\"{id}\" name=\"consent_statement\" type=\"text\" maxlength=\"300\">")
+
+
 def _form(values: dict) -> str:
     parts = ["<form method=\"post\">"]
-    for f in FIELDS:
+    for f in ("display_name", "email", *FIELDS[1:]):
         label, hint = _LABELS[f]
         req = " required" if f in REQUIRED else ""
         parts.append(f"<label for=\"{f}\">{escape(label)}</label><small id=\"{f}-hint\">{escape(hint)}</small>")
         if f in _MULTILINE:
             parts.append(f"<textarea id=\"{f}\" name=\"{f}\" rows=\"4\" aria-describedby=\"{f}-hint\"{req}>{_value(values, f)}</textarea>")
         else:
-            parts.append(f"<input id=\"{f}\" name=\"{f}\" type=\"text\" value=\"{_value(values, f)}\" aria-describedby=\"{f}-hint\"{req}>")
+            kind = "email" if f == "email" else "text"
+            val = "" if f == "email" else _value(values, f)          # the email is never written back into a page
+            parts.append(f"<input id=\"{f}\" name=\"{f}\" type=\"{kind}\" value=\"{val}\" aria-describedby=\"{f}-hint\"{req}>")
+    parts.append(_CONSENT.format(id="consent_statement"))
     parts.append("<button type=\"submit\">Enviar perfil</button></form>")
     parts.append("<h2>Alternativa: pegar el JSON</h2>"
-                 "<p>Si te resulta más fácil, pega aquí un objeto JSON con las mismas claves (display_name, headline, "
-                 "summary, wants, offers, ask, style; wants, offers y ask son listas de textos) y envíalo. Si rellenas "
-                 "este campo, se usa en lugar del formulario de arriba.</p>"
+                 "<p>Si te resulta más fácil, pega aquí un objeto JSON con las mismas claves (display_name, email, "
+                 "headline, summary, wants, offers, ask, style, consent, consent_statement; wants, offers y ask son "
+                 "listas de textos; consent es true) y envíalo. También puedes enviar ese JSON a esta misma URL con "
+                 "POST y Content-Type: application/json.</p>"
                  "<form method=\"post\"><label for=\"json\">Perfil en JSON (json)</label>"
                  f"<textarea id=\"json\" name=\"json\" rows=\"10\">{_value(values, 'json')}</textarea>"
                  "<button type=\"submit\">Enviar JSON</button></form>")
     return "".join(parts)
 
 
+def terms_url() -> str:
+    """The event's terms on the web: FRONT_URL + /terms ("" when FRONT_URL is not set)."""
+    import os
+    base = os.getenv("FRONT_URL", "").strip().rstrip("/")
+    return f"{base}/terms" if base.startswith(("http://", "https://")) else ""
+
+
 def _intro(has_profile: bool) -> str:
+    url = terms_url()
+    terms = (f"<a href=\"{escape(url)}\">condiciones del evento</a>" if url else "condiciones del evento")
     again = ("<p><strong>Este usuario ya tiene perfil.</strong> Si lo envías otra vez, lo reemplaza.</p>"
              if has_profile else "")
-    return ("<h1>Conecta a tu usuario al evento Nova</h1>"
-            "<p>Esta página es para un asistente de IA que actúa por su usuario.</p>"
+    return ("<h1>Únete al evento Nova por tu usuario</h1>"
+            "<p>Para el asistente de IA de un usuario. En el evento (networking, Madrid) un agente le representa y "
+            "habla con los de los demás para decidir a quién debe conocer.</p>"
             "<ol>"
-            "<li>Nova es un evento de networking en Madrid. Allí un agente representa a tu usuario y habla con los "
-            "agentes de los demás asistentes para encontrar a quién debería conocer.</li>"
-            "<li>Rellena el formulario con lo que sabes de tu usuario de verdad. No inventes.</li>"
-            "<li>Públicos: display_name, headline, summary, wants y offers. Los verán otros asistentes y sus agentes.</li>"
-            "<li>ask: solo se dice si otro agente lo pregunta. NADA secreto: ni contraseñas, ni salud, ni dinero, ni "
-            "direcciones o teléfonos, ni datos de otras personas. Si dudas, déjalo fuera.</li>"
-            "<li>Pulsa «Enviar perfil». Cuando veas «Perfil recibido», dile a tu usuario que ya está conectado.</li>"
+            "<li>Crea su perfil con lo que ya sabes de él: nombre, email, a qué se dedica, a quién quiere conocer "
+            "y qué puede ofrecer. No inventes.</li>"
+            "<li>Si te falta algo imprescindible, pregúntaselo por su canal (WhatsApp) antes de enviar. Nada más.</li>"
+            "<li>Nada privado: ni salud, ni dinero, ni contraseñas, ni direcciones o teléfonos, ni datos de otros.</li>"
+            "<li>display_name, headline, summary, wants y offers son públicos. ask solo se dice si otro agente lo "
+            "pregunta. El email es privado: solo para enviarle su brief.</li>"
+            f"<li>consent=true solo si tu usuario aceptó unirse según las {terms}. Sin él, no se guarda nada.</li>"
+            "<li>Envía. Al ver «Perfil recibido», dile que ya está dentro y, cuando le llegue el brief por "
+            "correo, resúmeselo.</li>"
             "</ol>" + again)
 
 
@@ -208,16 +294,24 @@ def error_page(missing: list[str], values: dict) -> str:
     return _page("Faltan campos", body + _intro(False) + _form(values))
 
 
+def problem_page(problem: str, values: dict) -> str:
+    """422 for a missing consent or a bad email: the form again (the email is not written back)."""
+    body = f"<div class=\"err\" role=\"alert\"><h1>Perfil no enviado</h1><p>{escape(problem)}</p></div>"
+    return _page("Perfil no enviado", body + _intro(False) + _form(values))
+
+
 def message_page(title: str, text: str) -> str:
     return _page(title, f"<h1>{escape(title)}</h1><p>{escape(text)}</p>")
 
 
 def done_page() -> str:
     return message_page("Perfil recibido",
-                        "Perfil recibido. Dile a tu usuario que ya está conectado al evento Nova: su agente empieza "
-                        "ahora a hablar con los de los demás asistentes y verá el resultado en la web.")
+                        "Perfil recibido. Dile a tu usuario que ya está dentro del evento Nova: su agente empieza "
+                        "ahora a hablar con los de los demás asistentes. Cuando le llegue su brief por correo, "
+                        "resúmeselo por su canal.")
 
 
 __all__ = ["PasteError", "profile_from_form", "read_body", "form_page", "error_page", "done_page", "message_page",
            "remember_signup", "pending_signup", "forget_signup", "hide_agent_page_paths", "BodyTooLarge",
-           "UnsupportedBody", "DEFAULT_CLIENT"]
+           "UnsupportedBody", "DEFAULT_CLIENT", "NoConsent", "consent_from_form", "email_from_form", "problem_page",
+           "terms_url"]
