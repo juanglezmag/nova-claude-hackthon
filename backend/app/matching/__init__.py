@@ -5,7 +5,7 @@ from app.contracts import AgentCard, Conversation, MatchResult, Verdict
 from app.matching import vault
 from app.matching.claude_client import LLMError
 from app.matching.leak import scrub
-from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist  # noqa: F401
+from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist, shortlist_with_stands  # noqa: F401
 from app.matching.mediator import MAX_ITEMS, Score, DEFAULT_QUESTION, conservative, quotes_in_transcript, score_pair, write_pair
 
 MATCH_THRESHOLD = 60  # was 65; lowered after measuring (#154): a 3/3 pair worth meeting scored 60 and was dropped
