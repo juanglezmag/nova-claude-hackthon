@@ -48,6 +48,7 @@ def to_person(row: dict) -> Person:
             "interaction_preference": row.get("interaction_preference", ""),
             "success_criterion": row.get("success_criterion", ""),
             "ask": [pref] if (pref := (row.get("interaction_preference") or "").strip()) else [],
+            "hobbies": [scrub_contact(h) for h in _list(row.get("hobbies"))],    # BEER4 (#337): public, for the 🍺 tab
         },
     )
 

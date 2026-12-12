@@ -87,6 +87,35 @@ def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: Age
         return list(out)
 
 
+WARM_WORKERS = 4
+
+
+def warm(person_id: str) -> int:
+    """Make the highlights of this person's beer conversations before anyone opens the tab (the end of a run calls it,
+    in a thread), so the first open reads the cache instead of waiting for one model call per conversation.
+    A few calls at once. Never raises; returns how many conversations it went through."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.platform import intros
+
+    try:
+        convs = [c for cid in intros.beer_results(person_id)
+                 if (c := store.conversations.get(cid)) is not None and cid not in store.highlights]
+    except Exception:
+        log.warning("highlights warm %s: could not list the conversations", person_id, exc_info=True)
+        return 0
+
+    def one(c: Conversation) -> None:
+        try:
+            highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id))
+        except Exception:
+            log.warning("highlights warm %s failed", c.id, exc_info=True)
+
+    with ThreadPoolExecutor(max_workers=WARM_WORKERS, thread_name_prefix="beer-warm") as pool:
+        list(pool.map(one, convs))
+    return len(convs)
+
+
 def _fixed(cards: list[AgentCard]) -> list[Highlight]:
     """The mock: fixed lines; the "common" one names a public interest both cards share, when there is one."""
     if len(cards) == 2:
@@ -201,13 +230,13 @@ def _llm(conversation: Conversation, cards: list[AgentCard], client=None) -> lis
     try:
         response = client.messages.parse(
             model=MODEL,
-            max_tokens=800,
+            max_tokens=1500,   # 800 cut some replies mid-JSON in production
             system=PROMPT_PATH.read_text(encoding="utf-8"),
             messages=[{"role": "user", "content": user_message(conversation, cards)}],
             output_format=_Draft,
         )
-    except anthropic.APIError as exc:
-        log.warning("highlights llm call failed (%s); fixed highlights, not cached", type(exc).__name__)
+    except Exception as exc:   # an API error, or a reply cut off mid-JSON (pydantic ValidationError): never a 500 for the tab
+        log.warning("highlights llm call failed (%s); fixed highlights, not cached", type(exc).__name__, exc_info=True)
         return None
     draft = getattr(response, "parsed_output", None)
     usage = getattr(response, "usage", None)
