@@ -1,4 +1,5 @@
-"""#322: the live event's seeded people have English public fields, and nothing that reads their Spanish data (secrets, ask filter, matching rules) gets weaker."""
+"""#322: the live event's seeded people have English public fields, and nothing that reads their Spanish data (secrets,
+ask filter, matching rules) gets weaker."""
 import re
 from types import SimpleNamespace
 
@@ -28,17 +29,19 @@ def test_only_the_public_fields_change(pairs):
     for old, new in pairs:
         assert (new.id, new.display_name, new.source, new.city, new.cv_text) == (
             old.id, old.display_name, old.source, old.city, old.cv_text)
-        assert {k: v for k, v in new.extra.items() if k != "language"} == old.extra
+        assert {k: v for k, v in new.extra.items() if k not in ("language", "hobbies")} == {
+            k: v for k, v in old.extra.items() if k != "hobbies"}
         # One translation per original item, so a change in the source files cannot go unnoticed.
         assert len(new.interests) == len(old.interests) and len(new.offers) == len(old.offers), new.id
 
 
 def test_every_seeded_person_has_english_public_fields(pairs):
     for _, p in pairs:
-        texts = [p.headline, *p.interests, *p.offers]
+        texts = [p.headline, *p.interests, *p.offers, *p.extra.get("hobbies", [])]
         assert all(t.strip() for t in texts), p.id
         assert not re.search(r"[áéíóúñ¿¡]", " ".join(texts).lower()), p.id
-        assert not set(normalize(" ".join(texts)).split()) & card_guard.ES_ONLY, p.id
+        words = re.sub(r"Cabo de Gata|Camino de Santiago", "", " ".join(texts))        # place names
+        assert not set(normalize(words).split()) & card_guard.ES_ONLY, p.id
 
 
 def test_the_overlay_holds_public_fields_only(pairs):
@@ -46,7 +49,7 @@ def test_the_overlay_holds_public_fields_only(pairs):
     assert set(rows) == {p.id for _, p in pairs}
     text = normalize(seed_english.ENGLISH_FILE.read_text(encoding="utf-8"))
     for old, _ in pairs:
-        assert set(rows[old.id]) == {"headline", "interests", "offers"}
+        assert set(rows[old.id]) - {"hobbies"} == {"headline", "interests", "offers"}
         for key in PRIVATE_EXTRA:
             v = old.extra.get(key) or []
             for private in [v] if isinstance(v, str) else v:
@@ -111,3 +114,16 @@ def test_a_reworded_sector_change_still_holds_back_the_target_companies(pairs):
         card, _ = agent_card.build_with_stats(new, client=client)
         assert card_guard.points_to_job_change(" ".join(card.wants)), old.id
         assert not any("contacts at" in a for a in card_guard.with_vault_ask(card).ask), old.id
+
+
+def test_hobbies_are_translated_one_by_one_and_none_is_added(pairs, monkeypatch):
+    """The same hobby reads the same on every card: the beer highlights compare them to find what two people share."""
+    from app import agents
+    monkeypatch.setenv("MOCK_LLM", "1")
+    seen: dict[str, str] = {}
+    for old, new in pairs:
+        es, en = old.extra.get("hobbies", []), new.extra.get("hobbies", [])
+        assert len(es) == len(en) and ("hobbies" in seed_english.overlay()[old.id]) == bool(es), old.id
+        assert all(seen.setdefault(a, b) == b for a, b in zip(es, en)), old.id
+        assert agents.build_card(new).interests == en
+    assert len(seen) == len(set(seen.values())) > 0
