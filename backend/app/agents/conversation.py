@@ -300,6 +300,9 @@ def _run_debrief(conv: Conversation, a: AgentCard, b: AgentCard, left_s: float) 
         usage = None
         if isinstance(result, tuple) and len(result) == 2:
             result, usage = result
+        if usage is None and callable(getattr(module, "last_usage", None)):
+            tokens_in, tokens_out = module.last_usage(conv.id)
+            usage = {"input_tokens": tokens_in, "output_tokens": tokens_out}
         if usage is not None:
             get = usage.get if isinstance(usage, dict) else lambda k, d=0: getattr(usage, k, d)
             conv.input_tokens += int(get("input_tokens", 0) or 0)

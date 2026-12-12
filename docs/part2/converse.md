@@ -31,7 +31,7 @@ How a conversation runs:
 
 ## Debrief hook (for T3)
 
-After the loop, only with `PART2_DEBRIEF=1` and at least 8 s of the deadline left: if `app.agents.debrief.run_for(conv, a, b)` exists it is called. It may return the debrief (`{person_id: dict}`) or a pair `(debrief, usage)` where `usage` has `input_tokens` / `output_tokens` (keys or attributes); the tokens are added to the conversation. The debrief is set on `conv.debrief` only if the contract has that field (PR #78). Any exception is logged by type and skipped.
+After the loop, only with `PART2_DEBRIEF=1` and at least 8 s of the deadline left: if `app.agents.debrief.run_for(conv, a, b)` exists it is called. It may return the debrief (`{person_id: dict}`) or a pair `(debrief, usage)` where `usage` has `input_tokens` / `output_tokens` (keys or attributes); the tokens are added to the conversation. When it returns only the debrief (as `app.agents.debrief` does), the tokens come from `debrief.last_usage(conv.id)`. The debrief goes on `conv.debrief` (PR #78, in main). Any exception is logged by type and skipped.
 
 ## Run it
 
