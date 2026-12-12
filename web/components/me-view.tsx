@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { ApiError, deleteProfile, getCard } from "@/lib/api";
+import { forgetEditToken } from "@/lib/edit-token";
 import { forgetProfileId, useMyProfileId } from "@/lib/my-profile";
 import { useLoad } from "@/lib/use-load";
 import { Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
@@ -36,11 +37,28 @@ function Profile({ pid }: { pid: string }) {
     try {
       await deleteProfile(pid);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        // 403 is also what the server says for a profile it no longer has: ask the card before blaming the token.
+        try {
+          await getCard(pid);
+        } catch (e2) {
+          if (e2 instanceof ApiError && e2.status === 404) {
+            gone();
+            return;
+          }
+        }
+      }
       setBusy(false);
       setFailed(e instanceof ApiError || e instanceof Error ? e.message : "Could not delete your profile.");
       return;
     }
-    forgetProfileId(pid); // drops the saved id and the edit token
+    gone();
+    return;
+  }
+
+  function gone() {
+    forgetEditToken(pid); // always: the token is worthless once the profile is gone
+    forgetProfileId(pid); // drops the saved id
     router.replace("/");
   }
 

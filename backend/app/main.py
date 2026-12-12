@@ -16,7 +16,7 @@ from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.platform import auth, cache, erase, intros, parts, pipeline
 from app.platform import runs as runlog
-from app.platform.runs import RunBusy, runs
+from app.platform.runs import ProfileGone, RunBusy, runs
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
@@ -134,10 +134,7 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
 def delete_profile(pid: str, x_edit_token: str | None = Header(None)):
     """Delete my profile: only its owner. Everything stored about it goes (see app.platform.erase)."""
     auth.require_owner(pid, x_edit_token)
-    try:
-        erase.erase_profile(pid)
-    except erase.RunInFlight:
-        raise HTTPException(409, detail={"code": "run_in_flight", "message": "Your agent is still meeting people. Try again when it finishes."})
+    erase.erase_profile(pid)
     return Response(status_code=204)
 
 
@@ -223,6 +220,8 @@ def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | N
         return _stream(runs.attach_or_start(pid), None, None)
     except RunBusy:
         raise HTTPException(429, "busy, try again")
+    except ProfileGone:
+        raise HTTPException(404)
 
 
 @app.post("/profiles/{pid}/runs")
@@ -233,6 +232,8 @@ def start_run(pid: str, with_nova: bool = Query(True)):
         state = runs.start(pid, with_nova=with_nova)
     except RunBusy:
         raise HTTPException(429, "busy, try again")
+    except ProfileGone:
+        raise HTTPException(404)
     return {"run_id": state.id, "status": "running" if state.running else state.status,
             "stream": f"/runs/{state.id}/stream"}
 

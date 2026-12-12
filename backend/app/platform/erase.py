@@ -1,25 +1,49 @@
 """Part 4. Delete my profile: everything the platform keeps about one attendee (DELETE /profiles/{pid}).
 
-Removed: person, agent card, edit token (last, so a retry after a crash still works), own results, conversations the
-person took part in (and the other attendees' results that point at them), intros they sent or received, their runs
-with events and stage timings, and pair_cache rows that include them. Not touched: Part 3's private vault
-(app.matching.vault) holds entries only for the demo cluster, never for live sign-ups, and the card_cache stays
-because it is keyed by a hash of the content, not by person (it holds no conversation text).
+Order: the tombstone first (from then on no run can write this person back, and no new run starts for them), then the
+run of theirs in flight is cancelled, then the deletes. A run of someone else that has them as a candidate keeps going
+without them. Removed: person, agent card, edit token (last, so a retry after a crash still works), own results,
+conversations the person took part in (and the other attendees' results that point at them), intros they sent or
+received, their runs with events and stage timings, their name inside other people's runs (events and stage rows),
+pair_cache rows that include them, and Part 3's private vault entry (app.matching.vault.delete, which holds the
+secrets, ask items, do_not_tell and reveal choices that the interview confirm stores for live sign-ups).
+Part 3's in-memory interviews are Part 3's to forget: erase calls app.interview.routes.forget(pid) if it exists
+(ask on the team board); until then those drafts stay in that process. The card_cache stays because it is keyed by a
+hash of the content, not by person (it holds no conversation text).
 """
 from __future__ import annotations
 
+import importlib
+import logging
+
 from app.platform import runs as runlog
+from app.platform import tombstone
 from app.platform.store import store
 
+log = logging.getLogger("platform.erase")
 
-class RunInFlight(Exception):
-    """A run of this profile is still going; erasing now would let it write the data back."""
+
+def _part3(pid: str) -> None:
+    """Calls into Part 3, each one guarded: a failure there is logged and never leaves the platform data half deleted."""
+    try:
+        from app.matching import vault
+        vault.delete(pid)
+    except Exception:
+        log.exception("erase %s: vault.delete failed", pid)
+    try:
+        forget = getattr(importlib.import_module("app.interview.routes"), "forget", None)
+        if forget:
+            forget(pid)
+    except ImportError:
+        pass                                                   # the interview router is not in this build
+    except Exception:
+        log.exception("erase %s: interview forget failed", pid)
 
 
 def erase_profile(pid: str) -> dict:
-    """Delete everything about `pid`. Returns what was removed, as counts. Raises RunInFlight and deletes nothing."""
-    if not runlog.runs.forget(pid):
-        raise RunInFlight(pid)
+    """Delete everything about `pid`. Returns what was removed, as counts. Safe to repeat."""
+    tombstone.mark(pid)
+    runlog.runs.forget(pid)                     # cancels the run in flight and drops its runs from memory
     convs = [cid for cid, c in store.conversations.items() if pid in (c.a_id, c.b_id)]
     for cid in convs:
         store.conversations.pop(cid, None)
@@ -35,6 +59,7 @@ def erase_profile(pid: str) -> dict:
     for iid in intros:
         store.intros.pop(iid, None)
     db = store.db
+    other_runs = runlog.runs.scrub(pid)                 # before run_stages goes: it finds runs by their events
     run_ids = [r["id"] for r in db.q("SELECT id FROM runs WHERE person_id=?", (pid,))]
     for rid in run_ids:
         db.x("DELETE FROM run_events WHERE run_id=?", (rid,))
@@ -44,5 +69,7 @@ def erase_profile(pid: str) -> dict:
     pairs = db.x("DELETE FROM pair_cache WHERE a_id=? OR b_id=?", (pid, pid))
     store.cards.pop(pid, None)
     store.people.pop(pid, None)
+    _part3(pid)
     store.edit_tokens.pop(pid, None)
-    return {"conversations": len(convs), "intros": len(intros), "runs": len(run_ids), "pair_cache": pairs}
+    return {"conversations": len(convs), "intros": len(intros), "runs": len(run_ids), "other_runs": other_runs,
+            "pair_cache": pairs}

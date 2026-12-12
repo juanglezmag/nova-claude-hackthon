@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.contracts import AgentCard, Conversation, MatchResult, Person, Turn, Verdict
 from app.main import app
-from app.platform import auth, erase
+from app.platform import auth, tombstone
 from app.platform import runs as runlog
 from app.platform.models import Intro
 from app.platform.store import store
@@ -20,6 +20,7 @@ def fresh(monkeypatch):
         store.db.x(f"DELETE FROM {t}")
     monkeypatch.setattr(runlog.runs, "_runs", {})
     monkeypatch.setattr(runlog.runs, "_active", {})
+    tombstone._reset()
 
 
 def person(pid):
@@ -90,13 +91,3 @@ def test_a_second_delete_is_403_like_any_unknown_profile():
     token = seed()
     assert client.delete("/profiles/A", headers={"X-Edit-Token": token}).status_code == 204
     assert client.delete("/profiles/A", headers={"X-Edit-Token": token}).status_code == 403
-
-
-def test_a_run_in_flight_blocks_the_delete_without_deleting_anything(monkeypatch):
-    token = seed()
-    monkeypatch.setattr(runlog.runs, "forget", lambda pid: False)
-    r = client.delete("/profiles/A", headers={"X-Edit-Token": token})
-    assert r.status_code == 409 and r.json()["detail"]["code"] == "run_in_flight"
-    assert "A" in store.people and "A" in store.edit_tokens
-    with pytest.raises(erase.RunInFlight):
-        erase.erase_profile("A")
