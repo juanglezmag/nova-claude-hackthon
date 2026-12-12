@@ -222,7 +222,9 @@ def interview_confirm(iid: str, body: dict, x_edit_token: str | None = Header(No
     return shown
 
 
-app.include_router(interview.router)
+from app.interview.routes import router as interview_router  # noqa: E402  (Part 3: the package no longer re-exports it)
+
+app.include_router(interview_router)
 
 
 def _check_runnable(pid: str) -> None:
