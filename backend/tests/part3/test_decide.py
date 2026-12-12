@@ -259,3 +259,15 @@ def test_one_bad_pair_does_not_abort_the_run(stubbed, monkeypatch, tmp_path):
     monkeypatch.setattr(agents, "converse", converse)
     assert run_eval.main(_args(tmp_path, "full")) == 0
     assert "| full |" in (tmp_path / "results" / "2026-12-12.md").read_text(encoding="utf-8")
+
+
+def test_cache_names_keep_v2_and_separate_v3(monkeypatch, tmp_path):
+    """v2 keeps the old cache names (existing caches replay); v3 never replays a v2 verdict."""
+    monkeypatch.delenv("PART3_MODEL", raising=False)
+    monkeypatch.delenv("PART3_SCORE_PROMPT", raising=False)
+    v2 = run_eval._cache_path(tmp_path, "full", "A", "B")
+    assert v2.name == "full__A__B__default.json"
+    monkeypatch.setenv("PART3_SCORE_PROMPT", "v3")
+    v3 = run_eval._cache_path(tmp_path, "full", "A", "B")
+    assert v3 != v2 and "scorev3" in v3.name
+    assert "Scorer prompt: score.v3." in run_eval.report({}, 30, "d")

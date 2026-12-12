@@ -64,6 +64,7 @@ Credentials only from the environment, never in code, tests, docs or prompts.
 - `WORKER_TOKEN` (worker to API shared secret)
 - `PART3_MODEL` (optional: forces every Part 3 Claude call to this model)
 - `PART3_STATE` (optional: path of the JSON snapshot file)
+- `PART3_SCORE_PROMPT` (optional: `v2`, the default, or `v3`; picks the scorer prompt, see "Scorer prompt v3")
 
 ## Accounts and costs
 
@@ -242,6 +243,22 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 - Caveat: hard negatives are selected with a rule, so `attribute` is wrong on them by construction; random negatives are unfiltered and `label_blind` will catch real matches there.
 - Result: not measured yet (no key).
 
+## Scorer prompt v3 (#154)
+
+- Why: in the #154 run (Sonnet 5.5, n = 30, positives chosen by us), `full` found 0 of 9 positives while `mediator_vault`, same scorer on an empty conversation, found 3. The agents never see private notes, so a polite "no" in the transcript outweighed what the notes reveal.
+- `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. v2 stays and is the default until the eval says otherwise; `PART3_SCORE_PROMPT=v3` switches. `MATCH_THRESHOLD` and `MIN_SIDE_VALUE` are unchanged.
+- Eval cache: v2 keeps its old file names, so existing caches still replay; v3 adds `__scorev3`, so it never replays a v2 verdict. The report names the prompt.
+- Run (needs a key, not run yet): with a new cache folder, `PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --cache eval/results/cache-v2-<date>`, then the same with `PART3_SCORE_PROMPT=v3`. #174 (Part 2 agent prompt v2) is still open: say in the table whether it was merged for the run.
+
+| scorer prompt | method | accuracy | precision | recall | TP | FP | FN | TN |
+|---|---|---|---|---|---|---|---|---|
+| v2 | mediator_vault | pending | | | | | | |
+| v2 | full | pending | | | | | | |
+| v3 | mediator_vault | pending | | | | | | |
+| v3 | full | pending | | | | | | |
+
+n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no baseline 0.70. #174 merged for the run: to fill in.
+
 ## Pending for Álvaro (needs keys or accounts)
 
 If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
@@ -253,4 +270,5 @@ If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` fir
 - Task 7 steps 1, 2 and 5: create the LiveKit Cloud free project, get a Gemini key and the Live API price, take the spike measurements, do manual voice runs in ES and EN, record a backup. Ask Part 4 to pin `livekit-agents`, `livekit-plugins-google` and `livekit-api`.
 - Task 7 spike: measure whether the last answer's transcript arrives before `end_interview` is called (else `can_end` undercounts), and whether input transcription is on by default.
 - Task 8 step 4: `PYTHONPATH=backend python eval/run_eval.py --methods all`, then copy the table here.
+- #154: v2 against v3 on `mediator_vault,full` with a new `--cache` folder (command under "Scorer prompt v3"), then fill its table and decide the default.
 - A second teammate fills `label_blind` in `eval/pairs.json`.
