@@ -604,3 +604,73 @@ def test_cli_gives_the_agents_the_vault_ask_cards(real_parts, monkeypatch, capsy
     assert conversation.main(["R151", "R153"]) == 0
     assert "Hiring now" in seen["a"].ask
     assert not any("Lumio" in item or "Rutalia" in item for item in seen["b"].ask)
+
+
+# ---- prompt version (#154) ----------------------------------------------------------------------
+
+def v2_parts(monkeypatch):
+    monkeypatch.delenv("PART2_AGENT_PROMPT", raising=False)
+    return conversation._prompt_parts()
+
+
+def test_prompt_v2_is_the_default_and_v1_is_one_switch_away(monkeypatch):
+    template, phases = v2_parts(monkeypatch)
+    assert conversation._prompt_path().name == "agent.v2.md"
+    monkeypatch.setenv("PART2_AGENT_PROMPT", "v1")             # read on each call, not at import
+    assert conversation._prompt_path().name == "agent.v1.md"
+    template_v1, phases_v1 = conversation._prompt_parts()
+    assert template_v1 != template and phases_v1.keys() == phases.keys()
+    for t, ph in ((template, phases), (template_v1, phases_v1)):
+        assert {"opener", "question", "constraint", "ask", "close", "must_decide", "may_decide", "early"} <= set(ph)
+        assert "{{CARD_JSON}}" in t and "{{TURN_NOTE}}" in t
+
+
+def test_prompt_v2_keeps_an_incomplete_fit_as_yes_if(monkeypatch):
+    template, phases = v2_parts(monkeypatch)
+    assert "do not refuse just because the fit is incomplete" in template
+    assert "yes_if" in phases["must_decide"]
+
+
+def test_prompt_v2_ties_every_yes_to_my_humans_wants_or_offers(monkeypatch):
+    """A one-sided sales pitch (timeshare, insurance) is "a concrete thing to do together" but serves neither."""
+    template, phases = v2_parts(monkeypatch)
+    rules = [ln for ln in template.splitlines() if "lean towards meeting" in ln or ln.startswith("- Do not agree")
+             or ln.startswith("- `decision` is")] + [phases["must_decide"]]
+    assert len(rules) == 4
+    for rule in rules:
+        assert "`wants`" in rule and "`offers`" in rule
+    assert "pitch that serves neither" in template and "pitch that serves neither" in phases["must_decide"]
+
+
+def test_prompt_v2_changes_only_the_decision_rules(monkeypatch):
+    """Privacy, the ask tier and the injection rules are word for word those of v1; no hint of hidden goals."""
+    template, _ = v2_parts(monkeypatch)
+    monkeypatch.setenv("PART2_AGENT_PROMPT", "v1")
+    template_v1, _ = conversation._prompt_parts()
+
+    def rules(t):
+        return t[t.index("## What you know"):t.index("## How the conversation goes")]
+    assert rules(template) == rules(template_v1)
+    for word in ("private", "secret", "hidden"):
+        assert template.lower().count(word) == template_v1.lower().count(word)
+
+
+@pytest.mark.parametrize("value,name", [("", "agent.v2"), ("v1", "agent.v1")])
+def test_prompt_name_is_logged_once_per_conversation(monkeypatch, caplog, value, name):
+    monkeypatch.setenv("PART2_AGENT_PROMPT", value)
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    run(max_turns=4)
+    assert caplog.text.count("prompt=") == 1 and f"prompt={name} " in caplog.text
+
+
+def test_cli_env_file_selects_the_prompt(real_parts, monkeypatch, tmp_path):
+    """--env-file is loaded in main(), after this module was imported."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    monkeypatch.setenv("MOCK_LLM", "1")
+    monkeypatch.setenv("PART2_AGENT_PROMPT", "")               # empty: the file's value wins; restored afterwards
+    client = FakeClient()
+    monkeypatch.setattr(conversation, "make_client", lambda: client)
+    env = tmp_path / ".env"
+    env.write_text("PART2_AGENT_PROMPT=v1\n")
+    assert conversation.main(["R151", "R153", "--max-turns", "2", "--env-file", str(env)]) == 0
+    assert "Be honest about a poor fit." in client.calls[0]["system"]

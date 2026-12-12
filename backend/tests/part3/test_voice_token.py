@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.contracts import Person
 from app.interview import routes as router_mod
+from app.interview.worker import main as worker
 from app.platform.auth import token_hash
 from app.platform.store import store
 
@@ -105,7 +106,9 @@ def test_voice_endpoint_puts_config_in_dispatch_not_room(client, monkeypatch):
     assert not getattr(calls["room"], "metadata", "")  # room metadata is readable by every participant
     d = calls["dispatch"]
     assert d.agent_name == "interviewer" and d.room == f"interview-{iid}"
-    assert json.loads(d.metadata) == {"interview_id": iid, "language": "es"}
+    started = router_mod._interviews[iid].started_at
+    assert json.loads(d.metadata) == {"interview_id": iid, "language": "es", "started_at": started}
+    assert worker.dispatch_started_at(d.metadata, started + 30) == started  # what the worker reads back
     assert calls["grants"].room_join is True and calls["grants"].room == f"interview-{iid}"
     assert calls["closed"]
     assert calls["ttl"].total_seconds() == 15 * 60
@@ -179,3 +182,17 @@ def test_transcript_ignores_user_turns_beyond_the_cap(client, monkeypatch):
                         headers={"X-Worker-Token": "w"})
         assert r.status_code == 204
     assert router_mod._answered(router_mod._interviews[iid]) == router_mod.MAX_USER_TURNS
+
+
+def test_transcript_ignores_agent_turns_beyond_the_cap(client, monkeypatch):
+    monkeypatch.setenv("WORKER_TOKEN", "w")
+    iid = start(client)
+    for _ in range(router_mod.MAX_AGENT_TURNS + 3):
+        r = client.post(f"/interviews/{iid}/transcript", json={"role": "agent", "text": "x"},
+                        headers={"X-Worker-Token": "w"})
+        assert r.status_code == 204
+    turns = router_mod._interviews[iid].turns
+    assert sum(1 for role, _ in turns if role == "agent") == router_mod.MAX_AGENT_TURNS
+    r = client.post(f"/interviews/{iid}/transcript", json={"role": "user", "text": "still heard"},
+                    headers={"X-Worker-Token": "w"})
+    assert r.status_code == 204 and turns[-1] == ("user", "still heard")  # the agent cap never blocks answers

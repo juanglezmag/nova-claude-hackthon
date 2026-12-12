@@ -6,6 +6,26 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.contracts import Event
+
+
+class EventRecord(BaseModel):
+    """An event the platform runs. Wraps the contract's Event (unchanged); `event.id` is the slug in URLs."""
+    event: Event
+    kind: Literal["default", "test", "demo"] = "demo"
+    join_open: bool = True       # false: POST /events/{slug}/profiles answers 403
+    seeded: bool = True          # true: the fictional seed attendees are in this event
+    created_at: datetime
+
+
+class Meeting(BaseModel):
+    """Where and when two people who both said yes will meet. One side proposes, the other confirms."""
+    at: datetime                 # timezone-aware
+    place: str                   # free text: "Stand 12", "Coffee bar, ground floor"
+    proposed_by: str
+    status: Literal["proposed", "confirmed"]
+    updated_at: datetime
+
 
 class Intro(BaseModel):
     id: str                      # opaque (uuid4 hex); used by accept and decline
@@ -19,6 +39,7 @@ class Intro(BaseModel):
     status: Literal["requested", "accepted", "declined"]
     created_at: datetime
     decided_at: datetime | None = None
+    meeting: Meeting | None = None   # only after a double yes
 
 
 class IntroError(Exception):
