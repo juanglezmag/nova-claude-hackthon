@@ -642,7 +642,8 @@ def reveal_options(pid: str, x_edit_token: str | None = Header(None)):
 @app.post("/intros/{iid}/reveal")
 def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
     """After both said yes, each side may reveal some of their own secrets to the other (ask #102). Owner only;
-    a foreign item id is 422. Sending the list again replaces the earlier choice."""
+    a foreign item id is 422. Sending the list again replaces the earlier choice; leaving it out keeps it.
+    `note` is a free-text way to reach you (300 chars max), shown only to the other side, independent of the list."""
     auth.require_owner(body.by, x_edit_token)
     i = store.intros.get(iid)
     if i is None or body.by not in (i.from_id, i.to_id):

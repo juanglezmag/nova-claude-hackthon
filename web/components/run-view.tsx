@@ -225,6 +225,7 @@ export function RunView({ pid }: { pid: string }) {
               if (isAgentProfile(pid)) dispatch({ type: "shell" });
               else {
                 forgetProfileId(pid);
+                forgetRun(pid);
                 dispatch({ type: "missing" });
               }
             } else if (e instanceof ApiError && e.status === 429) {
