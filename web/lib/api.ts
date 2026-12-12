@@ -127,6 +127,9 @@ export interface Intro {
   headline?: string | null; // accepted only
   score?: number; // accepted only
   first_question?: string; // accepted, and only for the side the match was computed for
+  can_reveal?: boolean; // accepted only: false when the other side is a seeded or simulated attendee
+  revealed_by_you?: SharedItem[]; // accepted only: your secrets you chose to show them
+  revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you
 }
 
 export type Tier = "public" | "ask" | "secret";
@@ -323,6 +326,22 @@ export function declineIntro(introId: string, by: string): Promise<Intro> {
 
 export function getIntros(profileId: string): Promise<Intro[]> {
   return request<Intro[]>(`/profiles/${encodeURIComponent(profileId)}/intros`, asOwner(profileId));
+}
+
+// ---------- Reveal after a double yes ----------
+
+/** Your own secrets from the interview, to tick which ones to show after a double yes. */
+export function getRevealOptions(profileId: string): Promise<SharedItem[]> {
+  return request<SharedItem[]>(`/profiles/${encodeURIComponent(profileId)}/reveal-options`, asOwner(profileId));
+}
+
+/** Replaces what `by` shows the other side of this intro. 409 `no_person`: nobody can read it. */
+export function revealToIntro(introId: string, by: string, revealedItemIds: string[]): Promise<Intro> {
+  return request<Intro>(`/intros/${encodeURIComponent(introId)}/reveal`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by, revealed_item_ids: revealedItemIds }),
+  }));
 }
 
 export interface RunHandlers {

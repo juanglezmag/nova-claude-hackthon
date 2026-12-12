@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { acceptIntro, declineIntro, type Intro } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { acceptIntro, ApiError, declineIntro, getRevealOptions, revealToIntro, type Intro, type SharedItem } from "@/lib/api";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 export function IntrosView({ pid }: { pid: string }) {
   const { intros, error, refresh } = useIntros(pid);
+  const hasAccepted = !!intros?.some((i) => i.status === "accepted");
+  const options = useRevealOptions(pid, hasAccepted);
 
   if (!intros && error) return <ErrorBox message={error} onRetry={refresh} />;
   if (!intros) return <Loading label="Loading requests…" />;
@@ -66,6 +68,7 @@ export function IntrosView({ pid }: { pid: string }) {
                     </div>
                   )}
                   {i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
+                  <RevealSection intro={i} pid={pid} options={options} />
                 </div>
               </li>
             ))}
@@ -141,5 +144,107 @@ function ReceivedCard({ intro, pid, onDone }: { intro: Intro; pid: string; onDon
         </Button>
       </div>
     </li>
+  );
+}
+
+/** Your secrets, loaded once when there is an accepted intro. null while loading, [] when none or unavailable. */
+function useRevealOptions(pid: string, enabled: boolean): SharedItem[] | null {
+  const [options, setOptions] = useState<SharedItem[] | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    getRevealOptions(pid).then(
+      (list) => live && setOptions(list),
+      () => live && setOptions([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [pid, enabled]);
+  return options;
+}
+
+/** After a double yes: tick which of your own private items this person sees. Nothing is ticked by default. */
+function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; options: SharedItem[] | null }) {
+  const [picked, setPicked] = useState<string[] | null>(null); // null: show what the server has
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
+
+  if (hidden || intro.can_reveal === false || options === null) return null;
+  const theirs = intro.revealed_by_them ?? [];
+  const current = picked ?? (intro.revealed_by_you ?? []).map((s) => s.id);
+
+  function toggle(id: string) {
+    setSaved(false);
+    setPicked(current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  }
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      await revealToIntro(intro.id, pid, current);
+      setSaved(true);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "no_person") setHidden(true);
+      else setError(e instanceof Error ? e.message : "Could not save.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4 border-t border-line pt-4">
+      <div className="space-y-2">
+        <p className="text-sm font-medium text-neutral-500">Share something private</p>
+        {options.length === 0 ? (
+          <p className="text-sm text-neutral-500">Your private notes from the interview appear here once you have done it.</p>
+        ) : (
+          <>
+            <p className="text-sm text-neutral-500">Only what you tick is shown, and only to {intro.other_name}.</p>
+            <ul className="space-y-2">
+              {options.map((o) => (
+                <li key={o.id}>
+                  <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-snug">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-5 shrink-0 accent-ink"
+                      checked={current.includes(o.id)}
+                      onChange={() => toggle(o.id)}
+                    />
+                    <span>
+                      <span className="text-neutral-500">{o.category}: </span>
+                      {o.text}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {error && <ErrorBox message={error} />}
+            <div className="flex items-center gap-3">
+              <Button variant="secondary" onClick={save} disabled={saving}>
+                {saving ? "Saving…" : "Save"}
+              </Button>
+              {saved && <span className="text-sm text-neutral-500">Saved</span>}
+            </div>
+          </>
+        )}
+      </div>
+      {theirs.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-neutral-500">They shared</p>
+          <ul className="space-y-1 text-sm leading-snug">
+            {theirs.map((s) => (
+              <li key={s.id}>
+                <span className="text-neutral-500">{s.category}: </span>
+                {s.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
