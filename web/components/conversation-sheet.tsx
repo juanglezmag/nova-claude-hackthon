@@ -1,0 +1,149 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { firstName, nextSpeakerIsMe, stageOf } from "@/lib/run-carousel";
+import { Bubbles, StatusLine, type CarouselThread } from "@/components/run-carousel";
+import { Avatar } from "@/components/ui";
+
+/** One conversation in full, live, over the run screen. ← → go to the previous or next one without closing it. */
+export function ConversationSheet({
+  pid,
+  threads,
+  openId,
+  onClose,
+  onMove,
+}: {
+  pid: string;
+  threads: CarouselThread[];
+  openId: string | null;
+  onClose: () => void;
+  onMove: (id: string) => void;
+}) {
+  const open = openId !== null;
+  // Keep showing the last conversation while the sheet slides out.
+  const [shownId, setShownId] = useState(openId);
+  if (openId && openId !== shownId) setShownId(openId);
+  const i = threads.findIndex((x) => x.id === shownId);
+  const th = i >= 0 ? threads[i] : null;
+  const n = threads.length;
+
+  const body = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(false);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  const move = (d: number) => n && onMove(threads[(((i + d) % n) + n) % n].id);
+
+  // Focus goes into the sheet on open and back to what opened it on close.
+  useEffect(() => {
+    if (open) {
+      opener.current = document.activeElement as HTMLElement | null;
+      closeBtn.current?.focus();
+    } else {
+      opener.current?.focus();
+      opener.current = null;
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") move(1);
+      if (e.key === "ArrowLeft") move(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // A new conversation starts at the top; new messages keep it at the bottom only if it already was there.
+  useEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
+    atBottom.current = false;
+  }, [th?.id]);
+  const turns = th?.t.turns.length ?? 0;
+  useEffect(() => {
+    const el = body.current;
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight;
+  }, [turns]);
+
+  const stage = th ? stageOf(th.t) : "waiting";
+  const result = th?.t.result ?? null;
+
+  return (
+    <>
+      <div
+        aria-hidden
+        onClick={onClose}
+        className={`fixed inset-0 z-40 bg-ink/35 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={th ? `Conversation with ${th.name}` : "Conversation"}
+        inert={!open}
+        className={`fixed inset-x-0 bottom-0 z-50 flex h-[88vh] flex-col rounded-t-2xl bg-white shadow-[0_-20px_60px_-30px_rgba(0,0,0,0.5)] transition-transform duration-[450ms] ease-[cubic-bezier(.2,.75,.2,1)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[min(560px,100%)] sm:rounded-none ${
+          open ? "translate-x-0 translate-y-0" : "translate-y-full sm:translate-x-full sm:translate-y-0"
+        }`}
+      >
+        {th && (
+          <>
+            <header className="flex items-center gap-3 px-4 py-3">
+              <Avatar name={th.name} lit={stage === "match"} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium leading-tight">{th.name}</p>
+                {th.headline && <p className="truncate text-[13px] text-neutral-500">{th.headline}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5 text-[13px] tabular-nums text-neutral-500">
+                <button type="button" aria-label="Previous conversation" onClick={() => move(-1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 hover:border-ink">
+                  ←
+                </button>
+                {i + 1}/{n}
+                <button type="button" aria-label="Next conversation" onClick={() => move(1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 hover:border-ink">
+                  →
+                </button>
+                <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className="ml-1 flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 hover:border-ink">
+                  ✕
+                </button>
+              </div>
+            </header>
+            <StatusLine stage={stage} first={firstName(th.name)} reason={result?.verdict.reasons[0]} myTurnNext={nextSpeakerIsMe(th.t.turns, pid)} />
+            <div
+              ref={body}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+              }}
+              className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 pt-4"
+            >
+              <ol className="flex flex-col gap-3.5">
+                <Bubbles pid={pid} name={th.name} turns={th.t.turns} stage={stage} myTurnNext={nextSpeakerIsMe(th.t.turns, pid)} />
+              </ol>
+              {result && (
+                <div className={`mt-5 rounded-2xl p-4 ${result.is_match ? "bg-wash" : "bg-neutral-50"}`}>
+                  <p className="font-display text-lg font-bold">
+                    {result.is_match ? "Worth meeting" : "Your agent said no"} · {result.score}/100
+                  </p>
+                  {result.verdict.reasons.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">
+                      {result.verdict.reasons.map((r, k) => (
+                        <li key={k}>{r}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <Link
+                    href={`/conversations/${result.conversation_id}`}
+                    className="mt-3 inline-flex min-h-11 items-center text-[14px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+                  >
+                    Open as a page →
+                  </Link>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
