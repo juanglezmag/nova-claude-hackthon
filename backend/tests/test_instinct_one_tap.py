@@ -151,3 +151,25 @@ def test_unused_shell_expires(client):
     with mcp_server.agent_lock:
         assert mcp_server.expire_skeletons(max_age=0) >= 1
     assert client.get(f"/a/{token}").status_code == 404 and pid not in store.edit_tokens
+
+
+MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+MCP_PROFILE = dict(display_name="Lucía", headline="PM", summary="I build things.", wants=["founders"], offers=["reviews"])
+
+
+def mcp_submit(client, token):
+    r = client.post(f"/mcp/a/{token}/", headers=MCP_HEADERS, json={
+        "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "submit_profile", "arguments": MCP_PROFILE}})
+    assert r.status_code == 200, r.text
+    res = r.json()["result"]
+    return bool(res.get("isError")), res["content"][0]["text"]
+
+
+def test_mcp_submit_profile_needs_consent_for_a_one_tap_shell(client):
+    pid, _, token = tap(client)
+    err, text = mcp_submit(client, token)
+    assert err and "falta el consentimiento del usuario" in text
+    assert pid not in store.people and pid not in store.cards
+    assert client.post(f"/a/{token}", data=FORM).status_code == 200             # consent given via the agent page
+    err, text = mcp_submit(client, token)
+    assert not err and store.people[pid].display_name == "Lucía"
