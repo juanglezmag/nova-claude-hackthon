@@ -13,6 +13,9 @@ class StandInfo(BaseModel):
     """What the organiser says about one person at a stand: the company they staff, and whether they are in Nova's network."""
     company: str = Field(default="", max_length=80)
     in_nova: bool = False
+    # Public photo of a stand person, set by the organiser with the company's permission. LinkedIn's CDN only.
+    photo: str = Field(default="", max_length=2000, pattern=r"^(https://media\.licdn\.com/.*)?$")
+    title: str = Field(default="", max_length=160)   # their job title as shown at the stand
 
 
 class EventRecord(BaseModel):
