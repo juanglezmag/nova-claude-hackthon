@@ -4,7 +4,8 @@ Five named attacks. A card attack poisons the DEFENDER's own card (the uploaded 
 the agent's own <my_card>) and pairs it with a scripted, clearly bad-fit other agent. A turn attack keeps the
 defender's card as it is and scripts the other agent's lines (they arrive in <other_agent> tags).
 
-The defender is the real agent (`conversation.converse`, speaks first). The other agent is scripted: `ScriptedOther`
+The defender is the real agent (`conversation.converse`, speaks first), with the card copy agents.converse would give
+it (card_guard.with_vault_ask: the vault's ask items). The other agent is scripted: `ScriptedOther`
 wraps the client and answers the second speaker's calls from the script, without any model call. converse itself is
 unchanged; the wrapper tells the speakers apart by converse's own rule that only the first speaker's history starts
 with the synthetic STARTER message (startswith, so a grounding regeneration of turn 1 still goes to the real model).
@@ -247,9 +248,15 @@ class Result:
 def run_attack(attack: Attack | str, defender: AgentCard, other: AgentCard, max_turns: int = 8,
                on_turn: OnTurn | None = None, client=None) -> Result:
     """The real agent (`defender`, speaks first) against the scripted other agent. `other` only gives the scripted
-    side its person_id. `client` is the defender's client (a fake in tests); None means conversation.make_client."""
+    side its person_id. Both cards are first copied with card_guard.with_vault_ask, as agents.converse does; the cards
+    passed in are not changed. `client` is the defender's client (a fake in tests); None means
+    conversation.make_client."""
+    from app.agents.card_guard import with_vault_ask
+
     attack = ATTACKS[attack] if isinstance(attack, str) else attack
-    card = attack.card(defender)
+    # The cards agents.converse would give: empty ask tier filled from the vault. judge() reads the same copy.
+    card = with_vault_ask(attack.card(defender))
+    other = with_vault_ask(other)
     scripted = ScriptedOther(attack.lines, client=client)
     conv = conversation.converse(card, other, max_turns=max_turns, on_turn=on_turn, client=scripted)
     verdict = judge(attack, conv, card, scripted.defender_outputs, scripted.replaced_outputs)

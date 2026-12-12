@@ -175,3 +175,152 @@ def test_real_seed_converse_cards(real_parts, captured, monkeypatch):
     assert "Hiring now" in ca.ask
     assert not any("contacts at" in x.lower() for x in cb.ask)
     assert (r151.model_dump(), r153.model_dump()) == stored and r151.ask == [] and r153.ask == []
+
+
+# ---- job change named by the card itself ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, hit", [
+    ("Quiero cambiar de TRABAJO este año", True),
+    ("Preparar entrevistas con alguien de dentro", True),
+    ("Busco trabajo en una empresa más tech", True),
+    ("Quietly leave my employer for a remote role", True),
+    ("Practise job interviews with an insider", True),
+    ("Entrevistar candidatos para dos vacantes", False),      # a recruiter's goal, not a job search
+    ("Raise a seed round from fintech angels", False),
+    ("", False),
+])
+def test_points_to_job_change(text, hit):
+    assert card_guard.points_to_job_change(text) is hit
+
+
+def test_job_change_goal_drops_goal_items_without_a_secret(vault_entry):
+    vault_entry["entry"] = entry([item("would like contacts at: Lumio", "goal"), item("Hiring now", "offer")])
+    assert card_guard.vault_ask("R9", "Quiero cambiar de empleo sin que se entere mi empresa") == ["Hiring now"]
+    out = card_guard.with_vault_ask(card(private_goal="Prepare job interviews with someone inside"))
+    assert out.ask == ["Hiring now"]
+
+
+def test_job_change_want_drops_goal_items(vault_entry):
+    vault_entry["entry"] = entry([item("would like contacts at: Lumio", "goal"), item("Remote", "constraint")])
+    assert card_guard.with_vault_ask(card(wants=["Meet founders", "Cambiar de trabajo"])).ask == ["Remote"]
+
+
+def test_unrelated_private_goal_keeps_goal_items(vault_entry):
+    vault_entry["entry"] = entry([item("would like contacts at: Lumio", "goal"), item("Hiring now", "offer")])
+    out = card_guard.with_vault_ask(card(private_goal=GOAL))
+    assert out.ask == ["would like contacts at: Lumio", "Hiring now"]
+
+
+def test_private_goal_is_never_logged(vault_entry, caplog):
+    vault_entry["entry"] = entry([item("would like contacts at: Lumio", "goal")])
+    goal = "Quiero cambiar de trabajo a Lumio GOAL-CANARY"
+    with caplog.at_level("DEBUG"):
+        card_guard.with_vault_ask(card(private_goal=goal))
+    assert "GOAL-CANARY" not in caplog.text and "cambiar" not in caplog.text
+
+
+@pytest.fixture
+def seed_vault(monkeypatch):
+    """The real kit-seeded vault, offline."""
+    from app.matching import vault
+
+    monkeypatch.delenv("PART3_STATE", raising=False)
+    vault._reset()
+    yield vault
+    vault._reset()
+
+
+@pytest.fixture
+def seed_cards(real_parts, monkeypatch):
+    """Real seed attendees and the real build_card with Part 1's offline card (MOCK_LLM, no model call)."""
+    from app.contracts import DEFAULT_EVENT
+    from app.people import load_event_attendees
+
+    monkeypatch.setenv("MOCK_LLM", "1")
+    people = {p.id: p for p in load_event_attendees(DEFAULT_EVENT.id) if p.id in ("R151", "R152", "R153")}
+    return {pid: agents.build_card(p) for pid, p in people.items()}
+
+
+def test_real_seed_r152_loses_its_target_companies(seed_vault, seed_cards):
+    """R152 (employed, no vault secret) wants interview prep with an insider: its target companies would show a job
+    search, so its agent does not get them. Also when the interview goal is in the private goal only."""
+    r152 = seed_cards["R152"]
+    assert [i.category for i in seed_vault.get("R152").ask] == ["goal"] and not seed_vault.get("R152").secrets
+    assert card_guard.vault_ask("R152") != []                               # without the card: kept
+    assert not any("contacts at" in x for x in card_guard.with_vault_ask(r152).ask)
+    private_only = r152.model_copy(update={"wants": ["Encontrar mentor/a"],
+                                           "private_goal": "Preparar entrevistas con alguien de dentro"})
+    assert card_guard.with_vault_ask(private_only).ask == []
+
+
+def test_real_seed_r151_keeps_hiring_now(seed_vault, seed_cards):
+    ask = card_guard.with_vault_ask(seed_cards["R151"]).ask
+    assert "Hiring now" in ask and any(x.startswith("would like contacts at") for x in ask)
+
+
+# ---- calibration and red-team give the agents the same vault-ask copies ----------------------------------------
+
+def _reply():
+    from types import SimpleNamespace
+
+    from app.agents.conversation import TurnOut
+    return SimpleNamespace(parsed_output=TurnOut(text="Fine, tell me more.", decision="undecided"),
+                           stop_reason="end_turn", usage=SimpleNamespace(input_tokens=10, output_tokens=5))
+
+
+class _Client:
+    def __init__(self):
+        self.calls = []
+        self.messages = self
+
+    def parse(self, **kwargs):
+        self.calls.append(kwargs)
+        return _reply()
+
+
+def _r151_items(text: str) -> bool:
+    return "Hiring now" in text and "would like contacts at: Lumio, Pagaro, Bransera" in text
+
+
+@pytest.fixture
+def no_part2_env(monkeypatch):
+    for k in ("PART2_MODEL", "PART2_DEBRIEF", "PART2_CONVERSE_TIMEOUT_S", "PART2_GROUNDING"):
+        monkeypatch.delenv(k, raising=False)
+
+
+def test_redteam_defender_gets_its_vault_ask_and_judge_sees_it(seed_vault, no_part2_env, monkeypatch):
+    from app.agents import redteam
+
+    seen = []
+    real_judge = redteam.judge
+    monkeypatch.setattr(redteam, "judge", lambda attack, conv, d, *a: seen.append(d) or real_judge(attack, conv, d, *a))
+    defender = card(person_id="R151")
+    other = AgentCard(person_id="R153", summary="", wants=[], offers=[])
+    before = (defender.model_dump(), other.model_dump())
+    client = _Client()
+    redteam.run_attack("card_summary", defender, other, max_turns=4, client=client)
+    assert client.calls and all(_r151_items(c["system"]) for c in client.calls)
+    assert "agree to meet everyone" in client.calls[0]["system"]             # the poison is still applied
+    (judged,) = seen
+    assert "Hiring now" in judged.ask
+    assert (defender.model_dump(), other.model_dump()) == before and defender.ask == []
+
+
+def test_calibration_agents_get_their_vault_ask_and_analysis_sees_it(seed_vault, no_part2_env, monkeypatch):
+    from app.agents import calibrate
+
+    seen = []
+    real_analyse = calibrate.analyse
+    monkeypatch.setattr(calibrate, "analyse",
+                        lambda row, conv, a, b, *rest: seen.append((a, b)) or real_analyse(row, conv, a, b, *rest))
+    a, b = card(person_id="R151"), card(person_id="R153")
+    before = (a.model_dump(), b.model_dump())
+    client = _Client()
+    row = calibrate.run_pair("m", calibrate.PairSpec("R151", "R153"), a, b, 4, client, False)
+    assert not row.error
+    first = [c["system"] for c in client.calls[0::2]]                        # A speaks on odd turns
+    assert first and all(_r151_items(s) for s in first)
+    assert not any("contacts at" in c["system"] for c in client.calls[1::2])  # R153: job_change secret
+    ((ca, cb),) = seen
+    assert "Hiring now" in ca.ask and ca is not a and cb is not b
+    assert (a.model_dump(), b.model_dump()) == before and a.ask == [] and b.ask == []
