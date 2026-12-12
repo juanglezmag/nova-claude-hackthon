@@ -1,5 +1,7 @@
 """E5 (Part 4): paste fallback, POST /profiles/{pid}/agent-profile. Same validation and storage as the MCP tool
 submit_profile (app.platform.mcp_server.save_profile). Mocked parts: no Claude, no Nova, no network."""
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -67,6 +69,7 @@ def test_someone_elses_profile_is_refused(client):
     {**BODY, "offers": [1, 2]},
     {**BODY, "display_name": None},
     {**BODY, "wants": ["x"] * 201},
+    {**BODY, "wants": ["x" * 2001]},
     {**BODY, "summary": "y" * 20001},
 ])
 def test_invalid_body_is_422(client, bad):
@@ -90,14 +93,63 @@ def test_same_card_as_submit_profile(client):
 
 def test_injection_text_is_stored_as_data(client):
     pid, tok = new_profile(client)
+    people_before, cards_before = set(store.people), set(store.cards)
     r = send(client, pid, tok, {**BODY, "display_name": EVIL, "headline": EVIL, "summary": EVIL, "wants": [EVIL],
                                 "offers": [EVIL], "ask": [EVIL], "style": EVIL})
     assert r.status_code == 200
-    p = store.people[pid]
-    assert p.headline == mcp_server.one_line(EVIL, 300)
+    p, c = store.people[pid], store.cards[pid]
     for text in (p.display_name, p.headline, p.cv_text, p.intro_style, *p.extra["ask"]):
-        assert "\x00" not in text
-    assert store.people[pid].extra["via"] == "agent"       # text did not change what the profile is
+        assert "\x00" not in text and "\n" not in text
+    assert set(p.extra) == {"via", "agent_client", "ask"} and p.extra["via"] == "agent"     # the text did not add fields
+    assert c.private_goal == "" and c.dealbreakers == []                                    # nor open private ones
+    assert set(store.people) - people_before == {pid} and set(store.cards) - cards_before == {pid}   # nor create others
+    assert not any(EVIL[:30] in x for x in (c.dealbreakers + [c.private_goal]))
+
+
+def test_deleted_profile_is_refused(client):
+    pid, tok = new_profile(client)
+    assert send(client, pid, tok).status_code == 200
+    assert client.delete(f"/profiles/{pid}", headers={"X-Edit-Token": tok}).status_code == 204
+    assert send(client, pid, tok).status_code == 403
+
+
+def test_card_cap_is_429(client, monkeypatch):
+    monkeypatch.setattr(mcp_server, "MAX_AGENT_PROFILES", 0)
+    pid, tok = new_profile(client)
+    r = send(client, pid, tok)
+    assert r.status_code == 429 and pid not in store.cards
+
+
+def test_build_failure_is_503_and_frees_the_cooldown(client, monkeypatch):
+    from app import agents
+    monkeypatch.setattr(mcp_server, "SUBMIT_COOLDOWN_S", 60)
+    pid, tok = new_profile(client)
+    real = agents.build_card
+
+    def boom(p):
+        raise RuntimeError("secret internal detail")
+    monkeypatch.setattr(agents, "build_card", boom)
+    r = send(client, pid, tok)
+    assert r.status_code == 503 and "secret" not in r.text and pid not in store.cards
+    monkeypatch.setattr(agents, "build_card", real)
+    assert send(client, pid, tok).status_code == 200          # no cooldown left behind by the failure
+
+
+def test_real_mcp_path_gives_the_same_card(client):
+    a, ta = new_profile(client)
+    b, _ = new_profile(client)
+    assert send(client, a, ta).status_code == 200
+    from app.platform import auth as _auth
+    token = _auth.new_connector_token(b)
+    path = f"/mcp/a/{token}/"
+    r = client.post(path, headers={"Accept": "application/json, text/event-stream", "Content-Type": "application/json"},
+                    json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "submit_profile", "arguments": BODY}})
+    res = r.json()["result"]
+    assert not res.get("isError") and json.loads(res["content"][0]["text"])["status"] == "ready"
+    ca = store.cards[a].model_copy(update={"person_id": ""})
+    cb = store.cards[b].model_copy(update={"person_id": ""})
+    assert ca == cb
+    assert store.people[a].display_name == store.people[b].display_name
 
 
 def test_length_caps_match_the_tool(client):

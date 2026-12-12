@@ -32,12 +32,22 @@ const PROFILE_PROMPT = `I want to join a networking event. Write my profile from
 }
 Rules: headline, summary, wants and offers are public: anyone at the event can read them. "ask" holds things my agent may say only if another person's agent asks directly, for example current projects, rough plans or opinions. Keep every item short, one idea each. Use only what I told you or you know firsthand; do not invent. Do not include secrets: no passwords, keys, tokens, or health, family, money or immigration details.`;
 
-/** The first balanced {...} object in the text (tolerates ```json fences and text around it), parsed. Null when none parses. */
-export function extractJsonObject(text: string): Record<string, unknown> | null {
-  for (let start = text.indexOf("{"); start !== -1; start = text.indexOf("{", start + 1)) {
+const MAX_PASTE_CHARS = 100_000;
+
+/**
+ * The first JSON object in the text that looks like a profile (has display_name); tolerates ```json fences and text
+ * around it. Looks at the first 100 KB only. After a balanced object is tried it continues from its closing brace, and
+ * gives up after 20 unclosed braces, so hostile text cannot make it quadratic. Null when there is none.
+ */
+export function extractJsonObject(raw: string): Record<string, unknown> | null {
+  const text = raw.slice(0, MAX_PASTE_CHARS);
+  let start = text.indexOf("{");
+  let unclosed = 0;
+  while (start !== -1) {
     let depth = 0;
     let inStr = false;
     let esc = false;
+    let end = -1;
     for (let i = start; i < text.length; i++) {
       const c = text[i];
       if (inStr) {
@@ -47,15 +57,23 @@ export function extractJsonObject(text: string): Record<string, unknown> | null 
       } else if (c === '"') inStr = true;
       else if (c === "{") depth++;
       else if (c === "}" && --depth === 0) {
-        try {
-          const v = JSON.parse(text.slice(start, i + 1));
-          if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, unknown>;
-        } catch {
-          // not JSON: try the next opening brace
-        }
+        end = i;
         break;
       }
     }
+    if (end === -1) {
+      // a stray brace: try the next one, but only a few times so hostile text stays linear
+      if (++unclosed > 20) return null;
+      start = text.indexOf("{", start + 1);
+      continue;
+    }
+    try {
+      const v = JSON.parse(text.slice(start, end + 1));
+      if (v && typeof v === "object" && !Array.isArray(v) && "display_name" in v) return v as Record<string, unknown>;
+    } catch {
+      // not JSON
+    }
+    start = text.indexOf("{", end + 1);
   }
   return null;
 }
@@ -407,11 +425,13 @@ function PasteProfile({ profileId, onSent }: { profileId: string; onSent: () => 
       onSent();
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 422
-          ? "That profile is missing something. It needs display_name, headline, summary, wants and offers. Ask your assistant to fix it and paste the new answer."
-          : e instanceof Error
-            ? e.message
-            : "Could not send your profile.",
+        e instanceof ApiError && e.status === 429
+          ? "Wait a few seconds and send it again."
+          : e instanceof ApiError && e.status === 422
+            ? "That profile was not accepted: a field is missing or too long. It needs display_name, headline, summary, wants and offers, with each item under 2000 characters. Ask your assistant to fix it and paste the new answer."
+            : e instanceof Error
+              ? e.message
+              : "Could not send your profile.",
       );
     } finally {
       setBusy(false);
