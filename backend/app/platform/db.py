@@ -10,7 +10,7 @@ import time
 logger = logging.getLogger(__name__)
 
 SCHEMA_VERSION = "1"
-DERIVED_TABLES = ("cards", "card_cache")
+DERIVED_TABLES = ("cards", "card_cache", "pair_cache")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS results       (id TEXT PRIMARY KEY, json TEXT NOT NUL
 CREATE TABLE IF NOT EXISTS intros        (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS edit_tokens   (id TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS card_cache (person_hash TEXT PRIMARY KEY, json TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pair_cache (key TEXT PRIMARY KEY, a_id TEXT NOT NULL, b_id TEXT NOT NULL,
+    conversation TEXT NOT NULL, verdict TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, person_id TEXT NOT NULL, status TEXT NOT NULL, started_at TEXT NOT NULL,
     finished_at TEXT, duration_ms INTEGER, k INTEGER, with_nova INTEGER, candidates INTEGER NOT NULL DEFAULT 0,
     conversations INTEGER NOT NULL DEFAULT 0, matches INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0,

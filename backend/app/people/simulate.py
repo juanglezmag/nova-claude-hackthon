@@ -26,6 +26,7 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from app.contracts import DEFAULT_EVENT, Person
+from app.people.scrub import scrub_contact
 
 log = logging.getLogger(__name__)
 
@@ -177,10 +178,10 @@ def to_person(sim: SimulatedProfile, index: int) -> Person:
     return Person(
         id=f"S{index:03d}",
         source="simulated",
-        display_name=sim.display_name.strip(),
-        headline=sim.headline.strip(),
+        display_name=scrub_contact(sim.display_name),
+        headline=scrub_contact(sim.headline),
         city=DEFAULT_EVENT.city,
-        cv_text=sim.cv_text.strip(),
+        cv_text=scrub_contact(sim.cv_text),
         interests=[x.strip() for x in sim.interests if x.strip()],
         offers=[x.strip() for x in sim.offers if x.strip()],
         extra={"derived_from": "nova", "seniority": sim.seniority, "sector": sim.sector, "trayectoria": sim.trayectoria},

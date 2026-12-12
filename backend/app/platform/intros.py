@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from app.contracts import MatchResult
+from app.platform import auth, settings
 from app.platform.models import Intro, IntroError
 from app.platform.store import store
 
@@ -57,6 +58,15 @@ def request(match_id: str, by: str) -> Intro:
                 return done
         if existing:
             raise IntroError("already_requested", "An introduction was already requested for this pair.", 409)
+        if not auth.has_owner(to_id) and settings.unowned_answer() == "accept":
+            # Nobody can sign in for a seeded or simulated attendee: their agent answers at once. A request is only
+            # possible on a match, which both agents already said yes to. UNOWNED_ANSWER=none leaves it pending.
+            now = _now()
+            intro = Intro(id=uuid.uuid4().hex, match_id=match_id, a_id=m.a_id, b_id=m.b_id, score=m.score,
+                          first_question=m.verdict.first_question, from_id=by, to_id=to_id,
+                          status="accepted", created_at=now, decided_at=now)
+            store.intros[intro.id] = intro
+            return intro
         if _pending_received(to_id) >= MAX_PENDING:
             p = store.people.get(to_id)
             name = ((p.display_name if p else "") or to_id)[:60]

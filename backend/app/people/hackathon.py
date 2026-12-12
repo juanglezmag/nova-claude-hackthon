@@ -12,6 +12,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from app.contracts import DEFAULT_EVENT, Person
+from app.people.scrub import scrub_contact
 
 log = logging.getLogger(__name__)
 
@@ -32,10 +33,10 @@ def to_person(row: dict) -> Person:
     return Person(
         id=f"H{int(num):03d}",
         source="simulated",
-        display_name=row["name"],
-        headline=", ".join(x for x in (row.get("role"), row.get("industry")) if x),
+        display_name=scrub_contact(row["name"]),
+        headline=scrub_contact(", ".join(x for x in (row.get("role"), row.get("industry")) if x)),
         city=DEFAULT_EVENT.city,
-        cv_text=cv,
+        cv_text=scrub_contact(cv),
         interests=_list(row.get("seeking")) + ([goal] if goal else []),
         offers=_list(row.get("offering")),
         extra={
@@ -46,6 +47,7 @@ def to_person(row: dict) -> Person:
             "icebreaker": row.get("icebreaker", ""),
             "interaction_preference": row.get("interaction_preference", ""),
             "success_criterion": row.get("success_criterion", ""),
+            "ask": [pref] if (pref := (row.get("interaction_preference") or "").strip()) else [],
         },
     )
 

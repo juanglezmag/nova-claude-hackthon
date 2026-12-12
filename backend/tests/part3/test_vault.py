@@ -53,9 +53,37 @@ def _card(pid="R153"):
 def test_put_card_replaces_and_keeps_employers():
     seeded = vault.get("R153").employer_ids
     e = vault.put_card(_card(), "pub")
-    assert [s.id for s in e.secrets] == ["a", "c"] and [a.id for a in e.ask] == ["b"]
+    assert [s.id for s in e.secrets] == ["a", "c", "job_change"] and [a.id for a in e.ask] == ["b"]  # seeded secret kept
     assert e.do_not_tell == ["not them"] and e.employer_ids == seeded and e.public_text == "pub"
     assert vault.put_card(_card(), "pub", ["E1"]).employer_ids == ["E1"]
+
+
+def test_put_card_keeps_seeded_secrets_and_their_markers():
+    seeded = {s.id: s for s in vault.get("R153").secrets}
+    assert "job_change" in seeded
+    card = InterviewCard(person_id="R153", items=[
+        CardItem(id="new", tier="secret", category="goal", text="n", markers=["nm"], evidence=[Evidence(quote="q")])])
+    e = vault.put_card(card, "pub")
+    by_id = {s.id: s for s in e.secrets}
+    assert set(by_id) == {"new", *seeded} and by_id["job_change"].markers == seeded["job_change"].markers
+    same_id = InterviewCard(person_id="R153", items=[
+        CardItem(id="job_change", tier="secret", category="goal", text="replaced", markers=["rep"])])
+    e = vault.put_card(same_id, "pub")
+    assert [s.text for s in e.secrets if s.id == "job_change"] == ["replaced"]  # same id: the card wins
+
+
+def test_empty_card_never_wipes_the_entry():
+    before = vault.get("R153")
+    e = vault.put_card(InterviewCard(person_id="R153", items=[]), "")
+    assert e.secrets == before.secrets and e.ask == before.ask and e.public_text == before.public_text
+    assert vault.get("R153").secrets == before.secrets
+
+
+def test_put_card_keeps_exclusion_markers():
+    card = InterviewCard(person_id="L9", items=[
+        CardItem(id="x", tier="secret", category="exclusion", text="nobody from Acme", markers=["acme", " ", "acme"])])
+    e = vault.put_card(card, "pub")
+    assert e.do_not_tell == ["nobody from Acme"] and e.do_not_tell_markers == ["acme"]
 
 
 def test_put_card_for_new_person_creates_entry():

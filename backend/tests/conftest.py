@@ -4,6 +4,7 @@ import os
 os.environ["MOCK_PARTS"] = "all"
 os.environ["DB_PATH"] = ":memory:"
 os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["PAIR_CACHE"] = "0"          # tests of the pair cache turn it on themselves (test_pair_cache.py)
 os.environ.pop("FAKE_NOVA", None)
 os.environ.pop("MOCK_LLM", None)
 

@@ -243,3 +243,27 @@ def test_card_fields_capped(monkeypatch, shortlist):
     fake = install(monkeypatch, picks=[])
     shortlist(card("ME"), [card("B", summary="s" * 5000)], k=1)
     assert "s" * 501 not in fake.prompts[0]
+
+
+def test_exclusion_marker_excludes_live_signup_by_headline(monkeypatch, shortlist, people_cleanup):
+    put("ME")
+    vault._entries["ME"].do_not_tell_markers = ["acme"]
+    vault._entries["ME"].do_not_tell = ["nobody from Acme"]
+    _person("LIVE", "Lu Diaz", headline="PM at Acme")
+    _person("SON", "Sam Acmeson", headline="PM at Acmeson")
+    install(monkeypatch, picks=[("LIVE", 0.9, "x"), ("SON", 0.8, "y")])
+    out = shortlist(card("ME"), [card("LIVE", summary="Product manager"), card("SON", summary="Product manager")], k=5)
+    assert [c.person_id for c in out] == ["SON"]  # word boundary: "Acmeson" is not "acme"
+    # the other direction: the live sign-up's own markers against my summary
+    install(monkeypatch, picks=[("ME", 0.9, "x")])
+    assert shortlist(card("SON"), [card("ME", summary="Engineer")], k=5)
+    put("SON")
+    vault._entries["SON"].do_not_tell_markers = ["engineer"]
+    assert shortlist(card("SON"), [card("ME", summary="Engineer")], k=5) == []
+
+
+def test_short_exclusion_markers_are_ignored(monkeypatch, shortlist):
+    put("ME")
+    vault._entries["ME"].do_not_tell_markers = ["ai"]
+    install(monkeypatch, picks=[("B", 0.9, "x")])
+    assert [c.person_id for c in shortlist(card("ME"), [card("B", summary="AI engineer")], k=5)] == ["B"]

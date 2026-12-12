@@ -137,3 +137,22 @@ def test_validate_does_not_mutate_input():
     before = card.model_dump()
     validate_card(card, ["cambiar de trabajo"])
     assert card.model_dump() == before
+
+
+def test_forced_secret_gets_matched_patterns_as_markers():
+    it = item("public", "goal", "Quiere cambiar de trabajo y subir el sueldo", quote="quiero cambiar de trabajo")
+    it.markers = ["job hunt"]
+    out = validate_card(make_card([it]), ["Quiero cambiar de trabajo"]).items[0]
+    assert out.tier == "secret" and out.markers == ["job hunt", "cambiar de trabajo", "sueldo"]
+
+
+def test_non_sensitive_item_gets_no_pattern_markers():
+    it = item("public", "goal", "Meet sales leaders", quote="meet sales leaders")
+    it.markers = ["sales"]
+    assert validate_card(make_card([it]), ["meet sales leaders"]).items[0].markers == ["sales"]
+
+
+def test_short_and_duplicate_markers_are_dropped():
+    it = item("secret", "exclusion", "Nobody from Acme", quote="nobody from acme")
+    it.markers = ["AI", " x ", "!!", "acme", "ACME.", "ac"]
+    assert validate_card(make_card([it]), ["Nobody from Acme"]).items[0].markers == ["acme"]

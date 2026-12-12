@@ -119,11 +119,80 @@ def seed() -> None:
 VERDICT_PUBLIC = runlog.VERDICT_PUBLIC
 
 
+def _is_live(card) -> bool:
+    """A profile someone signed up with: its pair never comes back (its card is new), so its text is not kept."""
+    person = store.people.get(card.person_id)
+    return person is not None and person.source == "live"
+
+
 def _public_verdict(v) -> dict:
     """What the live stream may carry of a verdict (Part 3 decision, #47 and PR #60). Never `evidence` (quotes) or
     `dealbreaker_hit`. `outcome` is included once the contract has it."""
     d = v.model_dump()
     return {k: d[k] for k in VERDICT_PUBLIC if k in d}
+
+
+def _public_candidate(c) -> dict:
+    """The shortlist event carries no `why`: Part 3 writes it with the model reading the candidate's vault secrets."""
+    return {"person_id": c.person_id, "prefilter_score": c.prefilter_score}
+
+
+def _fallback_verdict(conv, v) -> bool:
+    """A conversation shorter than Part 2's own minimum or a judge that fell back after an error (0 and 0, no
+    reasons) is not worth replaying. A normal early stop at 2 or 3 turns is a result and is cached."""
+    return len(conv.turns) < MIN_CACHED_TURNS or (v.value_for_a == 0 and v.value_for_b == 0 and not v.reasons)
+
+
+MIN_CACHED_TURNS = 2        # = agents.conversation.MIN_TURNS: below it converse already treats a cut as an error
+
+def _env_int(name: str, default: int, low: int = 1) -> int:
+    try:
+        return max(low, int(os.getenv(name, str(default))))
+    except ValueError:
+        return default
+
+
+# Nova warm-ups waiting at once; extra ones are skipped, never queued. This bounds the rate of new searches (a
+# search keeps running in Part 1 after its wait ends), not Part 1's own concurrency.
+WARM_MAX = _env_int("NOVA_WARM_MAX", 2)
+WARM_TTL_S = _env_int("NOVA_WARM_TTL_S", 3600)     # after this a query may be warmed again (Part 1's cache expires)
+WARM_KEEP = 500                                     # remembered queries at most (POST /profiles has no token)
+_warm_slots = threading.BoundedSemaphore(WARM_MAX)
+_warmed: dict[str, float] = {}
+_warm_lock = threading.Lock()
+
+
+def warm_nova(card: AgentCard) -> bool:
+    """Warms Part 1's Nova cache with the same query a run would make, in a daemon thread. At most WARM_MAX at once
+    (POST /profiles has no token, so this must not open unbounded searches); a query already warmed is skipped.
+    Returns whether a warm-up started. Never raises."""
+    query = " ".join(card.wants).strip()
+    if not query:
+        return False
+    with _warm_lock:
+        at = _warmed.get(query)
+        if at is not None and time.monotonic() - at < WARM_TTL_S:
+            return False
+        if not _warm_slots.acquire(blocking=False):
+            return False
+        if len(_warmed) >= WARM_KEEP:
+            _warmed.pop(next(iter(_warmed)))           # oldest first
+        _warmed[query] = time.monotonic()
+
+    def target() -> None:
+        found = False
+        try:
+            found = bool(people.search_nova(query, limit=NOVA_OUTSIDE))
+        except Exception:
+            logger.exception("nova warm-up failed for %s", card.person_id)
+        finally:
+            if not found:                              # search_nova gives [] on failure or timeout: not warmed
+                with _warm_lock:
+                    _warmed.pop(query, None)
+            _warm_slots.release()
+
+    threading.Thread(target=target, daemon=True, name="nova-warm").start()
+    return True
 
 
 def _public_result(r) -> dict:
@@ -242,7 +311,11 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         with lock:
             results = sorted(got.values(), key=lambda r: (r.is_match, r.score), reverse=True)
             errors = errors_base + sum(1 for v in outcome.values() if v == "error")
-            store.results[person_id] = results
+            if results or not errors:
+                store.results[person_id] = results
+            else:    # only errors: keep the last good results. Old results beat an empty demo screen; the stream
+                     # still says matches 0, and /matches returns the earlier list.
+                store.results.setdefault(person_id, [])
             matches = sum(r.is_match for r in results)
             log(runlog.end, "done", conversations=len(results), errors=errors, matches=matches)
             if not closed:
@@ -274,7 +347,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         error(None, "shortlist", e)
         return finish(errors + 1)
     log(runlog.candidates, len(cands))
-    safe_emit(RunEvent(type="shortlist", data={"candidates": [c.model_dump() for c in cands], "outside": outside}))
+    safe_emit(RunEvent(type="shortlist", data={"candidates": [_public_candidate(c) for c in cands], "outside": outside}))
 
     def task(c) -> None:
         """Ends with one result or one error for the candidate, or with nothing if the run was cancelled or abandoned."""
@@ -292,31 +365,57 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             other = store.cards[cid]
 
             def on_turn(t):
-                if abandoned.is_set() or stale.is_set():
-                    raise ConversationCancelled(cid)
-                if not cancelled():
-                    safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
+                if abandoned.is_set() or stale.is_set() or cancelled():
+                    raise ConversationCancelled(cid)      # stop calling Claude, not only stop emitting (ask #109)
+                safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
 
-            try:
-                conv, u = _call_part(agents.converse, part_t(), me, other, on_turn=on_turn)
-            except PartTimeout:
-                stale.set()
-                raise
-            if stop():
-                return
-            log(runlog.stage, "converse", _ms(t0), cid, model=conv.model or u.model,
-                input_tokens=u.input_tokens or conv.input_tokens, output_tokens=u.output_tokens or conv.output_tokens)
-            store.conversations[conv.id] = conv
-            stage = stage_of[cid] = "judge"
-            t0 = time.perf_counter()
-            try:
-                v, u = _call_part(matching.judge, part_t(), conv, me, other)
-            except PartTimeout:
-                stale.set()
-                raise
-            if stop():
-                return
-            log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
+            key, hit = None, None
+            try:                                 # reading the cache never takes the candidate down: a miss goes live
+                key = cache.pair_key(me, other, settings.max_turns())
+                hit = cache.get_pair(key)
+            except Exception:
+                logger.exception("pair cache read failed (run=%s, with=%s)", run_id, cid)
+            if hit:                              # pair cache: replay the saved turns, no call to converse or judge
+                conv, v = hit
+                conv = conv.model_copy(update={"id": "conv_" + uuid.uuid4().hex})   # own id: no clash between runs
+                delay = settings.replay_turn_delay_s()
+                for t in conv.turns:
+                    if stop():
+                        return
+                    on_turn(t)
+                    if delay:
+                        abandoned.wait(delay)
+                if stop():
+                    return
+                log(runlog.stage, "converse", _ms(t0), cid, model=runlog.CACHED)
+                store.conversations[conv.id] = conv
+                log(runlog.stage, "judge", 0, cid, model=runlog.CACHED)
+            else:
+                try:
+                    conv, u = _call_part(agents.converse, part_t(), me, other, max_turns=settings.max_turns(), on_turn=on_turn)
+                except PartTimeout:
+                    stale.set()
+                    raise
+                if stop():
+                    return
+                log(runlog.stage, "converse", _ms(t0), cid, model=conv.model or u.model,
+                    input_tokens=u.input_tokens or conv.input_tokens, output_tokens=u.output_tokens or conv.output_tokens)
+                store.conversations[conv.id] = conv
+                stage = stage_of[cid] = "judge"
+                t0 = time.perf_counter()
+                try:
+                    v, u = _call_part(matching.judge, part_t(), conv, me, other)
+                except PartTimeout:
+                    stale.set()
+                    raise
+                if stop():
+                    return
+                log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
+                try:
+                    if key is not None and not _is_live(me) and not _is_live(other) and not _fallback_verdict(conv, v):
+                        cache.put_pair(key, conv, v)     # only a conversation that finished and was judged in time
+                except Exception:
+                    logger.exception("pair cache write failed (run=%s)", run_id)
             safe_emit(RunEvent(type="verdict", data={**_public_verdict(v), "with": cid}))
             stage = stage_of[cid] = "decide"
             t0 = time.perf_counter()

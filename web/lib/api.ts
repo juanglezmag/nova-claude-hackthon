@@ -1,6 +1,8 @@
 // Every call to the backend lives here, so a route change touches one file.
 // Contract: backend/app/main.py and backend/app/contracts.py on main.
 
+import { getEditToken } from "@/lib/edit-token";
+
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8765").replace(/\/+$/, "");
 
 // ---------- Types ----------
@@ -42,12 +44,29 @@ export interface CreateProfileInput {
 
 export interface CreatedProfile {
   profileId: string;
+  /** Proves this device owns the profile. Returned once, at signup. */
+  editToken: string;
   card: AgentCard;
+}
+
+export interface IntroResult {
+  transcript: string;
+  style: string;
+  highlights: string[];
 }
 
 export interface Candidate {
   person_id: string;
   prefilter_score: number;
+  /** The stream no longer sends it. */
+  why?: string;
+}
+
+/** A real Nova member worth knowing. They have no agent: nobody spoke for them, and nobody does. */
+export interface OutsideItem {
+  person_id: string;
+  display_name: string;
+  headline: string;
   why: string;
 }
 
@@ -61,7 +80,8 @@ export interface Verdict {
   b_id: string;
   value_for_a: number;
   value_for_b: number;
-  dealbreaker_hit: boolean;
+  /** The backend no longer sends this; do not show it. */
+  dealbreaker_hit?: boolean;
   evidence: string[];
   first_question: string;
   reasons: string[];
@@ -87,23 +107,82 @@ export interface Conversation {
 }
 
 export type RunEvent =
-  | { type: "shortlist"; candidates: Candidate[] }
+  | { type: "shortlist"; candidates: Candidate[]; outside: OutsideItem[] }
   | { type: "turn"; with: string; turn: Turn }
   | { type: "verdict"; with: string; verdict: Verdict }
   | { type: "result"; with: string; result: MatchResult }
   | { type: "error"; with: string | null; stage: string; message: string }
   | { type: "done"; matches: number; errors: number };
 
+export type IntroStatus = "requested" | "accepted" | "declined";
+
+/** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
+export interface Intro {
+  id: string;
+  other_id: string;
+  other_name: string;
+  direction: "sent" | "received";
+  status: IntroStatus;
+  created_at: string;
+  decided_at: string | null;
+  match_id?: string; // sent and pending, or accepted
+  headline?: string | null; // accepted only
+  score?: number; // accepted only
+  first_question?: string; // accepted, and only for the side the match was computed for
+  can_reveal?: boolean; // accepted only: false when the other side is a seeded or simulated attendee
+  revealed_by_you?: SharedItem[]; // accepted only: your secrets you chose to show them
+  revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you
+}
+
+export type Tier = "public" | "ask" | "secret";
+export type ItemCategory = "goal" | "offer" | "constraint" | "exclusion" | "timing" | "contact" | "background" | "other";
+
+export interface CardItem {
+  id: string;
+  tier: Tier;
+  category: ItemCategory;
+  text: string;
+  markers: string[];
+  evidence: { quote: string }[];
+}
+
+/** What the interview wrote about a person. `secret` items exist only on the review screen. */
+export interface InterviewCard {
+  person_id: string;
+  language: "es" | "en";
+  headline: string;
+  items: CardItem[];
+}
+
+export interface VoiceSession {
+  url: string;
+  token: string;
+  room: string;
+}
+
+export interface SharedItem {
+  id: string;
+  category: ItemCategory;
+  text: string;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code: string = "",
   ) {
     super(message);
   }
 }
 
 // ---------- Helpers ----------
+
+/** Init for a call made as `profileId`: sends its edit token when this device has one. */
+function asOwner(profileId: string, init: RequestInit = {}): RequestInit {
+  const token = getEditToken(profileId);
+  return token ? { ...init, headers: { ...init.headers, "X-Edit-Token": token } } : init;
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -113,15 +192,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);
   }
   if (!res.ok) {
+    // FastAPI puts errors in `detail`: a string, or {code, message} for intro errors.
     let detail = "";
+    let code = "";
     try {
       const body = await res.json();
-      detail = typeof body?.detail === "string" ? body.detail : "";
+      if (typeof body?.detail === "string") detail = body.detail;
+      else if (body?.detail && typeof body.detail === "object") {
+        detail = typeof body.detail.message === "string" ? body.detail.message : "";
+        code = typeof body.detail.code === "string" ? body.detail.code : "";
+      }
     } catch {
       // body was not JSON
     }
-    const msg = res.status === 404 ? "Not found." : detail || `Request failed (${res.status}).`;
-    throw new ApiError(msg, res.status);
+    // Intro errors (with a code) carry a message for people; FastAPI's own 404 text does not.
+    if (res.status === 403 && code === "not_owner") {
+      throw new ApiError("This profile was created on another device. Open it there, or create a new profile here.", 403, code);
+    }
+    const msg = code && detail ? detail : res.status === 404 ? "Not found." : detail || `Request failed (${res.status}).`;
+    throw new ApiError(msg, res.status, code);
   }
   return (await res.json()) as T;
 }
@@ -151,33 +240,160 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   form.append("offers", input.offers.join(", "));
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
-  const body = await request<{ profile_id: string; card: AgentCard }>("/profiles", {
+  const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>("/profiles", {
     method: "POST",
     body: form,
   });
-  return { profileId: body.profile_id, card: body.card };
+  return { profileId: body.profile_id, editToken: body.edit_token, card: body.card };
+}
+
+/** Voice or video intro: the server transcribes it and rebuilds the agent card. */
+export async function addIntro(profileId: string, media: Blob, filename: string): Promise<{ intro: IntroResult; card: AgentCard }> {
+  const form = new FormData();
+  form.append("media", media, filename);
+  return request<{ intro: IntroResult; card: AgentCard }>(`/profiles/${encodeURIComponent(profileId)}/intro`, asOwner(profileId, {
+    method: "POST",
+    body: form,
+  }));
+}
+
+/** The agent card of a profile. A 404 means the server does not know this profile (for example after a restart). */
+export function getCard(profileId: string): Promise<AgentCard> {
+  return request<AgentCard>(`/profiles/${encodeURIComponent(profileId)}/card`, asOwner(profileId));
 }
 
 export function getMatches(profileId: string): Promise<MatchResult[]> {
-  return request<MatchResult[]>(`/profiles/${encodeURIComponent(profileId)}/matches`);
+  return request<MatchResult[]>(`/profiles/${encodeURIComponent(profileId)}/matches`, asOwner(profileId));
 }
 
 export function getConversation(conversationId: string): Promise<Conversation> {
   return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`);
 }
 
+// ---------- Interview ----------
+// All owner-only: `profileId` is the person being interviewed and sends its edit token.
+
+function postJson<T>(path: string, profileId: string, body?: unknown): Promise<T> {
+  return request<T>(path, asOwner(profileId, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }));
+}
+
+export function startInterview(profileId: string): Promise<{ interview_id: string; question: string }> {
+  return postJson("/interviews", profileId, { person_id: profileId, language: "en" });
+}
+
+export function sendTurn(profileId: string, iid: string, text: string): Promise<{ question: string; can_end: boolean }> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/turns`, profileId, { text });
+}
+
+/** A 503 means voice is not available: the caller falls back to text. */
+export function startVoice(profileId: string, iid: string): Promise<VoiceSession> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/voice`, profileId);
+}
+
+/** A 503 means the card writer failed and nothing was lost: call again. */
+export function finishInterview(profileId: string, iid: string): Promise<InterviewCard> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/finish`, profileId);
+}
+
+export function confirmInterview(profileId: string, iid: string, card: InterviewCard): Promise<{ public: SharedItem[]; ask: SharedItem[] }> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/confirm`, profileId, card);
+}
+
+// ---------- Double yes ----------
+// The match id is the match's conversation_id. `by` is the profile acting.
+
+function introCall(path: string, by: string): Promise<Intro> {
+  return request<Intro>(path, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by }),
+  }));
+}
+
+export function requestIntro(matchId: string, by: string): Promise<Intro> {
+  return introCall(`/matches/${encodeURIComponent(matchId)}/request`, by);
+}
+
+export function acceptIntro(introId: string, by: string): Promise<Intro> {
+  return introCall(`/intros/${encodeURIComponent(introId)}/accept`, by);
+}
+
+export function declineIntro(introId: string, by: string): Promise<Intro> {
+  return introCall(`/intros/${encodeURIComponent(introId)}/decline`, by);
+}
+
+export function getIntros(profileId: string): Promise<Intro[]> {
+  return request<Intro[]>(`/profiles/${encodeURIComponent(profileId)}/intros`, asOwner(profileId));
+}
+
+// ---------- Reveal after a double yes ----------
+
+/** Your own secrets from the interview, to tick which ones to show after a double yes. */
+export function getRevealOptions(profileId: string): Promise<SharedItem[]> {
+  return request<SharedItem[]>(`/profiles/${encodeURIComponent(profileId)}/reveal-options`, asOwner(profileId));
+}
+
+/** Replaces what `by` shows the other side of this intro. 409 `no_person`: nobody can read it. */
+export function revealToIntro(introId: string, by: string, revealedItemIds: string[]): Promise<Intro> {
+  return request<Intro>(`/intros/${encodeURIComponent(introId)}/reveal`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by, revealed_item_ids: revealedItemIds }),
+  }));
+}
+
 export interface RunHandlers {
   onEvent: (ev: RunEvent) => void;
-  /** The connection dropped before `done`. The stream is closed; it is not retried. */
+  /** Called once per server event received, so a reconnect can ask for the ones after it. */
+  onReceived?: () => void;
+  /** The connection dropped before `done`. The stream is closed; the caller decides whether to reconnect. */
   onConnectionError: () => void;
 }
 
 /**
- * Starts a matching run and streams its events. Returns a function that closes the stream.
- * The stream is closed on `done`: an open EventSource would reconnect and start another run.
+ * Starts the run of a profile, or joins the one in flight. Call it once per visit:
+ * to follow the run again afterwards use `streamRun` with the same `runId`.
  */
-export function streamRun(profileId: string, handlers: RunHandlers): () => void {
-  const es = new EventSource(`${API_URL}/profiles/${encodeURIComponent(profileId)}/run`);
+export async function startRun(profileId: string): Promise<string> {
+  try {
+    const r = await request<{ run_id: string }>(`/profiles/${encodeURIComponent(profileId)}/runs`, { method: "POST" });
+    return r.run_id;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 429) {
+      throw new ApiError("Too many runs right now, try again in a minute.", 429);
+    }
+    throw e;
+  }
+}
+
+/** Outside text comes from a third-party service: keep plain strings only, drop anything else. */
+function readOutside(v: unknown): OutsideItem[] {
+  if (!Array.isArray(v)) return [];
+  const str = (x: unknown) => (typeof x === "string" ? x : "");
+  // `why` arrives as a string or a list of strings.
+  const why = (x: unknown) => (Array.isArray(x) ? x.filter((w) => typeof w === "string").join(". ") : str(x));
+  return v
+    .filter((o): o is Record<string, unknown> => !!o && typeof o === "object")
+    .map((o) => ({ person_id: str(o.person_id), display_name: str(o.display_name), headline: str(o.headline), why: why(o.why) }))
+    .filter((o) => o.person_id && o.display_name);
+}
+
+/** Whether the server still knows this run. 404 after a restart: the caller starts a new one. */
+export async function getRun(runId: string): Promise<void> {
+  await request<unknown>(`/runs/${encodeURIComponent(runId)}`);
+}
+
+/**
+ * Streams the events of a run, skipping the first `after` ones (those already received).
+ * Returns a function that closes the stream. The stream is closed on `done` and on a connection error:
+ * an open EventSource would reconnect by itself, without `after`.
+ */
+export function streamRun(runId: string, after: number, handlers: RunHandlers): () => void {
+  const es = new EventSource(`${API_URL}/runs/${encodeURIComponent(runId)}/stream?after=${Math.max(0, Math.floor(after))}`);
   let finished = false;
   const close = () => {
     finished = true;
@@ -185,6 +401,7 @@ export function streamRun(profileId: string, handlers: RunHandlers): () => void 
   };
 
   const parse = (e: Event): Record<string, unknown> | null => {
+    handlers.onReceived?.();
     try {
       return JSON.parse((e as MessageEvent).data);
     } catch {
@@ -194,7 +411,7 @@ export function streamRun(profileId: string, handlers: RunHandlers): () => void 
 
   es.addEventListener("shortlist", (e) => {
     const d = parse(e);
-    if (d) handlers.onEvent({ type: "shortlist", candidates: (d.candidates as Candidate[]) ?? [] });
+    if (d) handlers.onEvent({ type: "shortlist", candidates: (d.candidates as Candidate[]) ?? [], outside: readOutside(d.outside) });
   });
   es.addEventListener("turn", (e) => {
     const d = parse(e);
