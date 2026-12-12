@@ -216,6 +216,31 @@ def test_accept_answers_200_when_the_email_fails(client, net, monkeypatch, fail)
     assert r.status_code == 200 and r.json()["status"] == "accepted"
 
 
+def test_crossed_request_is_the_double_yes_and_emails_both_sides(client, net, monkeypatch):
+    calls, _ = net
+    monkeypatch.setattr(match_email, "notify_match", lambda intro: match_email.send_match(intro))
+    setup()
+    store.intros.clear()
+    heads = {pid: {"X-Edit-Token": auth.new_token(pid)} for pid in ("ana", "bruno")}
+    first = client.post("/matches/m1/request", json={"by": "ana"}, headers=heads["ana"])
+    assert first.json()["status"] == "requested" and calls == []          # one yes only: no email
+    r = client.post("/matches/m1/request", json={"by": "bruno"}, headers=heads["bruno"])
+    assert r.status_code == 200 and r.json()["status"] == "accepted"
+    assert sorted(kw["json"]["to"][0] for kw in calls) == [ANA_ADDR, BRUNO_ADDR]
+
+
+def test_request_answers_200_when_the_email_raises(client, net, monkeypatch):
+    def boom(intro):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(match_email, "notify_match", boom)
+    setup()
+    store.intros.clear()
+    heads = {pid: {"X-Edit-Token": auth.new_token(pid)} for pid in ("ana", "bruno")}
+    client.post("/matches/m1/request", json={"by": "ana"}, headers=heads["ana"])
+    r = client.post("/matches/m1/request", json={"by": "bruno"}, headers=heads["bruno"])
+    assert r.status_code == 200 and r.json()["status"] == "accepted"
+
+
 def test_notify_runs_in_a_thread_and_never_raises(monkeypatch):
     import threading
     seen = []
