@@ -264,3 +264,27 @@ def test_timeout_cap_is_respected(monkeypatch):
         release.set()
     assert elapsed < 1.5
     assert list(out) == ["B"]
+
+
+# ---- forget (delete my profile) -----------------------------------------------------------------
+
+def test_forget_drops_both_sides_of_every_conversation_with_that_person():
+    other = Conversation(id="conv-2", a_id="C", b_id="D", turns=CONV.turns)
+    dbr.run_for(CONV, A, B, client=FakeClient())
+    dbr.run_for(other, A.model_copy(update={"person_id": "C"}), B.model_copy(update={"person_id": "D"}),
+                client=FakeClient())
+    assert dbr.forget("B") == 1
+    assert dbr.for_conversation("conv-1") == {} and dbr.last_usage("conv-1") == (0, 0)
+    assert set(dbr.for_conversation("conv-2")) == {"C", "D"}
+    assert dbr.forget("B") == 0
+
+
+def test_forget_finds_a_conversation_where_that_persons_own_side_failed():
+    def behave(kw):  # B's side fails, so only A's debrief (which is about B) is stored
+        if is_side(kw, B):
+            raise RuntimeError("boom")
+        return response(draft())
+
+    assert list(dbr.run_for(CONV, A, B, client=FakeClient(behave))) == ["A"]
+    assert dbr.forget("B") == 1
+    assert dbr.for_conversation("conv-1") == {}
