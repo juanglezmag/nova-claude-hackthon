@@ -98,9 +98,17 @@ p{font-size:32px;line-height:1.4;text-wrap:pretty}
 .col .num{font-size:120px;line-height:1.05;letter-spacing:-3px;white-space:nowrap}.col .num small{font-size:48px;letter-spacing:0}
 .us .num{color:var(--mint)}.col p:last-child{margin-top:12px;font-size:36px}
 
-/* 5 closing */
-.end.cur{display:grid;place-items:center;padding:0;text-align:center}
-.end h1{font-size:200px;letter-spacing:-6px}
+/* 5 closing: the agents meet first, then the people walk in */
+.end.cur{display:flex;align-items:center;justify-content:space-between;padding:0 128px}
+.end h1{font-size:160px;letter-spacing:-5px;white-space:nowrap}
+.meet{flex:none;overflow:visible}
+.meet g{transition:transform .25s ease}
+.meet .a1{transform:translate(150px,0)}.meet .a2{transform:translate(582px,0)}
+.cur .meet .a1{transform:translate(296px,0);transition:transform .9s var(--ease) 1.3s}
+.cur .meet .a2{transform:translate(436px,0);transition:transform .9s var(--ease) 1.3s}
+.meet .g1{transform:translate(150px,92px) scale(0)}.meet .g2{transform:translate(582px,92px) scale(0)}
+.cur .meet .g1{transform:translate(344px,40px);transition:transform .95s var(--ease) .45s}
+.cur .meet .g2{transform:translate(388px,40px);transition:transform .95s var(--ease) .45s}
 
 /* chrome */
 #bar{position:fixed;left:0;bottom:0;height:6px;width:100%;background:var(--mint);transform-origin:left;transform:scaleX(0);transition:transform .5s var(--ease),background-color .6s}
@@ -166,6 +174,10 @@ p{font-size:32px;line-height:1.4;text-wrap:pretty}
 
 <section class="scene end" data-title="Closing" data-tint="mint" data-beats="0">
 <h1 data-split>Agents meet<br>before you do</h1>
+<svg class="meet" width="572" height="352" viewBox="90 0 552 340" role="img" aria-label="Two agents meet first. Then the two people meet.">
+<path d="M90 334h552" stroke="#0B0F0D" stroke-width="4"/>
+<g class="a1"><g><circle cx="0" cy="150" r="40" fill="#0B0F0D"/><path d="M-57 330v-58a57 57 0 0 1 114 0v58z" fill="#0B0F0D"/></g></g><g class="a2"><g><circle cx="0" cy="150" r="40" fill="#FDFEFC"/><path d="M-57 330v-58a57 57 0 0 1 114 0v58z" fill="#FDFEFC"/></g></g>
+<g class="g1"><circle r="22" fill="#0B0F0D"/></g><g class="g2"><circle r="22" fill="#FDFEFC"/></g></svg>
 </section>
 <div id="foot"><div id="dots"></div><span id="num"></span></div>
 </main>
