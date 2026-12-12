@@ -35,6 +35,8 @@ The code cannot edit or delete the stand: that still needs the stand's own key, 
 - Codes (about 60 bits) and sign-ins are stored as hashes. A sign-in lasts 7 days. After 20 wrong codes in a minute from
   one address, its next wrong codes get "too many"; a right code always works, so nobody can lock a team out.
 - The inbox reuses an event's lists for 3 seconds. Answers and erased candidates are read live.
+- The work email typed at sign-in is kept private on the intros that person handles (`Intro.recruiter_email`): the meeting
+  emails (reminders, cancel, contacts after the meeting) go to it. No row ever returns it.
 - The name is what the person typed: it helps the team, it does not prove who they are.
 - The recruiter's sign-in is saved apart from the attendee profile, so one laptop can play both sides.
 
@@ -45,11 +47,11 @@ The code cannot edit or delete the stand: that still needs the stand's own key, 
 | `GET /admin/events/{slug}/recruiter-codes` | organiser | Companies, their stands, whether they have a code, team names |
 | `POST /admin/events/{slug}/recruiter-codes` `{company}` | organiser | New code, shown once |
 | `DELETE /admin/events/{slug}/recruiter-codes?company=` | organiser | Stops the code and signs the team out |
-| `POST /recruiter/login` `{code, name}` | anyone with the code | Sign-in token, sent later as `X-Recruiter-Token` |
+| `POST /recruiter/login` `{code, name, email}` | anyone with the code | Sign-in token, sent later as `X-Recruiter-Token` |
 | `POST /recruiter/logout` | recruiter | Ends this sign-in |
 | `GET /recruiter/inbox` | recruiter | Company, stands, numbers and requests |
 | `POST /recruiter/intros/{id}/accept`, `/decline` | recruiter | Answers a request |
-| `POST /recruiter/intros/{id}/meeting`, `/meeting/confirm` | recruiter | Proposes or confirms a time |
+| `POST /recruiter/intros/{id}/meeting`, `/meeting/confirm`, `/meeting/cancel` | recruiter | Proposes, confirms or cancels a time |
 
 ## Not now
 

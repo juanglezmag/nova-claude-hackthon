@@ -79,7 +79,7 @@ def code(company: str = "Karumi") -> str:
 
 
 def sign_in(c: str, name: str = "Ana P") -> dict:
-    r = client.post("/recruiter/login", json={"code": c, "name": name})
+    r = client.post("/recruiter/login", json={"code": c, "name": name, "email": "ana@karumi.example"})
     assert r.status_code == 200, r.text
     return {"X-Recruiter-Token": r.json()["token"]}
 
@@ -123,7 +123,7 @@ def test_a_new_code_stops_the_old_one_and_signs_the_team_out():
     h = sign_in(old)
     new = code()
     assert client.get("/recruiter/inbox", headers=h).status_code == 401
-    assert client.post("/recruiter/login", json={"code": old, "name": "Ana"}).status_code == 401
+    assert client.post("/recruiter/login", json={"code": old, "name": "Ana", "email": "ana@karumi.example"}).status_code == 401
     h2 = sign_in(new)
     assert client.delete(CODES, params={"company": "Karumi"}, headers=AUTH).status_code == 204
     assert client.get("/recruiter/inbox", headers=h2).status_code == 401
@@ -134,8 +134,8 @@ def test_a_new_code_stops_the_old_one_and_signs_the_team_out():
 
 def test_wrong_code_name_and_missing_token():
     c = code()
-    assert client.post("/recruiter/login", json={"code": "KARUMI-AAAA-AAAA", "name": "Ana"}).status_code == 401
-    assert client.post("/recruiter/login", json={"code": c, "name": "   "}).status_code == 422
+    assert client.post("/recruiter/login", json={"code": "KARUMI-AAAA-AAAA", "name": "Ana", "email": "ana@karumi.example"}).status_code == 401
+    assert client.post("/recruiter/login", json={"code": c, "name": "   ", "email": "ana@karumi.example"}).status_code == 422
     assert client.get("/recruiter/inbox").status_code == 401
     assert client.get("/recruiter/inbox", headers={"X-Recruiter-Token": "nope"}).status_code == 401
 
@@ -155,12 +155,12 @@ def test_wrong_codes_are_counted_per_address_and_never_block_a_right_one(monkeyp
     def wrong(address: str) -> int:                       # the first entry is the caller's own claim: it must not count
         h = {"X-Forwarded-For": f"9.9.9.{wrong.n}, {address}"}
         wrong.n += 1
-        return client.post("/recruiter/login", json={"code": "X-1", "name": "Ana"}, headers=h).status_code
+        return client.post("/recruiter/login", json={"code": "X-1", "name": "Ana", "email": "ana@karumi.example"}, headers=h).status_code
 
     wrong.n = 0
     assert [wrong("1.1.1.1") for _ in range(5)] == [401, 401, 401, 429, 429]
     assert wrong("2.2.2.2") == 401                        # someone else's typo is just a typo
-    r = client.post("/recruiter/login", json={"code": c, "name": "Ana"}, headers={"X-Forwarded-For": "1.1.1.1"})
+    r = client.post("/recruiter/login", json={"code": c, "name": "Ana", "email": "ana@karumi.example"}, headers={"X-Forwarded-For": "1.1.1.1"})
     assert r.status_code == 200                           # same address, right code: in
     monkeypatch.setattr(recruiters, "WRONG_WINDOW_S", -1.0)
     assert wrong("1.1.1.1") == 401                        # the minute passed
@@ -169,7 +169,7 @@ def test_wrong_codes_are_counted_per_address_and_never_block_a_right_one(monkeyp
 def test_the_wrong_code_count_stays_small(monkeypatch):
     monkeypatch.setattr(recruiters, "WRONG_ADDRESSES", 5)
     for n in range(12):
-        client.post("/recruiter/login", json={"code": "X-1", "name": "Ana"}, headers={"X-Forwarded-For": f"1.1.1.{n}"})
+        client.post("/recruiter/login", json={"code": "X-1", "name": "Ana", "email": "ana@karumi.example"}, headers={"X-Forwarded-For": f"1.1.1.{n}"})
     assert list(recruiters._wrong) == [f"1.1.1.{n}" for n in range(7, 12)]
 
 

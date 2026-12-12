@@ -21,7 +21,7 @@ from app.platform.models import Intro, IntroError, Meeting
 from app.platform.store import store
 
 __all__ = ["Intro", "IntroError", "MAX_PENDING", "find_match", "request", "accept", "decline", "for_person",
-           "propose_meeting", "confirm_meeting"]
+           "propose_meeting", "confirm_meeting", "cancel_meeting"]
 
 MAX_PENDING = 4
 MAX_PENDING_STAND = 60
@@ -127,7 +127,7 @@ def request(match_id: str, by: str) -> Intro:
         return intro
 
 
-def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], name: str = "") -> Intro:
+def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], name: str = "", email: str = "") -> Intro:
     with _lock:
         intro = store.intros.get(intro_id)
         if intro is None:
@@ -136,16 +136,20 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], nam
             raise IntroError("wrong_side", "Only the person who received the request can answer it.", 403)
         if intro.status != "requested":
             raise IntroError("not_pending", f"This request is already {intro.status}.", 409)
-        intro = intro.model_copy(update={"status": status, "decided_at": _now(), "answered_by": name})
+        update = {"status": status, "decided_at": _now(), "answered_by": name}
+        if email and status == "accepted":
+            update["recruiter_email"] = email
+        intro = intro.model_copy(update=update)
         store.intros[intro_id] = intro
         if status == "accepted":
             _double_yes(by, intro.id)
         return intro
 
 
-def accept(intro_id: str, by: str, name: str = "") -> Intro:
-    """`name`: the recruiter who answers for a stand (shown to the candidate). Empty for a person answering themselves."""
-    return _decide(intro_id, by, "accepted", name)
+def accept(intro_id: str, by: str, name: str = "", email: str = "") -> Intro:
+    """`name`: the recruiter who answers for a stand (shown to the candidate). Empty for a person answering themselves.
+    `email`: that recruiter's work email, kept private on the intro for the meeting emails."""
+    return _decide(intro_id, by, "accepted", name, email)
 
 
 def decline(intro_id: str, by: str, name: str = "") -> Intro:
@@ -166,7 +170,7 @@ def _accepted_for(intro_id: str, by: str) -> Intro:
     return intro
 
 
-def propose_meeting(intro_id: str, by: str, at: datetime, place: str) -> Intro:
+def propose_meeting(intro_id: str, by: str, at: datetime, place: str, email: str = "") -> Intro:
     """Either side proposes (or changes) when and where. A change goes back to `proposed` for the other side.
     The agent of a seeded or simulated attendee confirms at once, as it accepts intros (UNOWNED_ANSWER)."""
     place = " ".join((place or "").split())
@@ -183,18 +187,18 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str) -> Intro:
         auto = _answers_alone(other, by)
         meeting = Meeting(at=at.astimezone(timezone.utc), place=place, proposed_by=by,
                           status="confirmed" if auto else "proposed", updated_at=now)
-        intro = intro.model_copy(update={"meeting": meeting})
+        intro = intro.model_copy(update={"meeting": meeting, **_with_email(email)})
         store.intros[intro_id] = intro
         return intro
 
 
-def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro:
+def confirm_meeting(intro_id: str, by: str, at: datetime | None = None, email: str = "") -> Intro:
     """The side that did not propose confirms. Confirming twice is fine; the proposer cannot confirm their own.
     `at` is the time the person saw: if the other side changed it meanwhile, 409 meeting_changed (nothing confirmed)."""
     with _lock:
         intro = _accepted_for(intro_id, by)
         m = intro.meeting
-        if m is None:
+        if m is None or m.status == "cancelled":
             raise IntroError("no_meeting", "Nobody has proposed a time yet.", 409)
         if m.proposed_by == by:
             raise IntroError("wrong_side", "The other person confirms the time you proposed.", 403)
@@ -202,9 +206,45 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro
             raise IntroError("meeting_changed", "The time changed while you were looking. Check it and confirm again.", 409)
         if m.status == "confirmed":
             return intro
-        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()})})
+        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()}),
+                                         **_with_email(email)})
         store.intros[intro_id] = intro
         return intro
+
+
+def _with_email(email: str) -> dict:
+    return {"recruiter_email": email} if email else {}
+
+
+def cancel_meeting(intro_id: str, by: str, email: str = "", now: datetime | None = None) -> Intro:
+    """Either side cancels (a proposed or a confirmed meeting). Cancelling twice is fine. The slot is free again.
+    When a candidate cancels a meeting with a company stand, the next candidate on the waitlist is offered the spot
+    (platform/waitlist.py); a recruiter cancelling, or two attendees, start nothing. The other side is told by email."""
+    with _lock:
+        intro = _accepted_for(intro_id, by)
+        m = intro.meeting
+        if m is None:
+            raise IntroError("no_meeting", "There is no meeting to cancel.", 409)
+        if m.status == "cancelled":
+            return intro
+        when = now or _now()
+        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "cancelled", "cancelled_by": by,
+                                                                        "updated_at": when}), **_with_email(email)})
+        store.intros[intro_id] = intro
+    log = logging.getLogger(__name__)
+    try:
+        from app import people
+        send = getattr(people, "send_cancelled", None)
+        if callable(send):
+            send(intro, by)
+    except Exception:
+        log.warning("cancel email not sent for intro %s", intro_id, exc_info=True)
+    try:
+        from app.platform import waitlist         # here: waitlist imports this module
+        waitlist.on_cancel(intro, by, when)
+    except Exception:
+        log.warning("waitlist did not start for intro %s", intro_id, exc_info=True)
+    return intro
 
 
 def for_person(pid: str) -> list[Intro]:

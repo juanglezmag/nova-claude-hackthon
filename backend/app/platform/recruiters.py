@@ -131,7 +131,7 @@ def _count_wrong(address: str) -> bool:
     return full
 
 
-def sign_in(code: str, name: str, address: str = "") -> tuple[str, RecruiterCode, RecruiterSession]:
+def sign_in(code: str, name: str, address: str = "", email: str = "") -> tuple[str, RecruiterCode, RecruiterSession]:
     with _lock:
         code_id = token_hash(_normal(code))
         found = store.recruiter_codes.get(code_id)
@@ -143,7 +143,7 @@ def sign_in(code: str, name: str, address: str = "") -> tuple[str, RecruiterCode
             if _expired(s):
                 store.recruiter_sessions.pop(k, None)
         token = secrets.token_urlsafe(32)
-        session = RecruiterSession(code_id=code_id, name=name, created_at=now())
+        session = RecruiterSession(code_id=code_id, name=name, email=email, created_at=now())
         store.recruiter_sessions[token_hash(token)] = session
         return token, found, session
 
@@ -155,6 +155,7 @@ class Recruiter(BaseModel):
     company: str
     name: str
     stands: list[str]
+    email: str = ""                                  # private: goes onto the intros this person handles, never into a row
 
 
 def current(x_recruiter_token: str | None = Header(None, max_length=200)) -> Recruiter:
@@ -164,7 +165,7 @@ def current(x_recruiter_token: str | None = Header(None, max_length=200)) -> Rec
     if s is None or code is None or events.record(code.slug) is None:
         raise HTTPException(401, detail={"code": "signed_out", "message": "Sign in again with your company code."})
     return Recruiter(session_id=sid, slug=code.slug, company=code.company, name=s.name,
-                     stands=_stands_of(code.slug, code.company))
+                     email=s.email, stands=_stands_of(code.slug, code.company))
 
 
 # ---- requests -------------------------------------------------------------------------------------------------------
@@ -244,7 +245,8 @@ def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
     if i.status == "accepted":
         meet = i.meeting
         row["meeting"] = None if meet is None else {"at": meet.at, "place": meet.place, "status": meet.status,
-                                                    "proposed_by_you": meet.proposed_by == sid}
+                                                    "proposed_by_you": meet.proposed_by == sid,
+                                                    "cancelled_by_you": meet.cancelled_by == sid}
         row["shared"] = intros.revealed(other, i.id)          # what the candidate chose to show this stand after the yes
     return row
 
@@ -256,6 +258,10 @@ class LoginBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     code: str = Field(min_length=1, max_length=60)
     name: str = Field(min_length=1, max_length=200)
+    email: str = Field(min_length=1, max_length=120)          # work email: the meeting emails go to it, never shown in a row
+
+
+EMAIL_RE = re.compile(r"^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;.]+$")
 
 
 @router.post("/recruiter/login")
@@ -263,7 +269,10 @@ def login(body: LoginBody, request: Request):
     name = mcp_server.public_line(body.name, MAX_NAME)        # candidates read it: one plain line
     if not name:
         raise HTTPException(422, detail={"code": "bad_name", "message": "Type your name."})
-    token, code, _ = sign_in(body.code, name, _address(request))
+    email = body.email.strip()
+    if not EMAIL_RE.fullmatch(email):
+        raise HTTPException(422, detail={"code": "bad_email", "message": "Type your work email."})
+    token, code, _ = sign_in(body.code, name, _address(request), email)
     return {"token": token, "company": code.company, "name": name}
 
 
@@ -296,7 +305,7 @@ def _act(iid: str, r: Recruiter, fn) -> dict:
 
 @router.post("/recruiter/intros/{iid}/accept")
 def accept(iid: str, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.accept(iid, sid, r.name))
+    return _act(iid, r, lambda sid: intros.accept(iid, sid, r.name, r.email))
 
 
 @router.post("/recruiter/intros/{iid}/decline")
@@ -311,7 +320,7 @@ class MeetingBody(BaseModel):
 
 @router.post("/recruiter/intros/{iid}/meeting")
 def propose(iid: str, body: MeetingBody, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.propose_meeting(iid, sid, body.at, body.place))
+    return _act(iid, r, lambda sid: intros.propose_meeting(iid, sid, body.at, body.place, r.email))
 
 
 class ConfirmBody(BaseModel):
@@ -320,7 +329,13 @@ class ConfirmBody(BaseModel):
 
 @router.post("/recruiter/intros/{iid}/meeting/confirm")
 def confirm(iid: str, body: ConfirmBody, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.confirm_meeting(iid, sid, body.at))
+    return _act(iid, r, lambda sid: intros.confirm_meeting(iid, sid, body.at, r.email))
+
+
+@router.post("/recruiter/intros/{iid}/meeting/cancel")
+def cancel(iid: str, r: Recruiter = Depends(current)):
+    """The company cancels. The candidate is told; no waitlist offer starts."""
+    return _act(iid, r, lambda sid: intros.cancel_meeting(iid, sid, r.email))
 
 
 # ---- organiser ------------------------------------------------------------------------------------------------------
