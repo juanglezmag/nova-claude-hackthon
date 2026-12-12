@@ -45,7 +45,7 @@ export function FairIntro({ slug, join = false }: { slug: string; join?: boolean
       <div className="py-8">
         <Steps />
       </div>
-      <FairCompanies stands={stands} people={people} />
+      <FairCompanies stands={stands} people={people} candidates={data.candidates} />
     </div>
   );
 }

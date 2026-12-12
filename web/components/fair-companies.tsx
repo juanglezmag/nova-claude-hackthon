@@ -16,6 +16,28 @@ function short(headline: string) {
   return headline.split(/[,.;]/)[0].trim();
 }
 
+/** Hackathon partners get their own logo; any other company a monogram. */
+const PARTNERS: { match: RegExp; logo: string; name: string }[] = [
+  { match: /\bnova\b/i, logo: "/partners/nova.svg", name: "Nova" },
+  { match: /\bkarumi\b/i, logo: "/partners/karumi.png", name: "Karumi" },
+  { match: /\bprosper\b/i, logo: "/partners/prosper.png", name: "Prosper" },
+  { match: /\b(claude|anthropic)\b/i, logo: "/partners/claude.svg", name: "Claude Community" },
+];
+function partner(company: string) {
+  return PARTNERS.find((p) => p.match.test(company));
+}
+
+const KIND_LABEL: Record<string, [string, string]> = {
+  student: ["Student", "students"],
+  hr: ["HR", "HR"],
+  engineering: ["Engineering", "engineers"],
+  data: ["Data", "data"],
+  product: ["Product", "product"],
+  design: ["Design", "design"],
+  sales: ["Sales", "sales"],
+  founder: ["Founder", "founders"],
+};
+
 /** Stands grouped by company, in the order the organiser listed them. A stand with no company is its own. */
 function byCompany(stands: Attendee[]): [string, Attendee[]][] {
   const groups = new Map<string, Attendee[]>();
@@ -26,56 +48,121 @@ function byCompany(stands: Attendee[]): [string, Attendee[]][] {
   return [...groups.entries()];
 }
 
-/** The companies with a stand at this event, as monogram tiles. People are counted, never listed. */
-export function FairCompanies({ stands, people }: { stands: Attendee[]; people: number }) {
+function NovaSeal({ compact = false }: { compact?: boolean }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#12b5a5]/40 bg-[#e8faf7] px-1.5 py-0.5 text-xs font-medium text-[#0b6b62]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/partners/nova.svg" alt="" className="h-3.5 w-3.5 rounded-[3px]" />
+      {compact ? "Nova" : "In Nova's network"}
+    </span>
+  );
+}
+
+function KindChip({ kind }: { kind?: string }) {
+  const label = kind && KIND_LABEL[kind]?.[0];
+  if (!label) return null;
+  return <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-xs text-neutral-600">{label}</span>;
+}
+
+/** Who has joined as a candidate, by kind: "5 students · 3 engineers · 2 HR". */
+function WhoIsHere({ candidates }: { candidates: Attendee[] }) {
+  const counts = new Map<string, number>();
+  for (const c of candidates) if (c.kind && KIND_LABEL[c.kind]) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
+  const nova = candidates.filter((c) => c.in_nova).length;
+  const parts = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${KIND_LABEL[k][1]}`);
+  if (!parts.length && !nova) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-600">
+      {parts.length > 0 && <span>{parts.join(" · ")}</span>}
+      {nova > 0 && (
+        <span className="inline-flex items-center gap-1.5">
+          <NovaSeal compact /> {nova} in Nova&rsquo;s network
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** The companies with a stand at this event: logo, the people at the stand, and the Nova fast track when it applies. */
+export function FairCompanies({ stands, people, candidates = [] }: { stands: Attendee[]; people: number; candidates?: Attendee[] }) {
   return (
     <section className="mx-[calc(50%-50vw)] border-t border-line pb-14 pt-10" aria-labelledby="companies-title">
       <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">
-          Companies at this fair
-        </h2>
-        <p className="text-[15px] text-neutral-500 tabular-nums">
-          {people} {people === 1 ? "candidate" : "candidates"} joined
-        </p>
-      </div>
-      {stands.length === 0 ? (
-        <p className="text-[15px] text-neutral-500">Stands are being set up.</p>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {byCompany(stands).map(([company, team], i) => (
-            <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
-              <div className="flex min-w-0 items-center gap-4">
-                <span
-                  aria-hidden
-                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-ink font-display text-base font-semibold text-white"
-                >
-                  {initials(company)}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight">{company}</p>
-                  <p className="mt-0.5 text-sm text-neutral-500 tabular-nums">Stand {i + 1}</p>
-                </div>
-              </div>
-              <ul className="divide-y divide-line border-y border-line">
-                {team.map((p) => (
-                  <li key={p.id} className="flex min-w-0 items-center gap-3 py-2.5">
-                    <Avatar name={p.name} />
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">
+              Companies at this fair
+            </h2>
+            <p className="text-[15px] text-neutral-500 tabular-nums">
+              {people} {people === 1 ? "candidate" : "candidates"} joined
+            </p>
+          </div>
+          <WhoIsHere candidates={candidates} />
+        </div>
+        {stands.length === 0 ? (
+          <p className="text-[15px] text-neutral-500">Stands are being set up.</p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {byCompany(stands).map(([company, team], i) => {
+              const p = partner(company);
+              const viaNova = team.filter((t) => t.in_nova);
+              return (
+                <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
+                  <div className="flex min-w-0 items-center gap-4">
+                    {p ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.logo} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-ink font-display text-base font-semibold text-white"
+                      >
+                        {initials(company)}
+                      </span>
+                    )}
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{p.name}</p>
-                      <p className="truncate text-sm text-neutral-500">{p.headline ? short(p.headline) : "At the stand"}</p>
+                      <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight">{company}</p>
+                      <p className="mt-0.5 text-sm text-neutral-500 tabular-nums">
+                        Stand {i + 1}
+                        {p && <span className="text-neutral-400"> · Hackathon partner</span>}
+                      </p>
                     </div>
-                  </li>
-                ))}
-              </ul>
-              <p className="inline-flex items-center gap-2 text-sm text-neutral-600">
-                <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
-                {team.length === 1 ? "1 agent ready to talk to yours" : `${team.length} agents ready to talk to yours`}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+                  </div>
+                  <ul className="divide-y divide-line border-y border-line">
+                    {team.map((t) => (
+                      <li key={t.id} className="flex min-w-0 items-center gap-3 py-2.5">
+                        <Avatar name={t.name} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{t.name}</p>
+                          <p className="truncate text-sm text-neutral-500">{t.headline ? short(t.headline) : "At the stand"}</p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
+                          <KindChip kind={t.kind} />
+                          {t.in_nova && <NovaSeal compact />}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  {viaNova.length > 0 ? (
+                    <p className="flex items-start gap-2 rounded-lg bg-[#e8faf7] px-3 py-2.5 text-sm text-[#0b4f48]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/partners/nova.svg" alt="" className="mt-0.5 h-4 w-4 shrink-0 rounded-[3px]" />
+                      <span>
+                        <span className="font-semibold">Fast track with Nova.</span> {viaNova[0].name.split(" ")[0]} is in Nova&rsquo;s
+                        network, so a double yes here arrives as a referral, not a cold intro.
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="inline-flex items-center gap-2 text-sm text-neutral-600">
+                      <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
+                      {team.length === 1 ? "1 agent ready to talk to yours" : `${team.length} agents ready to talk to yours`}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </section>
   );
@@ -96,6 +183,7 @@ export function useFair(slug?: string) {
         event: state.data[0],
         stands: state.data[1].filter((a) => a.is_stand),
         people: state.data[1].filter((a) => !a.is_stand).length,
+        candidates: state.data[1].filter((a) => !a.is_stand),
       }
     : null;
   return { ...state, data };

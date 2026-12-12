@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
-from app.platform import admin, auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
+from app.platform import admin, auth, cache, erase, events, intros, mcp_server, parts, pipeline, roles, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -98,16 +98,25 @@ def event():
 
 
 def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
-    stands = set(events.stand_ids(events.get(slug)))
+    rec = events.get(slug)
+    stands = set(events.stand_ids(rec))
     return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
-             "is_stand": p.id in stands, **({"company": c} if p.id in stands and (c := _company(p)) else {})}
+             "is_stand": p.id in stands, "kind": roles.kind(p.headline, p.extra), "in_nova": _in_nova(p, rec),
+             **({"company": c} if p.id in stands and (c := _company(p, rec)) else {})}
             for p in people_]
 
 
-def _company(p) -> str:
-    """The company a stand works for (Person.extra.company, set by the dataset or the organiser). Plain text, clipped."""
-    c = (p.extra or {}).get("company")
+def _company(p, rec=None) -> str:
+    """The company a stand works for: what the organiser set, else Person.extra.company from the dataset. Clipped."""
+    info = rec.stand_info.get(p.id) if rec else None
+    c = info.company if info and info.company else (p.extra or {}).get("company")
     return c.strip()[:80] if isinstance(c, str) else ""
+
+
+def _in_nova(p, rec=None) -> bool:
+    """In Nova's network: the organiser marked this stand person, or the dataset says so (Person.extra.in_nova)."""
+    info = rec.stand_info.get(p.id) if rec else None
+    return bool((info and info.in_nova) or (p.extra or {}).get("in_nova") is True)
 
 
 @app.get("/event/attendees")
