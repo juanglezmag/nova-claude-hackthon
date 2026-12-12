@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ApiError, createProfile, splitList, type CreatedProfile } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { ApiError, createProfile, getPastePrompt, pasteAgentAnswer, splitList, type CreatedProfile } from "@/lib/api";
 import { saveProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
 import { IntroRecorder } from "@/components/intro-recorder";
 import { Avatar, Button, ButtonLink, PageTitle } from "@/components/ui";
+import { CopyButton, extractJsonObject } from "@/components/connect-agent";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -17,7 +18,10 @@ export function JoinForm() {
   const [interests, setInterests] = useState("");
   const [offers, setOffers] = useState("");
   const [email, setEmail] = useState("");
-  const [cvMode, setCvMode] = useState<"pdf" | "text">("pdf");
+  const [cvMode, setCvMode] = useState<"pdf" | "text" | "agent">("pdf");
+  const [answer, setAnswer] = useState(""); // "agent" mode: the assistant's answer, pasted as is
+  const pending = useRef<CreatedProfile | null>(null); // made, but the paste failed: a retry reuses it
+  const [shownName, setShownName] = useState("");
   const [cvText, setCvText] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
@@ -29,17 +33,34 @@ export function JoinForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!name.trim()) return setError("Add your name.");
+    const preview = cvMode === "agent" ? readPasted(answer) : null;
+    if (cvMode === "agent") {
+      if (!preview) return setError("Paste your assistant's whole answer: we cannot find the profile in it yet.");
+      if (!preview.complete) return setError("The answer is missing a name, a headline, a summary, what you look for or what you offer.");
+    }
+    const shown = name.trim() || preview?.displayName || "";
+    if (!shown) return setError("Add your name.");
     if (cvMode === "pdf" && cvFile) {
       if (cvFile.type && cvFile.type !== "application/pdf") return setError("The CV must be a PDF.");
       if (cvFile.size > MAX_PDF_BYTES) return setError("The PDF is larger than 10 MB.");
     }
-    const hasCv = cvMode === "pdf" ? !!cvFile : !!cvText.trim();
+    const hasCv = cvMode === "pdf" ? !!cvFile : cvMode === "text" ? !!cvText.trim() : true;
     if (!hasCv && !splitList(interests).length && !splitList(offers).length)
       return setError("Add a CV, or at least what you are looking for and what you offer.");
     if (!consent) return setError("Tick the box so your agent can talk to other attendees' agents for you.");
     setSubmitting(true);
     try {
+      if (cvMode === "agent" && preview) {
+        // The same sign-up, then the pasted answer replaces its profile (same path as an assistant over MCP).
+        const res = pending.current ?? (await createProfile({ name: shown, interests: preview.wants, offers: preview.offers, email: email.trim(), cvText: preview.summary }));
+        pending.current = res;
+        saveProfileId(res.profileId, res.editToken);
+        const card = await pasteAgentAnswer(res.profileId, answer);
+        pending.current = null;
+        setShownName(shown);
+        setCreated({ ...res, card });
+        return;
+      }
       const res = await createProfile({
         name: name.trim(),
         interests: splitList(interests),
@@ -49,6 +70,7 @@ export function JoinForm() {
         cvFile: cvMode === "pdf" ? cvFile : null,
       });
       saveProfileId(res.profileId, res.editToken);
+      setShownName(shown);
       setCreated(res);
     } catch (err) {
       if (err instanceof ApiError && err.status >= 500 && cvMode === "pdf" && cvFile)
@@ -59,7 +81,7 @@ export function JoinForm() {
     }
   }
 
-  if (created) return <AgentBadge created={created} name={name.trim()} />;
+  if (created) return <AgentBadge created={created} name={shownName} />;
 
   return (
     <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-16">
@@ -81,7 +103,7 @@ export function JoinForm() {
         <fieldset className="space-y-2.5">
           <legend className="mb-2.5 text-[15px] font-medium">CV</legend>
           <div role="group" aria-label="How to add your CV" className="inline-flex rounded-lg bg-neutral-100 p-1 text-sm">
-            {(["pdf", "text"] as const).map((m) => (
+            {(["pdf", "text", "agent"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
@@ -89,11 +111,13 @@ export function JoinForm() {
                 aria-pressed={cvMode === m}
                 className={`min-h-11 rounded-md px-3.5 font-medium transition-colors ${cvMode === m ? "bg-white text-ink shadow-sm" : "text-neutral-500 hover:text-ink"}`}
               >
-                {m === "pdf" ? "Upload PDF" : "Paste text"}
+                {m === "pdf" ? "Upload PDF" : m === "text" ? "Paste text" : "Bring your agent"}
               </button>
             ))}
           </div>
-          {cvMode === "pdf" ? (
+          {cvMode === "agent" ? (
+            <PasteFromAgent answer={answer} onAnswer={setAnswer} />
+          ) : cvMode === "pdf" ? (
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -133,32 +157,36 @@ export function JoinForm() {
           )}
         </fieldset>
 
-        <label className="block space-y-1.5">
-          <span className="text-[15px] font-medium">What are you looking for?</span>
-          <input
-            id="join-interests"
-            className={field}
-            value={interests}
-            onChange={(e) => setInterests(e.target.value)}
-            placeholder="A cofounder, AI agents, a backend job"
-            aria-describedby="join-hint-commas"
-          />
-        </label>
+        {cvMode !== "agent" && (
+          <>
+            <label className="block space-y-1.5">
+              <span className="text-[15px] font-medium">What are you looking for?</span>
+              <input
+                id="join-interests"
+                className={field}
+                value={interests}
+                onChange={(e) => setInterests(e.target.value)}
+                placeholder="A cofounder, AI agents, a backend job"
+                aria-describedby="join-hint-commas"
+              />
+            </label>
 
-        <label className="block space-y-1.5">
-          <span className="text-[15px] font-medium">What can you offer?</span>
-          <input
-            id="join-offers"
-            className={field}
-            value={offers}
-            onChange={(e) => setOffers(e.target.value)}
-            placeholder="Python, product feedback, intros to investors"
-            aria-describedby="join-hint-commas"
-          />
-        </label>
-        <p id="join-hint-commas" className="-mt-4 text-sm text-neutral-500">
-          Separate several with commas.
-        </p>
+            <label className="block space-y-1.5">
+              <span className="text-[15px] font-medium">What can you offer?</span>
+              <input
+                id="join-offers"
+                className={field}
+                value={offers}
+                onChange={(e) => setOffers(e.target.value)}
+                placeholder="Python, product feedback, intros to investors"
+                aria-describedby="join-hint-commas"
+              />
+            </label>
+            <p id="join-hint-commas" className="-mt-4 text-sm text-neutral-500">
+              Separate several with commas.
+            </p>
+          </>
+        )}
 
         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug">
           <input
@@ -181,6 +209,94 @@ export function JoinForm() {
       </form>
 
       <HowItWorks />
+    </div>
+  );
+}
+
+interface PastedPreview {
+  displayName: string;
+  headline: string;
+  summary: string;
+  wants: string[];
+  offers: string[];
+  ask: string[];
+  complete: boolean;
+}
+
+/** A preview of the pasted answer, read in the browser. The server parses it again and decides (Part 1's parser). */
+function readPasted(raw: string): PastedPreview | null {
+  const fixed = raw.replace(/[\u201c\u201d\u201e\u00ab\u00bb]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/,(\s*[}\]])/g, "$1");
+  const v = extractJsonObject(raw) ?? extractJsonObject(fixed);
+  if (!v) return null;
+  const str = (x: unknown) => (typeof x === "string" ? x.trim() : "");
+  const list = (x: unknown) => (Array.isArray(x) ? x : typeof x === "string" ? [x] : []).map(str).filter(Boolean).slice(0, 15);
+  const p = { displayName: str(v.display_name), headline: str(v.headline), summary: str(v.summary), wants: list(v.wants), offers: list(v.offers), ask: list(v.ask) };
+  return { ...p, complete: !!(p.displayName && p.headline && p.summary && p.wants.length && p.offers.length) };
+}
+
+/** "Bring your agent" for assistants without MCP (Instinct, chat apps): copy the prompt, paste the answer back. */
+function PasteFromAgent({ answer, onAnswer }: { answer: string; onAnswer: (v: string) => void }) {
+  const [lang, setLang] = useState<"es" | "en">("es");
+  const [prompt, setPrompt] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getPastePrompt(lang).then(
+      (t) => {
+        if (!live) return;
+        setPrompt(t);
+        setFailed(false);
+      },
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [lang]);
+  const preview = answer.trim() ? readPasted(answer) : null;
+  return (
+    <div className="space-y-4">
+      <p className="text-[15px] text-neutral-600">
+        For Instinct or any chat app that knows you. Copy this prompt into it, check its answer, and paste the whole answer below. It replaces the CV.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <CopyButton text={prompt} label="Copy the prompt" />
+        <button type="button" className="min-h-11 text-sm text-neutral-500 underline hover:text-ink" onClick={() => setLang(lang === "es" ? "en" : "es")}>
+          {lang === "es" ? "Prompt in English" : "Prompt en español"}
+        </button>
+      </div>
+      {failed ? (
+        <p className="text-sm text-neutral-500">Could not load the prompt. Check your connection and try again.</p>
+      ) : (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-neutral-500">Read the prompt</summary>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-100 p-3 text-[13px]">{prompt}</pre>
+        </details>
+      )}
+      <textarea
+        id="join-agent-answer"
+        className={`${field} min-h-40 font-mono text-sm leading-relaxed`}
+        value={answer}
+        onChange={(e) => onAnswer(e.target.value)}
+        placeholder="Paste your assistant's answer here"
+        aria-label="Your assistant's answer"
+      />
+      {answer.trim() &&
+        (preview ? (
+          <div aria-live="polite" className="space-y-3 rounded-lg border border-ink/15 p-4">
+            <p className="text-sm font-medium text-neutral-500">What will be sent</p>
+            <p className="font-medium">{preview.displayName || "No name"}</p>
+            <p className="text-[15px]">{preview.headline || "No headline"}</p>
+            <Tags title="Looking for" items={preview.wants} />
+            <Tags title="Offers" items={preview.offers} />
+            <Tags title="Only if asked" items={preview.ask} />
+            {!preview.complete && <p className="text-sm text-neutral-500">Something is missing: ask your assistant for the full JSON.</p>}
+          </div>
+        ) : (
+          <p aria-live="polite" className="text-sm text-neutral-500">
+            We cannot find the profile in that text yet. Paste the whole answer, with the JSON block.
+          </p>
+        ))}
     </div>
   );
 }

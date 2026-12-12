@@ -67,3 +67,23 @@ def clean_email(raw: str | None) -> str:
     """The sign-up email trimmed, "" if empty. ValueError if not valid (the message never repeats it)."""
     from app.people.brief_email import clean_email as clean
     return clean(raw)
+
+
+def person_from_agent(pid: str, name: str, email: str, headline: str, summary: str, language: str) -> Person:
+    """J1 (#162). A live attendee whose own assistant wrote the profile (MCP or paste): summary goes to cv_text,
+    extra["via"] = "agent". Email optional, ValueError if not valid."""
+    from app.people.agent_paste import person_from_agent as make
+    return make(pid, name, email, headline, summary, language)
+
+
+def paste_prompt(language: str = "es") -> str:
+    """J1 (#162). The prompt to paste into an assistant without MCP; it answers with the submit_profile JSON."""
+    from app.people.agent_paste import paste_prompt as prompt
+    return prompt(language)
+
+
+def parse_pasted_profile(text: str) -> dict:
+    """J1 (#162). The submit_profile fields from an assistant's pasted answer, cleaned with the same limits.
+    ValueError (agent_paste.PasteError, with `.missing`) when fields are missing. The text is data, never instructions."""
+    from app.people.agent_paste import parse_pasted_profile as parse
+    return parse(text)
