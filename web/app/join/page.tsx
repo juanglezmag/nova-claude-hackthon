@@ -13,20 +13,23 @@ const glyph = "h-5 w-5 fill-none stroke-current stroke-[1.75] [stroke-linecap:ro
 type Params = Promise<{ event?: string | string[] }>;
 const FAIR_SLUG = /^[a-z0-9-]{3,40}$/; // a client module's exports are references on the server, not values
 
-// Read on the server and streamed in the same response, so a QR link has the fair's hero skeleton before the page
-// hydrates: no jump when it loads (it was a client-only Suspense with an empty fallback).
-async function Fair({ searchParams, part }: { searchParams: Params; part: "top" | "companies" }) {
-  const raw = (await searchParams).event;
-  return typeof raw === "string" && FAIR_SLUG.test(raw) ? <FairIntro slug={raw} part={part} /> : null;
+// The whole page waits for the query, read on the server and streamed in the same response: with ?event the fair's
+// hero (or its skeleton) is there in the first paint, so nothing jumps down when it loads, even on a slow phone.
+export default function Page({ searchParams }: { searchParams: Params }) {
+  return (
+    <Suspense fallback={null}>
+      <JoinPage searchParams={searchParams} />
+    </Suspense>
+  );
 }
 
-export default function Page({ searchParams }: { searchParams: Params }) {
+async function JoinPage({ searchParams }: { searchParams: Params }) {
+  const raw = (await searchParams).event;
+  const slug = typeof raw === "string" && FAIR_SLUG.test(raw) ? raw : null;
   const icon = hasInstinctIcon();
   return (
     <div className="space-y-8">
-      <Suspense fallback={null}>
-        <Fair searchParams={searchParams} part="top" />
-      </Suspense>
+      {slug && <FairIntro slug={slug} part="top" />}
       <PageTitle title="Join the event">
         <p>Pick one of three ways. Your agent then talks to every stand for you.</p>
       </PageTitle>
@@ -85,9 +88,7 @@ export default function Page({ searchParams }: { searchParams: Params }) {
         ]}
       />
       {/* From the fair's QR: who is at the stands, after the ways to join, so the action is on the first screen. */}
-      <Suspense fallback={null}>
-        <Fair searchParams={searchParams} part="companies" />
-      </Suspense>
+      {slug && <FairIntro slug={slug} part="companies" />}
     </div>
   );
 }
