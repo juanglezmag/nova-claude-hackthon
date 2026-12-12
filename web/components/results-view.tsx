@@ -25,6 +25,9 @@ import {
 
 type ById = ReturnType<typeof useAttendees>["byId"];
 
+/** The brief leads with this many matches, best score first (#288). */
+const TOP = 3;
+
 export function ResultsView({ pid }: { pid: string }) {
   const fetchMatches = useCallback(() => getMatches(pid), [pid]);
   const {
@@ -34,13 +37,16 @@ export function ResultsView({ pid }: { pid: string }) {
   } = useLoad(fetchMatches, "Could not load your results.");
   const { byId } = useAttendees();
   const { intros, refresh } = useIntros(pid);
+  const [showAll, setShowAll] = useState(false);
 
   if (error) return <ErrorBox message={error} onRetry={retry} />;
   if (!matches) return <Loading label="Loading results…" shape="cards" />;
   // Intro actions wait for the intro list, so a match never offers a request that already exists.
   const intro = intros ? { pid, list: intros, refresh } : undefined;
 
-  const yes = matches.filter((m) => m.is_match);
+  // #288: every match stays a match (no cap in the server); the brief leads with the three best, the rest one tap away.
+  const yes = matches.filter((m) => m.is_match).sort((a, b) => b.score - a.score);
+  const shown = showAll ? yes : yes.slice(0, TOP);
   const no = matches.filter((m) => !m.is_match);
 
   if (matches.length === 0)
@@ -81,7 +87,7 @@ export function ResultsView({ pid }: { pid: string }) {
           </Empty>
         ) : (
           <ul className="stagger space-y-4">
-            {yes.map((m) => (
+            {shown.map((m) => (
               <MatchCard
                 key={m.conversation_id}
                 m={m}
@@ -90,6 +96,16 @@ export function ResultsView({ pid }: { pid: string }) {
               />
             ))}
           </ul>
+        )}
+        {yes.length > TOP && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            aria-expanded={showAll}
+            className="inline-flex min-h-11 items-center text-[15px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+          >
+            {showAll ? "Show the top 3 only" : `See ${yes.length - TOP} more worth meeting`}
+          </button>
         )}
       </section>
 
@@ -207,7 +223,7 @@ function MatchCard({
       <div className="space-y-5 px-5 pb-5 pt-5">
         {m.verdict.first_question && (
           <div className="space-y-1.5 border-l-2 border-ink pl-4">
-            <Label>Ask first</Label>
+            <Label>Ask {name} first</Label>
             <p className="font-display text-[21px] font-semibold leading-snug tracking-tight text-balance">
               “{m.verdict.first_question}”
             </p>
