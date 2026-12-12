@@ -79,7 +79,8 @@ export interface Verdict {
   b_id: string;
   value_for_a: number;
   value_for_b: number;
-  dealbreaker_hit: boolean;
+  /** The backend no longer sends this; do not show it. */
+  dealbreaker_hit?: boolean;
   evidence: string[];
   first_question: string;
   reasons: string[];
@@ -346,13 +347,32 @@ export function revealToIntro(introId: string, by: string, revealedItemIds: stri
 
 export interface RunHandlers {
   onEvent: (ev: RunEvent) => void;
-  /** The connection dropped before `done`. The stream is closed; it is not retried. */
+  /** Called once per server event received, so a reconnect can ask for the ones after it. */
+  onReceived?: () => void;
+  /** The connection dropped before `done`. The stream is closed; the caller decides whether to reconnect. */
   onConnectionError: () => void;
 }
 
 /**
- * Starts a matching run and streams its events. Returns a function that closes the stream.
- * The stream is closed on `done`: an open EventSource would reconnect and start another run.
+ * Starts the run of a profile, or joins the one in flight. Call it once per visit:
+ * to follow the run again afterwards use `streamRun` with the same `runId`.
+ */
+export async function startRun(profileId: string): Promise<string> {
+  try {
+    const r = await request<{ run_id: string }>(`/profiles/${encodeURIComponent(profileId)}/runs`, { method: "POST" });
+    return r.run_id;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 429) {
+      throw new ApiError("Too many runs right now, try again in a minute.", 429);
+    }
+    throw e;
+  }
+}
+
+/**
+ * Streams the events of a run, skipping the first `after` ones (those already received).
+ * Returns a function that closes the stream. The stream is closed on `done` and on a connection error:
+ * an open EventSource would reconnect by itself, without `after`.
  */
 /** Outside text comes from a third-party service: keep plain strings only, drop anything else. */
 function readOutside(v: unknown): OutsideItem[] {
@@ -366,8 +386,8 @@ function readOutside(v: unknown): OutsideItem[] {
     .filter((o) => o.person_id && o.display_name);
 }
 
-export function streamRun(profileId: string, handlers: RunHandlers): () => void {
-  const es = new EventSource(`${API_URL}/profiles/${encodeURIComponent(profileId)}/run`);
+export function streamRun(runId: string, after: number, handlers: RunHandlers): () => void {
+  const es = new EventSource(`${API_URL}/runs/${encodeURIComponent(runId)}/stream?after=${Math.max(0, Math.floor(after))}`);
   let finished = false;
   const close = () => {
     finished = true;
@@ -375,6 +395,7 @@ export function streamRun(profileId: string, handlers: RunHandlers): () => void 
   };
 
   const parse = (e: Event): Record<string, unknown> | null => {
+    handlers.onReceived?.();
     try {
       return JSON.parse((e as MessageEvent).data);
     } catch {

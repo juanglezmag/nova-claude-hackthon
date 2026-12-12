@@ -214,12 +214,6 @@ function MatchCard({
           </div>
         )}
 
-        {m.verdict.dealbreaker_hit && (
-          <p className="text-[15px] text-red-800">
-            A dealbreaker came up in the conversation.
-          </p>
-        )}
-
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4">
           {intro && <IntroAction match={m} name={name} ctx={intro} />}
           <TextLink href={`/conversations/${m.conversation_id}`}>
