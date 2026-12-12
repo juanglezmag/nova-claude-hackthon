@@ -36,3 +36,21 @@ def search_nova(query: str, limit: int = 5) -> list[Person]:
     """People from Nova Recruiter (MCP), as Person(source="nova"). Returns [] on any failure."""
     from app.people.nova import search
     return search(query, limit)
+
+
+def build_brief(person_id: str, results, people, outside=()):
+    """D9 (#55). The attendee's Brief from the run's MatchResults: public fields only (see app.people.brief)."""
+    from app.people.brief import build_brief as build
+    return build(person_id, results, people, outside)
+
+
+def send_brief(person: Person, brief) -> bool:
+    """D9 (#55). Emails the brief to person.email through Resend. False when not sent; never raises."""
+    from app.people.brief_email import send
+    return send(person, brief)
+
+
+def clean_email(raw: str | None) -> str:
+    """The sign-up email trimmed, "" if empty. ValueError if not valid (the message never repeats it)."""
+    from app.people.brief_email import clean_email as clean
+    return clean(raw)

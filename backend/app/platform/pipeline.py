@@ -244,6 +244,23 @@ def _nova_outside(query: str) -> list[dict]:
     return items
 
 
+EMAIL_WAIT_S = 10
+
+
+def _email_brief(person_id: str, results: list[MatchResult], outside: list[dict]) -> bool | None:
+    """D9 (#55): Part 1 emails the brief to a live attendee who left an address: whether it went out, or None when there
+    is nobody to email. Waits EMAIL_WAIT_S at most; never raises."""
+    p = store.people.get(person_id)
+    if p is None or p.source != "live" or not p.email:
+        return None
+    try:
+        brief = people.build_brief(person_id, results, store.people, outside)
+        return bool(_call_part(people.send_brief, EMAIL_WAIT_S, p, brief)[0])
+    except Exception as e:
+        logger.warning("brief email failed for %s: %s", person_id, type(e).__name__)
+        return False
+
+
 def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool = True,
         cancel: threading.Event | None = None, *, run_id: str | None = None) -> list[MatchResult]:
     """Joins the parts. One deadline (RUN_TIMEOUT_S from the start) covers everything: the Nova search, the shortlist and
@@ -258,6 +275,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     got: dict[str, MatchResult] = {}
     stage_of: dict[str, str] = {}                # candidate id to the stage it is in, for the timeout error
     closed = False
+    outside: list[dict] = []                    # real Nova people: never an agent, a card or a conversation
 
     def remaining() -> float:
         return max(0.0, deadline - time.monotonic())
@@ -325,7 +343,10 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             matches = sum(r.is_match for r in results)
             log(runlog.end, "done", conversations=len(results), errors=errors, matches=matches)
             if not closed:
-                emit(RunEvent(type="done", data={"matches": matches, "errors": errors}))
+                data = {"matches": matches, "errors": errors}
+                if (emailed := _email_brief(person_id, results, outside)) is not None:     # only with an address
+                    data["emailed"] = emailed
+                emit(RunEvent(type="done", data=data))
                 closed = True
             return results
 
@@ -336,7 +357,6 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     except Exception as e:
         error(None, "shortlist", e)
         return finish(1)
-    outside: list[dict] = []                    # real Nova people: never an agent, a card or a conversation
     if with_nova and " ".join(me.wants).strip():
         try:   # Nova never eats the whole budget; only a finished search is used
             outside, _ = _call_part(_nova_outside, min(part_t(), remaining() * settings.nova_share()), " ".join(me.wants))

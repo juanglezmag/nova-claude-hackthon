@@ -16,6 +16,7 @@ export function JoinForm() {
   const [name, setName] = useState("");
   const [interests, setInterests] = useState("");
   const [offers, setOffers] = useState("");
+  const [email, setEmail] = useState("");
   const [cvMode, setCvMode] = useState<"pdf" | "text">("pdf");
   const [cvText, setCvText] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -43,6 +44,7 @@ export function JoinForm() {
         name: name.trim(),
         interests: splitList(interests),
         offers: splitList(offers),
+        email: email.trim(),
         cvText: cvMode === "text" ? cvText : "",
         cvFile: cvMode === "pdf" ? cvFile : null,
       });
@@ -69,6 +71,11 @@ export function JoinForm() {
         <label className="block space-y-1.5">
           <span className="text-[15px] font-medium">Your name</span>
           <input id="join-name" className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+        </label>
+
+        <label className="block space-y-1.5">
+          <span className="text-[15px] font-medium">Email (te enviamos tu brief)</span>
+          <input id="join-email" type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" />
         </label>
 
         <fieldset className="space-y-2.5">

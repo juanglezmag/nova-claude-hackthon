@@ -151,25 +151,30 @@ def _read_upload(f: UploadFile) -> bytes:
 
 @app.post("/profiles")
 def create_profile(response: Response, name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
-                   cv_text: str = Form(""), cv: UploadFile | None = File(None)):
+                   cv_text: str = Form(""), cv: UploadFile | None = File(None), email: str = Form("")):
     """Join the default event."""
-    return _create_profile(response, DEFAULT_EVENT.id, name, interests, offers, cv_text, cv)
+    return _create_profile(response, DEFAULT_EVENT.id, name, interests, offers, cv_text, cv, email)
 
 
 @app.post("/events/{slug}/profiles")
 def create_event_profile(slug: str, response: Response, name: str = Form(...), interests: str = Form(""),
-                         offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None)):
+                         offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None),
+                         email: str = Form("")):
     """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups."""
-    return _create_profile(response, slug, name, interests, offers, cv_text, cv)
+    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email)
 
 
 def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
-                    cv: UploadFile | None) -> dict:
+                    cv: UploadFile | None, email: str = "") -> dict:
     rec = events.get(slug)
     if not rec.join_open:
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     if not name.strip():
         raise HTTPException(422, "name is required")
+    try:
+        email = people.clean_email(email)            # D9: private, only for the brief; never returned or logged
+    except ValueError:
+        raise HTTPException(422, "email is not valid")
     for k, v in (("name", name), ("interests", interests), ("offers", offers), ("cv_text", cv_text)):
         if len(v) > LIMITS[k]:
             raise HTTPException(422, f"{k} too long (max {LIMITS[k]} characters)")
@@ -185,6 +190,7 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
     pid = "L" + uuid.uuid4().hex[:8]
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
     p = people.person_from_upload(pid, name.strip(), text, split(interests), split(offers))
+    p = p.model_copy(update={"email": email}) if email else p
     try:
         card_ = agents.build_card(p)
     except Exception:
