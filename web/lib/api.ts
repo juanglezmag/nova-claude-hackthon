@@ -207,6 +207,7 @@ export interface Intro {
   headline?: string | null; // accepted only
   score?: number; // accepted only
   first_question?: string; // accepted, and only for the side the match was computed for
+  answered_by?: string; // accepted only: the recruiter who said yes for the stand, as they typed their name
   can_reveal?: boolean; // accepted only: false when the other side is a seeded or simulated attendee
   revealed_by_you?: SharedItem[]; // accepted only: your secrets you chose to show them
   revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you

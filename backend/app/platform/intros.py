@@ -1,6 +1,7 @@
 """Part 4. Double-yes introductions. Requester says yes by asking, the other side by accepting.
 
-Match id = MatchResult.conversation_id. Cap: at most MAX_PENDING pending requests received per person.
+Match id = MatchResult.conversation_id. Cap: at most MAX_PENDING pending requests received per person
+(MAX_PENDING_STAND at a stand, which has a team answering).
 A decline is final in v1: the pair cannot request again. A crossed request (the other side already asked
 this person) is treated as the double yes and accepts the existing intro.
 accept and decline use the intro id and never look at store.results.
@@ -23,6 +24,7 @@ __all__ = ["Intro", "IntroError", "MAX_PENDING", "find_match", "request", "accep
            "propose_meeting", "confirm_meeting"]
 
 MAX_PENDING = 4
+MAX_PENDING_STAND = 60
 _lock = threading.RLock()                              # re-entrant: K1 updates prep fields under it
 
 
@@ -66,6 +68,21 @@ def _pending_received(to_id: str) -> int:
     return sum(1 for i in store.intros.values() if i.to_id == to_id and i.status == "requested")
 
 
+def _cap(to_id: str, by: str) -> int:
+    """A stand the organiser listed at the requester's event takes far more than a person: many candidates ask at once."""
+    rec = events.record(events.event_of(by))
+    return MAX_PENDING_STAND if rec is not None and to_id in (rec.stands or []) else MAX_PENDING
+
+
+def _answers_alone(pid: str, other: str) -> bool:
+    """True when nobody can sign in for `pid` (seeded or simulated), so their agent says yes at once (UNOWNED_ANSWER).
+    A stand whose company has a recruiter code is answered by its team instead."""
+    if auth.has_owner(pid) or settings.unowned_answer() != "accept":
+        return False
+    from app.platform import recruiters               # here: recruiters imports this module
+    return not recruiters.answers(pid, other)
+
+
 def request(match_id: str, by: str) -> Intro:
     m = find_match(match_id)
     if m is None:
@@ -88,7 +105,7 @@ def request(match_id: str, by: str) -> Intro:
                 return done
         if existing:
             raise IntroError("already_requested", "An introduction was already requested for this pair.", 409)
-        if not auth.has_owner(to_id) and settings.unowned_answer() == "accept":
+        if _answers_alone(to_id, by):
             # Nobody can sign in for a seeded or simulated attendee: their agent answers at once. A request is only
             # possible on a match, which both agents already said yes to. UNOWNED_ANSWER=none leaves it pending.
             now = _now()
@@ -98,10 +115,10 @@ def request(match_id: str, by: str) -> Intro:
             store.intros[intro.id] = intro
             _double_yes(by, intro.id)
             return intro
-        if _pending_received(to_id) >= MAX_PENDING:
+        if _pending_received(to_id) >= (cap := _cap(to_id, by)):
             p = store.people.get(to_id)
             name = ((p.display_name if p else "") or to_id)[:60]
-            raise IntroError("cap_reached", f"{name} already has {MAX_PENDING} pending requests. Try again later.", 409)
+            raise IntroError("cap_reached", f"{name} already has {cap} pending requests. Try again later.", 409)
         intro = Intro(id=uuid.uuid4().hex, match_id=match_id, a_id=m.a_id, b_id=m.b_id, score=m.score,
                       first_question=m.verdict.first_question, from_id=by, to_id=to_id,
                       status="requested", created_at=_now())
@@ -109,7 +126,7 @@ def request(match_id: str, by: str) -> Intro:
         return intro
 
 
-def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"]) -> Intro:
+def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], name: str = "") -> Intro:
     with _lock:
         intro = store.intros.get(intro_id)
         if intro is None:
@@ -118,19 +135,20 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"]) -> 
             raise IntroError("wrong_side", "Only the person who received the request can answer it.", 403)
         if intro.status != "requested":
             raise IntroError("not_pending", f"This request is already {intro.status}.", 409)
-        intro = intro.model_copy(update={"status": status, "decided_at": _now()})
+        intro = intro.model_copy(update={"status": status, "decided_at": _now(), "answered_by": name})
         store.intros[intro_id] = intro
         if status == "accepted":
             _double_yes(by, intro.id)
         return intro
 
 
-def accept(intro_id: str, by: str) -> Intro:
-    return _decide(intro_id, by, "accepted")
+def accept(intro_id: str, by: str, name: str = "") -> Intro:
+    """`name`: the recruiter who answers for a stand (shown to the candidate). Empty for a person answering themselves."""
+    return _decide(intro_id, by, "accepted", name)
 
 
-def decline(intro_id: str, by: str) -> Intro:
-    return _decide(intro_id, by, "declined")
+def decline(intro_id: str, by: str, name: str = "") -> Intro:
+    return _decide(intro_id, by, "declined", name)
 
 
 MEETING_PLACE_MAX = 120
@@ -161,7 +179,7 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str) -> Intro:
     with _lock:
         intro = _accepted_for(intro_id, by)
         other = intro.to_id if by == intro.from_id else intro.from_id
-        auto = not auth.has_owner(other) and settings.unowned_answer() == "accept"
+        auto = _answers_alone(other, by)
         meeting = Meeting(at=at.astimezone(timezone.utc), place=place, proposed_by=by,
                           status="confirmed" if auto else "proposed", updated_at=now)
         intro = intro.model_copy(update={"meeting": meeting})
@@ -190,6 +208,20 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro
 
 def for_person(pid: str) -> list[Intro]:
     return [i for i in list(store.intros.values()) if pid in (i.from_id, i.to_id)]
+
+
+def revealed(person_id: str, intro_id: str) -> list[dict]:
+    """The secrets `person_id` chose to reveal for this intro (Part 3 vault). Only ever shown after a double yes."""
+    from app.matching import vault
+    try:
+        entry = vault.get(person_id)
+    except Exception:
+        logging.getLogger(__name__).exception("vault read failed")
+        return []
+    if entry is None:
+        return []
+    own = {s.id: s for s in entry.secrets}
+    return [{"id": k, "category": own[k].category, "text": own[k].text} for k in entry.revealed.get(intro_id, []) if k in own]
 
 
 def update_prep(intro_id: str, **fields) -> None:

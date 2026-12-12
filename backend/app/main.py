@@ -24,7 +24,7 @@ from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
 from app.people import agent_page, agent_updates
-from app.platform import admin, auth, cache, erase, events, intros, linkedin, mcp_server, parts, pipeline, roles, tombstone
+from app.platform import admin, auth, cache, erase, events, intros, linkedin, mcp_server, parts, pipeline, recruiters, roles, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -732,6 +732,7 @@ from app.interview.routes import router as interview_router  # noqa: E402  (Part
 
 app.include_router(interview_router)
 app.include_router(admin.router)       # /admin/* (needs ADMIN_TOKEN) and /events/{slug}/stats
+app.include_router(recruiters.router)  # /recruiter/* and the organiser's codes (docs/recruiter-login.md)
 
 
 def _check_runnable(pid: str) -> None:
@@ -861,6 +862,8 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row.update(match_id=i.match_id, headline=mcp_server.public_line(p.headline, mcp_server.MAX_TEXT) if p else None, score=i.score)
         if pid == i.a_id:
             row["first_question"] = i.first_question
+        if i.answered_by and sent:                    # a recruiter said yes for the stand: who to look for
+            row["answered_by"] = i.answered_by
         row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
         row["revealed_by_you"] = _revealed(pid, i.id)
         row["revealed_by_them"] = _revealed(other, i.id)
@@ -876,18 +879,7 @@ def _row(i: intros.Intro, pid: str) -> dict:
     return row
 
 
-def _revealed(person_id: str, intro_id: str) -> list[dict]:
-    """The secrets `person_id` chose to reveal for this intro (Part 3 vault). Only ever shown after a double yes."""
-    from app.matching import vault
-    try:
-        entry = vault.get(person_id)
-    except Exception:
-        logger.exception("vault read failed")
-        return []
-    if entry is None:
-        return []
-    own = {s.id: s for s in entry.secrets}
-    return [{"id": k, "category": own[k].category, "text": own[k].text} for k in entry.revealed.get(intro_id, []) if k in own]
+_revealed = intros.revealed                        # also read by the recruiter inbox
 
 
 def _intro_call(fn, key: str, body: ByBody, token: str | None):

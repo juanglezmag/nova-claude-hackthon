@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { confirmMeeting, proposeMeeting, type Intro } from "@/lib/api";
+import { confirmMeeting, proposeMeeting, type Intro, type Meeting } from "@/lib/api";
 import { buildIcs, clashes as findClashes, dayLabel, isoToMadridWall, madridWallToIso, nextHalfHourWall, timeLabel } from "@/lib/meetings";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
@@ -76,7 +76,7 @@ export function MeetingsView({ pid }: { pid: string }) {
                     {i.headline && <p className="truncate text-sm text-neutral-500">{i.headline}</p>}
                   </div>
                 </div>
-                <ProposeForm intro={i} pid={pid} onDone={refresh} />
+                <ProposeForm id={i.id} meeting={i.meeting} propose={(at, place) => proposeMeeting(i.id, pid, at, place)} onDone={refresh} />
               </li>
             ))}
           </ul>
@@ -146,8 +146,9 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
       </div>
       {editing && (
         <ProposeForm
-          intro={i}
-          pid={pid}
+          id={i.id}
+          meeting={m}
+          propose={(at, place) => proposeMeeting(i.id, pid, at, place)}
           onDone={() => {
             setEditing(false);
             onDone();
@@ -159,12 +160,23 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
   );
 }
 
-function ProposeForm({ intro, pid, onDone }: { intro: Intro; pid: string; onDone: () => void }) {
-  const [at, setAt] = useState(() => (intro.meeting ? isoToMadridWall(intro.meeting.at) : nextHalfHourWall()));
-  const [place, setPlace] = useState(intro.meeting?.place ?? "");
+/** Pick when and where. `propose` sends it: an attendee and a recruiter call different routes. */
+export function ProposeForm({
+  id: introId,
+  meeting,
+  propose,
+  onDone,
+}: {
+  id: string;
+  meeting?: Meeting | null;
+  propose: (at: string, place: string) => Promise<unknown>;
+  onDone: () => void;
+}) {
+  const [at, setAt] = useState(() => (meeting ? isoToMadridWall(meeting.at) : nextHalfHourWall()));
+  const [place, setPlace] = useState(meeting?.place ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const id = `meet-${intro.id}`;
+  const id = `meet-${introId}`;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -175,7 +187,7 @@ function ProposeForm({ intro, pid, onDone }: { intro: Intro; pid: string; onDone
     setBusy(true);
     setError(null);
     try {
-      await proposeMeeting(intro.id, pid, when, place.trim());
+      await propose(when, place.trim());
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the time.");
@@ -208,7 +220,7 @@ function ProposeForm({ intro, pid, onDone }: { intro: Intro; pid: string; onDone
         />
       </label>
       <Button type="submit" disabled={busy}>
-        {busy ? "Sending…" : intro.meeting ? "Send new time" : "Propose"}
+        {busy ? "Sending…" : meeting ? "Send new time" : "Propose"}
       </Button>
       {error && (
         <div className="sm:col-span-3">

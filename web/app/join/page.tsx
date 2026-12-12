@@ -3,14 +3,14 @@ import { ConnectAgent } from "@/components/connect-agent";
 import { ConnectInstinct, InstinctMark } from "@/components/connect-instinct";
 import { FairIntro } from "@/components/fair-intro";
 import { JoinBoxes } from "@/components/join-boxes";
+import { JoinRole } from "@/components/join-role";
 import { JoinForm } from "@/components/join-form";
 import { JoinFormForEvent } from "@/components/join-form-for-event";
-import { PageTitle } from "@/components/ui";
 import { hasInstinctIcon } from "@/lib/instinct-icon";
 
 const glyph = "h-5 w-5 fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round]";
 
-type Params = Promise<{ event?: string | string[] }>;
+type Params = Promise<{ event?: string | string[]; as?: string | string[] }>;
 const FAIR_SLUG = /^[a-z0-9-]{3,40}$/; // a client module's exports are references on the server, not values
 
 // The whole page waits for the query, read on the server and streamed in the same response: with ?event the fair's
@@ -24,15 +24,13 @@ export default function Page({ searchParams }: { searchParams: Params }) {
 }
 
 async function JoinPage({ searchParams }: { searchParams: Params }) {
-  const raw = (await searchParams).event;
+  const { event: raw, as } = await searchParams; // ?as=recruiter opens the recruiters' side
   const slug = typeof raw === "string" && FAIR_SLUG.test(raw) ? raw : null;
   const icon = hasInstinctIcon();
   return (
     <div className="space-y-8">
       {slug && <FairIntro slug={slug} part="top" />}
-      <PageTitle title="Join the event">
-        <p>Pick one of three ways. Your agent then talks to every stand for you.</p>
-      </PageTitle>
+      <JoinRole initial={as === "recruiter" ? "recruiter" : "job"}>
       <JoinBoxes
         boxes={[
           {
@@ -89,6 +87,7 @@ async function JoinPage({ searchParams }: { searchParams: Params }) {
       />
       {/* From the fair's QR: who is at the stands, after the ways to join, so the action is on the first screen. */}
       {slug && <FairIntro slug={slug} part="companies" />}
+      </JoinRole>
     </div>
   );
 }

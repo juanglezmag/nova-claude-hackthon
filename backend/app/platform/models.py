@@ -65,9 +65,24 @@ class Intro(BaseModel):
     status: Literal["requested", "accepted", "declined"]
     created_at: datetime
     decided_at: datetime | None = None
+    answered_by: str = ""        # the recruiter who answered for a stand, as they typed their name; "" otherwise
     meeting: Meeting | None = None   # only after a double yes
     prep: list[PrepAnswer] = []      # K1: the stand agent's answers, after a double yes
     prep_status: Literal["none", "pending", "done", "failed"] = "none"
+
+
+class RecruiterCode(BaseModel):
+    """One company's access code at one event. The table key is the hash of the code; the code itself is never stored."""
+    slug: str
+    company: str
+    created_at: datetime
+
+
+class RecruiterSession(BaseModel):
+    """One person signed in with a company code. Good only while the code it came from exists."""
+    code_id: str                 # key in store.recruiter_codes
+    name: str                    # what they typed: for the team and the candidate, not proof of who they are
+    created_at: datetime
 
 
 class IntroError(Exception):
