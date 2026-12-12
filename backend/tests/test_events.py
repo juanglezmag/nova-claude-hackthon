@@ -15,7 +15,13 @@ def two_events(monkeypatch):
     """A test event (not seeded) and a demo event (seeded), as EVENTS would create them on start."""
     monkeypatch.setenv("EVENTS", "ev-test:test:Test room,ev-demo:demo:Live demo")
     events.ensure()
+    before = set(store.people)
     yield
+    for pid in set(store.people) - before:          # no profiles or event rows left for the next tests
+        store.event_of.pop(pid, None)
+        store.edit_tokens.pop(pid, None)
+        store.cards.pop(pid, None)
+        store.people.pop(pid, None)
     for slug in ("ev-test", "ev-demo"):
         store.events.pop(slug, None)
 
@@ -97,3 +103,45 @@ def test_delete_my_profile_drops_its_event_row(two_events):
     assert client.delete(f"/profiles/{pid}", headers={"X-Edit-Token": token}).status_code == 204
     assert pid not in store.event_of
     assert pid not in ids("/events/ev-test/attendees")
+
+
+def test_slug_must_match_whole_string():
+    assert events.valid_slug("abc") and not events.valid_slug("abc\n") and not events.valid_slug("-abc")
+
+
+def test_old_route_writes_no_event_row(two_events):
+    pid = join(None, "Default Joiner")
+    assert pid not in store.event_of
+
+
+def test_closed_event_answers_403_before_checking_the_form(two_events):
+    store.events["ev-test"] = store.events["ev-test"].model_copy(update={"join_open": False})
+    r = client.post("/events/ev-test/profiles", data={"name": " "})
+    assert r.status_code == 403
+
+
+def test_failed_card_leaves_no_event_row(two_events, monkeypatch):
+    def boom(_p):
+        raise RuntimeError("card failed")
+    monkeypatch.setattr("app.agents.build_card", boom)
+    before = set(store.event_of)
+    r = client.post("/events/ev-test/profiles", data={"name": "No Card", "cv_text": "x"})
+    assert r.status_code == 502
+    assert set(store.event_of) == before
+
+
+def test_default_event_follows_the_contract_and_keeps_join_open(monkeypatch):
+    rec = store.events[DEFAULT_EVENT.id]
+    store.events[DEFAULT_EVENT.id] = rec.model_copy(update={"join_open": False, "event": rec.event.model_copy(update={"name": "Old"})})
+    try:
+        events.ensure()
+        now_ = store.events[DEFAULT_EVENT.id]
+        assert now_.event == DEFAULT_EVENT and now_.join_open is False
+    finally:
+        store.events[DEFAULT_EVENT.id] = rec
+
+
+def test_profile_of_a_vanished_event_falls_back_to_default(two_events):
+    pid = join("ev-test", "Orphan Soon")
+    store.events.pop("ev-test")
+    assert pid in ids("/event/attendees")

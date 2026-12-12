@@ -8,7 +8,12 @@ keep working: a live profile with no event_of row is in the default event.
 EVENTS creates more events on start, so a redeploy with a fresh database still has them:
     EVENTS=nova-test:test:Nova test room,pitch-demo:demo:Live demo
 Each item is slug:kind[:name], kind test or demo. A test event is not seeded; a demo event is. An event that already
-exists is left as it is (an organiser may have changed it). Bad items are logged and skipped.
+exists is left as it is (an organiser may have changed it). Bad items are logged and skipped. Items are split on
+commas, so a name cannot contain one. City, dates and theme are copied from the default event for now (the admin form
+of PR 3 sets them).
+
+Until runs are scoped per event (PR 2), a live profile from any event can still be shortlisted by anyone, and the room
+screen counts everyone: do not set EVENTS in production before PR 2.
 """
 from __future__ import annotations
 
@@ -29,7 +34,7 @@ KINDS = ("test", "demo")
 
 
 def valid_slug(slug: str) -> bool:
-    return bool(SLUG_RE.match(slug or ""))
+    return bool(SLUG_RE.fullmatch(slug or ""))
 
 
 def _record(slug: str, kind: str, name: str) -> EventRecord:
@@ -57,8 +62,11 @@ def parse_env(value: str) -> list[EventRecord]:
 
 def ensure() -> None:
     """Create the default event and the EVENTS ones that are missing. Safe to repeat."""
-    if DEFAULT_EVENT.id not in store.events:
+    old = store.events.get(DEFAULT_EVENT.id)
+    if old is None:
         store.events[DEFAULT_EVENT.id] = EventRecord(event=DEFAULT_EVENT, kind="default", seeded=True, created_at=now())
+    elif old.event != DEFAULT_EVENT:                    # the contract's default changed: follow it, keep join_open
+        store.events[DEFAULT_EVENT.id] = old.model_copy(update={"event": DEFAULT_EVENT})
     for r in parse_env(os.getenv("EVENTS", "")):
         if r.event.id not in store.events:
             store.events[r.event.id] = r
@@ -73,8 +81,10 @@ def get(slug: str) -> EventRecord:
 
 
 def event_of(pid: str) -> str:
-    """The slug of the event a person is in. Seeded people answer the default event (they are in every seeded one)."""
-    return store.event_of.get(pid, DEFAULT_EVENT.id)
+    """The slug of the event a person is in. Seeded people answer the default event (they are in every seeded one).
+    A live profile whose event no longer exists falls back to the default event instead of vanishing."""
+    slug = store.event_of.get(pid, DEFAULT_EVENT.id)
+    return slug if slug in store.events else DEFAULT_EVENT.id
 
 
 def in_event(p: Person, rec: EventRecord) -> bool:
