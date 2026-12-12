@@ -69,21 +69,38 @@ export function getLinkedInStatus(): Promise<{ enabled: boolean }> {
 
 const LI_SECRET = "linkedin-secret";
 
-/** This browser's secret for a LinkedIn sign-in (#261): only its hash goes to LinkedIn's start, and only this tab can
- * read or use the ticket that comes back. */
+/** This browser's secret for a LinkedIn sign-in (#261): only its hash goes to LinkedIn's start, and only this browser
+ * can read or use the ticket that comes back. localStorage (with a 15-minute expiry) so it survives LinkedIn's app
+ * returning in another tab; never throws when storage is blocked. */
 function linkedInSecret(): string {
-  return sessionStorage.getItem(LI_SECRET) ?? "";
+  try {
+    const raw = JSON.parse(localStorage.getItem(LI_SECRET) ?? "null") as { s: string; t: number } | null;
+    return raw && Date.now() - raw.t < 15 * 60_000 ? raw.s : "";
+  } catch {
+    return "";
+  }
+}
+
+export function forgetLinkedInSecret(): void {
+  try {
+    localStorage.removeItem(LI_SECRET);
+  } catch {
+    /* storage blocked: nothing to forget */
+  }
 }
 
 export function getLinkedInPrefill(ticket: string): Promise<LinkedInPrefill> {
-  return request<LinkedInPrefill>(`/auth/linkedin/ticket/${encodeURIComponent(ticket)}?s=${encodeURIComponent(linkedInSecret())}`);
+  // The secret goes in a header, never in the URL: URLs end up in access logs.
+  return request<LinkedInPrefill>(`/auth/linkedin/ticket/${encodeURIComponent(ticket)}`, {
+    headers: { "X-Li-Secret": linkedInSecret() },
+  });
 }
 
 /** Makes a fresh secret, then sends this tab to LinkedIn's consent screen; back at /join?event=…&li=… */
 export async function startLinkedIn(event?: string): Promise<void> {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   const secret = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  sessionStorage.setItem(LI_SECRET, secret);
+  localStorage.setItem(LI_SECRET, JSON.stringify({ s: secret, t: Date.now() }));
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
   const h = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
   const q = new URLSearchParams({ h, ...(event ? { event } : {}) });

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ApiError,
   createProfile,
+  forgetLinkedInSecret,
   getLinkedInPrefill,
   getLinkedInStatus,
   getPastePrompt,
@@ -69,7 +70,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
         setLinkedIn(p);
         setName((n) => n || p.name);
       },
-      () => setError("Your LinkedIn sign-in expired. Continue with LinkedIn again, or fill in the form."),
+      () => setError("We could not finish the LinkedIn sign-in here. Fill in the form, it takes a minute."),
     );
   }, [li, pasteOnly]);
 
@@ -115,10 +116,15 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
         li: linkedIn ? li : undefined,
       });
       saveProfileId(res.profileId, res.editToken);
+      if (linkedIn) forgetLinkedInSecret();
       setShownName(shown);
       setCreated(res);
     } catch (err) {
-      if (err instanceof ApiError && err.status >= 500 && cvMode === "pdf" && cvFile)
+      if (err instanceof ApiError && err.code === "linkedin_expired") {
+        // The LinkedIn sign-in is gone: keep what was typed, drop LinkedIn, so the next press goes through.
+        setLinkedIn(null);
+        setError("Your LinkedIn sign-in expired. Press Create my agent again to join without it.");
+      } else if (err instanceof ApiError && err.status >= 500 && cvMode === "pdf" && cvFile)
         setError("We could not read that PDF. Try another file, or paste the text instead.");
       else setError(err instanceof Error ? err.message : "Could not create your profile.");
     } finally {
