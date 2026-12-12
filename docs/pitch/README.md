@@ -11,6 +11,5 @@ To rebuild the PDF after editing the HTML: Chrome, Print, Save as PDF, with no m
 
 - The QR code on slide 1 opens `/join?event=pitch-demo`. If the demo event changes, redraw it.
 - The market figures on slide 4 are our own high-case estimates, as the slide says.
-- The two quotes on slide 2 are simulated answers from the hackathon kit, not real interviews.
 - The three files are separate copies: a text change has to be made in each one.
 - Fonts inside the animated file: Space Grotesk and Inter, both under the SIL Open Font License 1.1.
