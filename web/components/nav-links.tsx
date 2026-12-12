@@ -12,7 +12,7 @@ export function NavLinks() {
   const awaiting = useAwaitingCard(myId);
   const recruiter = useRecruiterSession();
   const path = usePathname();
-  const links = myId
+  const links: { href: string; label: string; wide?: boolean; icon?: "beer" | "person" | "stand" }[] = myId
     ? [
         { href: "/", label: "Event", wide: true }, // the logo already goes home: hidden on phones to fit five tabs
         ...(awaiting
@@ -23,13 +23,13 @@ export function NavLinks() {
               { href: `/meetings/${myId}`, label: "Meetings" },
               { href: `/beer/${myId}`, label: "Beer", icon: "beer" as const }, // #337: the icon alone on phones, to fit the row
             ]),
-        { href: "/me", label: "Profile", icon: "person" as const }, // an icon on phones too, so the row fits 375 px
+        { href: "/me", label: "Profile", icon: "person" as const }, // an icon on phones too: measured to fit 375 and 393 px
       ]
     : [
         { href: "/", label: "Event" },
         { href: "/join", label: "Join" },
       ];
-  if (recruiter) links.push({ href: "/recruiter", label: "Your stand" });
+  if (recruiter) links.push({ href: "/recruiter", label: "Your stand", icon: "stand" }); // an icon on phones, to fit
   return (
     <div className="-mr-2 flex h-full min-w-0 items-stretch gap-0 overflow-x-auto text-[14px] [scrollbar-width:none] sm:mr-0 sm:gap-2 sm:text-[15px]">
       {links.map((l) => {
@@ -43,7 +43,7 @@ export function NavLinks() {
           >
             {"icon" in l && l.icon ? (
               <>
-                {l.icon === "beer" ? <BeerIcon className="h-5 w-5" /> : <PersonIcon className="h-5 w-5 sm:hidden" />}
+                {l.icon === "beer" ? <BeerIcon className="h-5 w-5" /> : l.icon === "stand" ? <StandIcon className="h-5 w-5 shrink-0 sm:hidden" /> : <PersonIcon className="h-5 w-5 shrink-0 sm:hidden" />}
                 <span className={`sr-only sm:not-sr-only ${l.icon === "beer" ? "sm:ml-1.5" : ""}`}>{l.label}</span>
               </>
             ) : (
@@ -62,6 +62,17 @@ function PersonIcon({ className = "" }: { className?: string }) {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden className={className}>
       <circle cx="12" cy="8" r="3.6" />
       <path d="M4.5 20c1.2-3.6 4.1-5.4 7.5-5.4s6.3 1.8 7.5 5.4" />
+    </svg>
+  );
+}
+
+/** Your stand on phones: a small booth with an awning. */
+function StandIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <path d="M4 9.5 5.5 4h13L20 9.5" />
+      <path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5S9.3 10.9 9.3 9.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5" />
+      <path d="M5.5 12v8h13v-8" />
     </svg>
   );
 }
