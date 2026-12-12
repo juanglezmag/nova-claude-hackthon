@@ -1,6 +1,8 @@
 # Propuesta final (12 dic 2026; entrega dom 13 dic, 15:30)
 
-Base: propuesta_v5 más los cambios mínimos de critica_v5, con el modelo de decisiones_reunion. Recuentos: `python3 -I scratchpad/loop8/f1.py <kit/json>`. Kit simulado: encuentra casos, no valida. La conversación entre agentes es el mecanismo central; la ablación mide cuánto añade.
+> Superseded by revision_final.md. Not built: §7 solo_si / comprobar_sellado / age guard and the §11 demo. As built, the mediator (judge) is the only one that reads private items and decides the match; agents talk on public items only and never say anything private; people get 'you should meet' with a public reason, and after the double yes each chooses what to reveal.
+
+Base: propuesta_v5 más los cambios mínimos de critica_v5, con el modelo de decisiones_reunion. Recuentos: scripts locales, fuera del repo. Kit simulado: encuentra casos, no valida. La conversación entre agentes es el mecanismo central; la ablación mide cuánto añade.
 
 ## 1. En una frase
 
@@ -32,7 +34,7 @@ Stand: Beatriz V. (R198), 35-44, Madrid, recruiter autónoma para pymes industri
 |---|---|---|---|
 | Organizador sectorial (BEC/AFM, MWCapital) | Compra | Cuota por evento | Reuniones medibles; reventa |
 | Stands (R198; empresas de empresas.json) | Usan | Por reunión aceptada, vía organizador, donde ya pagan stand | Candidatos sénior con doble sí |
-| Persona (R141) | Usa | Nada | Hasta 4 reuniones |
+| Persona (R141) | Usa | Nada | Reuniones con doble sí; nadie recibe más de 4 peticiones pendientes a la vez |
 | Nosotros | Vendemos y operamos | | Cuota |
 | Nova (Ramón, Cristian) | MCP de solo lectura, canal | Nada | Socio de distribución [SPECULATION] |
 | Cámara (Encuentros 45+) | Canal público | Cuota, si puede comprar [SPECULATION] | Encuentros medidos |
@@ -44,7 +46,7 @@ Primer cheque: el organizador de una feria sectorial con zona de empleo. Nadie l
 - Organizador: 1.500 € por evento [SPECULATION]. Anclas: b2match 690 € al año o desde unos 1.500 €; Swapcard desde unos 610 USD [VENDOR] (quien_paga §3).
 - Stand, por reunión aceptada, solo donde ya paga stand: 100 € [SPECULATION]. Anclas: UC3M 375 € + IVA "encuentros con empresas"; Smart City Expo, licencias de captación 235-255 € y 94-112 € la extra (quien_paga, pagador_asistente_normal).
 - Ingresos: N eventos x 1.500 € [SPECULATION]; N no se conoce.
-- Cobrar por aceptación incentiva inflarla: lo frenan el tope de 4 y el juez.
+- Cobrar por aceptación incentiva inflarla: lo frenan el juez y que nadie recibe más de 4 peticiones pendientes a la vez.
 - Prueba: tarjeta de 50, 100 y 150 € a 3-5 contratadores del hackathon; preguntar a Ramón y Cristian.
 
 ## 7. Cómo funciona: la negociación entre agentes
@@ -53,9 +55,9 @@ Primer cheque: el organizador de una feria sectorial con zona de empleo. Nadie l
 2. El agente del stand lleva puesto, rango y criterios de rol y experiencia, nunca de edad.
 3. Turnos estructurados (4-8). Cada agente ve solo su ficha y su "preguntar"; antes de cada turno el código comprueba `solo_si` y solo entonces el dato entra en el prompt.
 4. El agente de la persona pregunta lo que el stand no escribió ("¿buscas candidatos o clientes?"). Cuando el stand dice su rango, llama una sola vez a `comprobar_sellado`: el mediador contesta "encaja", "no encaja" o "sin dato", nunca un número.
-5. Juez: veredicto y una línea de motivo. Guarda de edad: descarta y marca cualquier criterio de edad (R170 "directores de 40 años", R045 "35-45 años", R057 "gente joven").
+5. Juez: veredicto y una línea de motivo. Guarda de edad (no construida): descartaría y marcaría cualquier criterio de edad (R170 "directores de 40 años", R045 "35-45 años", R057 "gente joven").
 6. Brief: el redactor no ve el baúl; `leak.scrub` a la salida; solo citas de la conversación.
-7. Doble sí: reunión con hora y mesa; tope de 4 por persona.
+7. Doble sí: reunión con hora y mesa; nadie recibe más de 4 peticiones pendientes a la vez.
 
 "Trae tu propio agente": tu agente fija el mandato y recoge el brief (`submit_profile`, `get_my_brief`); el nuestro negocia dentro de él. Turno a turno exigiría el asistente conectado, abriría inyección de instrucciones y sacaría el mínimo hacia su proveedor (critica_v5 §7c).
 
@@ -66,7 +68,7 @@ Código hoy: el doble sí solo suma en la pantalla de sala (`intros._double_yes`
 | # | Tarea | Parte |
 |---|---|---|
 | 1 | Doble sí: al aceptar, `suggest_meeting` y `propose_meeting` con hora y mesa | 4 (+1) |
-| 2 | Guarda de edad en el juez y en el agente del stand; probar con R170 | 3 y 2 |
+| 2 | Guarda de edad en el juez y en el agente del stand; probar con R170 (no construida) | 3 y 2 |
 | 3 | `comprobar_sellado`: dato sellado en tramos en el baúl, una llamada por conversación | 3 (mediador), 2 (herramienta en el turno) |
 | 4 | `solo_si` en "preguntar"; campos sellados en `submit_profile` | 2; 4 |
 | 5 | Ablación en `run_eval.py` (sección 9) | 3 |
@@ -92,7 +94,7 @@ Si añade poco: "En acierto empatan en N parejas; la conversación no revela nad
 
 - LHH XX (7 abr 2026): 30% se recoloca por red, más en sénior (critica_v4).
 - 2026-27: Madrid, 135 M€ para 15 medidas de empleo sénior, entre ellas encuentros con empresas (3.3) y acuerdos con plataformas (6.3) (critica_v5 §2).
-- Riesgo: Anexo III del Reglamento de IA (empleo), 2 dic 2027, podría adelantarse. Validar con un experto humano.
+- Reglamento de IA: emparejar candidatos con stands es un sistema de alto riesgo del anexo III 4(a) (empleo: selección de candidatos). La decisión es humana: hace falta el doble sí. Validar con un experto.
 
 | Rival | Qué hace | Diferencia |
 |---|---|---|
@@ -105,7 +107,7 @@ Si añade poco: "En acierto empatan en N parejas; la conversación no revela nad
 1. Panel: "Foro Industria y Procesos (evento simulado)", stand R198 y empresas de empresas.json.
 2. Mandato de R141 por voz: público "ingeniera de procesos, 20 años"; preguntar (`solo_si` confidencial) "la oficina ha perdido proyectos"; sellado: mínimo y disponibilidad.
 3. R141 x R198 en directo: "¿buscas candidatos o clientes?"; rango del stand, `comprobar_sellado` dice "encaja"; juez con motivo. Sin lazo, Tarragona y Madrid: se dice.
-4. Guarda de edad: R171 x R170 como colaboración ("ella dirige ventas a tiempo parcial en pymes, él encuentra pymes sin director comercial"); el agente de R170 trae "directores de 40 años" y el juez lo marca y lo quita.
+4. Guarda de edad (no construida): R171 x R170 como colaboración ("ella dirige ventas a tiempo parcial en pymes, él encuentra pymes sin director comercial"); el agente de R170 trae "directores de 40 años" y el juez lo marca y lo quita.
 5. Doble sí R141 x R198: reunión con hora y mesa; el secreto no sale.
 
 Frases de escena:
@@ -114,7 +116,6 @@ Frases de escena:
 - "Tu agente fija el mandato y recoge el resultado; la negociación la hace un agente con tu mandato y sin tu secreto."
 - "En los eventos públicos pagaría el organizador por evento. No lo hemos validado; mañana preguntamos a Ramón y Cristian cuánto pagaría."
 - "Madrid ha aprobado 135 millones para 15 medidas de empleo sénior, entre ellas encuentros con empresas y acuerdos con plataformas."
-- "El stand nunca filtra por edad; si su agente lo intenta, el juez lo marca y lo quita."
 - Paso 4: "Estos dos ya se conocían, y lo que les une no es un puesto sino clientes compartidos: así se ve el emparejamiento en el kit, que es simulado."
 - "Hemos medido X en N parejas con etiqueta ciega." Si no da tiempo: "Aún no lo hemos medido; el arnés está en el repo y así lo haríamos."
 
@@ -126,5 +127,5 @@ Frases de escena:
 | Miedo a ser visto en la zona de empleo [SPECULATION] | 2-3 asistentes de 40 o más, 10 minutos |
 | La conversación añade poco | Ablación (sección 9), dicha tal cual |
 | Bisección del mínimo | Una llamada, tramos fijos, sonda adversaria |
-| Sesgo de edad del stand; Anexo III; datos de asistentes | Guarda de edad, doble sí iniciado por la persona; validar con un experto humano |
+| Sesgo de edad del stand; anexo III 4(a), alto riesgo; datos de asistentes | Doble sí iniciado por la persona: decide un humano. La guarda de edad no está construida. Validar con un experto |
 | La demo se rompe | Vídeo y dos ensayos |

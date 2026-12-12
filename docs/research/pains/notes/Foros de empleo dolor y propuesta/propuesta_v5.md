@@ -1,6 +1,8 @@
 # Propuesta v5: el modelo del equipo, con nombre en cada pieza (12 dic 2026)
 
-Refina decisiones_reunion.md. Recuentos: `python3 -I` en `scratchpad/loop7/` (h1 a h5). Kit simulado: encuentra casos, no valida. Lectura a mano, un lector.
+> Superseded by revision_final.md. Not built: §7 solo_si / comprobar_sellado / age guard and the §11 demo. As built, the mediator (judge) is the only one that reads private items and decides the match; agents talk on public items only and never say anything private; people get 'you should meet' with a public reason, and after the double yes each chooses what to reveal.
+
+Refina decisiones_reunion.md. Recuentos: scripts locales, fuera del repo. Kit simulado: encuentra casos, no valida. Lectura a mano, un lector.
 
 | Pieza | Decidido (reunión) | v5 |
 |---|---|---|
@@ -44,7 +46,7 @@ Demo: "Encuentro Segunda Etapa, Madrid (evento simulado)". Ficticio y no una mar
 |---|---|---|---|
 | Organizador (Cámara, operador del Plan Sénior, Barcelona Activa) | Compra | Cuota por evento | Reuniones que reportar; margen de reventa en ferias de pago |
 | Stands (empresas, headhunters como R170, reclutadoras como R198) | Usan filtro y doble sí | Por reunión aceptada, donde ya pagan stand | Seniors filtrados; en Madrid, incentivo de 5.500-7.500 € por contrato 45+ (medida 4; validar con un experto humano) |
-| Persona sénior | Usa ficha, voz y agente | Nada | Hasta 4 reuniones con doble sí |
+| Persona sénior | Usa ficha, voz y agente | Nada | Reuniones con doble sí; nadie recibe más de 4 peticiones pendientes a la vez |
 | Nosotros | Vendemos y operamos | | Cuota y reuniones |
 | Nova | MCP de solo lectura, canal de eventos | Nada | Socio de distribución, no cliente [SPECULATION] |
 | Outplacement (LHH, Right Management) | Trae candidatos | Nada al principio | Recolocaciones por red [SPECULATION]; sin voz de consultor (critica_v4 G2) |
@@ -57,12 +59,12 @@ Primer cheque: el organizador de un encuentro 45+. Cambio: en eventos públicos 
 - Al stand, por reunión aceptada, donde ya paga stand. Anclas: UC3M "encuentros con empresas" 375 € + IVA (quien_paga §2); Smart City Expo, licencia de captación 235-255 € y 94-112 € la extra (pagador_asistente_normal). Propuesta: 100 € [SPECULATION]. El organizador revende con margen, como Grip (eventos_senior §3).
 - Al organizador, cuota por evento. Anclas: b2match 690 € al año o desde unos 1.500 €; Swapcard desde unos 610 USD [VENDOR] (quien_paga §3). Piloto: 1.500 € por evento [SPECULATION].
 - El organizador gana margen de reventa en ferias de pago y, en las públicas, medidas 3.3 y 6.3 cumplidas y medidas sin preselección a mano.
-- Riesgo: cobrar por aceptación incentiva inflarla; lo frenan el tope de 4 y el juez.
+- Riesgo: cobrar por aceptación incentiva inflarla; lo frenan el juez y que nadie recibe más de 4 peticiones pendientes a la vez.
 - Prueba: tarjeta con 50, 100 y 150 € por reunión a 3-5 personas que contraten en el hackathon; preguntar a Ramón y Cristian (Nova) cuánto pagaría un organizador.
 
 ## 6. Propuesta de valor
 
-- Persona: "Llegas al evento con hasta cuatro reuniones con stands que buscan tu experiencia, y tu sueldo mínimo no sale sin tu permiso."
+- Persona: "Llegas al evento con reuniones con stands que buscan tu experiencia, y tu sueldo mínimo no sale sin tu permiso." (nadie recibe más de 4 peticiones pendientes a la vez)
 - Stand: "Pagas solo las reuniones con seniors que ya han dicho sí."
 - Organizador: "De colas a reuniones medibles."
 - Pitch: "En las ferias de empleo, el sénior no se acerca al stand y el stand no encuentra al sénior: nuestros agentes negocian antes y solo se ven si los dos dicen sí."
@@ -75,7 +77,7 @@ Primer cheque: el organizador de un encuentro 45+. Cambio: en eventos públicos 
 | Lista corta | Cambia: el stand filtra por rol y experiencia, nunca por edad (validar con un experto humano) |
 | Conversación agente a agente, juez y brief | Se quedan; el juez muestra veredicto y motivo |
 | Mediador sellado | Cambia el secreto: sueldo mínimo y urgencia. Venta o despido, en "preguntar" (critica_v4 G5) |
-| Doble sí y tope de 4 | Se quedan |
+| Doble sí, y nadie recibe más de 4 peticiones pendientes a la vez | Se quedan |
 | Pantalla de sala | Pasa a panel del organizador: peticiones, aceptadas, celebradas |
 | MCP de Nova | Opcional |
 | Cuota de 5 USD, panel del consultor | Fuera |
@@ -101,14 +103,14 @@ Ablación de esta noche: 10 parejas (h5).
 - 7 abr 2026: LHH XX; 30% por red, más en sénior (critica_v4).
 - 6 may 2026: el 78% de las empresas no cubre vacantes (dolor_empresas).
 - 2026: Brella informa de un 15-20% de aceptación típica en las peticiones de reunión [VENDOR] (competencia).
-- Riesgo, no motivo: 2 dic 2027, Anexo III del Reglamento de IA (empleo) (propuesta_v4; validar con un experto humano).
+- Reglamento de IA: emparejar candidatos con stands es un sistema de alto riesgo del anexo III 4(a) (empleo: selección de candidatos). La decisión es humana: hace falta el doble sí. Validar con un experto.
 
 ## 10. Competencia y diferencia
 
 | Rival | Qué hace | Diferencia |
 |---|---|---|
 | LHH Career Studio (dic 2024) | Coaching con IA, trayectorias, seguimiento de candidaturas; no se vio función de red (critica_v4) | Nosotros: reunión con un stand con sí de ambos lados en un evento |
-| Apps de evento (South Summit, b2match, Brella) | Emparejamiento genérico y peticiones; Brella, 15-20% de aceptación típica (eventos_sectoriales, competencia) | Secreto sellado, juez y tope de 4; pensado para contratar |
+| Apps de evento (South Summit, b2match, Brella) | Emparejamiento genérico y peticiones; Brella, 15-20% de aceptación típica (eventos_sectoriales, competencia) | Secreto sellado, juez, y nadie recibe más de 4 peticiones pendientes a la vez; pensado para contratar |
 | Barcelona Activa (marketplaces), Madrid (entrevistas rápidas) | Preselección a mano [SPECULATION] y colas (eventos_senior §1, §3) | Automatizado antes del evento y medido |
 
 ¿Por qué LHH no lo hace en un trimestre? Su producto vive en el plan de recolocación, no en el evento [SPECULATION].

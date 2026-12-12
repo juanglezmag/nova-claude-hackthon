@@ -1,6 +1,6 @@
 # Crítica de valor de propuesta_final (12 dic 2026)
 
-Papel: abogado en contra, sin interés en el resultado. Pregunta: ¿entrega la propuesta valor real a alguien? Comprobado contra `propuesta_final.md`, `decisiones_reunion.md`, `critica_v5.md`, `docs/challenge.md`, `docs/nova-mcp.md`, `eval/README.md`, el código (`backend/app/platform/intros.py`, `backend/app/people/meeting.py`) y el kit (`respuestas.json`, `relaciones.json`, `historial_laboral.json`, `empresas.json`). Guiones reejecutables: `python3 -I /private/tmp/claude-501/s/202865365645/scratchpad/loop9/v1.py <kit/json>` (y v2, v3, v4). Kit simulado: encuentra casos, no valida. La página publicada en inglés no se pudo abrir (devuelve solo "Claude Artifact"); todo se apoya en el markdown, y cualquier diferencia entre ambos queda sin comprobar.
+Papel: abogado en contra, sin interés en el resultado. Pregunta: ¿entrega la propuesta valor real a alguien? Comprobado contra `propuesta_final.md`, `decisiones_reunion.md`, `critica_v5.md`, `docs/challenge.md`, `docs/nova-mcp.md`, `eval/README.md`, el código (`backend/app/platform/intros.py`, `backend/app/people/meeting.py`) y el kit (`respuestas.json`, `relaciones.json`, `historial_laboral.json`, `empresas.json`). Guiones: scripts locales, fuera del repo. Kit simulado: encuentra casos, no valida. La página publicada en inglés no se pudo abrir (devuelve solo "Claude Artifact"); todo se apoya en el markdown, y cualquier diferencia entre ambos queda sin comprobar.
 
 | Resultado | Recuento |
 |---|---|
