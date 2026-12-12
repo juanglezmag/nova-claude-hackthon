@@ -47,6 +47,7 @@ def to_person(row: dict) -> Person:
             "icebreaker": row.get("icebreaker", ""),
             "interaction_preference": row.get("interaction_preference", ""),
             "success_criterion": row.get("success_criterion", ""),
+            "ask": [pref] if (pref := (row.get("interaction_preference") or "").strip()) else [],
         },
     )
 
