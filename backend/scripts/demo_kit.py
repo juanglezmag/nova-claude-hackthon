@@ -49,12 +49,12 @@ def check() -> int:
         try:
             status, body = call("GET", path)
             print(path, status, json.dumps(body)[:120])
-        except (urllib.error.URLError, OSError) as e:          # HTTPError is a URLError: a 503 is reported, not raised
+        except (urllib.error.URLError, OSError, ValueError) as e:          # HTTPError is a URLError: a 503 is reported, not raised
             bad += 1
             print(path, "FAILED", getattr(e, "code", type(e).__name__))
     try:
         _, rows = call("GET", "/event/attendees")
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, ValueError) as e:
         print("/event/attendees FAILED", getattr(e, "code", type(e).__name__))
         return 1
     stands = [r for r in rows if r.get("is_stand")]
@@ -62,7 +62,7 @@ def check() -> int:
     for s in stands:
         ok = " · " in s["name"]                                  # a company agent, not a person
         bad += not ok
-        print(("  ok  " if ok else "  !!  ") + f"{s['name']} ({s.get('company', '?')})")
+        print(("  ok  " if ok else "  !!  not named 'Company · Team' (company agents are): ") + f"{s['name']} ({s.get('company', '?')})")
     live = [r for r in rows if r.get("source") == "live" and not r.get("is_stand")]
     print(f"{len(live)} live sign-ups (remove test ones with: remove ID):")
     for r in live:
@@ -81,7 +81,7 @@ def remove(ids: list[str]) -> int:
         try:
             status, _ = call("DELETE", f"/admin/profiles/{urllib.parse.quote(pid)}", headers={"Authorization": f"Bearer {token}"})
             print(pid, status)
-        except (urllib.error.URLError, OSError) as e:          # one bad id or timeout does not stop the others
+        except (urllib.error.URLError, OSError, ValueError) as e:          # one bad id or timeout does not stop the others
             failed += 1
             print(pid, "FAILED", getattr(e, "code", type(e).__name__), file=sys.stderr)
     return 1 if failed else 0

@@ -232,4 +232,3 @@ def remove_profile(pid: str):
 
 
 router.include_router(admin)
-

@@ -266,6 +266,7 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
   const startAgain = () => {
     run.current = null;
     wantNew.current = true;
+    setBusy({ pid, tries: 0 }); // a new run gets the automatic retries back
     setAttempt((n) => n + 1);
   };
 

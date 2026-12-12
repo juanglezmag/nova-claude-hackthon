@@ -54,3 +54,5 @@ def test_a_failed_erase_answers_500(admin_on, monkeypatch):
     pid = _live()
     monkeypatch.setattr(erase, "erase_profile", lambda p: (_ for _ in ()).throw(RuntimeError("disk")))
     assert client.delete(f"/admin/profiles/{pid}", headers=ADMIN).status_code == 500
+    monkeypatch.undo()
+    assert client.delete(f"/admin/profiles/{pid}", headers=ADMIN).status_code == 204   # a retry finishes the job
