@@ -59,7 +59,6 @@ export interface CreateProfileInput {
 
 export interface LinkedInPrefill {
   name: string;
-  email: string;
   photo: string;
 }
 

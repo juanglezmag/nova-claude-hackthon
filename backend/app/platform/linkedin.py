@@ -1,13 +1,13 @@
 """Part 4. Join with LinkedIn: "Sign In with LinkedIn using OpenID Connect" (the only product a self-serve app gets).
 
-The attendee consents on LinkedIn; we read their own name, email and photo (scopes openid, profile, email) and nothing
+The attendee consents on LinkedIn; we read their own name and photo (scopes openid, profile) and nothing
 else, never anyone else's profile. The flow:
 
   GET /auth/linkedin/start?event=slug  -> LinkedIn's consent page (state kept here, 10 minutes)
   GET /auth/linkedin/callback          -> code exchanged for a token, /v2/userinfo read once, token dropped;
                                           a one-time ticket, then back to the web: /join?event=slug&li=<ticket>
-  GET /auth/linkedin/ticket/{ticket}   -> the web prefills the form (name, email, photo)
-  POST /events/{slug}/profiles li=...  -> the sign-up takes the ticket: email and photo go on the person
+  GET /auth/linkedin/ticket/{ticket}   -> the web prefills the form (name, photo)
+  POST /events/{slug}/profiles li=...  -> the sign-up takes the ticket: the photo goes on the person
 
 Off (404) until LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET are set. Tickets and states live in memory only.
 """
@@ -24,14 +24,15 @@ import httpx
 AUTH_URL = "https://www.linkedin.com/oauth/v2/authorization"
 TOKEN_URL = "https://www.linkedin.com/oauth/v2/accessToken"
 USERINFO_URL = "https://api.linkedin.com/v2/userinfo"
-SCOPES = "openid profile email"
+SCOPES = "openid profile"   # no email: a ticket can be handed over (#261); people type their own
 TTL_S = 600
 MAX_PENDING = 2000
 PHOTO_HOSTS = ("https://media.licdn.com/",)
 
 _lock = threading.Lock()
-_states: dict[str, tuple[str, float]] = {}     # state -> (event slug, created)
-_tickets: dict[str, tuple[dict, float]] = {}   # ticket -> (name, email, photo), created
+_states: dict[str, tuple[tuple[str, str], float]] = {}   # state -> ((event slug, browser nonce), created)
+COOKIE = "li_nonce"
+_tickets: dict[str, tuple[dict, float]] = {}   # ticket -> (name, photo), created
 
 
 class LinkedInError(Exception):
@@ -52,39 +53,40 @@ def _sweep(table: dict, now: float) -> None:
         del table[k]
 
 
-def start_url(slug: str, redirect_uri: str) -> str:
-    """LinkedIn's consent page for this event; the state ties the callback to it."""
+def start_url(slug: str, redirect_uri: str, nonce: str) -> str:
+    """LinkedIn's consent page for this event; the state ties the callback to it and to the browser's nonce cookie."""
     state = secrets.token_urlsafe(24)
     now = time.time()
     with _lock:
         _sweep(_states, now)
         if len(_states) >= MAX_PENDING:
             raise LinkedInError("too many sign-ins in progress")
-        _states[state] = (slug, now)
+        _states[state] = ((slug, nonce), now)
     q = {"response_type": "code", "client_id": os.environ["LINKEDIN_CLIENT_ID"].strip(), "redirect_uri": redirect_uri,
          "state": state, "scope": SCOPES}
     return f"{AUTH_URL}?{urlencode(q)}"
 
 
-def take_state(state: str) -> str | None:
-    """The event slug of a state we issued, once; None when unknown or expired."""
+def take_state(state: str, nonce: str) -> str | None:
+    """The event slug of a state we issued to this browser (same nonce cookie), once; None otherwise."""
     with _lock:
         _sweep(_states, time.time())
         got = _states.pop(state, None)
-    return got[0] if got else None
+    if not got or not nonce or not secrets.compare_digest(got[0][1], nonce):
+        return None
+    return got[0][0]
 
 
 def _clean(info: dict) -> dict:
     name = " ".join(str(info.get("name") or f"{info.get('given_name', '')} {info.get('family_name', '')}").split())[:120]
-    email = str(info.get("email") or "").strip()[:320] if info.get("email_verified", True) else ""
     photo = str(info.get("picture") or "").strip()
     if not photo.startswith(PHOTO_HOSTS) or len(photo) > 2000:
         photo = ""
-    return {"name": name, "email": email, "photo": photo}
+    return {"name": name, "photo": photo}
 
 
 def exchange(code: str, redirect_uri: str, client: httpx.Client | None = None) -> dict:
-    """Code -> token -> the attendee's own userinfo (name, email, photo). The token is not kept."""
+    """Code -> token -> the attendee's own userinfo (name, photo). The token is not kept."""
     c = client or httpx.Client(timeout=15)
     try:
         r = c.post(TOKEN_URL, data={"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri,
@@ -118,7 +120,8 @@ def new_ticket(info: dict) -> str:
 
 
 def peek(ticket: str) -> dict | None:
-    """The prefill for the form; the ticket stays until the sign-up takes it."""
+    """The prefill for the form: name and photo only. Never the email: a ticket URL can be handed to someone else
+    (#261), and a prefilled email would send that person's brief to whoever made the ticket. They type their own."""
     with _lock:
         _sweep(_tickets, time.time())
         got = _tickets.get(ticket)
