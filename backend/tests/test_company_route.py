@@ -492,4 +492,4 @@ def test_stand_a_meeting_booked_as_plain_stand_n_still_holds_its_slot(fair):
 
 def test_stand_people_still_meet_at_the_tables():
     from app.people.meeting import DEFAULT_SPOTS
-    assert intros.stand_place("me") is None and "Mesa 1, zona central" in DEFAULT_SPOTS
+    assert intros.stand_place("me") is None and "Table 1, central area" in DEFAULT_SPOTS

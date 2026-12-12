@@ -136,7 +136,7 @@ def _meeting_text(meeting) -> str:
 # ---------- Rendering ----------
 
 def _page(subject: str, heading: str, lead: str, box: list[str], note: str = "", button: tuple[str, str] | None = None,
-          footer: str = "You get this because you gave us your address; we do not share it with anyone.") -> tuple[str, str, str]:
+          footer: str = "You get this because you gave us your address; we only share it with someone you met, after a meeting you both confirmed.") -> tuple[str, str, str]:
     """(subject, html, text) in the look of the match email: a heading, one line, a box of lines, an optional note
     and button."""
     box_html = "".join(f'<p style="margin:{0 if i == 0 else 4}px 0 0;{"font-weight:600;" if i == 0 else ""}">{_e(x)}</p>'
@@ -182,7 +182,7 @@ def render_reminder(me: _Side, other: _Side, meeting, kind: str, question: str =
     box = [f"Meeting {when_word}", _meeting_text(meeting) or "See the place and time in the app.", f"With {them}"]
     note = f"To start: {question}" if question else ""
     link = app_link(MEETINGS_PATH, me.pid)
-    return _page(f"You meet {them} {when_word}", f"Hi {_first_name_of(me)}, you meet {when_word}",
+    return _page(f"You meet {them} {when_word}", f"Hi {_first_name_of(me)}, you have a meeting {when_word}",
                  "A reminder of your meeting.", box, note, ("See the meeting", link))
 
 
@@ -209,7 +209,7 @@ def render_contacts(me: _Side, other: _Side) -> tuple[str, str, str]:
     """`other`'s name and contact for `me`; never `me`'s own."""
     them = other.name
     company = _company(other) if other.stand else ""
-    box = [f"Contact of {them}"] + ([f"Company: {company}"] if company else [])
+    box = [f"How to reach {them}"] + ([f"Company: {company}"] if company else [])
     if other.contact:
         box.append(f"Email: {other.contact}")
         note = "Write to them any time: you both said yes."

@@ -78,11 +78,11 @@ def _label(item: BriefItem) -> str:
     return EXAMPLE_LABEL if item.source == "simulated" else ""
 
 
-_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 def _when(at) -> str:
-    """'sat 13/12, 18:30' in the event's time zone, from a datetime or an ISO string; "" if unreadable."""
+    """'Sat 13/12, 18:30' in the event's time zone, from a datetime or an ISO string; "" if unreadable."""
     from app.people.meeting import EVENT_TZ, _as_dt
     dt = _as_dt(at)
     if dt is None:

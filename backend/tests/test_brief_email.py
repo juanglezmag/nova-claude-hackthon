@@ -172,7 +172,7 @@ def test_preview_script_writes_html(tmp_path):
     assert brief_email.main(["--preview", str(out)]) == 0
     html = out.read_text(encoding="utf-8")
     assert "What to talk about" in html and "example profile" in html and "Outside the room" in html
-    assert "We meet at Table 3, next to the stage, sat 12/12, 18:30" in html
+    assert "We meet at Table 3, next to the stage, Sat 12/12, 18:30" in html
 
 
 # ---------- C9 (#170): the meeting point of a double yes ----------
@@ -185,7 +185,7 @@ def intro(other, status="accepted", meeting_status="confirmed", at="2026-12-12T1
 
 def test_render_shows_a_confirmed_meeting_on_that_person_only(brief):
     _, html, text = render(brief, ME, [intro("S1", sent=False)])
-    line = "We meet at Table 3, next to the stage, sat 12/12, 18:30"      # 17:30 UTC is 18:30 in Madrid
+    line = "We meet at Table 3, next to the stage, Sat 12/12, 18:30"      # 17:30 UTC is 18:30 in Madrid
     assert html.count(line) == 1 and text.count(line) == 1
     s1, l2 = text.index("Marta Ejemplo"), text.index("Diego")
     assert s1 < text.index(line) < l2
@@ -205,8 +205,8 @@ def test_render_reads_intro_objects_and_escapes_the_place(brief):
     m = NS(at=datetime(2026, 12, 13, 10, 0, tzinfo=timezone.utc), place="<b>Barra</b>", status="confirmed")
     i = NS(id="i", from_id="L2", to_id=ME.id, status="accepted", meeting=m)
     _, html, text = render(brief, ME, [i])
-    assert "We meet at &lt;b&gt;Barra&lt;/b&gt;, sun 13/12, 11:00" in html and "<b>Barra" not in html
-    assert "We meet at <b>Barra</b>, sun 13/12, 11:00" in text
+    assert "We meet at &lt;b&gt;Barra&lt;/b&gt;, Sun 13/12, 11:00" in html and "<b>Barra" not in html
+    assert "We meet at <b>Barra</b>, Sun 13/12, 11:00" in text
 
 
 # ---------- D10: "Request to meet" ----------

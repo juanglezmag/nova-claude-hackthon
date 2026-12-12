@@ -57,4 +57,21 @@ def test_every_email_type_is_english():
     _check("contacts no address", *meeting_emails.render_contacts(side_me, nameless))
     _check("login code", *meeting_emails.render_login_code("rec@example.org", "123456", "Acme"))
     _check("login code no company", *meeting_emails.render_login_code("rec@example.org", "123456", ""))
-    assert brief_email._when("2026-12-12T18:30:00+01:00") == "sat 12/12, 18:30"
+    assert brief_email._when("2026-12-12T18:30:00+01:00") == "Sat 12/12, 18:30"
+
+
+def test_meeting_places_are_english_also_the_ones_saved_before():
+    from app.people.meeting import DEFAULT_SPOTS
+    from app.platform.models import _OLD_PLACES, Meeting
+    assert set(DEFAULT_SPOTS) <= set(_OLD_PLACES.values())
+    for old, new in _OLD_PLACES.items():
+        assert SPANISH.search(new) is None
+        m = Meeting(at="2026-12-13T11:00:00+01:00", place=old, proposed_by="L1", status="confirmed", updated_at="2026-12-13T10:00:00+01:00")
+        assert m.place == new
+
+
+def test_footers_say_who_gets_the_address():
+    """send_contacts gives each side the other's address after a confirmed meeting, so no footer may deny it."""
+    b, me = brief_email.example()
+    for _, html, _text in (brief_email.render(b, me, []), meeting_emails._page("s", "h", "l", ["x"], "", ("go", "https://example.org"))):
+        assert "after a meeting you both confirmed" in html and "with anyone" not in html

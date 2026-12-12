@@ -131,7 +131,7 @@ def test_brief_item_says_who_can_refer_and_the_stand_meeting():
                   created_at=datetime.now(timezone.utc))
     _, html, text = brief_email.render(brief, student, intros=[intro])
     assert "Can refer you internally at Nubeca" in text and "Can refer you internally at Nubeca" in html
-    assert "Meeting at their stand: Stand Nubeca, sun 13/12, 11:30" in text
+    assert "Meeting at their stand: Stand Nubeca, Sun 13/12, 11:30" in text
     assert text.count("Can refer you") == 1                                 # not on the other student
 
 

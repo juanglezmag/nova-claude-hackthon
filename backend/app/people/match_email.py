@@ -97,7 +97,7 @@ def render_match(me: Person, other: Person, result: MatchResult | None, meeting)
         f'<h2 style="margin:0;font-size:18px;line-height:1.3;">{_e(them)}</h2>{headline}'
         f'{box}{why_block}{question}{button_html(CONFIRM_LABEL, link)}</div></td></tr>'
         '<tr><td style="padding:16px 4px 32px;font-size:13px;line-height:1.5;color:#6b6b6b;">'
-        'You get this because you gave us your address when you signed up; we do not share it with anyone. '
+        'You get this because you gave us your address when you signed up; we only share it with someone you met, after a meeting you both confirmed. '
         'You can delete your profile any time in the app.</td></tr>'
         '</table></td></tr></table></body></html>')
     text = [f"Hi {name}, you have a match ({DEFAULT_EVENT.name}).", "",

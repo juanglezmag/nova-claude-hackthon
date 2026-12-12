@@ -69,7 +69,7 @@ def test_both_live_sides_get_the_same_suggested_meeting_and_a_confirm_link(net):
     assert len(places) == 1                                   # both read the same place
     for kw, me, them in ((calls[0], "ana", "Bruno Ejemplo"), (calls[1], "bruno", "Ana Prueba")):
         text = kw["json"]["text"]
-        assert them in kw["json"]["subject"] and "Meeting suggested" in text and "sat 12/12, 18:15" in text
+        assert them in kw["json"]["subject"] and "Meeting suggested" in text and "Sat 12/12, 18:15" in text
         assert f'href="https://app.example.org/meetings/{me}"' in kw["json"]["html"]
         assert f"Confirm meeting: https://app.example.org/meetings/{me}" in text
         assert "Los dos construís agentes." in text
@@ -89,7 +89,7 @@ def test_a_meeting_already_on_the_intro_wins_over_the_suggestion(net, status, ti
                 status=status, updated_at=NOW)
     match_email.send_match(setup(meeting=m), now=NOW)
     for kw in calls:
-        assert f"{title}: Stand 12, sun 13/12, 11:30" in kw["json"]["text"]
+        assert f"{title}: Stand 12, Sun 13/12, 11:30" in kw["json"]["text"]
         assert not any(p in kw["json"]["text"] for p in DEFAULT_SPOTS)
 
 
