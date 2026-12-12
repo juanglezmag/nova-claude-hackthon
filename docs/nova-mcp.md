@@ -66,7 +66,7 @@ Not used on purpose: `agent_search_criteria` (free text, but it creates its own 
 | `totalYearsOfExperience` | `13` | `cv_text`, `extra.years_experience`, `why` |
 | `latestExperience` | `{title, company, isCurrent, endDate?}` | `cv_text`, `extra.company`, `why` |
 | `latestEducation` | `{school, degree, fieldOfStudy}` | `cv_text` |
-| `matchPercentage` | `93` | `extra.match_percentage`, `why` |
+| `matchPercentage` | `93` | `extra.nova_match` (internal, never shown: not in `why` nor any public text) |
 | `searchPercentage`, `novaPercentage` | `83`, `73` | not used |
 | `isNova`, `isOpenToWork`, `isOpenToOpportunities` | `false` | `extra.is_nova_member`, `extra.open_to_work` |
 | `blacklist` | `null` or `{reason, blacklistedAt, blacklistedBy}` | rows with a blacklist are dropped |
@@ -125,3 +125,32 @@ staging latency varies a lot, so the request path must not depend on it.
 - Searches left in the staging account by discovery and timing (private): #3592–#3594 from
   Claude Code, #3595–#3604 from backend runs (several created before a Nova timeout; the
   criteria map now prevents that).
+
+## Deploy (Railway)
+
+The token file lives on the captain's Mac, so on Railway the backend seeds it from variables
+(`people/nova_auth.py`). Values are secrets: set them in Railway only, never in code, docs or chat.
+
+Variables (names; also to add to `backend/.env.example`, which belongs to Part 4):
+
+```
+NOVA_MCP_URL=
+NOVA_REFRESH_TOKEN=
+NOVA_CLIENT_ID=
+NOVA_CLIENT_SECRET=      # only if the client registration issued one
+NOVA_TOKEN_ENDPOINT=     # optional: discovered from NOVA_MCP_URL when empty
+NOVA_RESOURCE=           # optional: same
+NOVA_TOKEN_FILE=/data/nova_token.json
+```
+
+- **Volume:** mount a Railway volume at `/data` and point `NOVA_TOKEN_FILE` into it.
+- **First use:** no file yet, so the backend builds the token from the variables, refreshes it, and
+  saves the result to `NOVA_TOKEN_FILE` (mode 0600, directory created).
+- **Rotation:** if Nova rotates the refresh token, the variable goes stale. That is fine: once the
+  file exists it wins over the variables, so the volume is the source of truth. If the volume is
+  lost after a rotation, run `nova_login` again locally and re-export the variables.
+- **Failure:** a refused refresh logs only the HTTP code and `search_nova` returns `[]`.
+- **Copy the values:** after `python -m app.people.nova_login`, run
+  `python -m app.people.nova_auth --export-env`. It prints the variable names only and puts
+  `NAME=value` lines on the clipboard with `pbcopy` (macOS). Paste into Railway's raw editor, then
+  clear the clipboard. Without `pbcopy`, open the token file yourself; do not print it.
