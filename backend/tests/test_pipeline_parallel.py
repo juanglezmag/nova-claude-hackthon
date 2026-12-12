@@ -420,3 +420,24 @@ def test_garbage_heartbeat_env_does_not_break_sse(world, fakes, monkeypatch, raw
     assert r.status_code == 200
     blocks = _sse_blocks(r.text)
     assert blocks[-1].startswith("event: done")
+
+
+def test_cancel_stops_the_conversation_at_the_next_turn(world, monkeypatch):
+    """Ask #109: a cancelled run raises in on_turn, so converse stops calling Claude instead of running to the end."""
+    cancel = threading.Event()
+    turns_asked = []
+
+    def converse(a, b, max_turns=8, on_turn=None):
+        from app.contracts import Turn
+        for n in range(max_turns):
+            turns_asked.append((b.person_id, n))              # one model call per turn
+            if n == 1:
+                cancel.set()
+            on_turn(Turn(speaker=a.person_id, text=f"t{n}"))
+        raise AssertionError("converse should have been stopped")
+    monkeypatch.setattr(pipeline.agents, "converse", converse)
+    monkeypatch.setattr(pipeline, "MAX_PARALLEL", 1)
+    events = []
+    _run(events, cancel=cancel)
+    assert len(turns_asked) == 2
+    assert _of(events, "error") == [] and events[-1].type == "done"
