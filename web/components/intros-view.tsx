@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { acceptIntro, ApiError, declineIntro, getRevealOptions, revealToIntro, type Intro, type SharedItem } from "@/lib/api";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
-import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
+import { Avatar, Button, ButtonLink, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 import { SHOW_CONVERSATIONS } from "@/lib/features";
 
 export function IntrosView({ pid }: { pid: string }) {
@@ -13,7 +13,7 @@ export function IntrosView({ pid }: { pid: string }) {
   const options = useRevealOptions(pid, hasAccepted);
 
   if (!intros && error) return <ErrorBox message={error} onRetry={refresh} />;
-  if (!intros) return <Loading label="Loading requests…" />;
+  if (!intros) return <Loading label="Loading requests…" shape="cards" />;
 
   const received = intros.filter((i) => i.direction === "received" && i.status === "requested");
   const accepted = intros.filter((i) => i.status === "accepted");
@@ -69,8 +69,14 @@ export function IntrosView({ pid }: { pid: string }) {
                     </div>
                   )}
                   {i.prep_status && <PrepSection intro={i} />}
-                  <div className="flex flex-wrap gap-x-6 gap-y-2">
-                    <TextLink href={`/meetings/${pid}`}>{i.meeting ? "See your meeting" : "Set a time to meet"}</TextLink>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    {i.meeting ? (
+                      <TextLink href={`/meetings/${pid}`}>See your meeting</TextLink>
+                    ) : (
+                      <ButtonLink href={`/meetings/${pid}`} className="w-full sm:w-auto">
+                        Set a time to meet
+                      </ButtonLink>
+                    )}
                     {SHOW_CONVERSATIONS && i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
                   </div>
                   <RevealSection intro={i} pid={pid} options={options} />
@@ -132,7 +138,7 @@ function ReceivedCard({ intro, pid, onDone }: { intro: Intro; pid: string; onDon
   }
 
   return (
-    <li className="space-y-4 rounded-xl border border-ink/15 p-5">
+    <li className="space-y-4 rounded-xl border border-ink/20 p-5">
       <div className="flex items-center gap-3">
         <Avatar name={intro.other_name} />
         <p className="min-w-0 flex-1">

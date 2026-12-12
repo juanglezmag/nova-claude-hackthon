@@ -17,6 +17,8 @@ import {
   Avatar,
   Button,
   PageTitle,
+  ButtonLink,
+  Label,
   SectionTitle,
   TextLink,
 } from "@/components/ui";
@@ -34,7 +36,7 @@ export function ResultsView({ pid }: { pid: string }) {
   const { intros, refresh } = useIntros(pid);
 
   if (error) return <ErrorBox message={error} onRetry={retry} />;
-  if (!matches) return <Loading label="Loading results…" />;
+  if (!matches) return <Loading label="Loading results…" shape="cards" />;
   // Intro actions wait for the intro list, so a match never offers a request that already exists.
   const intro = intros ? { pid, list: intros, refresh } : undefined;
 
@@ -78,7 +80,7 @@ export function ResultsView({ pid }: { pid: string }) {
             event.
           </Empty>
         ) : (
-          <ul className="space-y-4">
+          <ul className="stagger space-y-4">
             {yes.map((m) => (
               <MatchCard
                 key={m.conversation_id}
@@ -147,7 +149,7 @@ function EmailBrief() {
   return (
     <section
       aria-labelledby="email-brief"
-      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-ink/25 px-5 py-4"
+      className="flex flex-wrap items-center justify-between gap-4 border-y border-line py-5"
     >
       <div className="min-w-0">
         <p id="email-brief" className="font-medium">
@@ -179,50 +181,49 @@ function MatchCard({
   const name = nameOf(byId, m.b_id);
   const headline = byId[m.b_id]?.headline;
   return (
-    <li className="overflow-hidden rounded-xl border border-line">
-      {/* The person sits in the colour field; the score is a detail, the reason and the question are the brief. */}
-      <div className="flex items-center gap-3 border-b border-line bg-wash px-5 py-4">
+    <li className="rounded-xl border border-ink/20 bg-white">
+      {/* Who, then the brief: the question to ask leads, the reasons follow, the score is a quiet number. */}
+      <div className="flex items-start gap-3 px-5 pt-5">
         <Avatar name={name} you />
         <div className="min-w-0 flex-1">
           {/* Wrap rather than cut: on a phone the name and role are how you find the person in the room. */}
-          <p className="break-words font-display text-xl font-semibold leading-tight">
+          <p className="break-words font-display text-xl font-semibold leading-tight tracking-tight">
             {name}
           </p>
           {headline && (
-            <p className="line-clamp-2 text-[15px] leading-snug text-ink/70 sm:text-sm">
+            <p className="mt-0.5 line-clamp-2 text-[15px] leading-snug text-neutral-600">
               {headline}
             </p>
           )}
         </div>
-        <span className="shrink-0 self-start pt-1 text-sm tabular-nums text-ink/70">
-          {m.score}
-          <span className="text-ink/60" aria-hidden>
-            /100
+        <p className="shrink-0 text-right leading-none">
+          <span className="font-display text-2xl font-semibold tabular-nums tracking-tight">{m.score}</span>
+          <span className="mt-1 block text-[13px] text-neutral-500" aria-hidden>
+            of 100
           </span>
           <span className="sr-only"> out of 100</span>
-        </span>
+        </p>
       </div>
-      <div className="space-y-5 px-5 py-5">
+      <div className="space-y-5 px-5 pb-5 pt-5">
         {m.verdict.first_question && (
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-neutral-500">Ask first</p>
-            <p className="font-display text-[22px] font-semibold leading-snug text-balance">
+          <div className="space-y-1.5 border-l-2 border-ink pl-4">
+            <Label>Ask first</Label>
+            <p className="font-display text-[21px] font-semibold leading-snug tracking-tight text-balance">
               “{m.verdict.first_question}”
             </p>
           </div>
         )}
 
         {m.verdict.reasons.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-neutral-500">Why</p>
-            <ul className="list-disc space-y-1.5 pl-5 text-[17px] leading-snug marker:text-ink/40 sm:text-[15px]">
+          <div className="space-y-1.5">
+            <Label>Why you fit</Label>
+            <ul className="space-y-1.5 text-[17px] leading-snug sm:text-base">
               {m.verdict.reasons.map((r, i) => (
                 <li key={i}>{r}</li>
               ))}
             </ul>
           </div>
         )}
-
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4">
           {intro && <IntroAction match={m} name={name} ctx={intro} />}
@@ -276,17 +277,22 @@ function IntroAction({
 
   if (existing?.status === "accepted")
     return (
-      <p className="text-[15px]">
-        <span className="font-medium">You both said yes.</span> See the
-        introduction in {requests}.
-      </p>
+      <div className="enter flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-3">
+        <p className="flex items-center gap-2 font-medium text-cobalt">
+          <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
+          You both said yes
+        </p>
+        <ButtonLink href={`/intros/${ctx.pid}`} className="w-full sm:w-auto">
+          See the introduction
+        </ButtonLink>
+      </div>
     );
   if (existing?.status === "declined")
     return <p className="text-[15px] text-neutral-500">Not this time.</p>;
   if (existing?.direction === "sent" || (sent && !existing))
     return (
-      <p className="text-[15px] text-neutral-600">
-        Request sent. Waiting for {name} to answer.
+      <p className="enter text-[15px] text-neutral-600">
+        <span className="font-medium text-ink">Request sent.</span> Waiting for {name} to answer.
       </p>
     );
   if (existing?.direction === "received")
