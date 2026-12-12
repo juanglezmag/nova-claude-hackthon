@@ -42,6 +42,13 @@ def part_timeout_s() -> float:
     return _pos_float("PART_TIMEOUT_S", 60.0)
 
 
+def unowned_answer() -> str:
+    """UNOWNED_ANSWER: how an attendee nobody signs in for (seeded, simulated) answers an intro request.
+    accept (default): their agent says yes at once. none: the request stays pending."""
+    v = os.getenv("UNOWNED_ANSWER", "accept").strip().lower()
+    return v if v in ("accept", "none") else "accept"
+
+
 def nova_share() -> float:
     """NOVA_TIMEOUT_SHARE: share of the run budget the Nova search may use, so event candidates always get time."""
     return min(1.0, _pos_float("NOVA_TIMEOUT_SHARE", 0.25))
@@ -69,3 +76,31 @@ def max_runs() -> int:
 def run_events_ttl_h() -> float:
     """RUN_EVENTS_TTL_H: hours the saved event log (conversation text) is kept."""
     return _pos_float("RUN_EVENTS_TTL_H", 24.0)
+
+
+def max_turns() -> int:
+    """MAX_TURNS: turn limit passed to converse; part of the pair cache key."""
+    try:
+        v = int(os.getenv("MAX_TURNS", "") or 8)
+    except ValueError:
+        return 8
+    return v if v > 0 else 8
+
+
+def pair_cache_on() -> bool:
+    """PAIR_CACHE=0 (or false, off, no) turns the pair cache off. Anything else leaves it on."""
+    return os.getenv("PAIR_CACHE", "").strip().lower() not in ("0", "false", "off", "no")
+
+
+def replay_turn_delay_s() -> float:
+    """REPLAY_TURN_DELAY_MS: pause between turns when a cached conversation is replayed. Default 0 (no pause)."""
+    try:
+        ms = float(os.getenv("REPLAY_TURN_DELAY_MS", "") or 0)
+    except ValueError:
+        return 0.0
+    return ms / 1000 if 0 < ms < 60_000 else 0.0
+
+
+def pair_cache_ttl_h() -> float:
+    """PAIR_CACHE_TTL_H: hours a saved pair (conversation text) is kept; older ones are deleted at boot."""
+    return _pos_float("PAIR_CACHE_TTL_H", 72.0)
