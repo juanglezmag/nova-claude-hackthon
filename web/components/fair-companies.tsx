@@ -88,6 +88,8 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
             {byCompany(stands).map(([company, team], i) => {
               const p = partnerFor(company);
               const viaNova = team.filter((t) => t.in_nova);
+              // The company's hiring agent comes first in the stand list; its wants say what the company looks for.
+              const lookingFor = team.find((t) => t.looks_for?.length)?.looks_for ?? [];
               return (
                 <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
                   <div className="flex min-w-0 items-center gap-4">
@@ -116,6 +118,19 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                     <div className="space-y-1.5">
                       <p className="text-[15px] font-medium leading-snug">{p.tagline}</p>
                       <p className="line-clamp-2 text-[15px] leading-snug text-neutral-600">{p.about}</p>
+                      {lookingFor.length > 0 && (
+                        <div className="pt-2">
+                          <p className="text-[13px] font-medium text-neutral-500">Their agent looks for</p>
+                          <ul className="mt-1 space-y-1">
+                            {lookingFor.map((w) => (
+                              <li key={w} className="flex gap-2 text-[15px] leading-snug">
+                                <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt" />
+                                <span className="line-clamp-2">{w}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       {p.jobs && p.jobs.length > 0 && (
                         <div className="pt-2">
                           <p className="text-[13px] font-medium text-neutral-500">Hiring now</p>
