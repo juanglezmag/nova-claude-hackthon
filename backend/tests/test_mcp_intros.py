@@ -134,7 +134,7 @@ def test_cap_of_four_pending(client, monkeypatch):
     pid, _, path = person(client, "Req late")
     match("m-late", pid, target)
     err, out = tool(client, path, "request_intro", match_id="m-late", user_confirmed=True)
-    assert err and "4 pending" in out
+    assert err and "4 pending" in out and "Target" not in out          # no text written by the other attendee
 
 
 def test_request_cooldown(client, monkeypatch):
@@ -228,7 +228,8 @@ def test_brief_gives_match_id_and_it_drives_request_intro(client):
     assert lst["intros"][0]["intro_id"] != "m-ab"                              # intro id and match id are different things
 
 
-def test_nothing_changes_without_user_confirmed(client):
+def test_nothing_changes_without_user_confirmed(client, monkeypatch):
+    monkeypatch.setattr(mcp_server, "REQUEST_COOLDOWN_S", 5)                 # so a spent slot would block the last call
     a, _, pa = person(client, "Ana A")
     b, _, pb = person(client, "Ben B")
     match("m-ab", a, b)
