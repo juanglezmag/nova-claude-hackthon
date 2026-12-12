@@ -15,11 +15,11 @@ Built overnight by agents from `docs/superpowers/plans/2026-12-11-part3-mediator
 | 1-3 (A3) | Claude helper, tiered card, vault, leak filter | #79 | merged |
 | 4 (A4) | shortlist with hard exclusions and heuristic fallback | #86 | merged |
 | 5 (A3) | two-call mediator judge (secrets in, numbers out), debrief to the scorer only | #89 | merged |
-| 8 (A7) | `decide` on outcome, four-method eval, final-review fixes for matching | #101 | open, base `main` |
-| 6 (C4) | text interview API and card writer | #90 | open, base `main` |
-| 7 (C4) | live voice interview, LiveKit + Gemini Live worker, final-review fixes for the interview | #99 | open, base `c4-voice-intro` |
+| 8 (A7) | `decide` on outcome, four-method eval, final-review fixes for matching | #101 | merged |
+| 6 (C4) | text interview API and card writer | #90 | open, base `main`: review #115 asked for the hashed edit token (`app.platform.auth.is_owner`, fixed in 70b263a); waiting for re-review and merge |
+| 7 (C4) | live voice interview, LiveKit + Gemini Live worker, final-review fixes for the interview | #99 | open, stacked on #90 (base `c4-voice-intro`): merges after #90; voice never run against a real LiveKit room |
 
-Still to merge: #101 and #90 (base `main`), then #99 (stacked on #90; GitHub retargets it to `main` once #90 merges). Both chains already contain `origin/main` and pass on top of it. A trial merge of `main` plus both chains: 501 passed, ruff clean. The only conflict is this file, `docs/part3/README.md`, which both chains edit: keep both sides.
+Still to merge: #90 (base `main`), then #99 (stacked on #90; GitHub retargets it to `main` once #90 merges). #106 (Part 4: mounts the router, `/confirm` writes the card into the profile) goes after #90.
 
 **Decisions taken overnight that you should check**
 
@@ -110,6 +110,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 | Part 4 | ~~Fake judge must set `outcome="yes"`~~ No longer needed: since C1 `decide` treats an omitted `outcome` as "no opinion", so the fake judge works as is | #40 |
 | Part 4 | Exclude `Conversation.debrief` from `GET /conversations/{cid}`, or serve it only to its owner: it is each agent's private opinion of the other side | [#88](https://github.com/juanglezmag/nova-claude-hackthon/issues/88) |
 | Part 4 | Reveal endpoint: body `revealed_item_ids`, calls `vault.record_reveal` (its `ValueError` becomes 422), plus a way to list one's own secrets via `vault.reveal_options`; owner only | Part 4 issue |
+| Part 4 | `main.py:_revealed` reads `vault.revealed_items(person_id, intro_id)` (same `{id, category, text}` shape) instead of looking ids up in today's secrets | #102, PR "A3: store revealed text at reveal time" |
 | Part 4 | Stream only an allowlist of `Verdict` fields to the front (not the whole model), so a future private field cannot leak by default | Part 4 issue |
 | Part 1 | Build `AgentCard.ask` by copying `Person.extra["ask"]` verbatim (no LLM rewrite), and keep `p10_objetivos` goal answers such as "Cambiar de trabajo" out of the public `wants` | Part 1 issue |
 | Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
@@ -150,7 +151,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 `backend/app/matching/vault.py` and `leak.py`.
 
-- `VaultEntry` per person: secrets, ask items, `public_text`, `employer_ids`, `do_not_tell`, `do_not_tell_markers` (markers of the card's exclusion items; empty for kit-seeded entries), `is_recruiter`, `revealed` (intro id to item ids). Recruiters: `R151`, `R170`, `R198`.
+- `VaultEntry` per person: secrets, ask items, `public_text`, `employer_ids`, `do_not_tell`, `do_not_tell_markers` (markers of the card's exclusion items; empty for kit-seeded entries), `is_recruiter`, `revealed` (intro id to item ids whose current text is still what was revealed) and `revealed_items` (intro id to `{id, category, text}` frozen at reveal time). `vault.revealed_items(pid, intro_id)` reads the frozen text: if a repeated interview reuses an id with new text, the other side still sees what was chosen, and the id leaves `revealed` so an id-based reader never shows the new text. Recruiters: `R151`, `R170`, `R198`.
 - Lazy seed on first `get` in a process, from `respuestas.json` and `historial_laboral.json` via `JSON_DIR`. Default ids: demo cluster `R151 R152 R153 R170 R171 R172 R198` plus `R023`. Anyone else (`L123`, QR sign-ups, Nova, simulated) gets `None`.
 - Employer ids are `empresa_id` of rows with `actual == "Sí"` and `empresa != "Por cuenta propia"`, so self-employed gives `[]` and several current jobs give several ids.
 - Seeded secrets: `job_change` (p01 "Empleado/a y buscando cambio", or "Cambiar de trabajo" in p10 and employed, meaning p01 starts with "Empleado/a" or "Funcionario/a") and `hiring` (p23 starts with "Sí"; tier `ask` for recruiters, `secret` for the rest). `p26_empresas_objetivo` is an `ask` item, "would like contacts at: <names>", ids removed.
