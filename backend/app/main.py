@@ -1,20 +1,23 @@
 """Part 4. HTTP API. Run: uvicorn app.main:app --reload"""
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import re
 import threading
 import uuid
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
-from app.platform import auth, cache, erase, intros, parts, pipeline, tombstone
+from app.interview.card import InterviewCard
+from app.platform import auth, cache, erase, intros, mcp_server, parts, pipeline, tombstone
+from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
 from app.platform.store import store
@@ -32,7 +35,18 @@ def part3_state_path(env) -> str | None:
 if (_p3 := part3_state_path(os.environ)):
     os.environ["PART3_STATE"] = _p3
 
-app = FastAPI(title="Agent networking API")
+mcp_server.hide_connector_paths()      # the connector URL holds a secret: no access-log line for it
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_app):
+    async with mcp_server.running():          # builds the MCP app fresh per startup; a failure there never stops the API
+        yield
+
+
+app = FastAPI(title="Agent networking API", lifespan=lifespan)
+app.mount("/mcp/a/{token}", mcp_server.delegate)                          # bring-your-own-agent (E1)
+app.add_middleware(mcp_server.SlashRewrite)                  # /mcp/a/<token> without the slash, no 307
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Run-Id"])
 parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
@@ -58,7 +72,8 @@ else:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active()}
+    return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active(),
+            "mcp": mcp_server.running_now()}
 
 
 @app.get("/ready")
@@ -81,6 +96,25 @@ def attendees():
             if p.source != "nova"]                   # real Nova people are not at the event
 
 
+@app.get("/event/live")
+def event_live():
+    """Room screen feed: a snapshot, then anonymous aggregate events. Open, no token, no ids, names or texts (#98)."""
+    try:
+        gen = livefeed.live.stream()
+        first = next(gen)                       # subscribes now, so a full house answers 503 instead of a dead stream
+    except livefeed.Busy:
+        raise HTTPException(503, "too many screens connected")
+
+    def body():
+        try:
+            yield first
+            yield from gen
+        finally:
+            gen.close()
+    return StreamingResponse(body(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
 MAX_UPLOAD = 10 * 1024 * 1024
 LIMITS = {"name": 100, "interests": 1000, "offers": 1000, "cv_text": 20000}
 
@@ -99,7 +133,7 @@ def _read_upload(f: UploadFile) -> bytes:
 
 
 @app.post("/profiles")
-def create_profile(name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
+def create_profile(response: Response, name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
                    cv_text: str = Form(""), cv: UploadFile | None = File(None), email: str = Form("")):
     if not name.strip():
         raise HTTPException(422, "name is required")
@@ -132,7 +166,57 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.people[pid] = p
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
+    livefeed.live.joined()
+    response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": token, "card": card_}
+
+
+def _connector_url(request: Request, token: str) -> str:
+    """Public URL of the MCP connector: PUBLIC_API_URL when set, else this request's base (https behind Railway's proxy)."""
+    base = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/")
+    if base and not base.startswith(("http://", "https://")):
+        logger.warning("PUBLIC_API_URL must start with http:// or https://; ignoring it")
+        base = ""
+    if not base:
+        base = str(request.base_url).rstrip("/")
+        proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if proto in ("http", "https") and base.startswith(("http://", "https://")):
+            base = proto + "://" + base.split("://", 1)[1]
+    return f"{base}{mcp_server.PREFIX}{token}"
+
+
+class AgentProfileBody(BaseModel):
+    consent: bool = False
+
+
+MAX_CARDLESS_AGENT_PROFILES = 200       # shells whose assistant never sent a profile: no card, nothing on screen, still a row
+
+
+@app.post("/profiles/agent")
+def create_agent_profile(body: AgentProfileBody, request: Request, response: Response):
+    """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
+    if body.consent is not True:
+        raise HTTPException(422, "consent is required")
+    if sum(1 for p in store.edit_tokens if p not in store.cards) >= MAX_CARDLESS_AGENT_PROFILES:
+        raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
+    pid = "L" + uuid.uuid4().hex[:8]
+    while pid in store.edit_tokens or pid in store.people:        # a clash would overwrite someone's owner token
+        pid = "L" + uuid.uuid4().hex[:8]
+    edit = auth.new_token(pid)
+    connector = auth.new_connector_token(pid)                     # a new pid has no old token to drop
+    response.headers["Cache-Control"] = "no-store"
+    return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector)}
+
+
+@app.post("/profiles/{pid}/connector")
+def rotate_connector(pid: str, request: Request, response: Response, x_edit_token: str | None = Header(None)):
+    """Owner only. Replaces the connector URL: the old one stops working at once. The new one is shown only here."""
+    auth.require_owner(pid, x_edit_token)
+    token = auth.rotate_connector_token(pid)
+    if token is None:
+        raise HTTPException(404, "profile not found")
+    response.headers["Cache-Control"] = "no-store"
+    return {"connector_url": _connector_url(request, token)}
 
 
 @app.delete("/profiles/{pid}", status_code=204)
@@ -189,6 +273,67 @@ def card(pid: str, x_edit_token: str | None = Header(None)):
 
 
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}     # compared literally by a test
+
+
+# Interview (Part 3, ask #102). Our confirm runs first (same path, registered before the router): it calls Part 3's
+# confirm, then writes the returned public items into the Person and the ask items into extra["ask"] and rebuilds
+# the agent card. Never through /intro, which would keep the full transcript, secrets included.
+INTERVIEW_INTERESTS = {"goal", "background", "other"}       # public categories that read as interests; "offer" -> offers
+
+
+def _candidate_from_interview(pid: str, shown: dict):
+    """The Person with the interview's public and ask items merged in, and its rebuilt card. Writes nothing."""
+    p0 = store.people.get(pid)
+    if p0 is None:
+        return None
+    public = shown.get("public") or []
+    ask = [i["text"] for i in shown.get("ask") or [] if i.get("text")]
+    add_i = [i["text"] for i in public if i.get("category") in INTERVIEW_INTERESTS and i.get("text")]
+    add_o = [i["text"] for i in public if i.get("category") == "offer" and i.get("text")]
+    merge = lambda old, new: list(dict.fromkeys([*old, *new]))  # noqa: E731
+    p = p0.model_copy(update={"interests": merge(p0.interests, add_i), "offers": merge(p0.offers, add_o),
+                              "extra": {**p0.extra, "ask": ask}})
+    try:
+        card_ = agents.build_card(p)
+    except Exception:
+        logger.exception("build_card after interview failed for %s", pid)
+        raise HTTPException(502, detail={"code": "card_failed",
+                                         "message": "The agent card could not be rebuilt. Nothing was saved: try again."})
+    return p, card_
+
+
+def _commit_interview(pid: str, p, card_) -> None:
+    def write():
+        store.people[pid] = p
+        store.cards[pid] = card_
+    tombstone.write_unless_erased([pid], write)      # a profile deleted while the card was being built stays deleted
+
+
+@app.post("/interviews/{iid}/confirm")
+def interview_confirm(iid: str, card_in: InterviewCard, x_edit_token: str | None = Header(None)):
+    from app.interview import routes as r3
+    # Same checks as Part 3's confirm, without its writes: the candidate card is built first, so a model failure
+    # leaves the interview available for a retry (Part 3's confirm writes the vault and drops the interview).
+    iv = r3._get(iid, x_edit_token)
+    if card_in.person_id != iv.person_id:
+        raise HTTPException(422, "card belongs to another person")
+    r3._check_bounds(card_in)
+    with r3._lock:
+        turns_ = r3.user_turns(iv)
+    valid = r3.validate_card(card_in, turns_)
+    brief = lambda i: {"id": i.id, "category": i.category, "text": i.text}  # noqa: E731
+    view = r3.agent_view(valid)
+    cand = _candidate_from_interview(iv.person_id, {"public": [brief(i) for i in view if i.tier == "public"],
+                                                    "ask": [brief(i) for i in view if i.tier == "ask"]})
+    shown = r3.confirm(iid, card_in, x_edit_token)           # vault write and interview drop live in Part 3
+    if cand is not None:
+        _commit_interview(iv.person_id, *cand)
+    return shown
+
+
+from app.interview.routes import router as interview_router  # noqa: E402  (Part 3: the package no longer re-exports it)
+
+app.include_router(interview_router)
 
 
 def _check_runnable(pid: str) -> None:

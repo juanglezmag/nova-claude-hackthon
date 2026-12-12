@@ -49,6 +49,7 @@ GOOD = {
     "results": lambda i: [_result()],
     "intros": _intro,
     "edit_tokens": lambda i: "secret",
+    "connector_tokens": lambda i: "L12345678",
 }
 
 
@@ -132,7 +133,7 @@ def test_iterating_while_another_thread_writes(tmp_path):
     assert len(s.cards) > 0
 
 
-@pytest.mark.parametrize("table", ["people", "cards", "conversations", "results", "intros", "edit_tokens"])
+@pytest.mark.parametrize("table", ["people", "cards", "conversations", "results", "intros", "edit_tokens", "connector_tokens"])
 def test_unreadable_row_is_skipped_and_deleted_on_open(tmp_path, table):
     """A row whose JSON cannot be read must not stop the boot: it is dropped, the good rows stay."""
     path = str(tmp_path / "app.db")
@@ -221,3 +222,33 @@ def test_corrupt_database_file_is_moved_aside_and_a_new_one_opens(tmp_path):
     s.people["p1"] = _person(1)
     assert list(s.people) == ["p1"]
     assert len(list(tmp_path.glob("app.db.corrupt-*"))) == 1
+
+
+def test_old_database_without_connector_tokens_opens_and_works(tmp_path):
+    """A file created before E1 (no connector_tokens table) must open with DB and Store and accept connector tokens."""
+    from app.platform import db as dbmod
+    path = str(tmp_path / "old.db")
+    old = "\n".join(ln for ln in dbmod.SCHEMA.splitlines() if "connector_tokens" not in ln)
+    conn = sqlite3.connect(path)
+    conn.executescript(old)
+    conn.execute("INSERT INTO edit_tokens(id, json, updated_at) VALUES('p1', '\"h\"', '2026-12-12T10:00:00+00:00')")
+    conn.commit()
+    assert not conn.execute("SELECT 1 FROM sqlite_master WHERE name='connector_tokens'").fetchall()
+    conn.close()
+    s = Store(path)
+    assert s.edit_tokens["p1"] == "h"                    # old data survives
+    assert dict(s.connector_tokens) == {}
+    s.connector_tokens["hash1"] = "p1"
+    s.db.close()
+    assert Store(path).connector_tokens["hash1"] == "p1"
+
+
+def test_connector_tokens_survive_reopen_and_removal(tmp_path):
+    path = str(tmp_path / "app.db")
+    s = Store(path)
+    s.connector_tokens["h1"] = "pA"
+    s.connector_tokens["h2"] = "pB"
+    s.connector_tokens.pop("h1")
+    s.db.close()
+    t = Store(path)
+    assert dict(t.connector_tokens) == {"h2": "pB"}

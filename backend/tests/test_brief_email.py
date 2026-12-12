@@ -1,5 +1,6 @@
 """Part 1. D9 (#55): the brief and its email. No network: httpx.post is always replaced."""
 import logging
+from datetime import datetime, timezone
 
 import httpx
 import pytest
@@ -171,3 +172,38 @@ def test_preview_script_writes_html(tmp_path):
     assert brief_email.main(["--preview", str(out)]) == 0
     html = out.read_text(encoding="utf-8")
     assert "De qué hablar" in html and "perfil de ejemplo" in html and "Fuera de la sala" in html
+    assert "Os vemos en Mesa 3, junto al escenario, sáb 12/12, 18:30" in html
+
+
+# ---------- C9 (#170): the meeting point of a double yes ----------
+
+def intro(other, status="accepted", meeting_status="confirmed", at="2026-12-12T17:30:00+00:00", sent=True):
+    m = None if meeting_status is None else {"at": at, "place": "Mesa 3, junto al escenario", "status": meeting_status}
+    a, b = (ME.id, other) if sent else (other, ME.id)
+    return {"id": f"i_{other}", "from_id": a, "to_id": b, "status": status, "meeting": m}
+
+
+def test_render_shows_a_confirmed_meeting_on_that_person_only(brief):
+    _, html, text = render(brief, ME, [intro("S1", sent=False)])
+    line = "Os vemos en Mesa 3, junto al escenario, sáb 12/12, 18:30"      # 17:30 UTC is 18:30 in Madrid
+    assert html.count(line) == 1 and text.count(line) == 1
+    s1, l2 = text.index("Marta Ejemplo"), text.index("Diego")
+    assert s1 < text.index(line) < l2
+
+
+def test_render_without_a_confirmed_meeting_is_unchanged(brief):
+    plain = render(brief, ME, [])
+    for i in ([intro("S1", meeting_status="proposed")], [intro("S1", meeting_status=None)],
+              [intro("S1", status="requested")], [intro("S1", at="not a date")],
+              [{**intro("S1"), "from_id": "X", "to_id": "S1"}]):           # someone else's intro
+        assert render(brief, ME, i) == plain
+    assert "Os vemos" not in plain[1] and "Os vemos" not in plain[2]
+
+
+def test_render_reads_intro_objects_and_escapes_the_place(brief):
+    from types import SimpleNamespace as NS
+    m = NS(at=datetime(2026, 12, 13, 10, 0, tzinfo=timezone.utc), place="<b>Barra</b>", status="confirmed")
+    i = NS(id="i", from_id="L2", to_id=ME.id, status="accepted", meeting=m)
+    _, html, text = render(brief, ME, [i])
+    assert "Os vemos en &lt;b&gt;Barra&lt;/b&gt;, dom 13/12, 11:00" in html and "<b>Barra" not in html
+    assert "Os vemos en <b>Barra</b>, dom 13/12, 11:00" in text

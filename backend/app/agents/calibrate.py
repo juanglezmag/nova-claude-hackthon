@@ -159,7 +159,9 @@ def says_of(text: str) -> str:
 
 
 def analyse(row: Row, conv: Conversation, a: AgentCard, b: AgentCard, calls: list, max_turns: int) -> None:
-    """Fill the row from the conversation and, when there are any, the recorded calls."""
+    """Fill the row from the conversation and, when there are any, the recorded calls. The end reason is the one
+    converse recorded (conversation.end_reason); it is re-derived only when converse recorded none."""
+    recorded = conversation.end_reason(conv.id)
     row.turns = len(conv.turns)
     row.input_tokens, row.output_tokens = conv.input_tokens, conv.output_tokens
     row.says = says_of(conv.turns[-1].text) if conv.turns else "none"
@@ -173,7 +175,7 @@ def analyse(row: Row, conv: Conversation, a: AgentCard, b: AgentCard, calls: lis
         a_turns = [t for t in conv.turns if t.speaker == a.person_id]
         row.a_decision = says_of(a_turns[-1].text) if a_turns else "none"
         row.leak_hits = sum(1 for t in conv.turns if t.text in conversation.NEUTRAL_LINES)
-        row.end = "decided" if row.turns < max_turns else "max_turns"
+        row.end = recorded or ("decided" if row.turns < max_turns else "max_turns")
         return
     latest: dict[str, str] = {}
     for i, (decision, text) in enumerate(usable):
@@ -183,7 +185,9 @@ def analyse(row: Row, conv: Conversation, a: AgentCard, b: AgentCard, calls: lis
     n = len(usable)
     row.decision = DECISION_WORDS.get(usable[-1][0], "none")
     row.a_decision = DECISION_WORDS.get(latest.get(a.person_id, ""), "none")
-    if len(calls) > n:
+    if recorded:
+        row.end = recorded
+    elif len(calls) > n:
         row.end = "failure"
     elif n < max_turns and conversation._should_stop(n, latest):
         row.end = "decided"

@@ -6,7 +6,8 @@ inside <my_card> and <transcript> tags and the prompt treats them as data.
 
 `run_for(conv, a, b)` runs both sides in parallel with a total cap, behind env PART2_DEBRIEF (off unless "1"). A side
 that fails or times out is skipped. The result is also kept in a small in-process store (`for_conversation`,
-`last_usage`) as a fallback until `Conversation.debrief` (PR #78) is in main.
+`last_usage`) as a fallback until `Conversation.debrief` (PR #78) is in main. It is not stored when a side is erased
+(tombstone) or the tombstone cannot be read; `run_for` still returns it.
 
 Logs carry model, tokens, seconds and counts only; never card or transcript text.
 """
@@ -66,15 +67,30 @@ class DebriefError(RuntimeError):
 _lock = threading.Lock()
 _store: OrderedDict[str, dict[str, dict]] = OrderedDict()
 _usage: OrderedDict[str, tuple[int, int]] = OrderedDict()
+_sides: OrderedDict[str, tuple[str, str]] = OrderedDict()   # conv_id -> (a_id, b_id), so forget() finds both sides
 
 
-def _remember(conv_id: str, debriefs: dict[str, dict], usage: tuple[int, int]) -> None:
-    with _lock:
-        for d, value in ((_store, debriefs), (_usage, usage)):
-            d[conv_id] = value
-            d.move_to_end(conv_id)
-            while len(d) > STORE_MAX:
-                d.popitem(last=False)
+def _remember(conv_id: str, debriefs: dict[str, dict], usage: tuple[int, int], sides: tuple[str, str]) -> bool:
+    """Store unless a side was deleted while the debrief ran (D7). True when stored. Never raises.
+
+    The tombstone check and the write happen under `tombstone.lock` (write_unless_erased), so a delete that marks the
+    tombstone and then calls forget() cannot slip in between them. Lock order: tombstone.lock, then _lock; nothing in
+    this module takes them the other way round. If the tombstone cannot be read (import or DB error), nothing is
+    stored: fail closed."""
+    def write() -> None:
+        with _lock:
+            for d, value in ((_store, debriefs), (_usage, usage), (_sides, sides)):
+                d[conv_id] = value
+                d.move_to_end(conv_id)
+                while len(d) > STORE_MAX:
+                    d.popitem(last=False)
+
+    try:
+        from app.platform import tombstone  # its first import opens DB_PATH, which can fail outside the server
+        return tombstone.write_unless_erased(sides, write)
+    except Exception as exc:
+        log.warning("debrief not stored: tombstone unavailable (%s)", type(exc).__name__)
+        return False
 
 
 def for_conversation(conv_id: str) -> dict:
@@ -89,10 +105,23 @@ def last_usage(conv_id: str) -> tuple[int, int]:
         return _usage.get(conv_id, (0, 0))
 
 
+def forget(pid: str) -> int:
+    """Delete my profile (D7): drop every stored debrief of a conversation `pid` took part in, both sides, since the
+    other side's debrief is about them. Returns how many conversations were dropped. Safe to repeat."""
+    with _lock:
+        gone = [cid for cid, sides in _sides.items() if pid in sides]
+        gone += [cid for cid, d in _store.items() if pid in d and cid not in gone]
+        for cid in gone:
+            for d in (_store, _usage, _sides):
+                d.pop(cid, None)
+    return len(gone)
+
+
 def clear() -> None:
     with _lock:
         _store.clear()
         _usage.clear()
+        _sides.clear()
 
 
 # ---- prompt ------------------------------------------------------------------------------------
@@ -228,7 +257,7 @@ def run_for(conv: Conversation, a: AgentCard, b: AgentCard, client=None) -> dict
             continue
         out[futures[fut]] = result.model_dump()
         tin, tout = tin + i, tout + o
-    _remember(conv.id, out, (tin, tout))
+    _remember(conv.id, out, (tin, tout), (conv.a_id, conv.b_id))
     log.info("debrief run done=%d failed=%d timed_out=%d input_tokens=%d output_tokens=%d seconds=%.2f",
              len(out), failed, len(pending), tin, tout, time.monotonic() - started)
     return out

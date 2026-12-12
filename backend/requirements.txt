@@ -3,6 +3,7 @@
 anthropic==2.20.0
 fastapi==0.167.0
 httpx==0.29.0
+livekit-api==2.0.1
 mcp==2.3.0
 pydantic==2.14.4
 pypdf==7.3.1

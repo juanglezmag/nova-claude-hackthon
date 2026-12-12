@@ -460,3 +460,83 @@ export function streamRun(runId: string, after: number, handlers: RunHandlers): 
 
   return close;
 }
+
+// ---------- Room screen (GET /event/live): anonymous totals only, no names, ids or texts ----------
+
+export interface LiveStats {
+  people: number;
+  people_live: number;
+  runs_active: number;
+  talking: number;
+  conversations_done: number;
+  said_no: number;
+  double_yes: number;
+}
+
+export interface LiveTick {
+  kind: string;
+  text: string;
+  at: number;
+}
+
+export interface LiveHandlers {
+  /** Every message starts from a full picture: the server sends a snapshot on each (re)connection. */
+  onStats: (s: LiveStats, ticker?: LiveTick[]) => void;
+  onTick: (t: LiveTick) => void;
+  onConnectionError: () => void;
+}
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+function readStats(d: Record<string, unknown>): LiveStats {
+  return {
+    people: num(d.people),
+    people_live: num(d.people_live),
+    runs_active: num(d.runs_active),
+    talking: num(d.talking),
+    conversations_done: num(d.conversations_done),
+    said_no: num(d.said_no),
+    double_yes: num(d.double_yes),
+  };
+}
+
+/** Follows the room feed. Returns a function that closes it. The stream is closed on a connection error:
+ *  the caller reconnects (an open EventSource would, but a snapshot restarts the picture either way). */
+export function streamLive(handlers: LiveHandlers): () => void {
+  const es = new EventSource(`${API_URL}/event/live`);
+  let finished = false;
+  const read = (e: Event): Record<string, unknown> | null => {
+    try {
+      const d = JSON.parse((e as MessageEvent).data);
+      return d && typeof d === "object" ? d : null;
+    } catch {
+      return null;
+    }
+  };
+  es.addEventListener("snapshot", (e) => {
+    const d = read(e);
+    if (!d) return;
+    const ticker = Array.isArray(d.ticker)
+      ? (d.ticker as Record<string, unknown>[]).map((t) => ({ kind: String(t.kind), text: String(t.text), at: num(t.at) }))
+      : [];
+    handlers.onStats(readStats(d), ticker);
+  });
+  es.addEventListener("stats", (e) => {
+    const d = read(e);
+    if (d) handlers.onStats(readStats(d));
+  });
+  es.addEventListener("tick", (e) => {
+    const d = read(e);
+    if (d) handlers.onTick({ kind: String(d.kind), text: String(d.text), at: num(d.at) });
+  });
+  es.onerror = () => {
+    if (finished) return;
+    finished = true;
+    es.close();
+    handlers.onConnectionError();
+  };
+  return () => {
+    finished = true;
+    es.close();
+  };
+}
