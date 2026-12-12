@@ -221,11 +221,11 @@ def make_client():   # tests replace it
 
 def run_pair(model: str, spec: PairSpec, a: AgentCard, b: AgentCard, max_turns: int, client, show_turns: bool) -> Row:
     """One conversation. Each agent gets the copy of its card that agents.converse gives it (empty ask tier filled
-    from the vault by card_guard.with_vault_ask); the analysis reads those same copies. The cards passed in are not
+    from the vault by card_guard.with_vault_ask, text cleaned by card_guard.as_data); the analysis reads those same copies. The cards passed in are not
     changed."""
-    from app.agents.card_guard import with_vault_ask
+    from app.agents.card_guard import as_data, with_vault_ask
 
-    a, b = with_vault_ask(a), with_vault_ask(b)
+    a, b = as_data(with_vault_ask(a)), as_data(with_vault_ask(b))
     row = Row(model=model, pair=spec)
     recorder = RecordingClient(client) if client is not None else None
     on_turn = (lambda t: print(f"  [{t.speaker}] {t.text}", flush=True)) if show_turns else None

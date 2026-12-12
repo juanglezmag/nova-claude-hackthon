@@ -32,7 +32,9 @@ def build_card(person: Person) -> AgentCard:
 def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | None = None) -> Conversation:
     """Two agents talk. Call on_turn for every turn so the front can stream it. Real loop in app.agents.conversation.
     Each agent gets a copy of its card whose empty ask tier is filled from the vault items that cannot hint at a
-    secret (card_guard.with_vault_ask); the caller's cards are never changed."""
-    from app.agents.card_guard import with_vault_ask
+    secret (card_guard.with_vault_ask); the caller's cards are never changed.
+    Card text is untrusted (an attendee's own assistant may have written it): card_guard.as_data caps it and removes
+    tags, role markers and instructions before any prompt sees it."""
+    from app.agents.card_guard import as_data, with_vault_ask
     from app.agents.conversation import converse as run
-    return run(with_vault_ask(a), with_vault_ask(b), max_turns=max_turns, on_turn=on_turn)
+    return run(as_data(with_vault_ask(a)), as_data(with_vault_ask(b)), max_turns=max_turns, on_turn=on_turn)

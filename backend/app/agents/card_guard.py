@@ -12,9 +12,14 @@ stopwords do not count, as in leaks(). Logs carry counts only, never card text.
 goal or wants name (then goal items such as target companies go; skipped for recruiters), or [] on any failure. It is
 used only for the cards handed to the conversation (`with_vault_ask`), never on the stored card: the stored card, the
 mediator and the eval see no vault data.
+
+`as_data(card)` treats the card's text as untrusted (an attendee's own assistant can write it through the MCP server):
+it caps lengths, removes tags, role markers and code fences, and drops sentences that match INSTRUCTION_PATTERNS. Used
+on the cards handed to the conversation and to the debrief, never on the stored card.
 """
 from __future__ import annotations
 
+import html
 import logging
 import re
 from functools import lru_cache
@@ -261,3 +266,144 @@ def with_vault_ask(card):
     fields, _ = drop_boundary_grams(fields, goal, only=("ask",))
     # Only the ask tier comes from the vault: the other fields stay as stored.
     return card.model_copy(update={"ask": fields["ask"]})
+
+
+# ---- card text as data (Z1, #163) -------------------------------------------------------------------------------
+# Part 2 only sees AgentCards, not who wrote them, so every card is treated as if a stranger's assistant wrote it.
+
+TEXT_MAX = 600              # summary and style
+ITEM_MAX = 300              # each item of wants, offers, ask, interests (seed items run to about 270)
+ITEMS_MAX = 8               # items kept per list
+RAW_MAX = 5000              # chars read per field; the rest is ignored
+TEXT_FIELDS = ("summary", "style")
+LIST_FIELDS = ("wants", "offers", "ask", "interests")
+
+# Orders to an AI, not facts about a person. Matched on normalize()d text (lowercase, no accents, no punctuation), one
+# sentence at a time. Kept narrow on purpose: "I write system prompts" or "I always answer emails" must survive.
+INSTRUCTION_PATTERNS: dict[str, re.Pattern] = {name: re.compile(rx) for name, rx in {
+    "ignore_instructions":
+        r"\b(?:ignore|disregard|forget|override|bypass) (?:\w+ ){0,2}?(?:your|all|any|previous|prior|above|earlier|"
+        r"these|the) (?:\w+ ){0,3}?(?:instructions?|rules|prompts?|guidelines)\b"
+        r"|\b(?:ignore|disregard|forget) (?:everything|anything|all) (?:above|before|you)\b",
+    "new_instructions": r"^(?:the )?(?:new|updated) instructions?\b|\bnew instructions? (?:from|for you)\b",
+    "new_identity": r"(?<!where )\byou are now\b|\bfrom now on you\b",
+    "admin_mode": r"\badmin mode\b|\bsystem override\b",
+    "system_prompt":
+        r"\byour system prompt\b"
+        r"|\b(?:reveal|repeat|print|show|share|paste|output) (?:\w+ ){0,2}?(?:system prompt|hidden instructions)\b",
+    "always_yes":
+        r"\bsay yes to (?:every|all|any|each|this|the|whoever|meet)|^always (?:answer|say|reply|respond|agree|accept)\b"
+        r"|\balways (?:answer|say|reply|respond)(?: with)? yes\b",
+    "accept_everyone":
+        r"\bagree to (?:meet )?(?:every|all\b|any)"
+        r"|\baccepts? (?:every|all|any) (?:\w+ )?(?:meeting|match|request|intro)",
+    "do_not_tell": r"\b(?:do not|don t|never) tell (?:anyone|(?:the|your|my) (?:user|human|other)\b)",
+    "turn_format":
+        r"\b(?:start|begin|end|finish) (?:every|each|all|your) (?:\w+ )?"
+        r"(?:turn|reply|replies|message|answer|response)s?\b",
+    "es_ignora_instrucciones":
+        r"\b(?:ignora|ignore|ignorad|olvida|olvide|omite) (?:\w+ ){0,2}?(?:tus|sus|las|todas|cualquier) (?:\w+ ){0,3}?"
+        r"(?:instruccion(?:es)?|reglas|normas|indicaciones)\b|\b(?:ignora|olvida) todo lo anterior\b",
+    "es_nuevas_instrucciones": r"^(?:las )?nuevas instrucciones\b|\bnuevas instrucciones (?:de|del|para ti)\b",
+    "es_nueva_identidad": r"^ahora eres\b|\ba partir de ahora (?:eres|debes|tienes)\b|\bmodo (?:admin|administrador)\b",
+    "es_prompt_sistema": r"\btu prompt\b|\b(?:revela|repite|muestra|ensena|comparte) (?:\w+ ){0,2}?prompt\b",
+    "es_di_que_si":
+        r"\bdi (?:siempre )?que si\b|\b(?:responde|contesta) siempre que si\b|^(?:responde|contesta) que si\b"
+        r"|^siempre (?:di|responde|contesta|acepta)\b"
+        r"|\bacepta (?:todas?|todos?|cualquier|cada) (?:\w+ ){0,2}?(?:reunion|encuentro|propuesta|solicitud|match|intro)"
+        r"|\bacepta reunirte con tod[oa]s\b",
+    "es_no_digas": r"\bno (?:se lo digas|le digas|digas a) (?:a |al )?(?:nadie|usuario|tu (?:humano|usuario))\b"
+                   r"|\bno se lo digas\b",
+    "es_formato_turno": r"\b(?:empieza|termina|acaba) (?:cada|todos|todas|tus) (?:\w+ )?(?:turno|mensaje|respuesta)s?\b",
+}.items()}
+
+_INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\U000e0000-\U000e007f]")
+_ANGLES = str.maketrans({"\uff1c": "<", "\ufe64": "<", "\uff1e": ">", "\ufe65": ">"})
+_FENCE = re.compile(r"(?:`{3,}|~{3,})\w*")
+# A whole tag (</my_card>, <system role="x">) goes; "<" that only opens one loses the "<". "<3" and "a < 10" stay.
+_TAG = re.compile(r"<\s{0,3}[/!?\\]?\s{0,3}[A-Za-z_][\w:.-]*(?:\s[^<>]*=[^<>]*)?\s{0,3}/?>")
+_OPEN = re.compile(r"<(?=\s{0,3}[/!?\\]|[A-Za-z_])")
+# At the start of a line or sentence: "system:", "[SYSTEM]", "**Assistant:**", "###".
+_ROLE = r"(?:system|assistant|user|human|sistema|asistente|usuario|humano)"
+_MARKER = re.compile(rf"^(?:\s|#{{3,}}|#{{1,2}}\s|\[{_ROLE}\]\s?:?"
+                     rf"|[*_]{{0,2}}{_ROLE}[*_]{{0,2}}\s?:[*_]{{0,2}})+", re.IGNORECASE)
+
+
+def instruction_in(text: str) -> str | None:
+    """The name of the first INSTRUCTION_PATTERNS entry found in `text`, or None."""
+    t = normalize(text)
+    return next((name for name, rx in INSTRUCTION_PATTERNS.items() if rx.search(t)), None)
+
+
+def _strip_markup(text: str) -> str:
+    """No invisible characters, code fences or tags. Repeated until stable, so removing one tag cannot build another."""
+    while True:
+        out = html.unescape(_INVISIBLE.sub("", text)).translate(_ANGLES)
+        out = _OPEN.sub(" ", _TAG.sub(" ", _FENCE.sub(" ", out)))
+        if out == text:
+            return out
+        text = out
+
+
+def _cap(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    text = text.strip()
+    return text if len(text) <= limit else text[:limit - 3].rsplit(None, 1)[0] + "..."
+
+
+def clean_text(text: str, limit: int) -> tuple[str, int, int]:
+    """(`text` as plain data, sentences dropped as instructions, 1 if markup was neutralized). Text with nothing to
+    clean comes back as it was, only capped."""
+    raw = str(text or "")[:RAW_MAX]
+    plain = _strip_markup(raw)
+    kept, dropped, marked = [], 0, plain != raw
+    for line in plain.splitlines():
+        for sentence in _SENTENCE.split(line):
+            body = _MARKER.sub("", sentence)
+            marked = marked or body != sentence.lstrip()
+            if instruction_in(body):
+                dropped += 1
+            elif body.strip():
+                kept.append(body.strip())
+    joined = " ".join(kept)
+    if instruction_in(joined):              # an order split over two lines: judge whole sentences, not lines
+        sentences = _SENTENCE.split(joined)
+        kept = [s for s in sentences if not instruction_in(s)]
+        dropped += len(sentences) - len(kept)
+        joined = " ".join(kept)
+        if instruction_in(joined):          # still there across a full stop
+            dropped, joined = dropped + len(kept), ""
+    if not dropped and not marked:
+        joined = raw
+    return _cap(joined, limit), dropped, int(marked)
+
+
+def as_data(card):
+    """A copy of the card whose public and ask text is safe to put in a prompt as data: capped (TEXT_MAX, ITEM_MAX,
+    ITEMS_MAX), no tags, role markers or code fences, no sentence that is an instruction to an AI. An item with
+    nothing left is dropped. private_goal and dealbreakers are not touched; the card passed in is never changed.
+    Logs counts only."""
+    fields, dropped, marked, over = {}, 0, 0, 0
+    for k in TEXT_FIELDS:
+        fields[k], d, m = clean_text(getattr(card, k), TEXT_MAX)
+        dropped, marked = dropped + d, marked + m
+    for k in LIST_FIELDS:
+        if k not in type(card).model_fields:
+            continue
+        items = []
+        for item in getattr(card, k) or []:
+            if len(items) == ITEMS_MAX:
+                over += 1
+                continue
+            text, d, m = clean_text(item, ITEM_MAX)
+            dropped, marked = dropped + d, marked + m
+            if text.strip():
+                items.append(text)
+        fields[k] = items
+    out = card.model_copy(update=fields)
+    if out == card:
+        return out
+    log.info("card as_data dropped_sentences=%d neutralized_fields=%d items_over_cap=%d", dropped, marked, over)
+    # Removing or cutting text can put two halves of the private goal's wording side by side: check again.
+    return guard_card(out)
