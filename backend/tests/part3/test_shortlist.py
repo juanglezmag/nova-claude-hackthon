@@ -267,3 +267,47 @@ def test_short_exclusion_markers_are_ignored(monkeypatch, shortlist):
     vault._entries["ME"].do_not_tell_markers = ["ai"]
     install(monkeypatch, picks=[("B", 0.9, "x")])
     assert [c.person_id for c in shortlist(card("ME"), [card("B", summary="AI engineer")], k=5)] == ["B"]
+
+
+def test_kit_colleagues_never_proposed_even_without_vault_entries(shortlist, monkeypatch):
+    """R022 and R152 both work at E107 (Bransera). Gold negative: must never be proposed, whoever has a vault entry."""
+    from app.matching import kit
+
+    assert kit.facts("R022").employer_ids & kit.facts("R152").employer_ids == {"E107"}
+    for pid in ("R022", "R152"):  # drop both entries: the check must not depend on the vault
+        vault._ensure()
+        vault._entries.pop(pid, None)
+    assert vault.get("R022") is None and vault.get("R152") is None
+    assert hard_excluded("R022", "R152") and hard_excluded("R152", "R022")
+    monkeypatch.setattr(claude_client, "ask", FakeAsk(picks=[("R152", 0.99, "same team")]))
+    assert "R152" not in [c.person_id for c in shortlist(card("R022"), [card("R152"), card("R153")], k=5)]
+    monkeypatch.setattr(claude_client, "ask", FakeAsk(picks=[("R022", 0.99, "same team")]))
+    assert "R022" not in [c.person_id for c in shortlist(card("R152"), [card("R022"), card("R153")], k=5)]
+    monkeypatch.setattr(claude_client, "ask", FakeAsk(error=claude_client.LLMError("down")))
+    assert "R152" not in [c.person_id for c in shortlist(card("R022"), [card("R152"), card("R153")], k=5)]
+
+
+def test_store_extra_employer_ids_exclude_live_people(monkeypatch):
+    """A live sign-up with Person.extra["employer_ids"] and no vault entry is excluded from a kit colleague."""
+    store.people["L1"] = Person(id="L1", source="live", display_name="Lu", extra={"employer_ids": ["E107"]})
+    try:
+        assert vault.get("L1") is None
+        assert hard_excluded("L1", "R152") and hard_excluded("R022", "L1")
+        assert not hard_excluded("L1", "R153")
+    finally:
+        store.people.pop("L1", None)
+
+
+def test_past_employer_is_not_a_shared_employer():
+    """R037 and R151 both worked at E009 in the past, and R151 also at E107 (R152's employer). Only current jobs count."""
+    from app.matching import kit
+
+    assert kit.facts("R171").employer_ids == {"E468"}  # E010, E466 and E467 are past jobs
+    assert not hard_excluded("R037", "R151")
+    assert not hard_excluded("R151", "R152")
+
+
+def test_kit_facts_unknown_person_is_none():
+    from app.matching import kit
+
+    assert kit.facts("L999") is None and kit.facts("S001") is None

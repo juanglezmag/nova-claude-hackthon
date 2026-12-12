@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from app.contracts import MatchResult
-from app.platform import auth, settings
+from app.platform import auth, events, settings
 from app.platform.live import live
 from app.platform.models import Intro, IntroError, Meeting
 from app.platform.store import store
@@ -27,6 +27,11 @@ _lock = threading.Lock()
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _double_yes(pid: str) -> None:
+    if events.on_room_screen(pid):                     # the room screen counts the default event only
+        live.double_yes()
 
 
 def find_match(match_id: str) -> MatchResult | None:
@@ -50,6 +55,8 @@ def request(match_id: str, by: str) -> Intro:
     if not m.is_match:
         raise IntroError("not_a_match", "This pair is not a match.", 409)
     to_id = m.b_id if by == m.a_id else m.a_id
+    if events.apart(by, to_id):                        # an old result from before runs were scoped per event
+        raise IntroError("not_found", "Match not found.", 404)
     with _lock:
         pair = {by, to_id}
         existing = [i for i in store.intros.values() if {i.from_id, i.to_id} == pair]
@@ -57,7 +64,7 @@ def request(match_id: str, by: str) -> Intro:
             if i.status == "requested" and i.from_id == to_id and i.to_id == by:
                 done = i.model_copy(update={"status": "accepted", "decided_at": _now()})
                 store.intros[i.id] = done
-                live.double_yes()
+                _double_yes(by)
                 return done
         if existing:
             raise IntroError("already_requested", "An introduction was already requested for this pair.", 409)
@@ -69,7 +76,7 @@ def request(match_id: str, by: str) -> Intro:
                           first_question=m.verdict.first_question, from_id=by, to_id=to_id,
                           status="accepted", created_at=now, decided_at=now)
             store.intros[intro.id] = intro
-            live.double_yes()
+            _double_yes(by)
             return intro
         if _pending_received(to_id) >= MAX_PENDING:
             p = store.people.get(to_id)
@@ -94,7 +101,7 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"]) -> 
         intro = intro.model_copy(update={"status": status, "decided_at": _now()})
         store.intros[intro_id] = intro
         if status == "accepted":
-            live.double_yes()
+            _double_yes(by)
         return intro
 
 

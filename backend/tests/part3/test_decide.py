@@ -26,8 +26,9 @@ import run_eval  # noqa: E402
 BASE = dict(a_id="a", b_id="b", evidence=[], first_question="q", reasons=[])
 
 
-def test_constants_are_frozen():
-    assert MATCH_THRESHOLD == 65 and MIN_SIDE_VALUE == 3
+def test_constants():
+    """Changed from 65 / 3 after measuring (#154); state that whenever an eval table is shown."""
+    assert MATCH_THRESHOLD == 60 and MIN_SIDE_VALUE == 2
 
 
 def test_outcome_no_is_not_match():
@@ -52,11 +53,38 @@ def test_contract_rule_unchanged():
     assert not decide(Verdict(value_for_a=5, value_for_b=5, dealbreaker_hit=True, **BASE), "c").is_match
 
 
+def _match(a, b, **kw):
+    return decide(Verdict(value_for_a=a, value_for_b=b, dealbreaker_hit=False, **{**BASE, **kw}), "c")
+
+
 def test_threshold_and_min_side_boundaries():
-    assert decide(Verdict(value_for_a=3, value_for_b=4, dealbreaker_hit=False, **BASE), "c").score == 70
-    assert decide(Verdict(value_for_a=3, value_for_b=4, dealbreaker_hit=False, **BASE), "c").is_match
-    assert not decide(Verdict(value_for_a=3, value_for_b=3, dealbreaker_hit=False, **BASE), "c").is_match  # 60 < 65
-    assert not decide(Verdict(value_for_a=2, value_for_b=5, dealbreaker_hit=False, **BASE), "c").is_match  # min side 2
+    assert _match(3, 4).score == 70 and _match(3, 4).is_match
+    assert _match(3, 3).score == 60 and _match(3, 3).is_match  # a 3/3 pair worth meeting now matches
+    assert _match(4, 2).is_match and _match(2, 4).is_match  # one-sided: the giver explicitly offers the help
+    assert not _match(5, 1).is_match  # min side 2
+    assert not _match(2, 3).is_match  # 50 < 60
+    assert not _match(2, 2).is_match
+
+
+def test_yes_if_counts_like_yes_and_explicit_no_still_rejects():
+    assert _match(3, 3, outcome="yes_if").is_match
+    assert not _match(5, 4, outcome="no").is_match
+
+
+def _result(a, b, pid):
+    return decide(Verdict(a_id="me", b_id=pid, value_for_a=a, value_for_b=b, dealbreaker_hit=False,
+                          evidence=[], first_question="q", reasons=[]), "c")
+
+
+def test_top_matches_orders_by_score_then_max_side_and_caps():
+    from app.matching import MAX_MATCHES_PER_RUN, top_matches
+
+    rs = [_result(3, 3, "p33"), _result(4, 3, "p43"), _result(5, 2, "p52"), _result(5, 5, "p55"), _result(5, 1, "p51"),
+          _result(2, 4, "p24")]
+    assert MAX_MATCHES_PER_RUN == 3
+    assert [r.b_id for r in top_matches(rs)] == ["p55", "p52", "p43"]  # 70 ties: the 5/2 side beats 4/3
+    assert [r.b_id for r in top_matches(rs, k=10)] == ["p55", "p52", "p43", "p24", "p33"]  # 5/1 is not a match
+    assert top_matches([_result(5, 1, "x")]) == [] and top_matches(rs, k=0) == []
 
 
 def test_score_reports_always_no_baseline():
@@ -259,3 +287,15 @@ def test_one_bad_pair_does_not_abort_the_run(stubbed, monkeypatch, tmp_path):
     monkeypatch.setattr(agents, "converse", converse)
     assert run_eval.main(_args(tmp_path, "full")) == 0
     assert "| full |" in (tmp_path / "results" / "2026-12-12.md").read_text(encoding="utf-8")
+
+
+def test_cache_names_keep_v2_and_separate_v3(monkeypatch, tmp_path):
+    """v2 keeps the old cache names (existing caches replay); v3 never replays a v2 verdict."""
+    monkeypatch.delenv("PART3_MODEL", raising=False)
+    monkeypatch.setenv("PART3_SCORE_PROMPT", "v2")
+    v2 = run_eval._cache_path(tmp_path, "full", "A", "B")
+    assert v2.name == "full__A__B__default.json"  # pinned to v2, not to the default
+    monkeypatch.delenv("PART3_SCORE_PROMPT", raising=False)  # default is now v3
+    v3 = run_eval._cache_path(tmp_path, "full", "A", "B")
+    assert v3 != v2 and "scorev3" in v3.name
+    assert "Scorer prompt: score.v3." in run_eval.report({}, 30, "d")

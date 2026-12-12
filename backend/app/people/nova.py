@@ -60,10 +60,31 @@ def check_tool(name: str) -> None:
 async def call_tool(session: Any, name: str, arguments: dict) -> Any:
     """The only way this module calls a Nova tool."""
     check_tool(name)
-    result = await session.call_tool(name, arguments)
+    try:
+        result = await session.call_tool(name, arguments)
+    except Exception as e:
+        e.nova_tool = name  # read by _error_kind: which step failed
+        raise
     if getattr(result, "is_error", False):
-        raise RuntimeError(f"Nova tool {name} returned an error")
+        raise NovaToolError(name, _result_text(result))
     return result_payload(result)
+
+
+class NovaToolError(RuntimeError):
+    """A Nova tool answered with isError=True. Carries the tool name and the server's text."""
+
+    def __init__(self, tool: str, message: str):
+        super().__init__(message)
+        self.nova_tool = tool
+        self.message = message
+
+
+def _result_text(result: Any) -> str:
+    for block in getattr(result, "content", []) or []:
+        text = getattr(block, "text", None)
+        if text:
+            return str(text)
+    return ""
 
 
 def result_payload(result: Any) -> Any:
@@ -219,15 +240,58 @@ def _save_entry(ck: str, entry: dict) -> None:
         nova_auth.save(state, searches_file())
 
 
+POLL_INTERVAL_S = 5.0     # between search_results reads after a failed search_execute
+POLL_TRIES = 6
+READ_TRIES = 2            # reads of a search already executed (search_results can hit the same 30 s timeout)
+RETRY_EXECUTE_AFTER_S = 15 * 60  # a failed execute keeps running on Nova: don't pay for another before this
+
+
+async def _read(session: Any, search_id: Any, want: int) -> list[dict]:
+    return rows_from(await call_tool(session, "search_results", {"searchId": search_id, "limit": want}))
+
+
+async def _poll(session: Any, search_id: Any, want: int, tries: int = POLL_TRIES) -> list[dict]:
+    """search_results until rows arrive or POLL_TRIES run out. Nova keeps executing a search after
+    search_execute gives up (measured: execute errors at ~90 s, the same id has results right after).
+    While it runs, search_results can hit the same 30 s timeout: that read counts as "not yet"."""
+    last_error: Exception | None = None
+    for i in range(tries):
+        try:
+            rows = await _read(session, search_id, want)
+            last_error = None
+        except Exception as e:
+            log.info("nova: %s; polling again", _error_kind(e))
+            rows, last_error = [], e
+        if rows:
+            return rows
+        if i < tries - 1:
+            await asyncio.sleep(POLL_INTERVAL_S)
+    if last_error is not None:
+        raise last_error
+    return []
+
+
 async def _steps(session: Any, criteria: dict, limit: int) -> list[dict]:
-    """Read an executed search for these criteria, else create (once) and execute it."""
+    """Read the search for these criteria if it has results, else create (once) and execute it.
+
+    search_execute often fails while the search itself completes on Nova (#155: Nova's own 30 s
+    backend timeout, or the MCP transport dropping a 60-90 s call). So a failed execute is followed by
+    reading the same search, and a search whose execute failed is read before it is ever re-executed.
+    """
     ck = criteria_key(criteria)
     entry = _load_state().get(ck) or {}
     want = min(limit * 2, 50)
-    if entry.get("search_id") and entry.get("executed_at"):
-        rows = rows_from(await call_tool(session, "search_results", {"searchId": entry["search_id"], "limit": want}))
+    if entry.get("search_id"):
+        tried = entry.get("execute_started_at")
+        running = not entry.get("executed_at") and tried and time.time() - tried < RETRY_EXECUTE_AFTER_S
+        # A read that keeps failing raises here: a flaky search_results never buys a new execution.
+        rows = await _poll(session, entry["search_id"], want, POLL_TRIES if running else READ_TRIES)
         if rows:
+            if not entry.get("executed_at"):
+                _save_entry(ck, {**entry, "executed_at": time.time()})
             return rows
+        if running:
+            return []  # the earlier execute may still be running on Nova: read it next time
     if not entry.get("search_id"):
         created = await call_tool(session, "search_create", {
             "title": "hackathon: people worth inviting",  # never the attendee's own words
@@ -239,9 +303,17 @@ async def _steps(session: Any, criteria: dict, limit: int) -> list[dict]:
             raise RuntimeError("search_create returned no id")
         entry = {"search_id": search_id, "executed_at": None}
         _save_entry(ck, entry)  # a retry reuses this search instead of creating another
-    executed = await call_tool(session, "search_execute", {"searchId": entry["search_id"], "limit": want})
+    entry = {**entry, "execute_started_at": time.time()}
+    _save_entry(ck, entry)
+    try:
+        rows = rows_from(await call_tool(session, "search_execute", {"searchId": entry["search_id"], "limit": want}))
+    except Exception as e:
+        log.warning("nova: %s; reading the same search instead", _error_kind(e))
+        rows = await _poll(session, entry["search_id"], want)
+        if not rows:
+            raise
     _save_entry(ck, {**entry, "executed_at": time.time()})
-    return rows_from(executed)
+    return rows
 
 
 async def _search_async(criteria: dict, limit: int, url: str, token: str) -> list[Person]:
@@ -343,12 +415,38 @@ def prefetch(query: str, limit: int = 5) -> None:
         log.warning("nova: prefetch failed (%s)", _error_kind(e))
 
 
+_MSG_MAX = 200
+_BEARER = re.compile(r"(?i)bearer\s+\S+|\beyJ[\w-]+\.[\w-]+\.[\w-]*")
+
+
+def _server_text(msg: Any) -> str:
+    """The server's error text, one line, contact data and tokens removed, at most _MSG_MAX chars."""
+    text = _BEARER.sub("[token]", " ".join(str(msg or "").split()))
+    return scrub_contact(text)[:_MSG_MAX]
+
+
+def _leaf_detail(e: BaseException) -> str:
+    """Class name, plus tool / code / server message for MCP and Nova tool errors."""
+    parts = [type(e).__name__]
+    tool = getattr(e, "nova_tool", None)
+    if tool:
+        parts.append(f"tool={tool}")
+    error = getattr(e, "error", None)  # mcp.shared.exceptions.MCPError -> ErrorData(code, message)
+    if error is not None and hasattr(error, "code"):
+        parts.append(f"code={error.code}")
+        parts.append(f"message={_server_text(error.message)!r}")
+    elif isinstance(e, NovaToolError):
+        parts.append(f"message={_server_text(e.message)!r}")
+    return " ".join(parts)
+
+
 def _error_kind(e: BaseException) -> str:
-    """Error class names only: messages may carry tokens or profile data."""
+    """Unwraps (nested) ExceptionGroups. Class names, plus tool, code and the server's message for
+    MCPError / NovaToolError (scrubbed, cut to 200 chars). Never arguments, rows or tokens."""
     inner = getattr(e, "exceptions", None)
     if inner:
         return type(e).__name__ + "[" + ", ".join(_error_kind(x) for x in inner) + "]"
-    return type(e).__name__
+    return _leaf_detail(e)
 
 
 if __name__ == "__main__":

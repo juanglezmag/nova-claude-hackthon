@@ -1,6 +1,8 @@
 """Two-call mediator. The scorer reads secrets and returns numbers; the writer never sees a vault object."""
 from __future__ import annotations
 
+import logging
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -10,7 +12,10 @@ from app.contracts import AgentCard, Conversation
 from app.interview.card import normalize
 from app.matching import claude_client, vault
 
+log = logging.getLogger(__name__)
 PROMPTS = Path(__file__).parent / "prompts"
+SCORE_PROMPTS = {"v2": "score.v2.md", "v3": "score.v3.md"}
+DEFAULT_SCORE_PROMPT = "v3"  # v3 by default since the decide rule went to 60 / min 2 (#154); v2 with PART3_SCORE_PROMPT
 DEFAULT_QUESTION = "What are you focusing on this quarter?"
 MAX_ITEMS = 3
 
@@ -111,9 +116,19 @@ def scorer_input(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool
     return out + (f"\n<debrief>\n{debrief}\n</debrief>" if debrief else "")
 
 
+def score_prompt_version() -> str:
+    """PART3_SCORE_PROMPT picks the scorer prompt (v2 or v3, #154). Unknown values fall back to the default."""
+    raw = (os.getenv("PART3_SCORE_PROMPT") or DEFAULT_SCORE_PROMPT).strip().lower()
+    if raw not in SCORE_PROMPTS:
+        log.warning("unknown PART3_SCORE_PROMPT, using %s", DEFAULT_SCORE_PROMPT)
+        return DEFAULT_SCORE_PROMPT
+    return raw
+
+
 def score_pair(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool = True) -> Score:
     """Sonnet. Reads both cards, private notes and secrets (if use_vault) and the transcript. Numbers only."""
-    return claude_client.ask(claude_client.SONNET, _prompt("score.v2.md"), scorer_input(conv, a, b, use_vault), Score)
+    prompt = _prompt(SCORE_PROMPTS[score_prompt_version()])
+    return claude_client.ask(claude_client.SONNET, prompt, scorer_input(conv, a, b, use_vault), Score)
 
 
 def write_pair(conv: Conversation, a: AgentCard, b: AgentCard) -> Words:

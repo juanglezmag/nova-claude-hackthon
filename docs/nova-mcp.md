@@ -97,6 +97,8 @@ the other meaningful words become NICE_TO_HAVE keywords, adjacent pairs first as
 | full search, first time (reusing the created search) | 16.2 s | `python -m app.people.nova "<query>"` |
 | full search, criteria already executed (`search_results` only) | 5.4 s and 6.6 s, fresh processes | no execution spent |
 | `search_results` while staging was degraded | 8.4 s ok; 41 s error | |
+| `search_execute`, 2026-12-12 (C6, #155) | 74.7 s ok; 92 s `isError` timeout, then `search_results` on the same id had rows | the search completes on Nova anyway |
+| `search_results` on a search still running, 2026-12-12 | 30 s `isError` timeout, repeatedly, for minutes; then 500 rows | heavy keyword criteria take minutes |
 
 Through Claude Code's connector earlier the same evening, create and execute answered in seconds:
 staging latency varies a lot, so the request path must not depend on it.
@@ -112,13 +114,24 @@ staging latency varies a lot, so the request path must not depend on it.
   e.g. when a profile is created (Part 4 decides where).
 - **One execution per criteria, ever.** `~/.config/nova-hackathon/searches.json`
   (`NOVA_SEARCHES_FILE`) maps a hash of the criteria to `{search_id, executed_at}`, ids and times
-  only. Executed: read with `search_results`. Created but not executed (e.g. Nova timed out): the
-  same search is executed again, never re-created. Results are cached in the process for
+  only. Executed: read with `search_results`. Created but not executed: read first (a failed
+  execute usually completed on Nova anyway, see below); executed again only if it has no rows and
+  the last attempt is older than 15 min. Never re-created. Results are cached in the process for
   `NOVA_CACHE_S` (6 h).
+- **A failed `search_execute` is not a failed search (#155).** Nova keeps running the search after
+  `search_execute` errors (Nova's own 30 s timeout as `isError`, or the MCP transport dropping the
+  call as `MCPError`). Production search #3638 failed client side and ended COMPLETED with 500
+  results. So after a failed execute the backend polls `search_results` on the same id
+  (`POLL_TRIES` x `POLL_INTERVAL_S`), and a read that times out counts as "not yet". Reads of an
+  executed search are retried once and never trigger a new execution.
 - Warm a query before the demo: `cd backend && python -m app.people.nova "<query>"` (waits up to
   180 s, prints initials only).
 - The saved search title is fixed (`hackathon: people worth inviting`), never the attendee's words.
-- Any failure logs only the error class and returns `[]`.
+- Any failure returns `[]` and logs the error classes, with nested `ExceptionGroup`s unwrapped. For an
+  `MCPError` or a tool `isError` it adds the tool (`search_create` / `search_execute` /
+  `search_results`), the JSON-RPC `code` and the server's message (one line, contact data and
+  tokens removed, at most 200 chars). Never arguments, rows or tokens. Example:
+  `ExceptionGroup[ExceptionGroup[NovaToolError tool=search_results message='GET /me/searches/3667/results failed: timeout of 30000ms exceeded']]`.
 - Nova people never get an agent or a conversation: they appear in the brief as people outside the
   room worth inviting.
 - Live test: `NOVA_LIVE=1 pytest -q -m live` (skipped otherwise).

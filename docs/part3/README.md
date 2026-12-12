@@ -64,6 +64,7 @@ Credentials only from the environment, never in code, tests, docs or prompts.
 - `WORKER_TOKEN` (worker to API shared secret)
 - `PART3_MODEL` (optional: forces every Part 3 Claude call to this model)
 - `PART3_STATE` (optional: path of the JSON snapshot file)
+- `PART3_SCORE_PROMPT` (optional: `v3`, the default, or `v2`; picks the scorer prompt, see "Scorer prompt v3")
 
 ## Accounts and costs
 
@@ -96,6 +97,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: if the scorer fails (`LLMError`) the verdict is the conservative one (zeros, outcome `no`). If only the writer fails after a positive score, the score is kept, `reasons` and `evidence` are empty and `first_question` is the default. Why: a real score is more useful to `decide` than a zeroed pair, and empty text cannot leak.
 - 2026-12-12: when `outcome == "no"` the writer is skipped and `first_question` is empty; when the outcome is positive but there is no public topic, `reasons` is empty and the default question is used.
 - 2026-12-12: the thresholds are named constants (`MATCH_THRESHOLD`, `MIN_SIDE_VALUE`) frozen before the eval scores anything. Why: tuning a threshold on the pairs it is scored on would inflate the result.
+- 2026-12-12 (#154): changed after measuring to `MATCH_THRESHOLD = 60`, `MIN_SIDE_VALUE = 2`, with scorer v3 as the default. The rule was tuned on what the #154 run and the hand-labelled gold showed, so any table on those pairs overstates it: say so whenever one is shown.
 - 2026-12-12, known limits (parked): on a non-empty interview confirm, `put_card` replaces the seeded `ask` items (`target_companies`, and `hiring` for recruiters) with the card's; secrets from an earlier interview are never pruned, since `put_card` keeps every old secret id the new card lacks. Why parked: those secrets reach the scorer only, so they skew a score but never leak.
 - 2026-12-12: hard negatives are same-`area` pairs with no private fit: no `p11`/`p22` word overlap (6-letter stems), no quiet job change facing a hiring side, no target company that is the other's current employer (read from the vault seeded from the kit); random negatives are a seeded sample of the remaining pairs; both come from `eval/make_pairs.py`, which writes ids only. Why: public repo, no kit text, and the file must be reproducible.
 - 2026-12-12: the mediator methods run on an empty conversation (the scorer reads cards and private notes only), so `mediator_vault` minus `mediator_no_vault` isolates what the vault adds; `full` adds the Part 2 conversation. A failed model call counts as "no" in the eval and shows in an `errors` column.
@@ -152,7 +154,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 `backend/app/matching/vault.py` and `leak.py`.
 
 - `VaultEntry` per person: secrets, ask items, `public_text`, `employer_ids`, `do_not_tell`, `do_not_tell_markers` (markers of the card's exclusion items; empty for kit-seeded entries), `is_recruiter`, `revealed` (intro id to item ids whose current text is still what was revealed) and `revealed_items` (intro id to `{id, category, text}` frozen at reveal time). `vault.revealed_items(pid, intro_id)` reads the frozen text: if a repeated interview reuses an id with new text, the other side still sees what was chosen, and the id leaves `revealed` so an id-based reader never shows the new text. Recruiters: `R151`, `R170`, `R198`.
-- Lazy seed on first `get` in a process, from `respuestas.json` and `historial_laboral.json` via `JSON_DIR`. Default ids: demo cluster `R151 R152 R153 R170 R171 R172 R198` plus `R023`. Anyone else (`L123`, QR sign-ups, Nova, simulated) gets `None`.
+- Lazy seed on first `get` in a process, from `respuestas.json` and `historial_laboral.json` via `JSON_DIR`. Default ids (`vault.default_seed_ids`): every kit attendee Part 1's `load_event_attendees` returns (source `dataset`, 30 in Madrid 25-44), then the demo cluster `R151 R152 R153 R170 R171 R172 R198 R023`. If the attendee list fails, the demo cluster only. Anyone else (`L123`, QR sign-ups, Nova, simulated S### and H###) gets `None`. `hiring` reads "Hiring now" or "Hiring in the next 6 months" (p23); the kit has no role or level for the position being hired.
 - Employer ids are `empresa_id` of rows with `actual == "Sí"` and `empresa != "Por cuenta propia"`, so self-employed gives `[]` and several current jobs give several ids.
 - Seeded secrets: `job_change` (p01 "Empleado/a y buscando cambio", or "Cambiar de trabajo" in p10 and employed, meaning p01 starts with "Empleado/a" or "Funcionario/a") and `hiring` (p23 starts with "Sí"; tier `ask` for recruiters, `secret` for the rest). `p26_empresas_objetivo` is an `ask` item, "would like contacts at: <names>", ids removed.
 - Snapshot: `save_section(name, data)` / `load_section(name)` read-merge-write one JSON object at `PART3_STATE` (unset means no-op), atomic via temp file and `os.replace`, under the vault lock. The vault uses section `vault` (`save()` / `load()`); the interview router uses `interviews`. If a `vault` section exists at first use it is the full state (no re-seed), so a deleted person stays deleted after a restart. A corrupt file falls back to the seed. `put_card`, `record_reveal` and `delete` save. `put_card` keeps existing secrets (with their markers) whose ids the new card does not carry, so kit-seeded `job_change` and `hiring` survive an interview confirm; a card item with the same id replaces it; an empty card never wipes an entry (only `public_text` and `employer_ids` may change). Ask for Part 4: point `PART3_STATE` at the Railway volume.
@@ -232,7 +234,7 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 
 ## Task 8: decide and eval
 
-- `decide` (plain code, `app.matching`): `MATCH_THRESHOLD = 65`, `MIN_SIDE_VALUE = 3`. A pair matches only if the scorer did not explicitly say "no" (`"outcome" in v.model_fields_set and v.outcome == "no"` rejects; an omitted outcome is "no opinion"), no dealbreaker was hit, both values are at least 3 and `(a + b) * 10 >= 65`. It does not read `reasons`. `tests/test_contract.py` passes unchanged.
+- `decide` (plain code, `app.matching`): `MATCH_THRESHOLD = 60`, `MIN_SIDE_VALUE = 2` (65 and 3 until #154). A pair matches only if the scorer did not explicitly say "no" (`"outcome" in v.model_fields_set and v.outcome == "no"` rejects; an omitted outcome is "no opinion"), no dealbreaker was hit, both values are at least 2 and `(a + b) * 10 >= 60`. So 3/3 and one-sided 4/2 pairs match; scorer v3 gives the giving side a 2 only when it explicitly offers that help. `top_matches(results, k=3)` keeps the best matches of a run by (score, larger side), a cap and never a quota. It does not read `reasons`. `tests/test_contract.py` passes unchanged.
 - Eval in `eval/` (see `eval/README.md`): `pairs.json` (30 rows, ids only: 9 positives we picked, 10 same-area hard negatives with no private fit (p11/p22 word overlap, job change vs hiring, target company = other's employer; both hiring is not a fit), 11 random negatives, seed 11), `make_pairs.py` (rebuilds it), `run_eval.py` (four methods: `attribute`, `mediator_no_vault`, `mediator_vault`, `full`), `eval_metrics.py` (`score(pairs, predicted)`: accuracy, precision, recall, n, always-no baseline), `eval_rules.py` (the attribute rule and the private-fit test).
 - Thresholds are frozen before scoring. Verdicts are cached in `eval/results/cache/` (gitignored). Only `eval/results/<date>.md` (aggregates) is committed.
 - Run: `PYTHONPATH=backend python eval/run_eval.py --methods all` (needs a key; not run yet, see Pending). Tests (`backend/tests/part3/test_decide.py`) run the whole runner on 3 pairs with `ask` and `converse` faked, writing to a temp dir.
@@ -241,6 +243,36 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 - Cut line: hard negatives (`same_area`) go first, then `full`; dropping them changes n.
 - Caveat: hard negatives are selected with a rule, so `attribute` is wrong on them by construction; random negatives are unfiltered and `label_blind` will catch real matches there.
 - Result: not measured yet (no key).
+
+## Scorer prompt v3 (#154)
+
+- Why: in the #154 run (Sonnet 5.5, n = 30, positives chosen by us), `full` found 0 of 9 positives while `mediator_vault`, same scorer on an empty conversation, found 3. The agents never see private notes, so a polite "no" in the transcript outweighed what the notes reveal.
+- `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. Since #154 v3 is the default (`PART3_SCORE_PROMPT=v2` switches back) and also says the giving side of a one-sided pair scores 2 only when it explicitly offers that help, else 0 or 1.
+- Eval cache: v2 keeps its old file names, so existing caches still replay; v3 adds `__scorev3`, so it never replays a v2 verdict. The report names the prompt.
+- Run (needs a key, not run yet): with a new cache folder, `PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --cache eval/results/cache-v2-<date>`, then the same with `PART3_SCORE_PROMPT=v3`. #174 (Part 2 agent prompt v2) is still open: say in the table whether it was merged for the run.
+
+| scorer prompt | method | accuracy | precision | recall | TP | FP | FN | TN |
+|---|---|---|---|---|---|---|---|---|
+| v2 | mediator_vault | pending | | | | | | |
+| v2 | full | pending | | | | | | |
+| v3 | mediator_vault | pending | | | | | | |
+| v3 | full | pending | | | | | | |
+
+n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no baseline 0.70. #174 merged for the run: to fill in.
+
+## Gold eval (#154)
+
+- `eval/gold_pairs.json`: the hand-labelled gold set, ids only plus type and one line of why. 19 positives (11 mutual, 8 one-sided; `shape`, `strength`) and 16 hard negatives, each with its `trap`: `same_employer`, `wrong_level`, `same_target`, `past_employer`, `nothing_to_trade`. 8 of the 19 positives involve R170, R171, R172 or R023, who are not event attendees (age filter 25-44).
+- `eval/gold.py`: replays decision rules (`old 65 / min 3`, `new 60 / min 2`) on the cached scorer results. It reports positives found, mutual and one-sided separately, false positives by trap, the score histogram and which positives the new rule misses. Counts, not rates.
+- `run_eval.py --replay`: cache only, never calls a model; an uncached pair counts as missing. `--vault live` scores with the platform's default vault seed instead of the kit seed for everyone in the pairs, and caches under its own names (`__vaultlive`).
+- Commands (need `ANTHROPIC_API_KEY`; Sonnet 5.5 is the default model, use a new cache folder):
+  ```
+  PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --pairs eval/gold_pairs.json --cache eval/results/cache-gold-<date>
+  PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --pairs eval/gold_pairs.json --cache eval/results/cache-gold-<date> --vault live
+  PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --pairs eval/gold_pairs.json --cache eval/results/cache-gold-<date> --replay
+  ```
+  Add `PART3_SCORE_PROMPT=v2` or `v3` to compare prompts; each prompt and each vault variant has its own cache files.
+- Result: not measured (no key). When shown, say that n is small (35), that the labels are one person's, and that the threshold was changed after measuring.
 
 ## Pending for Álvaro (needs keys or accounts)
 
@@ -253,4 +285,6 @@ If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` fir
 - Task 7 steps 1, 2 and 5: create the LiveKit Cloud free project, get a Gemini key and the Live API price, take the spike measurements, do manual voice runs in ES and EN, record a backup. Ask Part 4 to pin `livekit-agents`, `livekit-plugins-google` and `livekit-api`.
 - Task 7 spike: measure whether the last answer's transcript arrives before `end_interview` is called (else `can_end` undercounts), and whether input transcription is on by default.
 - Task 8 step 4: `PYTHONPATH=backend python eval/run_eval.py --methods all`, then copy the table here.
+- #154 gold: the three commands under "Gold eval", then paste the gold table here and in the PR.
+- #154: v2 against v3 on `mediator_vault,full` with a new `--cache` folder (command under "Scorer prompt v3"), then fill its table and decide the default.
 - A second teammate fills `label_blind` in `eval/pairs.json`.

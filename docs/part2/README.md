@@ -7,7 +7,7 @@ Owner @ZhengJinFa168. Code in `backend/app/agents/`. Plan and decisions: [plan.m
 | Piece | Code | Doc | PR |
 |---|---|---|---|
 | Agent card: delegates to Part 1's `build_agent_card`, fills `card.ask` | `agents/__init__.py` `build_card`, `agents/ask.py` | [card.md](card.md) | #91 |
-| Agent-to-agent conversation: structured turns, early stop, leak check, 45 s deadline | `agents/conversation.py`, `prompts/agent.v1.md` | [converse.md](converse.md) | #96 |
+| Agent-to-agent conversation: structured turns, early stop, leak check, 45 s deadline | `agents/conversation.py`, `prompts/agent.v2.md` | [converse.md](converse.md) | #96 |
 | Post-call debrief, off unless `PART2_DEBRIEF=1` | `agents/debrief.py`, `prompts/debrief.v1.md` | [debrief.md](debrief.md) | #92, #119 |
 | Live calibration table | `agents/calibrate.py` | [calibrate.md](calibrate.md) | #107 |
 | End-to-end test in the real pipeline | `tests/test_agents_pipeline_e2e.py` | [e2e.md](e2e.md) | #108 |
@@ -43,6 +43,7 @@ python -m app.agents.redteam all --env-file .env
 | Name | Default | Does |
 |---|---|---|
 | `PART2_MODEL` | `claude-sonnet-5-5` | model for conversation turns (`claude-haiku-5-5` for cheap runs) |
+| `PART2_AGENT_PROMPT` | v2 | `v1` brings back the first agent prompt |
 | `PART2_CONVERSE_TIMEOUT_S` | `45` | deadline per conversation; no new turn in its last 7 s |
 | `PART2_DEBRIEF` | off | `1` runs the post-call debrief |
 | `PART2_DEBRIEF_MODEL` | `claude-haiku-5-5` | model for the debrief |

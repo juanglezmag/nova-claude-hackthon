@@ -1,7 +1,7 @@
 """Private vault: what each person keeps secret or only offers when asked.
 
-Seeded lazily from the kit for the demo cluster; people without an entry (QR sign-ups, Nova,
-simulated attendees) return None and are scored on public data only. State is optionally
+Seeded lazily from the kit for every kit attendee of the event plus the demo cluster; people without an entry
+(QR sign-ups, Nova, simulated S### and H### attendees) return None and are scored on public data only. State is optionally
 snapshotted to a JSON file (env PART3_STATE) shared with the interview router via sections.
 """
 
@@ -26,6 +26,7 @@ SELF_EMPLOYED = "Por cuenta propia"
 log = logging.getLogger(__name__)
 _lock = threading.RLock()
 _entries: "dict[str, VaultEntry]" = {}
+_deleted: set[str] = set()  # deleted ids: the kit top-up must never bring them back
 _ready = False
 
 
@@ -109,6 +110,7 @@ def save() -> None:
     with _lock:
         try:
             save_section("vault", {pid: e.model_dump() for pid, e in _entries.items()})
+            save_section("vault_deleted", sorted(_deleted))
         except OSError as exc:
             log.error("vault snapshot write failed (%s): %s", type(exc).__name__, _state_path())
 
@@ -124,8 +126,11 @@ def load() -> bool:
     except ValueError as exc:
         log.warning("vault section invalid (%s), ignoring it", type(exc).__name__)
         return False
+    deleted = load_section("vault_deleted")
     with _lock:
         _entries = loaded
+        _deleted.clear()
+        _deleted.update(d for d in (deleted if isinstance(deleted, list) else []) if isinstance(d, str))
     return True
 
 
@@ -137,6 +142,12 @@ def _names(p26: str) -> list[str]:
 
 def _employed(situacion: str) -> bool:
     return situacion.startswith("Empleado/a") or situacion.startswith("Funcionario/a")
+
+
+def _hiring_text(row: dict) -> str:
+    """"Hiring now" or "Hiring in the next 6 months" (p23). The kit has no field for the role or level being hired;
+    the hirer's role and area are already in public_text."""
+    return "Hiring now" if "ahora" in row.get("p23_contratando", "") else "Hiring in the next 6 months"
 
 
 def _build_entry(row: dict, jobs: list[dict]) -> VaultEntry:
@@ -157,7 +168,7 @@ def _build_entry(row: dict, jobs: list[dict]) -> VaultEntry:
         ))
     if row.get("p23_contratando", "").startswith("Sí"):
         hiring = CardItem(
-            id="hiring", tier="ask" if recruiter else "secret", category="offer", text="Hiring now",
+            id="hiring", tier="ask" if recruiter else "secret", category="offer", text=_hiring_text(row),
             markers=["contratando", "hiring"],
         )
         (ask if recruiter else secrets).append(hiring)
@@ -175,9 +186,23 @@ def _build_entry(row: dict, jobs: list[dict]) -> VaultEntry:
     )
 
 
+def default_seed_ids() -> list[str]:
+    """Every kit attendee Part 1 seeds for the event (source "dataset"), then DEMO_IDS, without repeats.
+    S### and H### attendees have no kit row and get no entry. If the attendee list fails, the demo cluster only."""
+    try:
+        from app import people
+        from app.contracts import DEFAULT_EVENT
+
+        attendees = [p.id for p in people.load_event_attendees(DEFAULT_EVENT.id) if p.source == "dataset"]
+    except Exception as exc:
+        log.warning("attendee list unavailable (%s), seeding the demo cluster only", type(exc).__name__)
+        attendees = []
+    return list(dict.fromkeys([*attendees, *DEMO_IDS]))
+
+
 def seed_from_kit(ids: list[str] | None = None) -> int:
-    """Build entries from the kit for `ids` (default: demo cluster). Returns how many were seeded."""
-    wanted = list(ids) if ids is not None else list(DEMO_IDS)
+    """Build entries from the kit for `ids` (default: every kit attendee plus the demo cluster). Returns how many."""
+    wanted = list(ids) if ids is not None else default_seed_ids()
     try:
         rows = {r["id"]: r for r in json.loads((JSON_DIR / "respuestas.json").read_text(encoding="utf-8"))}
         history = json.loads((JSON_DIR / "historial_laboral.json").read_text(encoding="utf-8"))
@@ -206,6 +231,12 @@ def _ensure() -> None:
                 log.warning("vault snapshot unusable, falling back to the kit seed")
             if seed_from_kit() == 0:
                 return  # seed failed: stay not ready so the next call retries
+        else:
+            # A snapshot written before the seed grew lacks the new attendees: add the missing ones from the kit,
+            # never touching an entry the snapshot has (interview cards, reveals).
+            missing = [pid for pid in default_seed_ids() if pid not in _entries and pid not in _deleted]
+            if missing:
+                seed_from_kit(missing)
         _ready = True
 
 
@@ -214,6 +245,7 @@ def _reset() -> None:
     global _entries, _ready
     with _lock:
         _entries = {}
+        _deleted.clear()
         _ready = False
 
 
@@ -231,6 +263,7 @@ def put_card(card: InterviewCard, public_text: str, employer_ids: list[str] | No
     `job_change`, `hiring`) are kept with their markers. An empty card never wipes an existing entry."""
     _ensure()
     with _lock:
+        _deleted.discard(card.person_id)  # stored again on purpose: no longer a deletion
         old = _entries.get(card.person_id)
         if old is not None and not card.items:
             kept = old.model_copy(deep=True, update={
@@ -316,4 +349,5 @@ def delete(person_id: str) -> None:
     _ensure()
     with _lock:
         _entries.pop(person_id, None)
+        _deleted.add(person_id)
         save()
