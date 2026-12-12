@@ -6,7 +6,7 @@ from app.matching import vault
 from app.matching.claude_client import LLMError
 from app.matching.leak import scrub
 from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist  # noqa: F401
-from app.matching.mediator import (MAX_ITEMS, NEUTRAL_NO_REASON, Score, DEFAULT_QUESTION, conservative, display_label, name_labels,
+from app.matching.mediator import (MAX_ITEMS, Score, DEFAULT_QUESTION, conservative, display_label, name_labels, neutral_no_reason,
                                    quotes_in_transcript, score_pair, write_pair)
 
 MATCH_THRESHOLD = 60  # was 65; lowered after measuring (#154): a 3/3 pair worth meeting scored 60 and was dropped
@@ -20,7 +20,7 @@ def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
     try:
         sc = score_pair(conv, a, b)
     except LLMError:
-        return build_verdict(*ids, {**conservative(), "reasons": [NEUTRAL_NO_REASON]})
+        return build_verdict(*ids, {**conservative(), "reasons": [neutral_no_reason(conv)]})
     fields = score_fields(sc)
     entries = [e for e in (vault.get(a.person_id), vault.get(b.person_id)) if e]
     names = (display_label(a), display_label(b))
@@ -48,12 +48,12 @@ def _named(texts: list[str], names: tuple[str, str]) -> list[str]:
 
 def _no_reasons(conv: Conversation, a: AgentCard, b: AgentCard, names: tuple[str, str], entries: list) -> list[str]:
     """A "no" always carries at least one reason (#203): public ones from the writer, after the leak filter, else a fixed
-    neutral line. The writer still sees public data only; it learns the outcome, never the scorer's reasons."""
+    neutral line in the conversation's language. Haiku writes them. The writer still sees public data only; it learns the outcome, never the scorer's reasons."""
     try:
         words = write_pair(conv, a, b, outcome="no")
     except LLMError:
-        return [NEUTRAL_NO_REASON]
-    return scrub(_named(words.reasons, names), entries)[:MAX_ITEMS] or [NEUTRAL_NO_REASON]
+        return [neutral_no_reason(conv)]
+    return scrub(_named(words.reasons, names), entries)[:MAX_ITEMS] or [neutral_no_reason(conv)]
 
 
 def score_fields(sc: Score) -> dict:

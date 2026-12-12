@@ -20,7 +20,12 @@ DEFAULT_SCORE_PROMPT = "v3"  # v3 by default since the decide rule went to 60 / 
 WRITE_PROMPTS = {"v1": "write.v1.md", "v2": "write.v2.md"}
 DEFAULT_WRITE_PROMPT = "v2"  # v2 since #203: first names instead of A/B, and a reason also for "no"; v1 with PART3_WRITE_PROMPT
 DEFAULT_QUESTION = "What are you focusing on this quarter?"
-NEUTRAL_NO_REASON = "No hay un tema claro que os convenga tratar ahora"  # a "no" with nothing public to say (#203)
+# A "no" with nothing public to say (#203), in the conversation's language.
+NEUTRAL_NO_REASONS = {"es": "No hay un tema claro que os convenga tratar ahora",
+                      "en": "There is no clear topic for you two to discuss right now"}
+NEUTRAL_NO_REASON = NEUTRAL_NO_REASONS["es"]
+_ES_WORDS = frozenset("que de el la los las y en un una es por con para pero mi tu su yo estoy busco tengo ya muy más también".split())
+_EN_WORDS = frozenset("the and of to a in is for with but my your i am im looking have already very more also you".split())
 MAX_ITEMS = 3
 
 
@@ -92,6 +97,18 @@ def name_labels(text: str, name_a: str, name_b: str) -> str:
         return names[m[1]] if rest in ("", ",", ".", ":", ";") else m[0]
 
     return _BARE_LABEL.sub(bare, text)
+
+
+def conversation_language(conv: Conversation) -> str:
+    """"es" or "en", from common words in the transcript; Spanish on a tie (the event is in Madrid)."""
+    words = re.findall(r"[a-záéíóúñü]+", " ".join(t.text for t in conv.turns).lower())
+    es = sum(w in _ES_WORDS for w in words) + sum(ch in "ñ¿¡áéíóú" for w in words for ch in w)
+    en = sum(w in _EN_WORDS for w in words)
+    return "en" if en > es else "es"
+
+
+def neutral_no_reason(conv: Conversation) -> str:
+    return NEUTRAL_NO_REASONS[conversation_language(conv)]
 
 
 def public_card(card: AgentCard, ask: list[str], name: str = "") -> str:
@@ -187,11 +204,12 @@ def write_prompt_version() -> str:
 def write_pair(conv: Conversation, a: AgentCard, b: AgentCard, outcome: str = "") -> Words:
     """Sonnet. Public cards with first names, ask items their owner actually said, and the transcript. Never a vault
     object, secret, private note or an ask item that was not said (the other side never shared it).
-    outcome="no" asks for the public reasons not to meet now."""
+    outcome="no" asks for the public reasons not to meet now, on Haiku: one or two short lines need no Sonnet."""
     ask_a, ask_b = said_in(_ask_texts(a), conv, a.person_id), said_in(_ask_texts(b), conv, b.person_id)
     user = writer_input(public_card(a, ask_a, display_label(a)), public_card(b, ask_b, display_label(b)),
                         transcript_text(conv), outcome)
-    return claude_client.ask(claude_client.SONNET, _prompt(WRITE_PROMPTS[write_prompt_version()]), user, Words)
+    model = claude_client.HAIKU if outcome == "no" else claude_client.SONNET
+    return claude_client.ask(model, _prompt(WRITE_PROMPTS[write_prompt_version()]), user, Words)
 
 
 def quotes_in_transcript(quotes: list[str], conv: Conversation) -> list[str]:

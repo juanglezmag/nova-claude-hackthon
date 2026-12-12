@@ -5,7 +5,7 @@ from app.contracts import AgentCard, Conversation, Person, Turn
 from app.interview.card import CardItem, Evidence, InterviewCard
 from app.matching import claude_client, mediator, vault
 from app.matching.claude_client import LLMError
-from app.matching.mediator import NEUTRAL_NO_REASON, Score, Words, display_label, name_labels
+from app.matching.mediator import NEUTRAL_NO_REASON, NEUTRAL_NO_REASONS, Score, Words, conversation_language, display_label, name_labels
 from app.platform import parts
 from app.platform.store import store
 
@@ -31,7 +31,7 @@ def fake(monkeypatch, sc, wd=None, fail_writer=False):
     calls = []
 
     def ask(model, system, user, schema, max_tokens=8000):
-        calls.append((schema, system, user))
+        calls.append((schema, system, user, model))
         if schema is Score:
             return sc
         if fail_writer:
@@ -89,6 +89,26 @@ def test_no_carries_public_reasons_with_names(monkeypatch, judge):
     v = judge(CONV, PM, ENG)
     assert v.outcome == "no" and v.reasons == ["Marco ya tiene socio en otro proyecto"] and v.first_question == ""
     assert "<outcome>no</outcome>" in next(c[2] for c in calls if c[0] is Words)
+
+
+def test_no_reasons_use_haiku_and_matches_keep_sonnet(monkeypatch, judge):
+    calls = fake(monkeypatch, score("no", 1, 1), words(["Buscan cosas distintas"], first_question=""))
+    judge(CONV, PM, ENG)
+    assert next(c[3] for c in calls if c[0] is Words) == claude_client.HAIKU
+    calls = fake(monkeypatch, score(), words(["Lucía busca un cofundador técnico"]))
+    judge(CONV, PM, ENG)
+    assert next(c[3] for c in calls if c[0] is Words) == claude_client.SONNET
+
+
+def test_neutral_line_follows_the_conversation_language(monkeypatch, judge):
+    english = Conversation(id="c", a_id="P1", b_id="P2", turns=[
+        Turn(speaker="P1", text="I am a product manager looking for a technical cofounder."),
+        Turn(speaker="P2", text="I already have a partner, but good luck with the search."),
+    ])
+    assert conversation_language(english) == "en" and conversation_language(CONV) == "es"
+    fake(monkeypatch, score("no", 1, 1), words([], topic="", first_question=""))
+    assert judge(english, PM, ENG).reasons == [NEUTRAL_NO_REASONS["en"]]
+    assert judge(CONV, PM, ENG).reasons == [NEUTRAL_NO_REASONS["es"]] == [NEUTRAL_NO_REASON]
 
 
 @pytest.mark.parametrize("case", ["empty", "writer_fails", "scorer_fails", "all_leak"])
