@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+from datetime import datetime
 import logging
 import os
 import re
@@ -445,6 +446,9 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
         row["revealed_by_you"] = _revealed(pid, i.id)
         row["revealed_by_them"] = _revealed(other, i.id)
+        m = i.meeting
+        row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
+                                                 "proposed_by_you": m.proposed_by == pid}
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row
@@ -485,6 +489,27 @@ def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)
 @app.post("/intros/{iid}/decline")
 def decline_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
     return _intro_call(intros.decline, iid, body, x_edit_token)
+
+
+class MeetingBody(BaseModel):
+    by: str
+    at: datetime                                   # ISO 8601 with a timezone, e.g. 2026-12-13T11:30:00+01:00
+    place: str = Field(max_length=500)             # trimmed and checked to 120 characters in intros
+
+
+@app.post("/intros/{iid}/meeting")
+def propose_meeting(iid: str, body: MeetingBody, x_edit_token: str | None = Header(None)):
+    """After a double yes, either side proposes when and where; the other confirms. Owner of `by` only."""
+    auth.require_owner(body.by, x_edit_token)
+    try:
+        return _row(intros.propose_meeting(iid, body.by, body.at, body.place), body.by)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
+
+
+@app.post("/intros/{iid}/meeting/confirm")
+def confirm_meeting(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.confirm_meeting, iid, body, x_edit_token)
 
 
 reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)

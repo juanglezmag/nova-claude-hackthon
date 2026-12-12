@@ -9,16 +9,17 @@ from __future__ import annotations
 
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from app.contracts import MatchResult
 from app.platform import auth, settings
 from app.platform.live import live
-from app.platform.models import Intro, IntroError
+from app.platform.models import Intro, IntroError, Meeting
 from app.platform.store import store
 
-__all__ = ["Intro", "IntroError", "MAX_PENDING", "find_match", "request", "accept", "decline", "for_person"]
+__all__ = ["Intro", "IntroError", "MAX_PENDING", "find_match", "request", "accept", "decline", "for_person",
+           "propose_meeting", "confirm_meeting"]
 
 MAX_PENDING = 4
 _lock = threading.Lock()
@@ -103,6 +104,58 @@ def accept(intro_id: str, by: str) -> Intro:
 
 def decline(intro_id: str, by: str) -> Intro:
     return _decide(intro_id, by, "declined")
+
+
+MEETING_PLACE_MAX = 120
+MEETING_PAST = timedelta(hours=1)          # a little slack for clocks and for logging a meeting that just started
+MEETING_AHEAD = timedelta(days=60)
+
+
+def _accepted_for(intro_id: str, by: str) -> Intro:
+    intro = store.intros.get(intro_id)
+    if intro is None or by not in (intro.from_id, intro.to_id):
+        raise IntroError("not_found", "Introduction not found.", 404)       # same answer whether it exists or not
+    if intro.status != "accepted":
+        raise IntroError("not_accepted", "Set a meeting only after both said yes.", 409)
+    return intro
+
+
+def propose_meeting(intro_id: str, by: str, at: datetime, place: str) -> Intro:
+    """Either side proposes (or changes) when and where. A change goes back to `proposed` for the other side.
+    The agent of a seeded or simulated attendee confirms at once, as it accepts intros (UNOWNED_ANSWER)."""
+    place = " ".join((place or "").split())
+    if not place or len(place) > MEETING_PLACE_MAX:
+        raise IntroError("bad_place", f"Say where, in 1 to {MEETING_PLACE_MAX} characters.", 422)
+    if at.tzinfo is None:
+        raise IntroError("bad_time", "The time needs a timezone.", 422)
+    now = _now()
+    if at < now - MEETING_PAST or at > now + MEETING_AHEAD:
+        raise IntroError("bad_time", "Pick a time from now to 60 days ahead.", 422)
+    with _lock:
+        intro = _accepted_for(intro_id, by)
+        other = intro.to_id if by == intro.from_id else intro.from_id
+        auto = not auth.has_owner(other) and settings.unowned_answer() == "accept"
+        meeting = Meeting(at=at.astimezone(timezone.utc), place=place, proposed_by=by,
+                          status="confirmed" if auto else "proposed", updated_at=now)
+        intro = intro.model_copy(update={"meeting": meeting})
+        store.intros[intro_id] = intro
+        return intro
+
+
+def confirm_meeting(intro_id: str, by: str) -> Intro:
+    """The side that did not propose confirms. Confirming twice is fine; the proposer cannot confirm their own."""
+    with _lock:
+        intro = _accepted_for(intro_id, by)
+        m = intro.meeting
+        if m is None:
+            raise IntroError("no_meeting", "Nobody has proposed a time yet.", 409)
+        if m.proposed_by == by:
+            raise IntroError("wrong_side", "The other person confirms the time you proposed.", 403)
+        if m.status == "confirmed":
+            return intro
+        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()})})
+        store.intros[intro_id] = intro
+        return intro
 
 
 def for_person(pid: str) -> list[Intro]:
