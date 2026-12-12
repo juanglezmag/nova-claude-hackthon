@@ -13,6 +13,7 @@ import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { standLogo } from "@/lib/partners";
+import { askLabel, bareQuestion, topMatches } from "@/lib/brief";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { AgentFace } from "@/components/company-agent";
 import {
@@ -46,8 +47,7 @@ export function ResultsView({ pid }: { pid: string }) {
   const intro = intros ? { pid, list: intros, refresh } : undefined;
 
   // #288: every match stays a match (no cap in the server); the brief leads with the three best, the rest one tap away.
-  const yes = matches.filter((m) => m.is_match).sort((a, b) => b.score - a.score);
-  const shown = showAll ? yes : yes.slice(0, TOP);
+  const { shown, total } = topMatches(matches, TOP, showAll);
   const no = matches.filter((m) => !m.is_match);
 
   if (matches.length === 0)
@@ -65,8 +65,8 @@ export function ResultsView({ pid }: { pid: string }) {
     <div className="space-y-12">
       <PageTitle
         title={
-          yes.length
-            ? `${yes.length} ${yes.length === 1 ? "person" : "people"} worth meeting`
+          total
+            ? `${total} ${total === 1 ? "person" : "people"} worth meeting`
             : "No one worth meeting this time"
         }
       >
@@ -78,16 +78,16 @@ export function ResultsView({ pid }: { pid: string }) {
       </PageTitle>
 
       <section className="space-y-4">
-        <SectionTitle aside={yes.length || undefined}>
+        <SectionTitle aside={total || undefined}>
           Worth meeting
         </SectionTitle>
-        {yes.length === 0 ? (
+        {total === 0 ? (
           <Empty>
             Your agent said no for you this time. That protects your time at the
             event.
           </Empty>
         ) : (
-          <ul className="stagger space-y-4">
+          <ul id="worth-meeting" className="stagger space-y-4">
             {shown.map((m) => (
               <MatchCard
                 key={m.conversation_id}
@@ -98,14 +98,15 @@ export function ResultsView({ pid }: { pid: string }) {
             ))}
           </ul>
         )}
-        {yes.length > TOP && (
+        {total > TOP && (
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
             aria-expanded={showAll}
+            aria-controls="worth-meeting"
             className="inline-flex min-h-11 items-center text-[15px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
-            {showAll ? "Show the top 3 only" : `See ${yes.length - TOP} more worth meeting`}
+            {showAll ? "Show fewer" : `See ${total - TOP} more worth meeting`}
           </button>
         )}
       </section>
@@ -222,11 +223,11 @@ function MatchCard({
         </p>
       </div>
       <div className="space-y-5 px-5 pb-5 pt-5">
-        {m.verdict.first_question && (
+        {bareQuestion(m.verdict.first_question) && (
           <div className="space-y-1.5 border-l-2 border-ink pl-4">
-            <Label>Ask {name} first</Label>
+            <Label>{askLabel(name)}</Label>
             <p className="font-display text-[21px] font-semibold leading-snug tracking-tight text-balance">
-              “{m.verdict.first_question}”
+              “{bareQuestion(m.verdict.first_question)}”
             </p>
           </div>
         )}

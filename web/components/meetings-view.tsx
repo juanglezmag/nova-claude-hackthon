@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { askLabel, bareQuestion } from "@/lib/brief";
 import { confirmMeeting, proposeMeeting, type Intro, type Meeting } from "@/lib/api";
 import { buildIcs, clashes as findClashes, dayLabel, isoToMadridWall, madridWallToIso, nextHalfHourWall, timeLabel } from "@/lib/meetings";
 import { useIntros } from "@/lib/use-intros";
@@ -10,7 +11,7 @@ import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/
 type Scheduled = Intro & { meeting: NonNullable<Intro["meeting"]> };
 
 function downloadIcs(i: Scheduled) {
-  const ics = buildIcs({ id: i.id, at: i.meeting.at, name: i.other_name, place: i.meeting.place, question: i.first_question });
+  const ics = buildIcs({ id: i.id, at: i.meeting.at, name: i.other_name, place: i.meeting.place, question: i.first_question ? bareQuestion(i.first_question) : undefined });
   const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
   const a = document.createElement("a");
   a.href = url;
@@ -114,7 +115,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium leading-tight">{i.other_name}</p>
           <p className="break-words text-[15px] text-neutral-600">{m.place}</p>
-          {i.first_question && <p className="mt-1 break-words text-[15px]">Ask {i.other_name}: “{i.first_question}”</p>}
+          {bareQuestion(i.first_question) && <p className="mt-1 break-words text-[15px]">{askLabel(i.other_name)}: “{bareQuestion(i.first_question)}”</p>}
         </div>
         <Chip tone={m.status === "confirmed" ? "good" : "muted"}>
           {m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}

@@ -19,6 +19,7 @@ export function EventScreen({ slug }: { slug: string }) {
   const [online, setOnline] = useState(true);
   const [missing, setMissing] = useState(false);
   const [companies, setCompanies] = useState<CompanyCounts[]>([]);
+  const [companiesStale, setCompaniesStale] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -28,8 +29,12 @@ export function EventScreen({ slug }: { slug: string }) {
     );
     const tick = () => {
       getEventCompanies(slug).then(
-        (c) => live && setCompanies(c),
-        () => {}, // the totals below say whether the server is reachable
+        (c) => {
+          if (!live) return;
+          setCompanies(c);
+          setCompaniesStale(false);
+        },
+        () => live && setCompaniesStale(true), // keep the last numbers, dimmed, until the next answer
       );
       return getEventStats(slug).then(
         (s) => {
@@ -87,18 +92,20 @@ export function EventScreen({ slug }: { slug: string }) {
           <Figure value={stats.matches} label="Matches" note="Each person sees their own" />
           <Figure value={stats.double_yes} label="Double yes" note="Both sides said yes: a time is reserved" accent={stats.double_yes > 0} />
         </div>
-        {companies.length > 0 && <CompanyBoard rows={companies} />}
+        {companies.length > 0 && <CompanyBoard rows={companies} stale={companiesStale} />}
       </section>
     </div>
   );
 }
 
 /** F3 (#285): what each company's agents did. Counts only, no candidate names. */
-function CompanyBoard({ rows }: { rows: CompanyCounts[] }) {
+function CompanyBoard({ rows, stale }: { rows: CompanyCounts[]; stale: boolean }) {
   const cols = ["Candidates met", "Matches", "Double yes", "Meetings"] as const;
   return (
-    <div className="min-h-0 flex-1 border-t border-ink/20 pt-[2vh]">
-      <p className="font-display text-[3vh] font-semibold tracking-tight">At each stand</p>
+    <div className={`min-h-0 flex-1 border-t border-ink/20 pt-[2vh] transition-opacity ${stale ? "opacity-40" : ""}`}>
+      <p className="font-display text-[3vh] font-semibold tracking-tight">
+        At each stand{stale && <span className="ml-4 text-[2.2vh] font-medium text-neutral-500">Updating…</span>}
+      </p>
       <table className="mt-[1.5vh] w-full border-collapse text-left">
         <thead>
           <tr className="text-[2vh] text-neutral-500">

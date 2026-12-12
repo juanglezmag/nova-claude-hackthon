@@ -24,6 +24,10 @@ export default function Page() {
             Your agent talks with other attendees&apos; agents for you. The organisers can read those conversations. Nothing private (health, money,
             passwords, addresses, other people&apos;s data) should be in your profile.
           </li>
+          <li>
+            When you ask to meet a company&apos;s stand, that company&apos;s team sees your name, headline, match score and why you fit, and anything you then
+            choose to share with them. They do not see your agent&apos;s conversations.
+          </li>
           <li>If an assistant (such as Instinct) joins for you, it sends only what you allow, and the date of your consent is kept.</li>
         </ul>
       </section>
