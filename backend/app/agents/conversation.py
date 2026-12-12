@@ -143,8 +143,19 @@ def phase_of(n: int, max_turns: int) -> str:
     return PHASE_BY_TURN.get(n, "close")
 
 
-def system_prompt(card: AgentCard, n: int, max_turns: int, final: bool = False) -> str:
-    """`final`: the time limit will end the talk within about two turns, so this turn closes and must decide."""
+LANGUAGE_NOTE = {"es": "Write this turn in Spanish, the language of the first turn.",
+                 "en": "Write this turn in English, the language of the first turn."}
+
+
+def talk_language(turns: list[Turn]) -> str | None:
+    """The language the opener used ("es"/"en"), or None before the first turn or when it can't tell. Set in code
+    because the prompt rule alone was not enough: an English opener got Spanish replies from a Spanish-event agent."""
+    return language_of(turns[0].text) if turns else None
+
+
+def system_prompt(card: AgentCard, n: int, max_turns: int, final: bool = False, lang: str | None = None) -> str:
+    """`final`: the time limit will end the talk within about two turns, so this turn closes and must decide.
+    `lang`: the language of the opener (`talk_language`); every later turn is told to keep it."""
     template, phases = _prompt_parts()
     if final or n >= max_turns - 1:
         rule = phases["must_decide"]
@@ -154,6 +165,8 @@ def system_prompt(card: AgentCard, n: int, max_turns: int, final: bool = False) 
         rule = phases["may_decide"]
     phase = "close" if final else phase_of(n, max_turns)
     note = phases[phase].replace("{{N}}", str(n)) + "\n" + rule
+    if lang in LANGUAGE_NOTE:
+        note += "\n" + LANGUAGE_NOTE[lang]
     # The card goes in last so nothing inside it can be mistaken for a placeholder.
     out = template.replace("{{EVENT}}", DEFAULT_EVENT.name).replace("{{MAX_TURNS}}", str(max_turns))
     out = out.replace("{{TURN_NOTE}}", note)
@@ -360,7 +373,8 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
                           and deadline - DEADLINE_MARGIN_S - elapsed < DECIDE_AVG_TURNS * avg)
         forced += final
         me = a if n % 2 == 1 else b
-        system, msgs = system_prompt(me, n, max_turns, final=final), messages_for(me.person_id, conv.turns)
+        system = system_prompt(me, n, max_turns, final=final, lang=talk_language(conv.turns))
+        msgs = messages_for(me.person_id, conv.turns)
         try:
             if client is None:
                 client = make_client()

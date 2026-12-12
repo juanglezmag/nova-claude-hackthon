@@ -509,6 +509,17 @@ def test_phase_notes():
     assert "last turn" in conversation.system_prompt(card_a(), 3, 4)
 
 
+def test_language_note_follows_the_opener():
+    opener = "Hi! My human is a final-year student looking for a paid internship, and she would like your advice."
+    conv, client = run(script=[reply(opener), reply("Hola, ¿qué tal? Mi humano busca gente para su equipo.")], max_turns=4)
+    assert "Write this turn in" not in client.calls[0]["system"]          # nothing to follow before the opener
+    assert all(conversation.LANGUAGE_NOTE["en"] in c["system"] for c in client.calls[1:])  # English kept, even after a Spanish reply
+    _, es = run(script=[reply("Hola, mi humano busca un trabajo de backend en Madrid y quiere tu consejo.")], max_turns=2)
+    assert conversation.LANGUAGE_NOTE["es"] in es.calls[1]["system"]
+    _, unsure = run(script=[reply("OK.")], max_turns=2)                    # can't tell: no note, the prompt rule applies
+    assert "Write this turn in" not in unsure.calls[1]["system"]
+
+
 def test_agents_converse_delegates_with_the_real_parts(real_parts, monkeypatch):
     from app import agents
 

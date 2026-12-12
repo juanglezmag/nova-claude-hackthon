@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { JoinForm } from "@/components/join-form";
 import { InstinctMark } from "@/components/connect-instinct";
 import { hasInstinctIcon } from "@/lib/instinct-icon";
+import { JoinFormForEvent } from "@/components/join-form-for-event";
+import { FairIntroFromParams } from "@/components/fair-intro";
 
 const choice =
   "block rounded-xl border bg-white p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -11,6 +14,9 @@ const other = `${choice} border-ink/15 hover:border-ink/40`;
 export default function Page() {
   return (
     <div className="space-y-10">
+      <Suspense fallback={null}>
+        <FairIntroFromParams />
+      </Suspense>
       <nav aria-label="How to join" className="grid gap-3 sm:grid-cols-3">
         <a href="#join-form" className={current}>
           <p className="font-display text-lg font-bold">Tell us about you</p>
@@ -29,7 +35,9 @@ export default function Page() {
         </Link>
       </nav>
       <div id="join-form" className="scroll-mt-24">
-        <JoinForm />
+        <Suspense fallback={<JoinForm />}>
+          <JoinFormForEvent />
+        </Suspense>
       </div>
     </div>
   );

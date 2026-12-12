@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -16,7 +17,15 @@ log = logging.getLogger(__name__)
 PROMPTS = Path(__file__).parent / "prompts"
 SCORE_PROMPTS = {"v2": "score.v2.md", "v3": "score.v3.md"}
 DEFAULT_SCORE_PROMPT = "v3"  # v3 by default since the decide rule went to 60 / min 2 (#154); v2 with PART3_SCORE_PROMPT
+WRITE_PROMPTS = {"v1": "write.v1.md", "v2": "write.v2.md"}
+DEFAULT_WRITE_PROMPT = "v2"  # v2 since #203: first names instead of A/B, and a reason also for "no"; v1 with PART3_WRITE_PROMPT
 DEFAULT_QUESTION = "What are you focusing on this quarter?"
+# A "no" with nothing public to say (#203), in the conversation's language.
+NEUTRAL_NO_REASONS = {"es": "No hay un tema claro que os convenga tratar ahora",
+                      "en": "There is no clear topic for you two to discuss right now"}
+NEUTRAL_NO_REASON = NEUTRAL_NO_REASONS["es"]
+_ES_WORDS = frozenset("que de el la los las y en un una es por con para pero mi tu su yo estoy busco tengo ya muy más también".split())
+_EN_WORDS = frozenset("the and of to a in is for with but my your i am im looking have already very more also you".split())
 MAX_ITEMS = 3
 
 
@@ -53,9 +62,65 @@ def _bullets(items: list[str]) -> str:
     return "\n".join(f"- {i}" for i in items) or "- (none)"
 
 
-def public_card(card: AgentCard, ask: list[str]) -> str:
-    """Public fields plus the ask items' text. Never private_goal or dealbreakers."""
-    return defang(f"person: {card.person_id}\nsummary: {card.summary}\nwants:\n{_bullets(card.wants)}\n"
+def _identity(card: AgentCard) -> tuple[str, str]:
+    """(first name, surname initial) from the platform store; ("", "") if unknown."""
+    from app.platform.store import store
+
+    p = store.people.get(card.person_id)
+    words = (p.display_name or "").split() if p is not None else []
+    if not words:
+        return "", ""
+    return words[0], (words[1][0] + "." if len(words) > 1 else "")
+
+
+def display_label(card: AgentCard) -> str:
+    """How the writer names a person: the first name from the platform store, else the public headline, else the id."""
+    from app.platform.store import store
+
+    first, _ = _identity(card)
+    if first:
+        return first
+    p = store.people.get(card.person_id)
+    if p is not None and (p.headline or "").strip():
+        return p.headline.strip()
+    return card.person_id
+
+
+def pair_labels(a: AgentCard, b: AgentCard) -> tuple[str, str]:
+    """Both names for one pair. Same first name: add each surname initial ("Ana G." and "Ana R.") when there is one."""
+    la, lb = display_label(a), display_label(b)
+    if la.casefold() != lb.casefold():
+        return la, lb
+    (_, ia), (_, ib) = _identity(a), _identity(b)
+    return (f"{la} {ia}" if ia else la), (f"{lb} {ib}" if ib else lb)
+
+
+_PERSON_LABEL = re.compile(r"\b(?:[Pp]ersona|[Pp]erson)\s+([AB])\b")
+
+
+def name_labels(text: str, name_a: str, name_b: str) -> str:
+    """Replace "Persona A" / "Person B" with the two names (#203). Bare letters stay: "A Lucía le interesa", "plan B" and
+    "Serie A" are ordinary words, and write.v2 already asks for names."""
+    names = {"A": name_a, "B": name_b}
+    return _PERSON_LABEL.sub(lambda m: names[m[1]], text)
+
+
+def conversation_language(conv: Conversation) -> str:
+    """"es" or "en", from common words in the transcript; Spanish on a tie (the event is in Madrid)."""
+    words = re.findall(r"[a-záéíóúñü]+", " ".join(t.text for t in conv.turns).lower())
+    es = sum(w in _ES_WORDS for w in words) + sum(ch in "ñ¿¡áéíóú" for w in words for ch in w)
+    en = sum(w in _EN_WORDS for w in words)
+    return "en" if en > es else "es"
+
+
+def neutral_no_reason(conv: Conversation) -> str:
+    return NEUTRAL_NO_REASONS[conversation_language(conv)]
+
+
+def public_card(card: AgentCard, ask: list[str], name: str = "") -> str:
+    """Public fields plus the ask items' text. Never private_goal or dealbreakers. `name` only for the writer."""
+    first = f"name: {name}\n" if name else ""
+    return defang(f"person: {card.person_id}\n{first}summary: {card.summary}\nwants:\n{_bullets(card.wants)}\n"
                   f"offers:\n{_bullets(card.offers)}\nstyle: {card.style or '(none)'}\nshared when asked:\n{_bullets(ask)}")
 
 
@@ -92,10 +157,12 @@ def said_in(texts: list[str], conv: Conversation, speaker: str) -> list[str]:
     return [t for t in texts if (n := normalize(t)) and any(f" {n} " in turn for turn in turns)]
 
 
-def writer_input(public_a: str, public_b: str, transcript: str) -> str:
-    """Built from public strings only: no vault object can reach the writer."""
+def writer_input(public_a: str, public_b: str, transcript: str, outcome: str = "") -> str:
+    """Built from public strings only: no vault object can reach the writer. `outcome` is only "no" or empty: the
+    scorer's verdict, never its reasons."""
     public_a, public_b, transcript = defang(public_a), defang(public_b), defang(transcript)
-    return f"<card_a>\n{public_a}\n</card_a>\n<card_b>\n{public_b}\n</card_b>\n<transcript>\n{transcript}\n</transcript>"
+    out = f"<card_a>\n{public_a}\n</card_a>\n<card_b>\n{public_b}\n</card_b>\n<transcript>\n{transcript}\n</transcript>"
+    return out + ("\n<outcome>no</outcome>" if outcome == "no" else "")
 
 
 def _private_notes(card: AgentCard, entry: "vault.VaultEntry | None") -> str:
@@ -131,12 +198,25 @@ def score_pair(conv: Conversation, a: AgentCard, b: AgentCard, use_vault: bool =
     return claude_client.ask(claude_client.SONNET, prompt, scorer_input(conv, a, b, use_vault), Score)
 
 
-def write_pair(conv: Conversation, a: AgentCard, b: AgentCard) -> Words:
-    """Sonnet. Public cards, ask items their owner actually said, and the transcript. Never a vault object,
-    secret, private note or an ask item that was not said (the other side never shared it)."""
+def write_prompt_version() -> str:
+    """PART3_WRITE_PROMPT picks the writer prompt (v1 or v2, #203). Unknown values fall back to the default."""
+    raw = (os.getenv("PART3_WRITE_PROMPT") or DEFAULT_WRITE_PROMPT).strip().lower()
+    if raw not in WRITE_PROMPTS:
+        log.warning("unknown PART3_WRITE_PROMPT, using %s", DEFAULT_WRITE_PROMPT)
+        return DEFAULT_WRITE_PROMPT
+    return raw
+
+
+def write_pair(conv: Conversation, a: AgentCard, b: AgentCard, outcome: str = "") -> Words:
+    """Sonnet. Public cards with first names, ask items their owner actually said, and the transcript. Never a vault
+    object, secret, private note or an ask item that was not said (the other side never shared it).
+    outcome="no" asks for the public reasons not to meet now, on Haiku: one or two short lines need no Sonnet."""
     ask_a, ask_b = said_in(_ask_texts(a), conv, a.person_id), said_in(_ask_texts(b), conv, b.person_id)
-    user = writer_input(public_card(a, ask_a), public_card(b, ask_b), transcript_text(conv))
-    return claude_client.ask(claude_client.SONNET, _prompt("write.v1.md"), user, Words)
+    name_a, name_b = pair_labels(a, b)
+    user = writer_input(public_card(a, ask_a, name_a), public_card(b, ask_b, name_b),
+                        transcript_text(conv), outcome)
+    model = claude_client.HAIKU if outcome == "no" else claude_client.SONNET
+    return claude_client.ask(model, _prompt(WRITE_PROMPTS[write_prompt_version()]), user, Words)
 
 
 def quotes_in_transcript(quotes: list[str], conv: Conversation) -> list[str]:
