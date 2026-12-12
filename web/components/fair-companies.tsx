@@ -27,15 +27,16 @@ function partner(company: string) {
   return PARTNERS.find((p) => p.match.test(company));
 }
 
-const KIND_LABEL: Record<string, [string, string]> = {
-  student: ["Student", "students"],
-  hr: ["HR", "HR"],
-  engineering: ["Engineering", "engineers"],
-  data: ["Data", "data"],
-  product: ["Product", "product"],
-  design: ["Design", "design"],
-  sales: ["Sales", "sales"],
-  founder: ["Founder", "founders"],
+/** [chip label, one, many]: "1 engineer", "2 engineers". */
+const KIND_LABEL: Record<string, [string, string, string]> = {
+  student: ["Student", "student", "students"],
+  hr: ["HR", "in HR", "in HR"],
+  engineering: ["Engineering", "engineer", "engineers"],
+  data: ["Data", "in data", "in data"],
+  product: ["Product", "in product", "in product"],
+  design: ["Design", "designer", "designers"],
+  sales: ["Sales", "in sales", "in sales"],
+  founder: ["Founder", "founder", "founders"],
 };
 
 /** Stands grouped by company, in the order the organiser listed them. A stand with no company is its own. */
@@ -68,7 +69,7 @@ function KindChip({ kind }: { kind?: string }) {
 function WhoIsHere({ candidates }: { candidates: Attendee[] }) {
   const counts = new Map<string, number>();
   for (const c of candidates) if (c.kind && KIND_LABEL[c.kind]) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
-  const parts = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${KIND_LABEL[k][1]}`);
+  const parts = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${KIND_LABEL[k][n === 1 ? 1 : 2]}`);
   if (!parts.length) return null;
   return <p className="text-sm text-neutral-600">{parts.join(" · ")}</p>;
 }
@@ -79,11 +80,11 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
     <section className="mx-[calc(50%-50vw)] border-t border-line pb-14 pt-10" aria-labelledby="companies-title">
       <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
         <div className="space-y-2">
-          <div className="flex items-baseline justify-between gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">
               Companies at this fair
             </h2>
-            <p className="text-[15px] text-neutral-500 tabular-nums">
+            <p className="whitespace-nowrap text-[15px] text-neutral-500 tabular-nums">
               {people} {people === 1 ? "candidate" : "candidates"} joined
             </p>
           </div>
@@ -111,7 +112,9 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight">{company}</p>
+                      <p title={company} className="line-clamp-2 break-words font-display text-lg font-semibold leading-tight tracking-tight">
+                        {company}
+                      </p>
                       <p className="mt-0.5 text-sm text-neutral-500 tabular-nums">
                         Stand {i + 1}
                         {p && <span className="text-neutral-400"> · Hackathon partner</span>}
@@ -123,7 +126,9 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                       <li key={t.id} className="flex min-w-0 items-center gap-3 py-2.5">
                         <Avatar name={t.name} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{t.name}</p>
+                          <p title={t.name} className="line-clamp-2 break-words font-medium leading-snug">
+                            {t.name}
+                          </p>
                           <p className="truncate text-sm text-neutral-500">{t.headline ? short(t.headline) : "At the stand"}</p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center">
