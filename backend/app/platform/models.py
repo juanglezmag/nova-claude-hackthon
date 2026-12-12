@@ -37,12 +37,14 @@ class EventRecord(BaseModel):
 
 
 class Meeting(BaseModel):
-    """Where and when two people who both said yes will meet. One side proposes, the other confirms."""
+    """Where and when two people who both said yes will meet. One side proposes, the other confirms or says it cannot.
+    C10 (#297): after a run the agents book it themselves (by_agents); `proposed_by` is the person whose run booked it."""
     at: datetime                 # timezone-aware
     place: str                   # free text: "Stand 12", "Coffee bar, ground floor"
     proposed_by: str
-    status: Literal["proposed", "confirmed"]
+    status: Literal["proposed", "confirmed", "cancelled"]   # cancelled: one side said it cannot; the slot is free again
     updated_at: datetime
+    by_agents: bool = False      # booked by the agents at the end of a run, not typed by a person
 
 
 class PrepAnswer(BaseModel):

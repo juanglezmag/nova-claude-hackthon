@@ -29,6 +29,7 @@ def fair(monkeypatch):
     c1, c2 = (client.post("/events/nova-claude-hackathon/profiles", data={"name": n, "cv_text": "Engineer."})
               .json()["profile_id"] for n in ("Cand One", "Cand Two"))
     rec = events.get("nova-claude-hackathon")
+    monkeypatch.setattr(store, "intros", {})          # C10: earlier runs in the shared store book meetings with stands
     monkeypatch.setattr(events, "stand_ids", lambda r: [k1, k2, p1])
     monkeypatch.setattr(rec, "stand_info", {k1: StandInfo(company="Karumi"), k2: StandInfo(company="Karumi"),
                                              p1: StandInfo(company="Prosper")})

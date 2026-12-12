@@ -2,15 +2,21 @@
 
 import { useCallback, useState } from "react";
 import {
+  bookStandMeeting,
   getAttendees,
   getEvent,
   getEventAttendees,
   getEventPublic,
   type Attendee,
   type EventInfo,
+  type Intro,
 } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
-import { Avatar, initials } from "@/components/ui";
+import { useMyProfileId } from "@/lib/my-profile";
+import { useIntros } from "@/lib/use-intros";
+import { Avatar, Button, initials } from "@/components/ui";
+import { ErrorBox } from "@/components/states";
+import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { partnerFor } from "@/lib/partners";
 
 /** First clause of the headline: "Hiring data engineers, Madrid" gives "Hiring data engineers". */
@@ -66,8 +72,67 @@ function WhoIsHere({ candidates }: { candidates: Attendee[] }) {
   return <p className="text-sm text-neutral-600">{parts.join(" · ")}</p>;
 }
 
-/** The companies with a stand at this event: logo, the people at the stand, and the Nova fast track when it applies. */
-export function FairCompanies({ stands, people, candidates = [] }: { stands: Attendee[]; people: number; candidates?: Attendee[] }) {
+interface Booking {
+  pid: string;
+  intros: Intro[];
+  refresh: () => void;
+}
+
+/** C10, fair demo: an attendee books a meeting with a stand, matched or not. The company's yes is given. */
+function BookStand({ standId, company, booking }: { standId: string; company: string; booking: Booking }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [made, setMade] = useState<Intro | null>(null);
+  const existing = booking.intros.find((i) => i.other_id === standId && bookedMeeting(i)) ?? (made && bookedMeeting(made) ? made : undefined);
+  if (existing) return <MeetingBooked intro={existing} pid={booking.pid} name={company} />;
+
+  async function book() {
+    setBusy(true);
+    setError(null);
+    try {
+      setMade(await bookStandMeeting(standId, booking.pid));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not book the meeting.");
+    } finally {
+      setBusy(false);
+      booking.refresh();
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <Button onClick={book} disabled={busy} className="w-full sm:w-auto">
+        {busy ? "Booking…" : "Book a meeting"}
+      </Button>
+      {error && <ErrorBox message={error} />}
+    </div>
+  );
+}
+
+function WithBooking({ pid, children }: { pid: string; children: (b: Booking) => React.ReactNode }) {
+  const { intros, refresh } = useIntros(pid);
+  return <>{children({ pid, intros: intros ?? [], refresh })}</>;
+}
+
+/** The companies with a stand at this event: logo, the people at the stand, and the Nova fast track when it applies.
+ *  An attendee on this device (not a stand) can book a meeting with each company. */
+export function FairCompanies(props: { stands: Attendee[]; people: number; candidates?: Attendee[] }) {
+  const myId = useMyProfileId();
+  if (!myId || props.stands.some((s) => s.id === myId)) return <Companies {...props} booking={null} />;
+  return <WithBooking pid={myId}>{(b) => <Companies {...props} booking={b} />}</WithBooking>;
+}
+
+function Companies({
+  stands,
+  people,
+  candidates = [],
+  booking,
+}: {
+  stands: Attendee[];
+  people: number;
+  candidates?: Attendee[];
+  booking: Booking | null;
+}) {
   return (
     <section className="mx-[calc(50%-50vw)] border-t border-line pb-14 pt-10" aria-labelledby="companies-title">
       <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
@@ -194,6 +259,7 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                       {team.length === 1 ? "1 agent ready to talk to yours" : `${team.length} agents ready to talk to yours`}
                     </p>
                   )}
+                  {booking && <BookStand standId={team[0].id} company={company} booking={booking} />}
                 </li>
               );
             })}
