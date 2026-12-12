@@ -206,7 +206,7 @@ def _llm(conversation: Conversation, cards: list[AgentCard], client=None) -> lis
             messages=[{"role": "user", "content": user_message(conversation, cards)}],
             output_format=_Draft,
         )
-    except anthropic.APIError as exc:
+    except Exception as exc:   # an API error, or a reply cut off mid-JSON (pydantic ValidationError): never a 500 for the tab
         log.warning("highlights llm call failed (%s); fixed highlights, not cached", type(exc).__name__)
         return None
     draft = getattr(response, "parsed_output", None)
