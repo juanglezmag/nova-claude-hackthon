@@ -256,16 +256,43 @@ export interface AgentProfile {
   editToken: string;
   /** Personal MCP URL for the attendee's assistant. It works like a password: shown once. */
   connectorUrl: string;
+  /** J3: the same secret as a web page an assistant without MCP (Instinct) opens and fills. Shown once. */
+  agentPageUrl: string;
 }
 
 /** Bring your own agent: creates the profile shell (consent given) and the connector URL. 429 when the server is busy. */
-export async function createAgentProfile(): Promise<AgentProfile> {
-  const body = await request<{ profile_id: string; edit_token: string; connector_url: string }>("/profiles/agent", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ consent: true }),
-  });
-  return { profileId: body.profile_id, editToken: body.edit_token, connectorUrl: body.connector_url };
+export async function createAgentProfile(signup: { name?: string; email?: string } = {}): Promise<AgentProfile> {
+  const body = await request<{ profile_id: string; edit_token: string; connector_url: string; agent_page_url?: string }>(
+    "/profiles/agent",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ consent: true, name: signup.name ?? "", email: signup.email ?? "" }),
+    },
+  );
+  return {
+    profileId: body.profile_id,
+    editToken: body.edit_token,
+    connectorUrl: body.connector_url,
+    agentPageUrl: body.agent_page_url ?? "",
+  };
+}
+
+export interface ProfileStatus {
+  /** True once the profile has arrived (the assistant sent it, or the sign-up form built it). */
+  connected: boolean;
+  /** Who sent it: "instinct", another agent client name, "agent" or "form". Null while waiting. */
+  via: string | null;
+  runId: string | null;
+}
+
+/** J3: whether the assistant has sent the profile yet, and the latest run. Owner only. */
+export async function getProfileStatus(profileId: string): Promise<ProfileStatus> {
+  const b = await request<{ connected: boolean; via: string | null; run_id: string | null }>(
+    `/profiles/${encodeURIComponent(profileId)}/status`,
+    asOwner(profileId),
+  );
+  return { connected: b.connected === true, via: typeof b.via === "string" ? b.via : null, runId: typeof b.run_id === "string" ? b.run_id : null };
 }
 
 /** Paste fallback: sends the profile JSON the user's assistant wrote. Owner only; same checks as the MCP tool. */

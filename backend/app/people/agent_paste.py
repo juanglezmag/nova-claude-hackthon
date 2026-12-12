@@ -58,11 +58,17 @@ def parse_pasted_profile(text: str) -> dict:
     Returns {display_name, headline, summary, wants, offers, ask, style}. Raises PasteError (a ValueError) whose
     `missing` lists the required fields absent, empty or of the wrong type (all of them when no JSON was found).
     """
-    from app.platform.mcp_server import MAX_NAME, MAX_SUMMARY, MAX_TEXT, _clean, multi_line, one_line
     raw = _find_profile(text if isinstance(text, str) else "")
     if raw is None:
         raise PasteError("no JSON profile found in the pasted text", list(REQUIRED))
+    return clean_profile(raw)
 
+
+def clean_profile(raw: dict) -> dict:
+    """A profile dict (already parsed: JSON object or form fields) cleaned with the limits of `submit_profile`.
+    Same answer and PasteError as `parse_pasted_profile`; unknown keys are dropped."""
+    from app.platform.mcp_server import MAX_NAME, MAX_SUMMARY, MAX_TEXT, _clean, multi_line, one_line
+    raw = raw if isinstance(raw, dict) else {}
     out = {"display_name": one_line(raw.get("display_name"), MAX_NAME),
            "headline": one_line(raw.get("headline"), MAX_TEXT),
            "summary": multi_line(raw.get("summary"), MAX_SUMMARY),

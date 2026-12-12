@@ -104,6 +104,53 @@ Rejected: a token in the URL (it leaks); Vercel password protection (paid, and i
 
 `/` redirects to the default event, so links already shared keep working.
 
+## Event format: networking or job fair
+
+Source: a talk on Saturday 12 Dec about university job fairs (transcript in Emilio's notes, second Whisper pass on the unclear parts). What it asks for, in their words:
+
+> "si hay un match entre lo que tú buscas y lo que la empresa busca, tengáis un meeting dentro de su stand a cierta hora, para así tampoco tengan que repetir el discurso"
+> "que también haya ciertos slots para ciertas empresas [...] que ellos te cuenten su película a cierta hora y que no haya cada chaval que vaya al stand"
+> "gente que te salve el día de cada departamento, de cada sección"
+> "por qué soy buen fit para ese puesto, qué tres cosas tengo que preguntar, y me lo apunto"
+
+Read as (our interpretation, not their words):
+
+- At a student fair almost everyone is a student, so student-to-student matches are worth little. The value is student to company.
+- A company brings several people, ideally from different departments, not only HR, who "does not know the people inside the company".
+- Each company offers time slots: a group talk at a set time, and short one-to-one meetings at its stand.
+- On a match, the student gets a meeting at the stand at a set time and arrives with the homework done: why they fit, three questions to ask. The company person gets the same brief about the student.
+- Unclear, not used: the end of the last line ("final del rol sin entender").
+
+### What is built for Sunday (Part 4, `p4-admin-events`, issues #210 to #214)
+
+A smaller model, decided by the platform session:
+
+- A stand is an attendee marked per event: `EventRecord.stands: list[str]` (person ids, default empty), set through `EVENTS` or `PATCH /admin/events/{slug}`.
+- Attendee lists return `is_stand`.
+- `GET /admin/events/{slug}/stands` gives per stand: conversations, matches and double yeses (counts only).
+- A meeting at the stand is the meeting from #179, set by hand: `place` is the stand, `at` the agreed time.
+- No `format`, no companies or slots tables, no `extra["role"]`, no contract change.
+
+The two-sided job fair and how it fits the bring-your-own-agent plan are in `backend/docs/byo-agent-plan.md`, section "Job fairs: two sides" (#208).
+
+### Vision, after Sunday (not built)
+
+If the stands model proves useful, the next step is a full job fair format:
+
+- `EventRecord.format: "networking" | "job_fair"`, separate from `kind` (test or demo).
+- A company with a stand and several staff, ideally from different departments. Staff join through a per-company invite link (code stored hashed), so nobody can claim to work at a company or have their agent declare it.
+- Slots per company: a group talk at a set time, and one-to-one meetings at the stand. On a double yes, the first free slot fills the meeting from #179.
+- Pool rule: students meet staff only, and the other way round. Colleagues never meet, which Part 3 already enforces through `employer_ids` (A4, #199).
+- Brief worded for the case: why you fit this team and three questions to ask; the staff side sees who is coming and why. Three questions need Part 3 (`Verdict.first_question` is one).
+- Over MCP: `get_event` returns the companies and open slots; later tools `list_slots` and `book_slot`, called only after the user asks.
+
+Rough size: 10 h or more across Part 4, the front and Parts 1 to 3.
+
+### For the pitch
+
+1. One slide: "Same engine, a job fair": a candidate, three stands, a meeting at Stand B at 11:30 with the questions to ask.
+2. In the demo, with Sunday's build: a stand attendee, a double yes, and the meeting set at the stand.
+
 ## Pull requests, in order
 
 Each one small, with its own tests and the repo's PR template. Estimates are for one person with an agent.
@@ -144,7 +191,7 @@ Total about 10 to 11.5 hours. 1 to 3 and 4 to 6 can run in parallel against the 
 3. **Projector:** QR and counts only, no names. The screen is public.
 4. **Start:** PR 1 starts now; changes from review are folded in.
 
-Still open: whether this file moves to `docs/` (repo rule) and whether `Person.event` should replace the `event_of` table later.
+Still open: whether the full job fair format (vision above) is built after Sunday; whether this file moves to `docs/` (repo rule) and whether `Person.event` should replace the `event_of` table later.
 
 ## Sources
 
