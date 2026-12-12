@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { acceptIntro, ApiError, declineIntro, getRevealOptions, revealToIntro, type Intro, type SharedItem } from "@/lib/api";
 import { useIntros } from "@/lib/use-intros";
+import { useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 import { SHOW_CONVERSATIONS } from "@/lib/features";
@@ -112,6 +113,8 @@ export function IntrosView({ pid }: { pid: string }) {
 }
 
 function ReceivedCard({ intro, pid, onDone }: { intro: Intro; pid: string; onDone: () => void }) {
+  const { byId } = useAttendees();
+  const headline = intro.headline ?? byId[intro.other_id]?.headline;
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -134,8 +137,16 @@ function ReceivedCard({ intro, pid, onDone }: { intro: Intro; pid: string; onDon
         <Avatar name={intro.other_name} />
         <p className="min-w-0 flex-1">
           <span className="font-medium">{intro.other_name}</span> would like an introduction.
+          {headline && <span className="mt-0.5 block text-sm text-neutral-500">{headline}</span>}
         </p>
       </div>
+      <p className="text-sm text-neutral-600">
+        {intro.match_id && SHOW_CONVERSATIONS ? (
+          <TextLink href={`/conversations/${intro.match_id}`}>Read the conversation</TextLink>
+        ) : (
+          "Their agent talked to yours and wants to meet."
+        )}
+      </p>
       {error && <ErrorBox message={error} />}
       <div className="flex gap-3">
         <Button onClick={() => answer("accept")} disabled={busy !== null} className="flex-1 sm:flex-none">
@@ -198,11 +209,15 @@ function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; opt
   }
 
   return (
-    <div className="space-y-4 border-t border-line pt-4">
+    <div className="space-y-4 rounded-lg bg-mint/40 p-4 ring-1 ring-ink/15">
       <div className="space-y-2">
-        <p className="text-sm font-medium text-neutral-500">Share something private</p>
+        <p className="font-display text-base font-bold leading-tight">Share how to reach you</p>
+        <p className="text-sm text-ink/80">You both said yes. Share a way to meet.</p>
         {options.length === 0 ? (
-          <p className="text-sm text-neutral-500">Your private notes from the interview appear here once you have done it.</p>
+          <p className="text-sm text-neutral-600">
+            Email, LinkedIn, or where you&apos;ll be in the room: add it in your interview and it appears here to share. Nothing is sent
+            unless you tick it.
+          </p>
         ) : (
           <>
             <p className="text-sm text-neutral-500">Only what you tick is shown, and only to {intro.other_name}.</p>

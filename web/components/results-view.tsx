@@ -9,6 +9,7 @@ import {
   type MatchResult,
 } from "@/lib/api";
 import { SHOW_CONVERSATIONS } from "@/lib/features";
+import { forgetRun } from "@/lib/last-run";
 import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
@@ -62,9 +63,9 @@ export function ResultsView({ pid }: { pid: string }) {
         }
       >
         <p>
-          Your brief from {matches.length} agent{" "}
-          {matches.length === 1 ? "conversation" : "conversations"}: who to
-          find, why, and the first thing to ask.
+          {yes.length
+            ? `Your brief from ${matches.length} agent ${matches.length === 1 ? "conversation" : "conversations"}: who to find, why, and the first thing to ask.`
+            : "Here's who your agent talked to and why it wasn't a fit."}
         </p>
       </PageTitle>
 
@@ -112,7 +113,7 @@ export function ResultsView({ pid }: { pid: string }) {
                     {nameOf(byId, m.b_id)}
                   </p>
                   <p className="text-base text-neutral-600 sm:text-[15px]">
-                    {m.verdict.reasons[0] ?? "No reason given."}
+                    {m.verdict.reasons[0] ?? "The agents found no clear fit in this conversation."}
                   </p>
                   {SHOW_CONVERSATIONS && (
                     <Link
@@ -136,7 +137,14 @@ export function ResultsView({ pid }: { pid: string }) {
       <EmailBrief />
 
       <p className="text-[15px] text-neutral-600">
-        Want a fresh look? <TextLink href={`/run/${pid}`}>Run again</TextLink>
+        Want a fresh look?{" "}
+        <Link
+          href={`/run/${pid}`}
+          onClick={() => forgetRun(pid)}
+          className="font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+        >
+          Run again
+        </Link>
       </p>
     </div>
   );

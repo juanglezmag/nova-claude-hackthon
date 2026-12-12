@@ -14,6 +14,7 @@ import {
   type Turn,
 } from "@/lib/api";
 import { isAgentProfile, markAgentCardSeen } from "@/lib/agent-profile";
+import { forgetRun, lastRunId, rememberRun } from "@/lib/last-run";
 import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox } from "@/components/states";
@@ -184,9 +185,22 @@ export function RunView({ pid }: { pid: string }) {
       run.current = null;
       dispatch({ type: "reset" });
       getCard(pid)
-        .then(() => {
+        .then(async () => {
           markAgentCardSeen(pid);
-          return live ? startRun(pid) : null;
+          if (!live) return null;
+          // Coming back to a profile that already ran: show that run (the stream replays it) instead of starting another.
+          const last = lastRunId(pid);
+          if (last) {
+            try {
+              await getRun(last);
+              return last;
+            } catch {
+              forgetRun(pid); // the server forgot it (restart): start a new one
+            }
+          }
+          const id = await startRun(pid);
+          if (live) rememberRun(pid, id);
+          return id;
         })
         .then(
           (id) => {
@@ -277,9 +291,22 @@ export function RunView({ pid }: { pid: string }) {
           </p>
         </PageTitle>
         {state.phase === "done" && (
-          <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
-            See who to meet
-          </ButtonLink>
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
+              See who to meet
+            </ButtonLink>
+            <Button
+              variant="secondary"
+              className="w-full sm:w-auto"
+              onClick={() => {
+                forgetRun(pid);
+                run.current = null;
+                setAttempt((a) => a + 1);
+              }}
+            >
+              Run again
+            </Button>
+          </div>
         )}
       </div>
 
