@@ -2,16 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAwaitingCard } from "@/lib/agent-profile";
 import { useMyProfileId } from "@/lib/my-profile";
 
 export function NavLinks() {
   const myId = useMyProfileId();
+  const awaiting = useAwaitingCard(myId);
   const path = usePathname();
   const links = myId
     ? [
         { href: "/", label: "Event" },
-        { href: `/results/${myId}`, label: "Results" },
-        { href: `/intros/${myId}`, label: "Requests" },
+        ...(awaiting
+          ? []
+          : [
+              { href: `/results/${myId}`, label: "Results" },
+              { href: `/intros/${myId}`, label: "Requests" },
+            ]),
         { href: "/me", label: "Profile" },
       ]
     : [

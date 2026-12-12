@@ -13,10 +13,11 @@ import {
   type RunEvent,
   type Turn,
 } from "@/lib/api";
+import { isAgentProfile, markAgentCardSeen } from "@/lib/agent-profile";
 import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox } from "@/components/states";
-import { Avatar, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
+import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 
 interface Thread {
   candidate: Candidate;
@@ -27,7 +28,7 @@ interface Thread {
 }
 
 interface State {
-  phase: "connecting" | "running" | "done" | "lost" | "missing";
+  phase: "connecting" | "running" | "done" | "lost" | "missing" | "shell";
   order: string[];
   threads: Record<string, Thread>;
   runErrors: string[]; // errors not tied to one candidate
@@ -47,7 +48,7 @@ const initial: State = {
 };
 
 type Action =
-  RunEvent | { type: "lost" } | { type: "missing" } | { type: "reset" } | { type: "reconnect" } | { type: "busy" };
+  RunEvent | { type: "lost" } | { type: "missing" } | { type: "shell" } | { type: "reset" } | { type: "reconnect" } | { type: "busy" };
 
 function ensure(s: State, id: string): State {
   if (s.threads[id]) return s;
@@ -73,6 +74,8 @@ function reducer(s: State, a: Action): State {
       return initial;
     case "missing":
       return { ...s, phase: "missing" };
+    case "shell":
+      return { ...s, phase: "shell" };
     case "busy":
       return { ...s, phase: "lost", busy: true };
     case "reconnect":
@@ -181,7 +184,10 @@ export function RunView({ pid }: { pid: string }) {
       run.current = null;
       dispatch({ type: "reset" });
       getCard(pid)
-        .then(() => (live ? startRun(pid) : null))
+        .then(() => {
+          markAgentCardSeen(pid);
+          return live ? startRun(pid) : null;
+        })
         .then(
           (id) => {
             if (!live || !id) return;
@@ -191,8 +197,12 @@ export function RunView({ pid }: { pid: string }) {
           (e) => {
             if (!live) return;
             if (e instanceof ApiError && e.status === 404) {
-              forgetProfileId(pid);
-              dispatch({ type: "missing" });
+              // An agent shell has no card until the assistant sends it: keep it, never forget it here.
+              if (isAgentProfile(pid)) dispatch({ type: "shell" });
+              else {
+                forgetProfileId(pid);
+                dispatch({ type: "missing" });
+              }
             } else if (e instanceof ApiError && e.status === 429) {
               dispatch({ type: "busy" });
             } else dispatch({ type: "lost" });
@@ -228,6 +238,7 @@ export function RunView({ pid }: { pid: string }) {
   }, [pid, attempt, refresh]);
 
   if (state.phase === "missing") return <MissingProfile />;
+  if (state.phase === "shell") return <AgentNotSentYet onCheck={() => setAttempt((a) => a + 1)} />;
 
   const stages = state.order.map((id) => stageOf(state.threads[id]));
   const finished = stages.filter(
@@ -456,6 +467,23 @@ export function MissingProfile() {
         </p>
       </PageTitle>
       <ButtonLink href="/join">Join again</ButtonLink>
+    </div>
+  );
+}
+
+function AgentNotSentYet({ onCheck }: { onCheck: () => void }) {
+  return (
+    <div className="mx-auto max-w-lg space-y-6">
+      <PageTitle title="Your assistant hasn't sent your profile yet">
+        <p>
+          Your connector exists, but there is no profile to run until your assistant sends it. Add the connector URL to your
+          assistant and ask it to join the event.
+        </p>
+      </PageTitle>
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink href="/me">Open my profile</ButtonLink>
+        <Button variant="secondary" onClick={onCheck}>Check again</Button>
+      </div>
     </div>
   );
 }
