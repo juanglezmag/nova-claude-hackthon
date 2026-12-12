@@ -4,7 +4,7 @@ from app.contracts import AgentCard, Conversation, Turn
 from app.interview.card import CardItem, Evidence, InterviewCard
 from app.matching import claude_client, vault
 from app.matching.claude_client import LLMError
-from app.matching.mediator import NEUTRAL_NO_REASONS, Score, Words
+from app.matching.mediator import Score, Words
 from app.platform import parts
 
 SECRET = "zorblax secret plan"
@@ -132,7 +132,7 @@ def test_llm_error_conservative(monkeypatch, judge, failing):
     v = judge(conv(), card("A1"), card("B1"))
     assert (v.a_id, v.b_id) == ("A1", "B1")
     if failing is Score:
-        assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence, v.first_question) == (0, 0, [NEUTRAL_NO_REASONS["en"]], [], "")  # conv() is in English
+        assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence, v.first_question) == (0, 0, [], [], "")  # [] marks a failure for pipeline._fallback_verdict
     else:  # score kept, no reasons
         assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence) == (4, 4, [], [])
         assert v.first_question == "What are you focusing on this quarter?"

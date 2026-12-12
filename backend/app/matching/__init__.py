@@ -5,8 +5,8 @@ from app.contracts import AgentCard, Conversation, MatchResult, Verdict
 from app.matching import vault
 from app.matching.claude_client import LLMError
 from app.matching.leak import scrub
-from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist  # noqa: F401
-from app.matching.mediator import (MAX_ITEMS, Score, DEFAULT_QUESTION, conservative, display_label, name_labels, neutral_no_reason,
+from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist, shortlist_with_stands  # noqa: F401
+from app.matching.mediator import (MAX_ITEMS, Score, DEFAULT_QUESTION, conservative, name_labels, neutral_no_reason, pair_labels,
                                    quotes_in_transcript, score_pair, write_pair)
 
 MATCH_THRESHOLD = 60  # was 65; lowered after measuring (#154): a 3/3 pair worth meeting scored 60 and was dropped
@@ -20,10 +20,10 @@ def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
     try:
         sc = score_pair(conv, a, b)
     except LLMError:
-        return build_verdict(*ids, {**conservative(), "reasons": [neutral_no_reason(conv)]})
+        return build_verdict(*ids, conservative())  # reasons=[]: pipeline._fallback_verdict reads it as a failure
     fields = score_fields(sc)
     entries = [e for e in (vault.get(a.person_id), vault.get(b.person_id)) if e]
-    names = (display_label(a), display_label(b))
+    names = pair_labels(a, b)
     if sc.outcome == "no":
         fields["reasons"] = _no_reasons(conv, a, b, names, entries)
         return build_verdict(*ids, fields, rejected=True)

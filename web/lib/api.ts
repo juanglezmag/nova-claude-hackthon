@@ -24,6 +24,8 @@ export interface Attendee {
   headline: string;
   city: string;
   source: Source;
+  /** Only on the event lists: a company that recruits at this event. */
+  is_stand?: boolean;
 }
 
 export interface AgentCard {
@@ -41,6 +43,8 @@ export interface CreateProfileInput {
   cvText?: string;
   cvFile?: File | null;
   email?: string;
+  /** Slug of the event to join (POST /events/{slug}/profiles). Without it, the default event. */
+  event?: string;
 }
 
 export interface CreatedProfile {
@@ -133,6 +137,14 @@ export interface Intro {
   can_reveal?: boolean; // accepted only: false when the other side is a seeded or simulated attendee
   revealed_by_you?: SharedItem[]; // accepted only: your secrets you chose to show them
   revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you
+  prep_status?: "pending" | "done" | "failed"; // accepted only, and only when the stand's own agent was asked (K1)
+  prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
+}
+
+export interface PrepAnswer {
+  question: string;
+  answer: string;
+  source: string;
 }
 
 export type Tier = "public" | "ask" | "secret";
@@ -185,7 +197,7 @@ function asOwner(profileId: string, init: RequestInit = {}): RequestInit {
   return token ? { ...init, headers: { ...init.headers, "X-Edit-Token": token } } : init;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
@@ -231,6 +243,36 @@ export function getEvent(): Promise<EventInfo> {
   return request<EventInfo>("/event");
 }
 
+/** One event with its sign-up state. */
+export interface EventPublic extends EventInfo {
+  join_open: boolean;
+  attendee_count: number;
+}
+
+/** Numbers only (GET /events/{slug}/stats): safe for the projector. */
+export interface EventStats {
+  attendees: number;
+  attendees_live: number;
+  stands: number;
+  runs: number;
+  conversations: number;
+  matches: number;
+  double_yes: number;
+  meetings: number;
+}
+
+export function getEventPublic(slug: string): Promise<EventPublic> {
+  return request<EventPublic>(`/events/${encodeURIComponent(slug)}`);
+}
+
+export function getEventStats(slug: string): Promise<EventStats> {
+  return request<EventStats>(`/events/${encodeURIComponent(slug)}/stats`);
+}
+
+export function getEventAttendees(slug: string): Promise<Attendee[]> {
+  return request<Attendee[]>(`/events/${encodeURIComponent(slug)}/attendees`);
+}
+
 export function getAttendees(): Promise<Attendee[]> {
   return request<Attendee[]>("/event/attendees");
 }
@@ -243,7 +285,8 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   if (input.email) form.append("email", input.email);
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
-  const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>("/profiles", {
+  const path = input.event ? `/events/${encodeURIComponent(input.event)}/profiles` : "/profiles";
+  const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>(path, {
     method: "POST",
     body: form,
   });
@@ -266,6 +309,15 @@ export async function createAgentProfile(): Promise<AgentProfile> {
     body: JSON.stringify({ consent: true }),
   });
   return { profileId: body.profile_id, editToken: body.edit_token, connectorUrl: body.connector_url };
+}
+
+/** Paste fallback: sends the profile JSON the user's assistant wrote. Owner only; same checks as the MCP tool. */
+export async function sendAgentProfile(profileId: string, profile: Record<string, unknown>): Promise<void> {
+  await request<unknown>(`/profiles/${encodeURIComponent(profileId)}/agent-profile`, asOwner(profileId, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(profile),
+  }));
 }
 
 /** A new connector URL; the old one stops working. Owner only. */

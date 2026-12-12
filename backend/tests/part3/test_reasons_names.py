@@ -58,34 +58,33 @@ def test_writer_gets_first_names_and_the_v2_prompt(monkeypatch, judge):
     assert "Gómez" not in user and "write.v2" in system and "Never swap roles" in system
 
 
-def test_a_b_labels_become_names_with_the_right_roles(monkeypatch, judge):
-    calls = fake(monkeypatch, score(), words(
-        ["A es product manager y B es ingeniero de IA", "Persona A busca un cofundador técnico", "Encaja con lo que ofrece B."],
-        first_question="Persona A could ask B: ¿qué construyes?"))
+def test_person_labels_become_names_with_the_right_roles(monkeypatch, judge):
+    fake(monkeypatch, score(), words(
+        ["Persona A es product manager y Persona B es ingeniero de IA", "Persona A busca un cofundador técnico"],
+        first_question="Person A could ask Person B: ¿qué construyes?"))
     v = judge(CONV, PM, ENG)
     assert v.reasons == ["Producto con IA", "Lucía es product manager y Marco es ingeniero de IA", "Lucía busca un cofundador técnico"]
     assert v.first_question == "Lucía could ask Marco: ¿qué construyes?"
-    for text in [*v.reasons, v.first_question]:
-        padded = f" {text} "
-        assert " A " not in padded and " B " not in padded and "Persona A" not in text
-    assert calls
+    assert not any("Persona A" in t or "Person B" in t for t in [*v.reasons, v.first_question])
 
 
 @pytest.mark.parametrize("text, expected", [
-    ("A es ingeniero de IA y B busca un cofundador", "Lucía es ingeniero de IA y Marco busca un cofundador"),
-    ("Ambos trabajan en IA; B ya tiene socio", "Ambos trabajan en IA; Marco ya tiene socio"),
-    ("A ambos les interesa la IA", "A ambos les interesa la IA"),  # Spanish preposition, not a label
-    ("A good fit on AI products", "A good fit on AI products"),  # English article
-    ("A, la PM, quiere socio", "Lucía, la PM, quiere socio"),
+    ("Persona A busca un cofundador", "Lucía busca un cofundador"),
     ("Le interesa a person B", "Le interesa a Marco"),
-    ("Plan B no aplica", "Plan Marco no aplica"),  # a lone capital B is always read as a label
+    ("Person A and Persona B", "Lucía and Marco"),
+    ("Buen foco. A Lucía le interesa", "Buen foco. A Lucía le interesa"),  # Spanish preposition after a full stop
+    ("plan B es bueno", "plan B es bueno"),
+    ("Juega en la Serie A", "Juega en la Serie A"),
+    ("A ambos les interesa la IA", "A ambos les interesa la IA"),
+    ("A good fit on AI products", "A good fit on AI products"),
+    ("Personal A-team", "Personal A-team"),
 ])
-def test_name_labels(text, expected):
+def test_name_labels_only_replaces_person_labels(text, expected):
     assert name_labels(text, "Lucía", "Marco") == expected
 
 
 def test_no_carries_public_reasons_with_names(monkeypatch, judge):
-    calls = fake(monkeypatch, score("no", 1, 1), words(["B ya tiene socio en otro proyecto"], first_question=""))
+    calls = fake(monkeypatch, score("no", 1, 1), words(["Persona B ya tiene socio en otro proyecto"], first_question=""))
     v = judge(CONV, PM, ENG)
     assert v.outcome == "no" and v.reasons == ["Marco ya tiene socio en otro proyecto"] and v.first_question == ""
     assert "<outcome>no</outcome>" in next(c[2] for c in calls if c[0] is Words)
@@ -111,13 +110,9 @@ def test_neutral_line_follows_the_conversation_language(monkeypatch, judge):
     assert judge(CONV, PM, ENG).reasons == [NEUTRAL_NO_REASONS["es"]] == [NEUTRAL_NO_REASON]
 
 
-@pytest.mark.parametrize("case", ["empty", "writer_fails", "scorer_fails", "all_leak"])
+@pytest.mark.parametrize("case", ["empty", "writer_fails", "all_leak"])
 def test_no_with_nothing_public_gets_the_neutral_line(monkeypatch, judge, case):
-    if case == "scorer_fails":
-        def boom(*a, **k):
-            raise LLMError("x")
-        monkeypatch.setattr(claude_client, "ask", boom)
-    elif case == "all_leak":
+    if case == "all_leak":
         vault.put_card(InterviewCard(person_id="P2", items=[CardItem(
             id="s1", tier="secret", category="goal", text="leaving for zorblax", markers=["zorblax"],
             evidence=[Evidence(quote="leaving for zorblax")])]), public_text="pub")
@@ -136,6 +131,24 @@ def test_no_writer_never_sees_secrets(monkeypatch, judge):
     judge(CONV, PM, ENG.model_copy(update={"private_goal": "quietly join zorblax", "dealbreakers": ["no fintech"]}))
     w = next(c[1] + c[2] for c in calls if c[0] is Words).lower()
     assert "zorblax" not in w and "no fintech" not in w
+
+
+def test_scorer_failure_keeps_empty_reasons(monkeypatch, judge):
+    """pipeline._fallback_verdict reads 0/0 with no reasons as a failure and does not cache it; no neutral line here."""
+    def boom(*a, **k):
+        raise LLMError("x")
+    monkeypatch.setattr(claude_client, "ask", boom)
+    v = judge(CONV, PM, ENG)
+    assert (v.value_for_a, v.value_for_b, v.reasons, v.outcome) == (0, 0, [], "no")
+
+
+def test_same_first_name_gets_surname_initials(monkeypatch, judge):
+    store.people["P2"] = Person(id="P2", source="live", display_name="Lucía Ruiz", headline="AI engineer")
+    calls = fake(monkeypatch, score(), words(["Persona A busca socio y Persona B lo es"]))
+    v = judge(CONV, PM, ENG)
+    user = next(c[2] for c in calls if c[0] is Words)
+    assert "name: Lucía G.\n" in user and "name: Lucía R.\n" in user
+    assert v.reasons[1] == "Lucía G. busca socio y Lucía R. lo es"
 
 
 def test_display_label_falls_back_to_headline_then_id():

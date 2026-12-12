@@ -62,41 +62,47 @@ def _bullets(items: list[str]) -> str:
     return "\n".join(f"- {i}" for i in items) or "- (none)"
 
 
+def _identity(card: AgentCard) -> tuple[str, str]:
+    """(first name, surname initial) from the platform store; ("", "") if unknown."""
+    from app.platform.store import store
+
+    p = store.people.get(card.person_id)
+    words = (p.display_name or "").split() if p is not None else []
+    if not words:
+        return "", ""
+    return words[0], (words[1][0] + "." if len(words) > 1 else "")
+
+
 def display_label(card: AgentCard) -> str:
     """How the writer names a person: the first name from the platform store, else the public headline, else the id."""
     from app.platform.store import store
 
+    first, _ = _identity(card)
+    if first:
+        return first
     p = store.people.get(card.person_id)
-    if p is not None:
-        words = (p.display_name or "").split()
-        if words:
-            return words[0]
-        if (p.headline or "").strip():
-            return p.headline.strip()
+    if p is not None and (p.headline or "").strip():
+        return p.headline.strip()
     return card.person_id
 
 
+def pair_labels(a: AgentCard, b: AgentCard) -> tuple[str, str]:
+    """Both names for one pair. Same first name: add each surname initial ("Ana G." and "Ana R.") when there is one."""
+    la, lb = display_label(a), display_label(b)
+    if la.casefold() != lb.casefold():
+        return la, lb
+    (_, ia), (_, ib) = _identity(a), _identity(b)
+    return (f"{la} {ia}" if ia else la), (f"{lb} {ib}" if ib else lb)
+
+
 _PERSON_LABEL = re.compile(r"\b(?:[Pp]ersona|[Pp]erson)\s+([AB])\b")
-_BARE_LABEL = re.compile(r"(?<![\w'’-])([AB])(?![\w'’-])")
 
 
 def name_labels(text: str, name_a: str, name_b: str) -> str:
-    """Replace the letters A and B used as people's labels with their names (#203).
-
-    "Persona A" / "Person B" anywhere; a lone capital A or B inside the text. At the very start, B always, and A only
-    when the text also uses B as a label or A stands alone, because a leading "A" is usually the Spanish preposition
-    or the English article ("A ambos...", "A good fit...")."""
+    """Replace "Persona A" / "Person B" with the two names (#203). Bare letters stay: "A Lucía le interesa", "plan B" and
+    "Serie A" are ordinary words, and write.v2 already asks for names."""
     names = {"A": name_a, "B": name_b}
-    text = _PERSON_LABEL.sub(lambda m: names[m[1]], text)
-    uses_b = any(m[1] == "B" for m in _BARE_LABEL.finditer(text))
-
-    def bare(m: re.Match) -> str:
-        if m.start() > 0 or m[1] == "B" or uses_b:
-            return names[m[1]]
-        rest = text[m.end():m.end() + 1]
-        return names[m[1]] if rest in ("", ",", ".", ":", ";") else m[0]
-
-    return _BARE_LABEL.sub(bare, text)
+    return _PERSON_LABEL.sub(lambda m: names[m[1]], text)
 
 
 def conversation_language(conv: Conversation) -> str:
@@ -206,7 +212,8 @@ def write_pair(conv: Conversation, a: AgentCard, b: AgentCard, outcome: str = ""
     object, secret, private note or an ask item that was not said (the other side never shared it).
     outcome="no" asks for the public reasons not to meet now, on Haiku: one or two short lines need no Sonnet."""
     ask_a, ask_b = said_in(_ask_texts(a), conv, a.person_id), said_in(_ask_texts(b), conv, b.person_id)
-    user = writer_input(public_card(a, ask_a, display_label(a)), public_card(b, ask_b, display_label(b)),
+    name_a, name_b = pair_labels(a, b)
+    user = writer_input(public_card(a, ask_a, name_a), public_card(b, ask_b, name_b),
                         transcript_text(conv), outcome)
     model = claude_client.HAIKU if outcome == "no" else claude_client.SONNET
     return claude_client.ask(model, _prompt(WRITE_PROMPTS[write_prompt_version()]), user, Words)

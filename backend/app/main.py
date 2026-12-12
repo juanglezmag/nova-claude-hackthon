@@ -10,16 +10,18 @@ import re
 import threading
 import time
 import uuid
+from typing import Annotated
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import BaseModel, Field, StringConstraints
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
-from app.platform import auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
+from app.platform import admin, auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -95,8 +97,10 @@ def event():
     return DEFAULT_EVENT
 
 
-def _attendee_rows(people_: list) -> list[dict]:
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in people_]
+def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
+    stands = set(events.stand_ids(events.get(slug)))
+    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
+             "is_stand": p.id in stands} for p in people_]
 
 
 @app.get("/event/attendees")
@@ -112,7 +116,7 @@ def event_by_slug(slug: str):
 
 @app.get("/events/{slug}/attendees")
 def event_attendees(slug: str):
-    return _attendee_rows(events.members(slug))
+    return _attendee_rows(events.members(slug), slug)
 
 
 @app.get("/event/live")
@@ -264,6 +268,40 @@ def rotate_connector(pid: str, request: Request, response: Response, x_edit_toke
     return {"connector_url": _connector_url(request, token)}
 
 
+Item = Annotated[str, StringConstraints(max_length=2000)]
+
+
+class PasteProfileBody(BaseModel):
+    """Same fields as the MCP tool submit_profile. The caps here bound the request size (a longer text is a 422, each
+    list item at most 2000 characters); the real limits (clipping, one line, item counts) are applied by
+    mcp_server.save_profile, the same function the tool uses."""
+    display_name: str = Field(max_length=2000)
+    headline: str = Field(max_length=5000)
+    summary: str = Field(max_length=20000)
+    wants: list[Item] = Field(max_length=200)
+    offers: list[Item] = Field(max_length=200)
+    ask: list[Item] | None = Field(default=None, max_length=200)
+    style: str = Field(default="", max_length=5000)
+
+
+@app.post("/profiles/{pid}/agent-profile")
+def paste_agent_profile(pid: str, body: PasteProfileBody, x_edit_token: str | None = Header(None)):
+    """Paste fallback for assistants without MCP: the user pastes the JSON their assistant wrote. Owner only; the same
+    validation, text handling and storage as the MCP tool submit_profile."""
+    auth.require_owner(pid, x_edit_token)
+    try:
+        return mcp_server.save_profile(pid, "paste", body.display_name, body.headline, body.summary, body.wants,
+                                       body.offers, body.ask, body.style)
+    except mcp_server.InvalidConnector:
+        raise HTTPException(404, "profile not found")
+    except (mcp_server.Cooldown, mcp_server.CapReached) as e:
+        raise HTTPException(429, str(e))
+    except mcp_server.BuildFailed:
+        raise HTTPException(503, "could not build the profile, try again")
+    except ToolError:
+        raise HTTPException(500, "could not save the profile")
+
+
 @app.delete("/profiles/{pid}", status_code=204)
 def delete_profile(pid: str, x_edit_token: str | None = Header(None)):
     """Delete my profile: only its owner. Everything stored about it goes (see app.platform.erase)."""
@@ -379,6 +417,7 @@ def interview_confirm(iid: str, card_in: InterviewCard, x_edit_token: str | None
 from app.interview.routes import router as interview_router  # noqa: E402  (Part 3: the package no longer re-exports it)
 
 app.include_router(interview_router)
+app.include_router(admin.router)       # /admin/* (needs ADMIN_TOKEN) and /events/{slug}/stats
 
 
 def _check_runnable(pid: str) -> None:
@@ -498,6 +537,10 @@ def _row(i: intros.Intro, pid: str) -> dict:
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
                                                  "proposed_by_you": m.proposed_by == pid}
+        if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
+            from app.platform import karumi
+            row["prep_status"] = karumi.status_of(i)
+            row["prep"] = [{"question": x.question, "answer": x.answer, "source": x.source} for x in i.prep]
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row
