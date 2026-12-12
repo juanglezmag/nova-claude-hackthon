@@ -24,3 +24,23 @@ def real_parts():
         yield
     finally:
         parts.apply_mocks("all")
+
+
+# #267: run and conversation routes are owner-only. The many tests that drive runs on seeded profiles (which have no
+# edit token) keep working by lifting those two checks; tests/test_run_auth.py puts them back and checks them.
+from app.main import app, conversation_reader, run_owner  # noqa: E402
+
+app.dependency_overrides[run_owner] = lambda: None
+app.dependency_overrides[conversation_reader] = lambda: None
+
+
+@pytest.fixture
+def run_auth():
+    """Turns the owner checks of runs and conversations back on for one test."""
+    saved = dict(app.dependency_overrides)
+    app.dependency_overrides.pop(run_owner, None)
+    app.dependency_overrides.pop(conversation_reader, None)
+    try:
+        yield
+    finally:
+        app.dependency_overrides.update(saved)

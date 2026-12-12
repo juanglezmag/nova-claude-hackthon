@@ -200,7 +200,7 @@ def _public_result(r) -> dict:
             "conversation_id": r.conversation_id, "verdict": _public_verdict(r.verdict)}
 
 
-MAX_STANDS = 6                                   # stand people added to a candidate's shortlist, outside k (run time grows with each)
+MAX_STANDS = 4                                   # stand people added to a candidate's shortlist, outside k (run time grows with each)
 
 
 def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:

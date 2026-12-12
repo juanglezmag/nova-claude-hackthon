@@ -91,6 +91,15 @@ def _persist() -> None:
             log.warning("interviews snapshot not written (%s)", type(exc).__name__)
 
 
+def language_of(pid: str) -> str | None:
+    """The language ("es" or "en") of the person's latest interview, or None if they never started one (#287: the
+    brief follows the profile's language)."""
+    _ensure()
+    with _lock:
+        mine = [iv for iv in _interviews.values() if iv.person_id == pid]
+    return max(mine, key=lambda iv: iv.started_at).language if mine else None
+
+
 def forget(pid: str) -> None:
     """Drop every interview of `pid` from memory and from the snapshot (profile delete, #143).
     Loads the snapshot first, so a later lazy load cannot bring the deleted interviews back."""
@@ -139,6 +148,26 @@ def _topic_question(n: int, lang: str) -> str:
     return required[n].question[lang] if n < len(required) else script.CLOSING[lang]
 
 
+MAX_REACTION = 160
+
+
+def _next_question(n_user: int, lang: str, transcript: str) -> str:
+    """#267 F6: the code owns the topic order. One non-empty answer covers a topic, so the n-th answer leads to topic
+    n+1 and no topic is asked twice in a row (Haiku used to pick the question and asked the timeline 4 times). Haiku
+    only writes a short reaction; one that asks something or runs long is dropped, and so is a failed call."""
+    scripted = _topic_question(n_user, lang)
+    if n_user >= len(script.REQUIRED):
+        return scripted  # closing line: no model call
+    try:
+        reaction = " ".join(ask(HAIKU, script.reaction_prompt(lang), transcript, NextQuestion, max_tokens=200)
+                            .question.split())
+    except LLMError:
+        reaction = ""
+    if "?" in reaction or "¿" in reaction or len(reaction) > MAX_REACTION:
+        reaction = ""
+    return f"{reaction} {scripted}" if reaction else scripted
+
+
 def _answered(iv: Interview) -> int:
     return sum(1 for t in user_turns(iv) if t.strip())
 
@@ -156,12 +185,7 @@ def turns(iid: str, body: Turn, x_edit_token: str | None = Header(None)):
         iv.turns.append(("user", body.text))
         n_user = _answered(iv)
         transcript = render(iv)
-    try:
-        question = ask(HAIKU, script.script_prompt(iv.language), transcript, NextQuestion, max_tokens=500).question.strip()
-        if not question:
-            raise LLMError("empty question")
-    except LLMError:
-        question = _topic_question(n_user, iv.language)
+    question = _next_question(n_user, iv.language, transcript)
     with _lock:
         iv.turns.append(("agent", question))
     _persist()

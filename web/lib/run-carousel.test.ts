@@ -73,7 +73,7 @@ test("narratorCopy tells the story of the one in focus in one plain sentence", (
 });
 
 test("runSummary says what is happening and what the person has to do, once", () => {
-  assert.equal(runSummary("connecting", { total: 0, matches: 0 }), "Your agent is choosing who to talk to, from what you said in the interview.");
+  assert.equal(runSummary("connecting", { total: 0, matches: 0 }), "Your agent is choosing who to talk to, from what you told us.");
   assert.equal(
     runSummary("running", { total: 4, matches: 0 }),
     "Your agent is talking to each person's agent to see who is worth your time. You don't have to do anything.",

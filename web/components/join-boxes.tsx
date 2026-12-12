@@ -124,7 +124,7 @@ export function JoinBoxes({ boxes }: { boxes: JoinBox[] }) {
                 <svg
                   aria-hidden
                   viewBox="0 0 20 20"
-                  className={`h-5 w-5 shrink-0 transition-[transform,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-ink ${isOpen ? "rotate-180 text-ink" : "text-neutral-400"}`}
+                  className={`h-5 w-5 shrink-0 transition-[transform,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-ink ${isOpen ? "rotate-180 text-ink" : "text-neutral-500"}`}
                 >
                   <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>

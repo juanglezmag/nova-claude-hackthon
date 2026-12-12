@@ -1,7 +1,7 @@
 // Every call to the backend lives here, so a route change touches one file.
 // Contract: backend/app/main.py and backend/app/contracts.py on main.
 
-import { getEditToken } from "@/lib/edit-token";
+import { anyEditToken, getEditToken } from "@/lib/edit-token";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8765").replace(/\/+$/, "");
 
@@ -34,6 +34,8 @@ export interface Attendee {
   in_nova?: boolean;
   /** Stand people only: a LinkedIn photo the organiser set with the company's permission. */
   photo?: string;
+  /** Stands only: the first three things the company's agent looks for (its public card). */
+  looks_for?: string[];
 }
 
 export interface AgentCard {
@@ -53,7 +55,7 @@ export interface CreateProfileInput {
   email?: string;
   /** Slug of the event to join (POST /events/{slug}/profiles). Without it, the default event. */
   event?: string;
-  /** Join with LinkedIn ticket: the sign-up takes the LinkedIn email and photo. */
+  /** Join with LinkedIn ticket: the sign-up takes the LinkedIn photo (never an email). */
   li?: string;
 }
 
@@ -67,13 +69,45 @@ export function getLinkedInStatus(): Promise<{ enabled: boolean }> {
   return request<{ enabled: boolean }>("/auth/linkedin/status");
 }
 
-export function getLinkedInPrefill(ticket: string): Promise<LinkedInPrefill> {
-  return request<LinkedInPrefill>(`/auth/linkedin/ticket/${encodeURIComponent(ticket)}`);
+const LI_SECRET = "linkedin-secret";
+
+/** This browser's secret for a LinkedIn sign-in (#261): only its hash goes to LinkedIn's start, and only this browser
+ * can read or use the ticket that comes back. localStorage (with a 15-minute expiry) so it survives LinkedIn's app
+ * returning in another tab; never throws when storage is blocked. */
+function linkedInSecret(): string {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LI_SECRET) ?? "null") as { s: string; t: number } | null;
+    return raw && Date.now() - raw.t < 15 * 60_000 ? raw.s : "";
+  } catch {
+    return "";
+  }
 }
 
-/** Full-page link to LinkedIn's consent screen, back to /join?event=…&li=… */
-export function linkedInStartUrl(event?: string): string {
-  return `${API_URL}/auth/linkedin/start${event ? `?event=${encodeURIComponent(event)}` : ""}`;
+export function forgetLinkedInSecret(): void {
+  try {
+    localStorage.removeItem(LI_SECRET);
+  } catch {
+    /* storage blocked: nothing to forget */
+  }
+}
+
+export function getLinkedInPrefill(ticket: string): Promise<LinkedInPrefill> {
+  // The secret goes in a header, never in the URL: URLs end up in access logs.
+  return request<LinkedInPrefill>(`/auth/linkedin/ticket/${encodeURIComponent(ticket)}`, {
+    headers: { "X-Li-Secret": linkedInSecret() },
+  });
+}
+
+/** Makes a fresh secret, then sends this tab to LinkedIn's consent screen; back at /join?event=…&li=… */
+export async function startLinkedIn(event?: string): Promise<void> {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const secret = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem(LI_SECRET, JSON.stringify({ s: secret, t: Date.now() }));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  const h = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const q = new URLSearchParams({ h, ...(event ? { event } : {}) });
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the API's absolute URL, not a page
+  window.location.href = `${API_URL}/auth/linkedin/start?${q}`;
 }
 
 export interface CreatedProfile {
@@ -321,7 +355,10 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   form.append("interests", input.interests.join(", "));
   form.append("offers", input.offers.join(", "));
   if (input.email) form.append("email", input.email);
-  if (input.li) form.append("li", input.li);
+  if (input.li) {
+    form.append("li", input.li);
+    form.append("li_secret", linkedInSecret());
+  }
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
   const path = input.event ? `/events/${encodeURIComponent(input.event)}/profiles` : "/profiles";
@@ -456,7 +493,9 @@ export function getMatches(profileId: string): Promise<MatchResult[]> {
 }
 
 export function getConversation(conversationId: string): Promise<Conversation> {
-  return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`);
+  // Only the two people in it may read it: the server finds who is asking from this device's edit token.
+  const token = anyEditToken();
+  return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`, token ? { headers: { "X-Edit-Token": token } } : {});
 }
 
 // ---------- Interview ----------
@@ -567,7 +606,7 @@ export interface RunHandlers {
  */
 export async function startRun(profileId: string): Promise<string> {
   try {
-    const r = await request<{ run_id: string }>(`/profiles/${encodeURIComponent(profileId)}/runs`, { method: "POST" });
+    const r = await request<{ run_id: string }>(`/profiles/${encodeURIComponent(profileId)}/runs`, asOwner(profileId, { method: "POST" }));
     return r.run_id;
   } catch (e) {
     if (e instanceof ApiError && e.status === 429) {

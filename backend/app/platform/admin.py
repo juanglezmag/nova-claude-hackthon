@@ -30,6 +30,13 @@ if os.getenv("ADMIN_TOKEN") and len(os.getenv("ADMIN_TOKEN", "")) < 32:
     logger.warning("ADMIN_TOKEN is shorter than 32 characters: use a long random one")
 
 
+def is_admin(authorization: str | None) -> bool:
+    """True when the header is `Bearer <ADMIN_TOKEN>` and an admin token is set."""
+    expected = os.getenv("ADMIN_TOKEN", "")
+    scheme, _, token = (authorization or "").partition(" ")
+    return bool(expected) and scheme.lower() == "bearer" and secrets.compare_digest(token.strip().encode(), expected.encode())
+
+
 def require_admin(authorization: str | None = Header(None)) -> None:
     expected = os.getenv("ADMIN_TOKEN", "")
     if not expected:
@@ -182,10 +189,21 @@ def patch_event(slug: str, body: EventPatch):
                 raise HTTPException(422, detail={"code": "not_in_event", "message": "A stand must be a person in this event."})
         upd["stands"] = ids
     if body.stand_info is not None:
-        listed = set(upd.get("stands", rec.stands) or ())
+        listed = set(upd["stands"]) if "stands" in upd else set(events.stand_ids(rec))   # also the suggested stands
         if any(pid not in listed for pid in body.stand_info):
             raise HTTPException(422, detail={"code": "not_a_stand", "message": "Stand info is only for people marked as stands."})
-        upd["stand_info"] = {pid: StandInfo(company=i.company.strip(), in_nova=i.in_nova) for pid, i in body.stand_info.items()}
+        merged = dict(rec.stand_info)                   # stands the body leaves out keep their info
+        for pid, i in body.stand_info.items():        # field by field: what the body leaves out keeps its saved value
+            old = rec.stand_info.get(pid) or StandInfo()
+            sent = i.model_fields_set
+            merged[pid] = StandInfo(company=(i.company if "company" in sent else old.company).strip(),
+                                    in_nova=i.in_nova if "in_nova" in sent else old.in_nova,
+                                    photo=i.photo if "photo" in sent else old.photo,
+                                    title=" ".join((i.title if "title" in sent else old.title).split()))
+        upd["stand_info"] = merged
+    if "stands" in upd or "stand_info" in upd:            # no stale photo or title for someone who is no longer a stand
+        keep = set(upd["stands"]) if "stands" in upd else set(events.stand_ids(rec))
+        upd["stand_info"] = {k: v for k, v in upd.get("stand_info", rec.stand_info).items() if k in keep}
     rec = rec.model_copy(update=upd)
     store.events[slug] = rec
     return _admin_view(rec)
@@ -197,3 +215,20 @@ def event_stands(slug: str):
 
 
 router.include_router(admin)
+
+
+@admin.delete("/profiles/{pid}", status_code=204)
+def remove_profile(pid: str):
+    """F2 (#284): the organiser removes a live profile (a test sign-up, or one that should not be on the list), with the
+    same full erase as the owner's Delete. Seeded and demo attendees have no owner and are refused (409): they belong to
+    the dataset, not to the room. 404 for an unknown id."""
+    from app.platform import auth, erase              # here: erase pulls in modules that import this one
+    if pid not in store.people and not auth.has_owner(pid):
+        raise HTTPException(404, "not found")
+    if not auth.has_owner(pid):
+        raise HTTPException(409, {"code": "not_live", "message": "Only profiles made by someone at the event can be removed."})
+    try:
+        erase.erase_profile(pid)
+    except Exception:
+        logger.exception("admin remove %s failed", pid)
+        raise HTTPException(500, "could not delete everything, try again")

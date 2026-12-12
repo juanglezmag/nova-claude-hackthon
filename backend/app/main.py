@@ -14,7 +14,7 @@ import uuid
 from urllib.parse import urlencode
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from mcp.server.mcpserver.exceptions import ToolError
@@ -104,13 +104,25 @@ def event():
 def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
     rec = events.get(slug)
     stands = set(events.stand_ids(rec))
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
+    # #267: names and headlines an attendee's own assistant wrote are public here and on the room screen: shown without
+    # markup, links or anything that reads as an order (stored as sent; the agent page and MCP keep it as data).
+    return [{"id": p.id, "name": mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee",
+             "headline": mcp_server.public_line(p.headline, mcp_server.MAX_TEXT), "city": p.city, "source": p.source,
              "is_stand": p.id in stands, "kind": roles.kind(p.headline, p.extra),
              **({"company": c} if p.id in stands and (c := _company(p, rec)) else {}),
              **({"in_nova": True} if p.id in stands and _in_nova(p, rec) else {}),
              **({"photo": i.photo} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.photo else {}),
-             **({"headline": i.title} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.title else {})}
+             **({"headline": i.title} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.title else {}),
+             **({"looks_for": w} if p.id in stands and (w := _looks_for(p.id)) else {})}
             for p in people_]
+
+
+def _looks_for(pid: str) -> list[str]:
+    """F1 (#283): what a stand's agent is looking for, its card's first three public `wants`, cleaned like any public
+    line. Stands only: a company agent's wants are public by design; an attendee's are not listed here."""
+    card = store.cards.get(pid)
+    out = [mcp_server.public_line(w, mcp_server.MAX_TEXT) for w in (card.wants if card else [])[:3]]
+    return [w for w in out if w]
 
 
 def _company(p, rec=None) -> str:
@@ -188,16 +200,16 @@ def create_profile(response: Response, name: str = Form(...), interests: str = F
 @app.post("/events/{slug}/profiles")
 def create_event_profile(slug: str, response: Response, name: str = Form(...), interests: str = Form(""),
                          offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None),
-                         email: str = Form(""), li: str = Form("", max_length=64)):
+                         email: str = Form(""), li: str = Form("", max_length=64), li_secret: str = Form("", max_length=128)):
     """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups.
     `li`: a Join with LinkedIn ticket; its photo goes on the person. Never its email (#261): typed by the person."""
-    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email, li)
+    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email, li, li_secret)
 
 
 def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
-                    cv: UploadFile | None, email: str = "", li: str = "") -> dict:
+                    cv: UploadFile | None, email: str = "", li: str = "", li_secret: str = "") -> dict:
     rec = events.get(slug)
-    from_li = linkedin.take(li) if li else None
+    from_li = linkedin.peek(li, li_secret) if li else None     # only the browser that signed in (#261); taken on save
     if li and from_li is None:
         raise HTTPException(422, detail={"code": "linkedin_expired", "message": "Your LinkedIn sign-in expired. Try again."})
     if not rec.join_open:
@@ -232,6 +244,8 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
     except Exception:
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not build the profile, try again")
+    if li and linkedin.take(li, li_secret) is None:          # used up meanwhile (another tab): nothing saved
+        raise HTTPException(422, detail={"code": "linkedin_expired", "message": "Your LinkedIn sign-in expired. Try again."})
     token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
     if slug != DEFAULT_EVENT.id:
         store.event_of[pid] = slug     # before the person: never briefly listed in the default event
@@ -255,16 +269,18 @@ def _linkedin_redirect(request: Request) -> str:
 
 
 @app.get("/auth/linkedin/start")
-def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_length=40)):
+def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_length=40), h: str = Query("", max_length=64)):
     """Join with LinkedIn: off (404) until the app keys are set. Sends the attendee to LinkedIn's consent page."""
     if not linkedin.enabled():
         raise HTTPException(404, "Join with LinkedIn is not set up")
+    if not linkedin.HASH_RE.match(h):
+        raise HTTPException(422, "h must be the sha256 of the browser's secret")
     rec = events.get(event)
     if not rec.join_open:
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     nonce = secrets.token_urlsafe(24)       # ties the callback to the browser that started the sign-in
     try:
-        r = RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request), nonce), status_code=302)
+        r = RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request), nonce, h), status_code=302)
     except linkedin.LinkedInError:
         raise HTTPException(503, "Too many sign-ins in progress, try again in a minute")
     r.set_cookie(linkedin.COOKIE, nonce, max_age=linkedin.TTL_S, path="/auth/linkedin", httponly=True,
@@ -277,12 +293,13 @@ def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_le
 def linkedin_callback(request: Request, code: str = Query("", max_length=2000), state: str = Query("", max_length=200),
                       error: str = Query("", max_length=200)):
     """LinkedIn sends the attendee back here. Never shows the code or the token; back to the web either way."""
-    slug = linkedin.take_state(state, request.cookies.get(linkedin.COOKIE, "")) if state else None
+    got = linkedin.take_state(state, request.cookies.get(linkedin.COOKIE, "")) if state else None
+    slug, owner = got if got else (None, "")
     back = f"{linkedin.web_url()}/join?" + urlencode({"event": slug or DEFAULT_EVENT.id})
     if slug is None or error or not code or not linkedin.enabled():
         return RedirectResponse(back + "&li_error=1#about", status_code=302)
     try:
-        ticket = linkedin.new_ticket(linkedin.exchange(code, _linkedin_redirect(request)))
+        ticket = linkedin.new_ticket(linkedin.exchange(code, _linkedin_redirect(request)), owner)
     except linkedin.LinkedInError as e:
         logger.warning("linkedin sign-in failed: %s", e)
         return RedirectResponse(back + "&li_error=1#about", status_code=302)
@@ -290,9 +307,11 @@ def linkedin_callback(request: Request, code: str = Query("", max_length=2000), 
 
 
 @app.get("/auth/linkedin/ticket/{ticket}")
-def linkedin_ticket(ticket: str, response: Response):
-    """The form prefill for a LinkedIn sign-in: name, email, photo. 404 when unknown or expired (10 minutes)."""
-    info = linkedin.peek(ticket[:64])
+def linkedin_ticket(ticket: str, response: Response, x_li_secret: str = Header("", max_length=128)):
+    """The form prefill for a LinkedIn sign-in: name and photo. Only for the browser holding the secret `s` whose
+    hash started the sign-in (#261), sent in the X-Li-Secret header so it never lands in access logs; 404 otherwise,
+    or when expired (10 minutes)."""
+    info = linkedin.peek(ticket[:64], x_li_secret)
     if info is None:
         raise HTTPException(404, "expired")
     response.headers["Cache-Control"] = "no-store"
@@ -734,12 +753,27 @@ def _stream(state: runlog.RunState, last_event_id: str | None, after: int | None
                              headers={**SSE_HEADERS, "X-Run-Id": state.id})
 
 
-@app.get("/profiles/{pid}/run")
+def run_owner(pid: str, x_edit_token: str | None = Header(None), authorization: str | None = Header(None)) -> None:
+    """#267: starting or following a profile's run is for its owner: a run costs money and its verdicts are private.
+    The organiser's admin bearer also passes (scripts/warm.sh warms the pair cache on seeded attendees, who have no token)."""
+    if authorization and admin.is_admin(authorization):
+        return
+    auth.require_owner(pid, x_edit_token)
+
+
+def conversation_reader(cid: str, x_edit_token: str | None = Header(None)) -> None:
+    """#267: a conversation is for the two people in it (the turns hold what each agent shared)."""
+    c = store.conversations.get(cid)
+    if c is None or auth.pid_for_token(x_edit_token) not in (c.a_id, c.b_id):   # 403 either way: no existence oracle
+        raise HTTPException(403, detail={"code": "not_owner", "message": "Only the two people in this conversation can read it."})
+
+
+@app.get("/profiles/{pid}/run", dependencies=[Depends(run_owner)])
 def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | None = Header(None)):
     """Server-sent events: shortlist, turn, verdict, result, error, done. Joins the run in flight or starts one.
     A reconnect (Last-Event-ID or after) never starts a run: it follows the profile's latest run, or answers 204 if the
     profile has none. An id beyond the end of that run cannot belong to it (another tab started a newer one), so it is
-    ignored and the stream starts from the beginning of the latest run."""
+    ignored and the stream starts from the beginning of the latest run. Owner only (#267): it can start a paid run."""
     _check_runnable(pid)
     if last_event_id or after is not None:
         state = runs.latest(pid)
@@ -757,9 +791,10 @@ def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | N
         raise HTTPException(404)
 
 
-@app.post("/profiles/{pid}/runs")
+@app.post("/profiles/{pid}/runs", dependencies=[Depends(run_owner)])
 def start_run(pid: str, with_nova: bool = Query(True)):
-    """Creates the run of this profile, or returns the one in flight (one at a time per profile)."""
+    """Creates the run of this profile, or returns the one in flight (one at a time per profile). Owner only (#267):
+    a run costs money and its verdicts are private. The stream URL it returns is the capability to follow it."""
     _check_runnable(pid)
     try:
         state = runs.start(pid, with_nova=with_nova)
@@ -799,7 +834,7 @@ def matches(pid: str, x_edit_token: str | None = Header(None)):
     return [pipeline._public_result(r) for r in store.results.get(pid, [])]
 
 
-@app.get("/conversations/{cid}")
+@app.get("/conversations/{cid}", dependencies=[Depends(conversation_reader)])
 def conversation(cid: str):
     if cid not in store.conversations:
         raise HTTPException(404)
@@ -816,11 +851,11 @@ def _row(i: intros.Intro, pid: str) -> dict:
     other = i.to_id if i.from_id == pid else i.from_id
     p = store.people.get(other)
     sent = i.from_id == pid
-    row = {"id": i.id, "other_id": other, "other_name": p.display_name if p else other,
+    row = {"id": i.id, "other_id": other, "other_name": (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee") if p else other,
            "direction": "sent" if sent else "received", "status": i.status,
            "created_at": i.created_at, "decided_at": i.decided_at}
     if i.status == "accepted":
-        row.update(match_id=i.match_id, headline=p.headline if p else None, score=i.score)
+        row.update(match_id=i.match_id, headline=mcp_server.public_line(p.headline, mcp_server.MAX_TEXT) if p else None, score=i.score)
         if pid == i.a_id:
             row["first_question"] = i.first_question
         row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)

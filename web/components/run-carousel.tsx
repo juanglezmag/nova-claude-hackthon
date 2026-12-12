@@ -19,12 +19,15 @@ import {
   type Stage,
   type ThreadLike,
 } from "@/lib/run-carousel";
-import { Avatar, buttonClass, initials } from "@/components/ui";
+import { buttonClass, initials } from "@/components/ui";
+import { AgentFace } from "@/components/company-agent";
 
 export interface CarouselThread {
   id: string;
   name: string;
   headline?: string;
+  /** A stand's company agent: its company's logo, shown instead of the initials. */
+  logo?: string;
   t: ThreadLike & { candidate: { why?: string } };
 }
 
@@ -185,7 +188,7 @@ function Card({
       }`}
     >
       <header className="flex items-center gap-3 px-4 pb-3 pt-3.5">
-        <Avatar name={th.name} lit={stage === "match"} />
+        <AgentFace name={th.name} logo={th.logo} lit={stage === "match"} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium leading-tight">{th.name}</p>
           {th.headline && <p className="truncate text-[13px] text-neutral-500">{th.headline}</p>}
@@ -424,13 +427,17 @@ export function RunCarousel({
                 } ${cur ? "bg-wash" : "hover:bg-neutral-50"}`}
               >
                 <span aria-hidden className="relative">
-                  <span
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-[11px] font-bold ${
-                      st === "match" ? "bg-cobalt text-white" : "border border-ink/15 bg-white"
-                    }`}
-                  >
-                    {initials(th.name)}
-                  </span>
+                  {th.logo ? (
+                    <AgentFace name={th.name} logo={th.logo} lit={st === "match"} small />
+                  ) : (
+                    <span
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-[11px] font-bold ${
+                        st === "match" ? "bg-cobalt text-white" : "border border-ink/15 bg-white"
+                      }`}
+                    >
+                      {initials(th.name)}
+                    </span>
+                  )}
                   <span className={`absolute -bottom-0.5 -right-0.5 h-[11px] w-[11px] rounded-full border-2 border-white ${FACE_DOT[st]}`} />
                 </span>
                 <span className={`max-w-full truncate text-[12.5px] leading-tight ${cur ? "font-bold" : "font-medium"}`}>{names[i]}</span>

@@ -21,6 +21,17 @@ export function getEditToken(profileId: string): string | undefined {
   return undefined;
 }
 
+/** The token this device holds, whichever profile it is for: enough for the server to tell who is asking. */
+export function anyEditToken(): string | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (saved && typeof saved.token === "string") return saved.token;
+  } catch {
+    // storage blocked or not JSON
+  }
+  return undefined;
+}
+
 export function forgetEditToken(profileId: string) {
   try {
     if (getEditToken(profileId) !== undefined) localStorage.removeItem(KEY);

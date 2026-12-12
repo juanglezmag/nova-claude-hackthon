@@ -68,8 +68,9 @@ export const PARTNERS: Partner[] = [
     founded: 2024,
     stage: "Series A",
     jobs: [
-      { title: "Mid Forward Deployed Engineer", location: "Barcelona · Hybrid", url: "https://www.linkedin.com/jobs/view/4495518566/" },
-      { title: "GTM Strategy & Operations Associate", location: "Madrid · Hybrid", url: "https://www.linkedin.com/jobs/view/4501704393/" },
+      { title: "AI Product Manager", location: "Madrid · Hybrid", url: "https://jobs.ashbyhq.com/prosper-ai/2dbe76ca-9c09-4879-9533-e1847bd31782" },
+      { title: "AI Engineer", location: "Barcelona · Hybrid", url: "https://jobs.ashbyhq.com/prosper-ai/fc1781c3-3fee-47f6-bf76-c5e2a6357eaf" },
+      { title: "Mid Forward Deployed Engineer", location: "Barcelona · Hybrid", url: "https://jobs.ashbyhq.com/prosper-ai/7784d5bc-5f72-4177-885e-10e2bb1e56e9" },
     ],
   },
   {
@@ -91,7 +92,21 @@ export const PARTNERS: Partner[] = [
   },
 ];
 
+const FILLER = new Set(["ai", "inc", "labs", "sl", "the", "madrid", "spain", "yc", "f25", "team", "stand"]);
+const norm = (t: string) =>
+  t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((w) => w && !FILLER.has(w)).join(" ");
+
+/** The partner this company is, ignoring case, punctuation and filler words: "Karumi AI Madrid" is Karumi, but
+ * "Nova Scotia Power" or "Claude Code Meetup" are nobody (a partner's jobs must never show under someone else). */
 export function partnerFor(company: string): Partner | undefined {
-  const key = company.trim().toLowerCase();
-  return PARTNERS.find((p) => p.match.includes(key));
+  const key = norm(company);
+  return key ? PARTNERS.find((p) => p.match.some((m) => norm(m) === key)) : undefined;
+}
+
+/** The logo of a stand's company (a partner), from what /event/attendees already sends: `is_stand` and `company`, or
+ * the agent's name ("Prosper AI · Hiring") when no company is set. Anyone else, or another company: undefined. */
+export function standLogo(a?: { name?: string; is_stand?: boolean; company?: string }): string | undefined {
+  if (!a?.is_stand) return undefined;
+  const lead = a.name?.includes("·") ? a.name.split("·")[0] : "";
+  return (partnerFor(a.company ?? "") ?? (lead ? partnerFor(lead) : undefined))?.logo;
 }

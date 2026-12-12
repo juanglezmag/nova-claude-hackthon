@@ -12,9 +12,10 @@ import { SHOW_CONVERSATIONS } from "@/lib/features";
 import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
+import { standLogo } from "@/lib/partners";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { AgentFace } from "@/components/company-agent";
 import {
-  Avatar,
   Button,
   PageTitle,
   ButtonLink,
@@ -108,7 +109,7 @@ export function ResultsView({ pid }: { pid: string }) {
                 key={m.conversation_id}
                 className="flex items-start gap-3 py-3.5"
               >
-                <Avatar name={nameOf(byId, m.b_id)} />
+                <AgentFace name={nameOf(byId, m.b_id)} logo={standLogo(byId[m.b_id])} />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium leading-tight">
                     {nameOf(byId, m.b_id)}
@@ -184,7 +185,7 @@ function MatchCard({
     <li className="rounded-xl border border-ink/20 bg-white">
       {/* Who, then the brief: the question to ask leads, the reasons follow, the score is a quiet number. */}
       <div className="flex items-start gap-3 px-5 pt-5">
-        <Avatar name={name} you />
+        <AgentFace name={name} logo={standLogo(byId[m.b_id])} you />
         <div className="min-w-0 flex-1">
           {/* Wrap rather than cut: on a phone the name and role are how you find the person in the room. */}
           <p className="break-words font-display text-xl font-semibold leading-tight tracking-tight">

@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   getAttendees,
   getEvent,
   getEventAttendees,
   getEventPublic,
   type Attendee,
+  type EventInfo,
 } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { Avatar, initials } from "@/components/ui";
@@ -87,6 +88,8 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
             {byCompany(stands).map(([company, team], i) => {
               const p = partnerFor(company);
               const viaNova = team.filter((t) => t.in_nova);
+              // The company's hiring agent comes first in the stand list; its wants say what the company looks for.
+              const lookingFor = team.find((t) => t.looks_for?.length)?.looks_for ?? [];
               return (
                 <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
                   <div className="flex min-w-0 items-center gap-4">
@@ -115,6 +118,19 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                     <div className="space-y-1.5">
                       <p className="text-[15px] font-medium leading-snug">{p.tagline}</p>
                       <p className="line-clamp-2 text-[15px] leading-snug text-neutral-600">{p.about}</p>
+                      {lookingFor.length > 0 && (
+                        <div className="pt-2">
+                          <p className="text-[13px] font-medium text-neutral-500">Their agent looks for</p>
+                          <ul className="mt-1 space-y-1">
+                            {lookingFor.map((w) => (
+                              <li key={w} className="flex gap-2 text-[15px] leading-snug">
+                                <span aria-hidden className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt" />
+                                <span className="line-clamp-2">{w}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       {p.jobs && p.jobs.length > 0 && (
                         <div className="pt-2">
                           <p className="text-[13px] font-medium text-neutral-500">Hiring now</p>
@@ -148,12 +164,7 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                   <ul className="divide-y divide-line border-y border-line">
                     {team.map((t) => (
                       <li key={t.id} className="flex min-w-0 items-center gap-3 py-2.5">
-                        {t.photo ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={t.photo} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                        ) : (
-                          <Avatar name={t.name} />
-                        )}
+                        <PersonPhoto name={t.name} photo={t.photo} />
                         <div className="min-w-0 flex-1">
                           <p title={t.name} className="line-clamp-2 break-words font-medium leading-snug">
                             {t.name}
@@ -192,15 +203,25 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
   );
 }
 
+// The join page mounts the fair twice (hero and company list): both share one load per event for a few seconds.
+const fairLoads = new Map<string, { at: number; p: Promise<[EventInfo, Attendee[]]> }>();
+const FAIR_SHARE_MS = 10_000;
+
+function loadFair(slug?: string): Promise<[EventInfo, Attendee[]]> {
+  const key = slug ?? "";
+  const hit = fairLoads.get(key);
+  if (hit && Date.now() - hit.at < FAIR_SHARE_MS) return hit.p;
+  const p: Promise<[EventInfo, Attendee[]]> = slug
+    ? Promise.all([getEventPublic(slug), getEventAttendees(slug)])
+    : Promise.all([getEvent(), getAttendees()]);
+  fairLoads.set(key, { at: Date.now(), p });
+  p.catch(() => fairLoads.get(key)?.p === p && fairLoads.delete(key)); // not shared when it fails; a newer load stays
+  return p;
+}
+
 /** Loads one event (or the default one) and its attendees; splits stands from people. */
 export function useFair(slug?: string) {
-  const fetchAll = useCallback(
-    () =>
-      slug
-        ? Promise.all([getEventPublic(slug), getEventAttendees(slug)])
-        : Promise.all([getEvent(), getAttendees()]),
-    [slug],
-  );
+  const fetchAll = useCallback(() => loadFair(slug), [slug]);
   const state = useLoad(fetchAll, "Could not load the event.");
   const data = state.data
     ? {
@@ -211,4 +232,14 @@ export function useFair(slug?: string) {
       }
     : null;
   return { ...state, data };
+}
+
+/** A stand person's LinkedIn photo; their initials when there is none or it fails to load (LinkedIn URLs expire). */
+function PersonPhoto({ name, photo }: { name: string; photo?: string }) {
+  const [broken, setBroken] = useState(false);
+  if (!photo || broken) return <Avatar name={name} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photo} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setBroken(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+  );
 }

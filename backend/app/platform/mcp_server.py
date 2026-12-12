@@ -22,6 +22,8 @@ import json
 import logging
 import os
 import threading
+import functools
+import re
 import time
 import unicodedata
 
@@ -223,6 +225,28 @@ def save_profile(pid: str, client_name: str, display_name, headline, summary, wa
     except ToolError:
         _release(pid, "submit_profile")
         raise
+
+
+_MARKUP = re.compile(r"<[^<>]*>|[<>`{}\[\]]|https?://\S+|www\.\S+")
+
+
+@functools.lru_cache(maxsize=4096)
+def _public_line(v: str, limit: int) -> str:
+    raw = one_line(v, limit * 2)
+    text = one_line(_MARKUP.sub(" ", raw), limit)
+    try:
+        from app.agents.card_guard import instruction_in        # Part 2's detector; checked on the text before and after
+        if text and (instruction_in(raw) or instruction_in(text)):
+            return ""
+    except Exception:
+        log.exception("instruction_in failed; showing the line without markup")
+    return text
+
+
+def public_line(v, limit: int) -> str:
+    """#267: a name or headline from someone else's model is shown to every attendee and on the room screen. One line,
+    no markup or links, and empty when it reads as an order to an agent (Part 2's instruction_in). Never raises."""
+    return _public_line(v, limit) if isinstance(v, str) else ""
 
 
 def _submit(pid, client_name, display_name, headline, summary, wants, offers, ask, style, agents) -> dict:
