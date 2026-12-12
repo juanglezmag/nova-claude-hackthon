@@ -133,7 +133,7 @@ def _read_upload(f: UploadFile) -> bytes:
 
 
 @app.post("/profiles")
-def create_profile(name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
+def create_profile(response: Response, name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
                    cv_text: str = Form(""), cv: UploadFile | None = File(None)):
     if not name.strip():
         raise HTTPException(422, "name is required")
@@ -162,12 +162,16 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
     livefeed.live.joined()
+    response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 
 def _connector_url(request: Request, token: str) -> str:
     """Public URL of the MCP connector: PUBLIC_API_URL when set, else this request's base (https behind Railway's proxy)."""
     base = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/")
+    if base and not base.startswith(("http://", "https://")):
+        logger.warning("PUBLIC_API_URL must start with http:// or https://; ignoring it")
+        base = ""
     if not base:
         base = str(request.base_url).rstrip("/")
         proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
@@ -180,26 +184,33 @@ class AgentProfileBody(BaseModel):
     consent: bool = False
 
 
+MAX_CARDLESS_AGENT_PROFILES = 200       # shells whose assistant never sent a profile: no card, nothing on screen, still a row
+
+
 @app.post("/profiles/agent")
-def create_agent_profile(body: AgentProfileBody, request: Request):
+def create_agent_profile(body: AgentProfileBody, request: Request, response: Response):
     """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
     if body.consent is not True:
         raise HTTPException(422, "consent is required")
+    if sum(1 for p in store.edit_tokens if p not in store.cards) >= MAX_CARDLESS_AGENT_PROFILES:
+        raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
     pid = "L" + uuid.uuid4().hex[:8]
+    while pid in store.edit_tokens or pid in store.people:        # a clash would overwrite someone's owner token
+        pid = "L" + uuid.uuid4().hex[:8]
     edit = auth.new_token(pid)
-    connector = auth.rotate_connector_token(pid)
-    if connector is None:
-        raise HTTPException(500, "could not create the profile, try again")
+    connector = auth.new_connector_token(pid)                     # a new pid has no old token to drop
+    response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector)}
 
 
 @app.post("/profiles/{pid}/connector")
-def rotate_connector(pid: str, request: Request, x_edit_token: str | None = Header(None)):
+def rotate_connector(pid: str, request: Request, response: Response, x_edit_token: str | None = Header(None)):
     """Owner only. Replaces the connector URL: the old one stops working at once. The new one is shown only here."""
     auth.require_owner(pid, x_edit_token)
     token = auth.rotate_connector_token(pid)
     if token is None:
         raise HTTPException(404, "profile not found")
+    response.headers["Cache-Control"] = "no-store"
     return {"connector_url": _connector_url(request, token)}
 
 
