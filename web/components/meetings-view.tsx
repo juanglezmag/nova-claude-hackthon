@@ -21,6 +21,55 @@ function downloadIcs(i: Scheduled) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000); // Safari cancels the download if it is revoked at once
 }
 
+const linkBtn = "inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink disabled:opacity-50";
+
+/** "Cancel meeting", then a confirm step. `cancel` does the call and may throw; the caller reloads afterwards. */
+export function CancelMeeting({ name, cancel, busy }: { name: string; cancel: () => Promise<void>; busy: boolean }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking)
+    return (
+      <Button variant="secondary" onClick={() => setAsking(true)} disabled={busy}>
+        Cancel meeting
+      </Button>
+    );
+  return (
+    <div role="group" aria-label="Cancel this meeting" className="w-full space-y-3 rounded-lg border border-ink/20 p-4">
+      <p className="text-[15px] font-medium">Cancel this meeting? {name} gets an email.</p>
+      <div className="flex flex-wrap gap-3">
+        <Button
+          onClick={async () => {
+            await cancel();
+            setAsking(false);
+          }}
+          disabled={busy}
+        >
+          {busy ? "Cancelling…" : "Yes, cancel it"}
+        </Button>
+        <Button variant="secondary" onClick={() => setAsking(false)} disabled={busy}>
+          Keep it
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** What a cancelled meeting shows: the chip, who cancelled, the old time, and a small link that opens the propose form. */
+export function CancelledNote({ name, meeting, open, onToggle }: { name: string; meeting: Meeting; open: boolean; onToggle: () => void }) {
+  return (
+    <div className="space-y-1">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-neutral-600">
+        <Chip tone="muted">Cancelled</Chip>
+        <span>
+          {meeting.cancelled_by_you ? "You cancelled" : `${name} cancelled`} the meeting at {timeLabel(meeting.at)}, {dayLabel(meeting.at)}.
+        </span>
+      </p>
+      <button onClick={onToggle} aria-expanded={open} className={linkBtn}>
+        {open ? "Close" : "Propose a new time"}
+      </button>
+    </div>
+  );
+}
+
 export function MeetingsView({ pid }: { pid: string }) {
   const { intros, error, refresh } = useIntros(pid);
 
@@ -78,16 +127,37 @@ export function MeetingsView({ pid }: { pid: string }) {
                     {i.headline && <p className="truncate text-sm text-neutral-500">{i.headline}</p>}
                   </div>
                 </div>
-                {i.meeting?.status === "cancelled" && (
-                  <p className="text-[15px] text-neutral-600">The meeting at {timeLabel(i.meeting.at)} was cancelled. Propose another time.</p>
+                {i.meeting?.status === "cancelled" ? (
+                  <CancelledRow i={i} pid={pid} meeting={i.meeting} onDone={refresh} />
+                ) : (
+                  <ProposeForm id={i.id} meeting={i.meeting} propose={(at, place) => proposeMeeting(i.id, pid, at, place)} onDone={refresh} />
                 )}
-                <ProposeForm id={i.id} meeting={i.meeting} propose={(at, place) => proposeMeeting(i.id, pid, at, place)} onDone={refresh} />
               </li>
             ))}
           </ul>
         </section>
       )}
     </div>
+  );
+}
+
+function CancelledRow({ i, pid, meeting, onDone }: { i: Intro; pid: string; meeting: Meeting; onDone: () => void }) {
+  const [open, setOpen] = useState(false); // closed until "Propose a new time" is pressed
+  return (
+    <>
+      <CancelledNote name={i.other_name} meeting={meeting} open={open} onToggle={() => setOpen((v) => !v)} />
+      {open && (
+        <ProposeForm
+          id={i.id}
+          meeting={meeting}
+          propose={(at, place) => proposeMeeting(i.id, pid, at, place)}
+          onDone={() => {
+            setOpen(false);
+            onDone();
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -98,7 +168,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
   const m = i.meeting;
   const mustConfirm = m.status === "proposed" && !m.proposed_by_you;
 
-  async function cantMakeIt() {
+  async function cancel() {
     setBusy(true);
     setError(null);
     try {
@@ -149,18 +219,11 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
           </Button>
         )}
         <button
-          onClick={cantMakeIt}
-          disabled={busy}
-          className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink disabled:opacity-50"
-        >
-          Can&apos;t make it
-        </button>
-        <button
           onClick={() => setEditing((v) => !v)}
           aria-expanded={editing}
           className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
         >
-          {editing ? "Cancel" : mustConfirm ? "Suggest another time" : "Change"}
+          {editing ? "Close" : mustConfirm ? "Suggest another time" : "Change"}
         </button>
         {m.status === "confirmed" && (
           <button
@@ -170,6 +233,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
             Add to calendar
           </button>
         )}
+        <CancelMeeting name={i.other_name} cancel={cancel} busy={busy} />
       </div>
       {editing && (
         <ProposeForm

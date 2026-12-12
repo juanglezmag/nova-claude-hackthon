@@ -16,8 +16,8 @@ import {
   type RecruiterSession,
 } from "@/lib/recruiter";
 import { dayLabel, timeLabel } from "@/lib/meetings";
-import { ProposeForm } from "@/components/meetings-view";
-import { RecruiterLogin } from "@/components/recruiter-login";
+import { CancelMeeting, CancelledNote, ProposeForm } from "@/components/meetings-view";
+import { EmailBanner, RecruiterLogin } from "@/components/recruiter-login";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle, SectionTitle } from "@/components/ui";
 
@@ -134,6 +134,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
         )}
       </div>
       {error && <ErrorBox message={`Could not refresh: ${error}`} />}
+      {data.email_status === "pending" && <EmailBanner token={token} onDone={refresh} />}
       {data.stands.length === 0 && <ErrorBox message="Your company has no stand at this event any more. Ask the organiser." />}
 
       {list.length === 0 && data.stands.length > 0 && (
@@ -301,9 +302,7 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
             <p className="break-words font-medium leading-tight">{m.place}</p>
             <p className="text-sm text-neutral-600">{dayLabel(m.at)}</p>
           </div>
-          <Chip tone={m.status === "confirmed" ? "good" : "muted"}>
-            {cancelled ? "Cancelled" : m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}
-          </Chip>
+          {!cancelled && <Chip tone={m.status === "confirmed" ? "good" : "muted"}>{m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}</Chip>}
         </div>
       )}
       {m && (
@@ -315,22 +314,20 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
           )}
           {!cancelled && (
             <button
-              onClick={() => act(() => cancelRecruiterMeeting(token, r.id))}
-              disabled={busy}
-              className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink disabled:opacity-50"
+              onClick={() => setEditing((v) => !v)}
+              aria-expanded={editing}
+              className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
             >
-              Can&apos;t make it
+              {editing ? "Close" : mustConfirm ? "Suggest another time" : "Change"}
             </button>
           )}
-          <button
-            onClick={() => setEditing((v) => !v)}
-            aria-expanded={editing}
-            className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
-          >
-            {editing ? "Cancel" : mustConfirm || cancelled ? "Suggest another time" : "Change"}
-          </button>
+          {!cancelled && <CancelMeeting name={r.name} cancel={() => {
+              setEditing(false);
+              return act(() => cancelRecruiterMeeting(token, r.id));
+            }} busy={busy} />}
         </div>
       )}
+      {m && cancelled && <CancelledNote name={r.name} meeting={m} open={editing} onToggle={() => setEditing((v) => !v)} />}
       {(!m || editing) && (
         <ProposeForm
           id={r.id}

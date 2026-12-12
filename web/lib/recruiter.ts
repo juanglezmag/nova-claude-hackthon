@@ -12,7 +12,11 @@ export interface RecruiterSession {
   token: string;
   company: string;
   name: string;
+  email_status?: EmailStatus; // older servers do not send it: treat as "none"
 }
+
+/** The work email of this sign-in: none given, code sent and not yet typed, or verified. */
+export type EmailStatus = "none" | "pending" | "verified";
 
 export interface RecruiterRequest {
   id: string;
@@ -34,6 +38,7 @@ export interface RecruiterRequest {
 export interface RecruiterInbox {
   company: string;
   name: string;
+  email_status?: EmailStatus;
   event: { id: string; name: string };
   stands: { id: string; name: string }[];
   candidates_talked: number;
@@ -104,9 +109,28 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export async function recruiterSignIn(code: string, name: string): Promise<void> {
-  write(JSON.stringify(await request<RecruiterSession>("/recruiter/login", json({ code, name }))));
+/** `email` is optional: with one, the server mails a 6-digit code and the session starts as "pending". */
+export async function recruiterSignIn(code: string, name: string, email?: string): Promise<RecruiterSession> {
+  const session = await request<RecruiterSession>("/recruiter/login", json(email ? { code, name, email } : { code, name }));
+  write(JSON.stringify(session));
+  return session;
 }
+
+/** Keeps the stored sign-in in step with the server's email_status. */
+export function setEmailStatus(token: string, email_status: EmailStatus) {
+  const s = snapshot();
+  if (s && s.token === token && s.email_status !== email_status) write(JSON.stringify({ ...s, email_status }));
+}
+
+/** Rejects with 422 bad_code, 429 too_many_tries or 410 code_expired. */
+export async function verifyRecruiterEmail(token: string, code: string): Promise<EmailStatus> {
+  const r = await request<{ email_status: EmailStatus }>("/recruiter/email/verify", asRecruiter(token, json({ code })));
+  setEmailStatus(token, r.email_status);
+  return r.email_status;
+}
+
+/** A new code, at most once a minute. */
+export const resendRecruiterEmailCode = (token: string) => request<void>("/recruiter/email/resend", asRecruiter(token, { method: "POST" }));
 
 /** Forgets the sign-in here at once; telling the server is best effort (it also ends by itself after 7 days). */
 export function recruiterSignOut(token: string) {
