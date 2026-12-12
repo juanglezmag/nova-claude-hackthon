@@ -6,7 +6,7 @@ import { getMatches, requestIntro, type Intro, type MatchResult } from "@/lib/ap
 import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
-import { Empty, ErrorBox, Loading } from "@/components/states";
+import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 type ById = ReturnType<typeof useAttendees>["byId"];
@@ -80,10 +80,32 @@ export function ResultsView({ pid }: { pid: string }) {
         </section>
       )}
 
+      <EmailBrief />
+
       <p className="text-[15px] text-neutral-600">
         Want a fresh look? <TextLink href={`/run/${pid}`}>Run again</TextLink>
       </p>
     </div>
+  );
+}
+
+/** Placeholder: emailing the brief needs the backend from issue #55. */
+function EmailBrief() {
+  return (
+    <section aria-labelledby="email-brief" className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-ink/25 px-5 py-4">
+      <div className="min-w-0">
+        <p id="email-brief" className="font-medium">
+          Get this brief by email
+        </p>
+        <p className="text-[15px] text-neutral-600">Your matches and first questions, ready to open at the event.</p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Chip tone="muted">Coming soon</Chip>
+        <Button variant="secondary" disabled aria-describedby="email-brief">
+          Email me this brief
+        </Button>
+      </div>
+    </section>
   );
 }
 

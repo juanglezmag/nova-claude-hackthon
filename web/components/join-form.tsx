@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ApiError, createProfile, splitList, type CreatedProfile } from "@/lib/api";
 import { saveProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
+import { IntroRecorder } from "@/components/intro-recorder";
 import { Avatar, Button, ButtonLink, PageTitle } from "@/components/ui";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -18,6 +19,7 @@ export function JoinForm() {
   const [cvMode, setCvMode] = useState<"pdf" | "text">("pdf");
   const [cvText, setCvText] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
+  const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedProfile | null>(null);
@@ -34,6 +36,7 @@ export function JoinForm() {
     const hasCv = cvMode === "pdf" ? !!cvFile : !!cvText.trim();
     if (!hasCv && !splitList(interests).length && !splitList(offers).length)
       return setError("Add a CV, or at least what you are looking for and what you offer.");
+    if (!consent) return setError("Tick the box so your agent can talk to other attendees' agents for you.");
     setSubmitting(true);
     try {
       const res = await createProfile({
@@ -150,6 +153,19 @@ export function JoinForm() {
           Separate several with commas.
         </p>
 
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug">
+          <input
+            id="join-consent"
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
+          />
+          <span>
+            My agent may talk to other attendees&apos; agents for me, using my CV and what I write here. The organisers can read those conversations.
+          </span>
+        </label>
+
         {error && <ErrorBox message={error} />}
 
         <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
@@ -212,7 +228,9 @@ function Tags({ title, items }: { title: string; items: string[] }) {
 }
 
 function AgentBadge({ created, name }: { created: CreatedProfile; name: string }) {
-  const { card, profileId } = created;
+  const { profileId } = created;
+  const [card, setCard] = useState(created.card); // the intro rebuilds it
+  const [introBusy, setIntroBusy] = useState(false);
   return (
     <div className="mx-auto max-w-lg space-y-8">
       <PageTitle title="Your agent is ready">
@@ -242,9 +260,16 @@ function AgentBadge({ created, name }: { created: CreatedProfile; name: string }
           )}
         </div>
       </article>
-      <ButtonLink href={`/run/${profileId}`} className="w-full">
-        Send my agent to meet people
-      </ButtonLink>
+      <IntroRecorder pid={profileId} onCard={setCard} onBusy={setIntroBusy} />
+      {introBusy ? (
+        <Button disabled className="w-full">
+          Finish your intro first
+        </Button>
+      ) : (
+        <ButtonLink href={`/run/${profileId}`} className="w-full">
+          Send my agent to meet people
+        </ButtonLink>
+      )}
     </div>
   );
 }
