@@ -507,9 +507,18 @@ def propose_meeting(iid: str, body: MeetingBody, x_edit_token: str | None = Head
         raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
 
 
+class ConfirmMeetingBody(BaseModel):
+    by: str
+    at: datetime | None = None                     # the time the person saw; a different current time answers 409
+
+
 @app.post("/intros/{iid}/meeting/confirm")
-def confirm_meeting(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
-    return _intro_call(intros.confirm_meeting, iid, body, x_edit_token)
+def confirm_meeting(iid: str, body: ConfirmMeetingBody, x_edit_token: str | None = Header(None)):
+    auth.require_owner(body.by, x_edit_token)
+    try:
+        return _row(intros.confirm_meeting(iid, body.by, body.at), body.by)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
 
 
 reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)

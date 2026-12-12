@@ -128,3 +128,55 @@ def test_confirm_without_proposal():
 def test_rows_without_a_meeting_say_so():
     iid = accepted_intro()
     assert mine("ana")[iid]["meeting"] is None
+
+
+def confirm(iid, by, at=None):
+    body = {"by": by} if at is None else {"by": by, "at": at}
+    return client.post(f"/intros/{iid}/meeting/confirm", json=body, headers=owner(by))
+
+
+def test_confirm_refuses_a_time_that_changed_meanwhile():
+    iid = accepted_intro()
+    seen = propose(iid, "ana", at=soon(2)).json()["meeting"]["at"]
+    propose(iid, "ana", at=soon(5))                                   # Ana moves it while Bruno looks
+    r = confirm(iid, "bruno", at=seen)
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "meeting_changed"
+    assert mine("bruno")[iid]["meeting"]["status"] == "proposed"
+    now_at = mine("bruno")[iid]["meeting"]["at"]
+    assert confirm(iid, "bruno", at=now_at).json()["meeting"]["status"] == "confirmed"
+
+
+def test_confirm_twice_is_fine_and_a_third_person_gets_404():
+    iid = accepted_intro()
+    propose(iid, "ana")
+    assert confirm(iid, "bruno").status_code == 200
+    assert confirm(iid, "bruno").json()["meeting"]["status"] == "confirmed"
+    person("eve")
+    assert confirm(iid, "eve").status_code == 404
+
+
+def test_fictional_side_does_not_confirm_when_unowned_answer_is_none(monkeypatch):
+    monkeypatch.setenv("UNOWNED_ANSWER", "none")
+    person("ana")
+    person("sim1", live=False)
+    v = Verdict(a_id="ana", b_id="sim1", value_for_a=4, value_for_b=4, dealbreaker_hit=False, evidence=["q"],
+                first_question="?", reasons=["fit"])
+    store.results["ana"] = [MatchResult(a_id="ana", b_id="sim1", is_match=True, score=80, verdict=v, conversation_id="m1")]
+    iid = client.post("/matches/m1/request", json={"by": "ana"}, headers=owner("ana")).json()["id"]
+    store.intros[iid] = store.intros[iid].model_copy(update={"status": "accepted"})
+    assert propose(iid, "ana").json()["meeting"]["status"] == "proposed"
+
+
+def test_time_limits():
+    iid = accepted_intro()
+    far = (datetime.now(timezone.utc) + timedelta(days=61)).isoformat()
+    just_past = (datetime.now(timezone.utc) - timedelta(minutes=30)).isoformat()
+    assert propose(iid, "ana", at=far).json()["detail"]["code"] == "bad_time"
+    assert propose(iid, "ana", at=just_past).status_code == 200
+
+
+def test_deleting_the_other_profile_removes_the_meeting():
+    iid = accepted_intro()
+    propose(iid, "ana")
+    assert client.delete("/profiles/bruno", headers=owner("bruno")).status_code == 204
+    assert iid not in mine("ana")

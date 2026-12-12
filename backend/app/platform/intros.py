@@ -142,8 +142,9 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str) -> Intro:
         return intro
 
 
-def confirm_meeting(intro_id: str, by: str) -> Intro:
-    """The side that did not propose confirms. Confirming twice is fine; the proposer cannot confirm their own."""
+def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro:
+    """The side that did not propose confirms. Confirming twice is fine; the proposer cannot confirm their own.
+    `at` is the time the person saw: if the other side changed it meanwhile, 409 meeting_changed (nothing confirmed)."""
     with _lock:
         intro = _accepted_for(intro_id, by)
         m = intro.meeting
@@ -151,6 +152,8 @@ def confirm_meeting(intro_id: str, by: str) -> Intro:
             raise IntroError("no_meeting", "Nobody has proposed a time yet.", 409)
         if m.proposed_by == by:
             raise IntroError("wrong_side", "The other person confirms the time you proposed.", 403)
+        if at is not None and (at.tzinfo is None or at.astimezone(timezone.utc) != m.at):
+            raise IntroError("meeting_changed", "The time changed while you were looking. Check it and confirm again.", 409)
         if m.status == "confirmed":
             return intro
         intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()})})
