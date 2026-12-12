@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { firstName, nextSpeakerIsMe, stageOf } from "@/lib/run-carousel";
 import { Bubbles, StatusLine, type CarouselThread } from "@/components/run-carousel";
-import { Avatar } from "@/components/ui";
+import { AgentFace } from "@/components/company-agent";
 
 // Opens on the drawer curve, closes faster; the scrim moves with it as one piece.
 const OPEN = "duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)]";
@@ -122,7 +122,7 @@ export function ConversationSheet({
         {th && (
           <>
             <header className="flex items-center gap-3 px-4 py-3">
-              <Avatar name={th.name} lit={stage === "match"} />
+              <AgentFace name={th.name} logo={th.logo} lit={stage === "match"} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium leading-tight">{th.name}</p>
                 {th.headline && <p className="truncate text-[13px] text-neutral-500">{th.headline}</p>}
