@@ -182,10 +182,10 @@ def patch_event(slug: str, body: EventPatch):
                 raise HTTPException(422, detail={"code": "not_in_event", "message": "A stand must be a person in this event."})
         upd["stands"] = ids
     if body.stand_info is not None:
-        listed = set(upd.get("stands", rec.stands) or ())
+        listed = set(upd["stands"]) if "stands" in upd else set(events.stand_ids(rec))   # also the suggested stands
         if any(pid not in listed for pid in body.stand_info):
             raise HTTPException(422, detail={"code": "not_a_stand", "message": "Stand info is only for people marked as stands."})
-        merged = {}
+        merged = dict(rec.stand_info)                   # stands the body leaves out keep their info
         for pid, i in body.stand_info.items():        # field by field: what the body leaves out keeps its saved value
             old = rec.stand_info.get(pid) or StandInfo()
             sent = i.model_fields_set
@@ -195,7 +195,7 @@ def patch_event(slug: str, body: EventPatch):
                                     title=" ".join((i.title if "title" in sent else old.title).split()))
         upd["stand_info"] = merged
     if "stands" in upd or "stand_info" in upd:            # no stale photo or title for someone who is no longer a stand
-        keep = set(upd.get("stands", rec.stands) or ())
+        keep = set(upd["stands"]) if "stands" in upd else set(events.stand_ids(rec))
         upd["stand_info"] = {k: v for k, v in upd.get("stand_info", rec.stand_info).items() if k in keep}
     rec = rec.model_copy(update=upd)
     store.events[slug] = rec
