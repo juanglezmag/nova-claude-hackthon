@@ -1,0 +1,165 @@
+"""Part 4. Event admin (backend/docs/events-admin-plan.md, PR 3): /admin/events and the public /events/{slug}/stats.
+
+Admin routes need ADMIN_TOKEN in the environment and `Authorization: Bearer <token>`. With no ADMIN_TOKEN every
+/admin/* route answers 404, as if it did not exist. The token is compared with secrets.compare_digest and is never
+read from the URL, returned, or logged. The stats route is public and answers numbers only: no names, ids or texts.
+"""
+from __future__ import annotations
+
+import os
+import secrets
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.contracts import DEFAULT_EVENT, now
+from app.platform import events
+from app.platform.models import EventRecord
+from app.platform.store import store
+
+MAX_STANDS = 30
+
+
+def require_admin(authorization: str | None = Header(None)) -> None:
+    expected = os.getenv("ADMIN_TOKEN", "")
+    if not expected:
+        raise HTTPException(404, "Not Found")
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not secrets.compare_digest(token.strip().encode(), expected.encode()):
+        raise HTTPException(401, "invalid admin token", headers={"WWW-Authenticate": "Bearer"})
+
+
+router = APIRouter()
+admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
+
+
+# ---- numbers --------------------------------------------------------------------------------------------------------
+
+def _conversations(slug: str) -> dict[str, tuple[str, str, bool]]:
+    """conversation id -> (a, b, is_match) for every run whose runner is in this event. A pair that ran from both
+    sides counts once per conversation id."""
+    out: dict[str, tuple[str, str, bool]] = {}
+    for runner, results in list(store.results.items()):
+        if events.event_of(runner) != slug:
+            continue
+        for m in results:
+            out[m.conversation_id] = (m.a_id, m.b_id, m.is_match)
+    return out
+
+
+def _intro_event(i) -> str:
+    """An intro belongs to the event of its live side; two fictional people are in the default event."""
+    for pid in (i.from_id, i.to_id):
+        p = store.people.get(pid)
+        if p is not None and p.source == "live":
+            return events.event_of(pid)
+    return DEFAULT_EVENT.id
+
+
+def _double_yes(slug: str) -> list:
+    return [i for i in list(store.intros.values()) if i.status == "accepted" and _intro_event(i) == slug]
+
+
+def counts(rec: EventRecord) -> dict:
+    slug = rec.event.id
+    people_ = events.members(slug)
+    convs = _conversations(slug)
+    yes = _double_yes(slug)
+    return {"attendees": len(people_), "attendees_live": sum(1 for p in people_ if p.source == "live"),
+            "stands": len(events.stand_ids(rec)),
+            "runs": sum(1 for r in list(store.results) if events.event_of(r) == slug),
+            "conversations": len(convs), "matches": sum(1 for c in convs.values() if c[2]),
+            "double_yes": len(yes), "meetings": sum(1 for i in yes if i.meeting is not None)}
+
+
+def stand_counts(rec: EventRecord) -> list[dict]:
+    slug = rec.event.id
+    convs = _conversations(slug)
+    yes = _double_yes(slug)
+    out = []
+    for sid in events.stand_ids(rec):
+        mine = [c for c in convs.values() if sid in (c[0], c[1])]
+        out.append({"person_id": sid, "name": store.people[sid].display_name, "conversations": len(mine),
+                    "matches": sum(1 for c in mine if c[2]),
+                    "double_yes": sum(1 for i in yes if sid in (i.from_id, i.to_id))})
+    return out
+
+
+def _admin_view(rec: EventRecord) -> dict:
+    return {**events.public(rec), "kind": rec.kind, "seeded": rec.seeded, "created_at": rec.created_at,
+            "stands": events.stand_ids(rec), "counts": counts(rec)}
+
+
+# ---- public ---------------------------------------------------------------------------------------------------------
+
+@router.get("/events/{slug}/stats")
+def event_stats(slug: str):
+    """Counts only, for the projected screen."""
+    return counts(events.get(slug))
+
+
+# ---- admin ----------------------------------------------------------------------------------------------------------
+
+class NewEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    slug: str
+    name: str = Field(min_length=1, max_length=120)
+    city: str = Field(default=DEFAULT_EVENT.city, max_length=120)
+    starts: str = Field(default=DEFAULT_EVENT.starts, max_length=40)
+    ends: str = Field(default=DEFAULT_EVENT.ends, max_length=40)
+    theme: str = Field(default=DEFAULT_EVENT.theme, max_length=200)
+    kind: Literal["test", "demo"] = "demo"
+
+
+class EventPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    join_open: bool | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    stands: list[str] | None = Field(default=None, max_length=MAX_STANDS)
+
+
+@admin.get("/events")
+def list_events():
+    return [_admin_view(r) for r in list(store.events.values())]
+
+
+@admin.post("/events", status_code=201)
+def create_event(body: NewEvent):
+    if not events.valid_slug(body.slug):
+        raise HTTPException(422, "slug: 3 to 40 characters, a-z, 0-9 and dashes, not at the ends")
+    if body.slug in store.events or body.slug == DEFAULT_EVENT.id:
+        raise HTTPException(409, detail={"code": "event_exists", "message": "An event with that slug exists."})
+    ev = DEFAULT_EVENT.model_copy(update={"id": body.slug, "name": body.name.strip(), "city": body.city,
+                                          "starts": body.starts, "ends": body.ends, "theme": body.theme})
+    rec = EventRecord(event=ev, kind=body.kind, seeded=body.kind != "test", created_at=now())
+    store.events[body.slug] = rec
+    return _admin_view(rec)
+
+
+@admin.patch("/events/{slug}")
+def patch_event(slug: str, body: EventPatch):
+    rec = events.get(slug)
+    upd: dict = {}
+    if body.join_open is not None:
+        upd["join_open"] = body.join_open
+    if body.name is not None:
+        upd["event"] = rec.event.model_copy(update={"name": body.name.strip()})
+    if body.stands is not None:
+        ids = list(dict.fromkeys(body.stands))
+        for sid in ids:
+            p = store.people.get(sid)
+            if p is None or not events.in_event(p, rec):
+                raise HTTPException(422, detail={"code": "not_in_event", "message": "A stand must be a person in this event."})
+        upd["stands"] = ids
+    rec = rec.model_copy(update=upd)
+    store.events[slug] = rec
+    return _admin_view(rec)
+
+
+@admin.get("/events/{slug}/stands")
+def event_stands(slug: str):
+    return stand_counts(events.get(slug))
+
+
+router.include_router(admin)

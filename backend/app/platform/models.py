@@ -15,6 +15,7 @@ class EventRecord(BaseModel):
     kind: Literal["default", "test", "demo"] = "demo"
     join_open: bool = True       # false: POST /events/{slug}/profiles answers 403
     seeded: bool = True          # true: the fictional seed attendees are in this event
+    stands: list[str] | None = None  # person ids marked as stands (a company that recruits); None: the default suggestion
     created_at: datetime
 
 

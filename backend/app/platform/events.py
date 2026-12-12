@@ -140,3 +140,17 @@ def members(slug: str) -> list[Person]:
 def public(rec: EventRecord) -> dict:
     """What anyone may read about an event: the contract fields plus whether it takes sign-ups and how many are in."""
     return {**rec.event.model_dump(), "join_open": rec.join_open, "attendee_count": len(members(rec.event.id))}
+
+
+def stand_ids(rec: EventRecord) -> list[str]:
+    """The people marked as stands in this event. A record with no list (None) suggests the seeded recruiters of the kit
+    (the vault's RECRUITERS) that are in the pool of a seeded event; an explicit list, even an empty one, is used as is."""
+    if rec.stands is not None:
+        return [s for s in rec.stands if s in store.people]
+    if not rec.seeded:
+        return []
+    try:
+        from app.matching.vault import RECRUITERS       # read only: which seeded people the vault marks as recruiters
+    except Exception:
+        return []
+    return sorted(s for s in RECRUITERS if s in store.people and in_event(store.people[s], rec))
