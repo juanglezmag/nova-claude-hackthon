@@ -38,9 +38,6 @@ class LiveHub:
 
     def _reset(self) -> None:
         self._talking: dict[tuple[str, str], int] = {}      # (run, other side) -> turns so far; ids never leave this dict
-        self._done = 0
-        self._said_no = 0
-        self._double_yes = 0
         self._ticker: deque[dict] = deque(maxlen=TICKER_KEEP)
         self._last_tick: dict[str, float] = {}
 
@@ -56,10 +53,23 @@ class LiveHub:
         from app.platform.runs import runs                     # late: runs imports this module
         from app.contracts import DEFAULT_EVENT
         from app.platform import events
+        from app.platform.store import store
         people = events.members(DEFAULT_EVENT.id)              # the room screen shows the default event only
+        # The totals come from the persistent store (conversations, saved verdicts, accepted intros), not from memory:
+        # a deploy or restart must not zero them, and they are the whole event, not a window of the feed.
+        room = events.on_room_screen
+        convs = {c.id for c in store.conversations.values() if room(c.a_id) and room(c.b_id)}
+        noes: set[str] = set()
+        for results in store.results.values():
+            for m in results:
+                if room(m.a_id) and room(m.b_id):
+                    convs.add(m.conversation_id)
+                    if not m.is_match:
+                        noes.add(m.conversation_id)
+        yes = sum(1 for i in store.intros.values() if i.status == "accepted" and room(i.a_id) and room(i.b_id))
         return {"people": len(people), "people_live": sum(1 for p in people if p.source == "live"),
-                "runs_active": runs.active_count(room_only=True), "talking": len(self._talking), "conversations_done": self._done,
-                "said_no": self._said_no, "double_yes": self._double_yes}
+                "runs_active": runs.active_count(room_only=True), "talking": len(self._talking), "conversations_done": len(convs),
+                "said_no": len(noes), "double_yes": yes}
 
     def snapshot(self) -> dict:
         with self._lock:
@@ -125,9 +135,7 @@ class LiveHub:
             turns = self._talking.pop(key, None)
             if type_ == "error" and turns is None:
                 return
-            self._done += 1
             if type_ == "result" and data.get("is_match") is False:
-                self._said_no += 1
                 self._tick("no", "An agent said no for someone")
             else:
                 n = turns or 0
@@ -152,7 +160,6 @@ class LiveHub:
 
     def double_yes(self) -> None:
         with self._lock:
-            self._double_yes += 1
             self._tick("double_yes", "A double yes just happened")
             self._changed()
 

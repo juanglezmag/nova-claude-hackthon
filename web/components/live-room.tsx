@@ -40,15 +40,15 @@ function Count({ value }: { value: number }) {
 
 function Figure({ value, label, note, accent }: { value: number; label: string; note?: string; accent?: boolean }) {
   return (
-    <div className="flex flex-col justify-between border-t-2 border-ink pt-5">
+    <div className="flex min-h-0 flex-col justify-between border-t-2 border-ink pt-[1.5vh]">
       <div className="flex items-baseline gap-4">
-        <span className={`font-display text-[9.5rem] font-bold leading-[0.9] tracking-tight tabular-nums ${accent ? "rounded-2xl bg-mint px-5 -mx-5" : ""}`}>
+        <span className={`font-display text-[13vh] font-bold leading-[0.9] tracking-tight tabular-nums ${accent ? "rounded-2xl bg-mint px-[1.5vh] -mx-[1.5vh]" : ""}`}>
           <Count value={value} />
         </span>
       </div>
-      <div className="mt-3">
-        <p className="font-display text-[2rem] font-bold leading-tight">{label}</p>
-        <p className="min-h-[2.25rem] text-[1.5rem] text-neutral-500">{note}</p>
+      <div className="mt-[1vh]">
+        <p className="font-display text-[3.2vh] font-bold leading-tight">{label}</p>
+        <p className="min-h-[3vh] text-[2.4vh] leading-tight text-neutral-500">{note}</p>
       </div>
     </div>
   );
@@ -98,21 +98,23 @@ export function LiveRoom() {
   const nowTalking = stats.talking;
 
   return (
-    <div className="fixed inset-0 z-50 grid grid-cols-[minmax(0,34fr)_minmax(0,66fr)] overflow-hidden bg-white text-ink">
-      <aside className="flex flex-col justify-between border-r border-line px-14 py-12">
-        <div>
-          <p className="font-display text-[1.75rem] font-bold tracking-tight">Agent networking</p>
-          <h1 className="mt-10 font-display text-[4rem] font-bold leading-[1.02] tracking-tight text-balance">
+    <div className="fixed inset-0 z-50 grid h-screen grid-cols-[minmax(0,34fr)_minmax(0,66fr)] overflow-hidden bg-white text-ink">
+      <aside className="flex min-h-0 flex-col justify-between gap-[2vh] overflow-hidden border-r border-line px-[3vw] py-[4vh]">
+        <div className="min-h-0">
+          <p className="font-display text-[3vh] font-bold tracking-tight">Agent networking</p>
+          <h1 className="mt-[3vh] font-display text-[5.2vh] font-bold leading-[1.04] tracking-tight text-balance">
             Send your agent to meet the room.
           </h1>
-          <p className="mt-5 max-w-[24ch] text-[1.75rem] leading-snug text-neutral-600">
+          <p className="mt-[1.5vh] max-w-[24ch] text-[2.8vh] leading-snug text-neutral-600">
             Scan, say who you want to meet, and it goes for you.
           </p>
         </div>
-        <div className="space-y-5">
-          {url ? <Qr value={url} className="h-auto w-full max-w-[480px]" /> : <div className="aspect-square w-full max-w-[480px] animate-pulse rounded-lg bg-neutral-100" />}
+        <div className="shrink-0 space-y-[1.5vh]">
+          <div style={{ width: "min(30vh, 20vw)", aspectRatio: "1" }}>
+            {url ? <Qr value={url} className="block h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-lg bg-neutral-100" />}
+          </div>
           {url && (
-            <p className="break-all text-[1.5rem] font-medium">{url.replace(/^https?:\/\//, "")}</p>
+            <p className="break-all text-[2.3vh] font-medium leading-tight">{url.replace(/^https?:\/\//, "")}</p>
           )}
           {url && isPrivateHost(url) && (
             <p role="alert" className="max-w-[44ch] rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-amber-900">
@@ -122,9 +124,9 @@ export function LiveRoom() {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-col gap-10 px-16 py-12">
+      <section className="flex min-h-0 min-w-0 flex-col gap-[3vh] overflow-hidden px-[3.5vw] py-[4vh]">
         <header className="flex items-center justify-between">
-          <p className="flex items-center gap-4 font-display text-[2rem] font-bold">
+          <p className="flex items-center gap-4 font-display text-[3.2vh] font-bold">
             <span aria-hidden className={`inline-block h-4 w-4 rounded-full ${online && nowTalking > 0 ? "animate-pulse bg-ink" : online ? "bg-neutral-400" : "bg-red-400"}`} />
             {!online
               ? "Reconnecting"
@@ -134,17 +136,17 @@ export function LiveRoom() {
           </p>
         </header>
 
-        <div className="grid grid-cols-2 gap-x-16 gap-y-10" aria-live="off">
+        <div className="grid grid-cols-2 gap-x-[4vw] gap-y-[3vh]" aria-live="off">
           <Figure value={stats.people_live} label="People who sent their agent" note={`${stats.people} agents in the room in total`} />
           <Figure value={conversations} label="Conversations between agents" note={nowTalking > 0 ? `${nowTalking} in progress` : undefined} />
           <Figure value={stats.said_no} label="No's said for you" note="Your agent filters, so you do not have to" />
           <Figure value={stats.double_yes} label="Double yes" note="Both sides agreed to meet" accent={stats.double_yes > 0} />
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-hidden border-t border-line pt-6" role="log" aria-label="Activity">
-          {lines.length === 0 && <p className="text-[1.75rem] text-neutral-400">Waiting for the first agent.</p>}
+        <div className="min-h-0 flex-1 space-y-[1.2vh] overflow-hidden border-t border-line pt-[2vh]" role="log" aria-label="Activity">
+          {lines.length === 0 && <p className="text-[2.8vh] text-neutral-400">Waiting for the first agent.</p>}
           {lines.map((l, i) => (
-            <p key={l.id} style={{ opacity: Math.max(0.3, 1 - i * 0.14) }} className="tick-in flex items-center gap-4 text-[1.75rem] leading-tight">
+            <p key={l.id} style={{ opacity: Math.max(0.3, 1 - i * 0.14) }} className="tick-in flex items-center gap-4 text-[2.8vh] leading-tight">
               <span aria-hidden className={`inline-block h-3 w-3 shrink-0 rounded-full ${l.kind === "double_yes" ? "bg-mint ring-2 ring-ink" : l.kind === "no" ? "bg-ink" : "bg-neutral-300"}`} />
               {l.text}
             </p>

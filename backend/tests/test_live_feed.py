@@ -86,18 +86,32 @@ def test_a_real_run_object_feeds_the_global_hub_without_leaking(monkeypatch):
     live.unsubscribe(q)
 
 
-def test_snapshot_counts(hub):
-    for o in ("zz_a", "zz_b", "zz_c"):
-        chat(hub, "run_1", o, match=False)                   # three conversations, three no's
-    chat(hub, "run_1", "zz_d", match=True)
-    hub.double_yes()
-    turn(hub, "run_1", "zz_e")                               # one still going
-    snap = hub.snapshot()
-    assert (snap["conversations_done"], snap["said_no"], snap["double_yes"], snap["talking"]) == (4, 3, 1, 1)
-    assert {"people", "people_live", "runs_active"} <= set(snap)
-    kinds = [t["kind"] for t in snap["ticker"]]
-    assert kinds[-1] == "double_yes" and "no" in kinds
-    assert len(snap["ticker"]) <= live_mod.TICKER_KEEP
+def test_totals_come_from_the_store_and_survive_a_restart(hub, monkeypatch):
+    """Conversations, no's and double yeses are the saved totals of the event, not memory: a new hub (a deploy) shows the same."""
+    from datetime import datetime, timezone
+    from app.contracts import Conversation
+    from app.platform.models import Intro
+    for name in ("people", "results", "conversations", "intros"):
+        monkeypatch.setattr(store, name, {})
+    ids = ("zz_a", "zz_b", "zz_c", "zz_d", "zz_e")
+    for pid in ids:
+        store.people[pid] = Person(id=pid, source="dataset", display_name=pid)
+    v = Verdict(a_id="zz_a", b_id="zz_b", value_for_a=1, value_for_b=1, dealbreaker_hit=False, evidence=[], first_question="q", reasons=[])
+    store.results["zz_a"] = [MatchResult(a_id="zz_a", b_id=o, is_match=o == "zz_e", score=50, verdict=v, conversation_id="c_" + o)
+                             for o in ids[1:]]                       # three no's, one match
+    for o in ids[1:]:
+        store.conversations["c_" + o] = Conversation(id="c_" + o, a_id="zz_a", b_id=o, turns=[])
+    store.conversations["c_old"] = Conversation(id="c_old", a_id="zz_a", b_id="zz_b", turns=[])   # an older run, results since replaced
+    store.intros["i1"] = Intro(id="i1", match_id="c_zz_e", a_id="zz_a", b_id="zz_e", score=50, first_question="q", from_id="zz_a",
+                               to_id="zz_e", status="accepted", created_at=datetime.now(timezone.utc))
+    store.intros["i2"] = store.intros["i1"].model_copy(update={"id": "i2", "status": "requested"})
+    turn(hub, "run_1", "zz_x")                                       # one still going
+    for h in (hub, LiveHub()):
+        snap = h.snapshot()
+        assert (snap["conversations_done"], snap["said_no"], snap["double_yes"]) == (5, 3, 1)
+    assert hub.snapshot()["talking"] == 1
+    kinds = [t["kind"] for t in hub.snapshot()["ticker"]]
+    assert kinds == ["talk"] and len(hub.snapshot()["ticker"]) <= live_mod.TICKER_KEEP
 
 
 def test_people_counts_come_from_the_store(hub, monkeypatch):
