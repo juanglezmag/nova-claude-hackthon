@@ -57,4 +57,3 @@ python -m app.agents.redteam all --env-file .env
 | To | Ask | Where |
 |---|---|---|
 | Part 4 | Card cache fingerprint includes Part 1's card builder; hide `debrief` on `GET /conversations/{cid}` | #88 |
-| Part 4 | `on_turn` raises when a run is cancelled (test in #108 is xfail until then) | #109 |

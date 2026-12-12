@@ -11,7 +11,7 @@
 | `test_converse_deadline_...` (2) | `PART2_CONVERSE_TIMEOUT_S=10` and a virtual clock: 2 s per call gives a partial 2-turn conversation that is judged; 11 s per call (past the whole limit) leaves 1 turn, a per-candidate error |
 | `test_hung_client_is_cut_by_part_timeout_and_then_stops` | a client that really sleeps past `PART_TIMEOUT_S`: `done` arrives before the call returns, then the stale conversation makes no new call |
 | `test_abandoned_run_stops_converse_calling_the_client` | `RUN_TIMEOUT_S` passes mid-conversation: errors, `done`, and `on_turn` raising stops each converse at its next turn |
-| `test_cancel_event_stops_converse_calling_the_client` | **xfail**: see below |
+| `test_cancel_event_stops_converse_calling_the_client` | pass since #109 was fixed (was xfail) |
 
 ## Run it
 
@@ -27,4 +27,4 @@ cd backend
 
 ## Found: the `cancel` Event does not stop converse (Part 4)
 
-In `pipeline.run`, `on_turn` raises `ConversationCancelled` only when the run was abandoned or the candidate went stale. When `cancel` is set it only skips the emit, so converse keeps calling Claude until the conversation ends (12 calls instead of at most 6 in the test). Nothing passes `cancel` today (`main.py` does not), so it costs nothing yet. The fix belongs to Part 4: in `on_turn`, also raise when `cancelled()`. The xfail test turns into a pass when that lands.
+Fixed by Part 4 (#109): `on_turn` in `pipeline.run` now raises `ConversationCancelled` when `cancel` is set, so a cancelled run stops calling Claude. The test is a normal test now.
