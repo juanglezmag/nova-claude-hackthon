@@ -148,7 +148,7 @@ function Detail({ token, slug }: { token: string; slug: string }) {
     <div className="space-y-12">
       <div className="space-y-2">
         <TextLink href="/admin">All events</TextLink>
-        <h1 className="font-display text-[32px] font-bold leading-[1.05] tracking-tight sm:text-[40px]">{ev.name}</h1>
+        <h1 className="font-display text-[32px] font-semibold leading-[1.05] tracking-tight sm:text-[40px]">{ev.name}</h1>
         <p className="flex flex-wrap items-center gap-2 text-neutral-600">
           <span>{ev.id}</span>
           <Chip tone="muted">{ev.kind}</Chip>
@@ -162,7 +162,7 @@ function Detail({ token, slug }: { token: string; slug: string }) {
           <SectionTitle>Join link</SectionTitle>
           {join && <p className="break-all font-medium" data-testid="join-link">{join}</p>}
           {join && isPrivateHost(join) && (
-            <p role="alert" className="max-w-[60ch] rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p role="alert" className="max-w-[60ch] rounded-lg border border-ink/15 bg-neutral-50 p-3 text-sm text-ink">
               This address only works on this network, so phones will not open it. Set NEXT_PUBLIC_SITE_URL to the public address of the site.
             </p>
           )}
@@ -183,7 +183,7 @@ function Detail({ token, slug }: { token: string; slug: string }) {
         </div>
       </section>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ink bg-ink sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
         {(
           [
             ["Attendees", c.attendees],
@@ -194,7 +194,7 @@ function Detail({ token, slug }: { token: string; slug: string }) {
         ).map(([label, value]) => (
           <div key={label} className="bg-white px-4 py-4">
             <dt className="text-sm text-neutral-600">{label}</dt>
-            <dd className="font-display text-3xl font-bold tabular-nums">{value}</dd>
+            <dd className="font-display text-3xl font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>

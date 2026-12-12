@@ -198,7 +198,7 @@ export function IntroRecorder({
         {announce}
       </p>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="intro-title" className="font-display text-lg font-bold">
+        <h2 id="intro-title" className="font-display text-lg font-semibold">
           Add a voice or video intro
         </h2>
         <span className="text-sm text-neutral-500">Optional</span>
@@ -234,7 +234,7 @@ export function IntroRecorder({
 
       {phase === "recording" && (
         <div className="flex flex-wrap items-center gap-4">
-          <span role="timer" aria-label={`Recording, ${clock(seconds)} of ${clock(MAX_SECONDS)}`} className="flex items-center gap-2 font-display text-2xl font-bold tabular-nums">
+          <span role="timer" aria-label={`Recording, ${clock(seconds)} of ${clock(MAX_SECONDS)}`} className="flex items-center gap-2 font-display text-2xl font-semibold tabular-nums">
             <span aria-hidden className="h-3 w-3 animate-pulse rounded-full bg-red-500" />
             {clock(seconds)}
           </span>
@@ -266,7 +266,7 @@ export function IntroRecorder({
       {phase === "done" && result && (
         <div className="space-y-3">
           <p ref={doneRef} tabIndex={-1} className="flex items-center gap-2 font-medium outline-hidden">
-            <span aria-hidden className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-mint text-xs">
+            <span aria-hidden className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-cobalt text-xs text-white">
               ✓
             </span>
             Your agent has your intro

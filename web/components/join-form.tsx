@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ApiError, createProfile, getPastePrompt, pasteAgentAnswer, splitList, type CreatedProfile } from "@/lib/api";
 import { saveProfileId } from "@/lib/my-profile";
-import { ErrorBox } from "@/components/states";
-import { IntroRecorder } from "@/components/intro-recorder";
-import { Avatar, Button, ButtonLink, PageTitle } from "@/components/ui";
+import { ErrorBox, Loading } from "@/components/states";
+import { Button } from "@/components/ui";
 import { CopyButton, extractJsonObject } from "@/components/connect-agent";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -355,62 +355,10 @@ function Tags({ title, items }: { title: string; items: string[] }) {
 }
 
 function AgentBadge({ created, name }: { created: CreatedProfile; name: string }) {
-  const { profileId } = created;
-  const [card, setCard] = useState(created.card); // the intro rebuilds it
-  const [introBusy, setIntroBusy] = useState(false);
-  return (
-    <div className="mx-auto max-w-lg space-y-8">
-      <PageTitle title="One step left">
-        <p>A two-minute interview tells your agent what your CV can&rsquo;t.</p>
-      </PageTitle>
-      {!introBusy && (
-        <section className="space-y-4 rounded-2xl border border-ink bg-white p-5" aria-labelledby="interview-title">
-          <div className="space-y-1">
-            <h2 id="interview-title" className="font-display text-xl font-bold">Start with a short interview</h2>
-            <p className="text-[15px] text-neutral-600">
-              A few questions by text or voice: what you want, what you&rsquo;re good at, what you&rsquo;d say no to. Then your agent goes out.
-            </p>
-          </div>
-          <ButtonLink href={`/interview/${profileId}`} className="w-full">
-            Start the interview
-          </ButtonLink>
-        </section>
-      )}
-      <p className="text-sm font-medium text-neutral-500">Your agent so far</p>
-      {/* Shaped like an event badge: a slot at the top, a colour band, the person below. */}
-      <article className="overflow-hidden rounded-2xl border border-ink">
-        <div className="flex items-center justify-center bg-mint py-4">
-          <span aria-hidden className="h-2 w-14 rounded-full border border-ink bg-white" />
-        </div>
-        <div className="space-y-5 px-5 py-6">
-          <div className="flex items-center gap-3">
-            <Avatar name={name} you />
-            <div className="min-w-0">
-              <p className="truncate font-display text-xl font-bold leading-tight">{name}</p>
-              <p className="text-sm text-neutral-500">Represented by an agent</p>
-            </div>
-          </div>
-          {card.summary && card.summary !== name && <p className="leading-relaxed">{card.summary}</p>}
-          <Tags title="Looking for" items={card.wants} />
-          <Tags title="Offers" items={card.offers} />
-          {card.style && (
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-neutral-500">How it talks</p>
-              <p>{card.style}</p>
-            </div>
-          )}
-        </div>
-      </article>
-      <IntroRecorder pid={profileId} onCard={setCard} onBusy={setIntroBusy} />
-      {introBusy ? (
-        <Button disabled className="w-full">
-          Finish your intro first
-        </Button>
-      ) : (
-        <ButtonLink href={`/run/${profileId}`} variant="secondary" className="w-full">
-          Skip the interview and send my agent now
-        </ButtonLink>
-      )}
-    </div>
-  );
+  // The agent is made: its own screen leads with the interview (/ready/{pid}).
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(`/ready/${encodeURIComponent(created.profileId)}?name=${encodeURIComponent(name)}`);
+  }, [router, created.profileId, name]);
+  return <Loading label="Opening your agent…" />;
 }

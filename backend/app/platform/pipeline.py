@@ -294,8 +294,9 @@ def _email_brief(person_id: str, results: list[MatchResult], outside: list[dict]
     """D9 (#55): Part 1 emails the brief to a live attendee who left an address: whether it went out, or None when there
     is nobody to email. Waits EMAIL_WAIT_S at most; never raises."""
     p = store.people.get(person_id)
-    if p is None or p.source != "live" or not p.email:
+    if p is None or p.source != "live" or not p.email or tombstone.is_erased(person_id):
         return None
+    results = [r for r in results if not (tombstone.is_erased(r.a_id) or tombstone.is_erased(r.b_id))]
     try:
         brief = people.build_brief(person_id, results, store.people, outside)
         return bool(_call_part(people.send_brief, EMAIL_WAIT_S, p, brief)[0])
