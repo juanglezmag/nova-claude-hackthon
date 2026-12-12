@@ -36,7 +36,7 @@ PROMPT_PATH = Path(__file__).parent / "prompts" / "agent_card.md"
 # `extra` keys that are worth showing the model; anything else in `extra` (ids, scores) is noise.
 EXTRA_KEYS = ("p09_reto_profesional", "p10_objetivos", "p12_mayor_frustracion", "p16_horas_mes_networking",
               "p22_tema_mentoria", "p25_que_te_hace_contestar", "seniority", "sector", "area",
-              "anos_experiencia_total")
+              "anos_experiencia_total", "hobbies")
 
 
 class NovaPersonError(ValueError):
@@ -77,9 +77,20 @@ def build_with_stats(person: Person, client=None) -> tuple[AgentCard, CardStats]
         card, stats = mock_card(person), CardStats(mode="mock")
     else:
         card, stats = llm_card(person, client)
+    card = with_hobbies(card, person)
     log.info("agent_card mode=%s model=%s input_tokens=%d output_tokens=%d seconds=%.2f",
              stats.mode, stats.model, stats.input_tokens, stats.output_tokens, stats.seconds)
     return card, stats
+
+
+def with_hobbies(card: AgentCard, person: Person) -> AgentCard:
+    """BEER4 (#337): a seeded attendee's public hobbies (extra["hobbies"], fictional, committed) become the card's
+    public interests, which the beer highlights read. A card that already has interests (a live sign-up's own
+    join-form field) keeps them."""
+    hobbies = person.extra.get("hobbies") if person.source != "live" else None
+    if card.interests or not isinstance(hobbies, list):
+        return card
+    return card.model_copy(update={"interests": clean([str(h) for h in hobbies])})
 
 
 def use_mock() -> bool:
