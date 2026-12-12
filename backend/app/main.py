@@ -883,6 +883,8 @@ def _row(i: intros.Intro, pid: str) -> dict:
     row = {"id": i.id, "other_id": other, "other_name": (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee") if p else other,
            "direction": "sent" if sent else "received", "status": i.status,
            "created_at": i.created_at, "decided_at": i.decided_at}
+    if i.kind == "beer":
+        row["kind"] = i.kind
     if i.status == "accepted":
         row.update(match_id=i.match_id, headline=mcp_server.public_line(p.headline, mcp_server.MAX_TEXT) if p else None, score=i.score)
         if pid == i.a_id:
@@ -925,6 +927,41 @@ def _intro_call(fn, key: str, body: ByBody, token: str | None):
 @app.post("/matches/{mid}/request")
 def request_intro(mid: str, body: ByBody, x_edit_token: str | None = Header(None)):
     return _intro_call(intros.request, mid, body, x_edit_token)   # the match email goes out from intros._double_yes
+
+
+@app.get("/profiles/{pid}/beer")
+def beer(pid: str, x_edit_token: str | None = Header(None)):
+    from app.people.highlights import highlights
+    from app.platform.models import BeerCard
+
+    auth.require_owner(pid, x_edit_token)
+    results = intros.beer_results(pid)
+    beers = {(i.to_id if i.from_id == pid else i.from_id): i
+             for i in intros.for_person(pid) if i.kind == "beer"}
+    cards = []
+    # Conversations have no timestamp. Store iteration preserves insertion order across restarts.
+    for cid in reversed(list(store.conversations)):
+        if cid not in results:
+            continue
+        c = store.conversations[cid]
+        other = c.b_id if c.a_id == pid else c.a_id
+        person = store.people[other]
+        i = beers.get(other)
+        state = i.status if i else "none"
+        if state == "requested":
+            state = "sent" if i.from_id == pid else "received"
+        cards.append(BeerCard(
+            conversation_id=cid, person_id=other, matched=results[cid].is_match,
+            display_name=mcp_server.public_line(person.display_name, mcp_server.MAX_NAME) or "Attendee",
+            headline=mcp_server.public_line(person.headline, mcp_server.MAX_TEXT) or "",
+            highlights=highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id)),
+            cheers=state, meeting=i.meeting if i else None, intro_id=i.id if i else None))
+    return cards
+
+
+@app.post("/conversations/{cid}/cheers", dependencies=[Depends(conversation_reader)])
+def cheers(cid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.cheers, cid, body, x_edit_token)
 
 
 @app.post("/intros/{iid}/accept")

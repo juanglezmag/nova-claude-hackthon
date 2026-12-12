@@ -91,7 +91,7 @@ def find_match(match_id: str) -> MatchResult | None:
 
 
 def _pending_received(to_id: str) -> int:
-    return sum(1 for i in store.intros.values() if i.to_id == to_id and i.status == "requested")
+    return sum(1 for i in store.intros.values() if i.kind == "intro" and i.to_id == to_id and i.status == "requested")
 
 
 def _cap(to_id: str, by: str) -> int:
@@ -123,7 +123,7 @@ def request(match_id: str, by: str) -> Intro:
         raise IntroError("not_found", "Match not found.", 404)
     with _lock:
         pair = {by, to_id}
-        existing = [i for i in store.intros.values() if {i.from_id, i.to_id} == pair]
+        existing = [i for i in store.intros.values() if i.kind == "intro" and {i.from_id, i.to_id} == pair]
         for i in existing:
             if i.status == "requested" and i.from_id == to_id and i.to_id == by:
                 done = i.model_copy(update={"status": "accepted", "decided_at": _now()})
@@ -193,6 +193,8 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], nam
             raise IntroError("not_pending", f"This request is already {intro.status}.", 409)
         intro = intro.model_copy(update={"status": status, "decided_at": _now(), "answered_by": name,
                                          **(_with_email(email) if status == "accepted" else {})})
+        if intro.kind == "beer" and status == "accepted":
+            intro = intro.model_copy(update={"meeting": _bar(intro, _now())})
         store.intros[intro_id] = intro
         if status == "accepted":
             _signal_yes(by, intro.id)
@@ -237,6 +239,8 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str 
         raise IntroError("bad_time", "Pick a time from now to 60 days ahead.", 422)
     with _lock:
         intro = _accepted_for(intro_id, by)
+        if intro.kind == "beer":
+            raise IntroError("fixed_meeting", "Bar meetings cannot be rescheduled manually.", 409)
         if intro.meeting is not None and intro.meeting.status == "cancelled":    # cancelling is final (#309, captain)
             raise IntroError("cancelled", "This meeting was cancelled.", 409)
         other = intro.to_id if by == intro.from_id else intro.from_id
@@ -246,6 +250,7 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str 
         intro = intro.model_copy(update={"meeting": meeting, "answered_by": intro.answered_by or name,
                                          **_with_email(email)})
         store.intros[intro_id] = intro
+        _move_conflicting_beers(intro)
     if auto:
         _signal_yes(by, intro_id)
         _notify_match(intro_id)
@@ -377,7 +382,7 @@ def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
     """The first free place and slot from now on, never one another live meeting already holds. Caller holds _lock."""
     from app.people.meeting import spots_for, suggest_meeting
     live_ = [i for i in store.intros.values()
-             if i.id != intro.id and i.meeting is not None and i.meeting.status != "cancelled"]
+             if i.kind == "intro" and i.id != intro.id and i.meeting is not None and i.meeting.status != "cancelled"]
     stand = stand_place(intro.to_id) or stand_place(intro.from_id)
     spots = [stand] if stand else spots_for()            # a company meets you at its own stand, on the floor plan
     # #309 review (Codex): compare intervals, not start times. A meeting may start off the grid (a person typed 12:01):
@@ -403,6 +408,7 @@ def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
 def _proposed_received(pid: str) -> int:
     """Meetings waiting for `pid` to confirm, plus requests waiting for their answer (the 4-pending rule)."""
     return sum(1 for i in store.intros.values()
+               if i.kind == "intro"
                if (i.to_id == pid and i.status == "requested")
                or (pid in (i.from_id, i.to_id) and i.meeting is not None and i.meeting.status == "proposed"
                    and i.meeting.proposed_by != pid))
@@ -416,7 +422,7 @@ def _book_pair(by: str, to_id: str, new_intro) -> tuple[Intro | None, bool, bool
     # #309 review: never book for someone erased or gone (an erase can land between the run's check and this write).
     if tombstone.is_erased(by) or tombstone.is_erased(to_id) or by not in store.people or to_id not in store.people:
         return None, False, False
-    existing = [i for i in store.intros.values() if {i.from_id, i.to_id} == {by, to_id}]
+    existing = [i for i in store.intros.values() if i.kind == "intro" and {i.from_id, i.to_id} == {by, to_id}]
     if any(i.status == "declined" for i in existing):
         return None, False, False
     intro = existing[0] if existing else None
@@ -437,6 +443,7 @@ def _book_pair(by: str, to_id: str, new_intro) -> tuple[Intro | None, bool, bool
         intro = intro.model_copy(update={"meeting": meeting})
         confirmed_now = meeting.status == "confirmed"
     store.intros[intro.id] = intro
+    _move_conflicting_beers(intro)
     return intro, accepted_now, confirmed_now
 
 
@@ -595,3 +602,94 @@ def update_prep(intro_id: str, **fields) -> None:
         cur = store.intros.get(intro_id)
         if cur is not None:
             store.intros[intro_id] = cur.model_copy(update=fields)
+
+
+BAR = "Bar tras el evento"
+
+
+def _bar(intro: Intro, now: datetime) -> Meeting:
+    """Under the C10 lock. One bar per event, with a personal gap across all venues."""
+    from app.people.meeting import EVENT_TZ, MARGIN, suggest_meeting
+    slug = events.event_of(intro.from_id)
+    try:
+        end = datetime.fromisoformat(events.get(slug).event.ends)
+    except ValueError:
+        raise IntroError("no_slot", "Unknown event closing time.", 409) from None
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=EVENT_TZ)
+    local = max(now + MARGIN, end).astimezone(EVENT_TZ)
+    opening = local.replace(hour=20, minute=0, second=0, microsecond=0)
+    closing = opening.replace(hour=22)
+    taken = []
+    pair = {intro.from_id, intro.to_id}
+    for i in store.intros.values():
+        if i.id == intro.id or not i.meeting or i.meeting.status == "cancelled":
+            continue
+        if pair.intersection((i.from_id, i.to_id)):
+            gap = BOOK_SLOT * BOOK_GAP_SLOTS
+        elif i.kind == "beer" and events.event_of(i.from_id) == slug:
+            gap = BOOK_SLOT
+        else:
+            continue
+        taken.extend((BAR, at) for at in _grid_near(i.meeting.at, gap))
+    slot = suggest_meeting(intro.id, max(local, opening) - MARGIN, taken, [BAR])
+    at = datetime.fromisoformat(slot["at"])
+    if at + BOOK_SLOT > closing:
+        raise IntroError("no_slot", "No free time at the bar after the event.", 409)
+    return Meeting(at=at.astimezone(timezone.utc), place=BAR, proposed_by=intro.from_id,
+                   status="confirmed", updated_at=now, by_agents=True)
+
+
+def _move_conflicting_beers(pro: Intro) -> None:
+    """A later professional booking takes precedence, even if it starts off the grid."""
+    if not pro.meeting or pro.meeting.status == "cancelled":
+        return
+    for i in list(store.intros.values()):
+        m = i.meeting
+        if (i.kind != "beer" or not m or m.status != "confirmed"
+                or not {pro.from_id, pro.to_id}.intersection((i.from_id, i.to_id))
+                or abs(m.at - pro.meeting.at) >= BOOK_SLOT * BOOK_GAP_SLOTS):
+            continue
+        try:
+            updated = _bar(i, _now())
+        except IntroError:
+            updated = m.model_copy(update={"status": "cancelled", "updated_at": _now()})
+        store.intros[i.id] = i.model_copy(update={"meeting": updated})
+
+
+def beer_results(pid: str) -> dict[str, MatchResult]:
+    """Only judged conversations. The other participant may have initiated the run."""
+    rec = events.get(events.event_of(pid))
+    stands = set(events.stand_ids(rec))
+    out = {}
+    if pid in stands or pid not in store.people:
+        return out
+    for results in store.results.values():
+        for r in results:
+            if pid not in (r.a_id, r.b_id) or r.verdict.dealbreaker_hit:
+                continue
+            other = r.b_id if pid == r.a_id else r.a_id
+            c = store.conversations.get(r.conversation_id)
+            if (other != pid and other in store.people and other not in stands and events.same_event(pid, other)
+                    and c and {c.a_id, c.b_id} == {pid, other}
+                    and "live" in (store.people[pid].source, store.people[other].source)):
+                out[c.id] = r
+    return out
+
+
+def cheers(cid: str, by: str) -> Intro:
+    with _lock:
+        r = beer_results(by).get(cid)
+        if not r:
+            raise IntroError("not_found", "Conversation unavailable for Cheers.", 404)
+        other = r.b_id if by == r.a_id else r.a_id
+        for i in for_person(by):
+            if i.kind == "beer" and other in (i.from_id, i.to_id):
+                return accept(i.id, by) if i.status == "requested" and i.to_id == by else i
+        now = _now()
+        i = Intro(id=uuid.uuid4().hex, kind="beer", match_id=cid, a_id=r.a_id, b_id=r.b_id,
+                  score=0, first_question="", from_id=by, to_id=other, status="requested", created_at=now)
+        if _answers_alone(other, by):
+            i = i.model_copy(update={"status": "accepted", "decided_at": now, "meeting": _bar(i, now)})
+        store.intros[i.id] = i
+        return i
