@@ -25,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geist.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-10 border-b border-line bg-white pt-[env(safe-area-inset-top)]">
-          <nav aria-label="Main" className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6">
+          <nav aria-label="Main" className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-4 sm:px-6">
             <Link href="/" aria-label="Beforehand, event page" className="-ml-1 flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-1 text-[17px] font-semibold tracking-tight">
               <Logo className="h-8 w-auto" />
               <span className="hidden sm:inline">Beforehand</span>
