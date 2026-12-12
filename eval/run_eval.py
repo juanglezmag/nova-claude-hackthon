@@ -44,7 +44,7 @@ def person(row: dict) -> Person:
 def _cache_path(cache: Path, method: str, a: str, b: str) -> Path:
     model = (os.environ.get("PART3_MODEL") or "default").replace("/", "_")
     prompt = mediator.score_prompt_version()  # v2 keeps the old names, so existing caches still replay
-    suffix = "" if prompt == mediator.DEFAULT_SCORE_PROMPT else f"__score{prompt}"
+    suffix = "" if prompt == "v2" else f"__score{prompt}"  # pinned to v2, not to the default, which can change
     return cache / f"{method}__{a}__{b}__{model}{suffix}.json"
 
 
@@ -113,7 +113,8 @@ def run(pairs: list[dict], methods: list[str], cache: Path) -> dict[str, dict]:
 
 def report(results: dict[str, dict], n: int, day: str) -> str:
     lines = [f"# Eval {day}", "",
-             f"Thresholds (frozen before scoring): MATCH_THRESHOLD = {MATCH_THRESHOLD}, MIN_SIDE_VALUE = {MIN_SIDE_VALUE}.",
+             f"Thresholds: MATCH_THRESHOLD = {MATCH_THRESHOLD}, MIN_SIDE_VALUE = {MIN_SIDE_VALUE} "
+             "(changed from 65 / 3 after measuring, #154).",
              f"Model override: {os.environ.get('PART3_MODEL') or 'none (Sonnet 5.5 scorer and writer)'}. "
              f"Scorer prompt: score.{mediator.score_prompt_version()}. n = {n}.", "",
              "| method | accuracy | precision | recall | TP | FP | FN | TN | errors | FP same_area | FP random |",

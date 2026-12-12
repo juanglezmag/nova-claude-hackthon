@@ -17,7 +17,7 @@ Caveats: selection is circular for the hard negatives, `attribute` is wrong on t
 
 Cut line: hard negatives (`same_area`) go first, then `full`; dropping them changes n (the report line uses the real n).
 
-`MATCH_THRESHOLD = 65` and `MIN_SIDE_VALUE = 3` (in `app.matching`) are frozen before scoring; every method goes through `decide`, except `attribute`.
+`MATCH_THRESHOLD = 60` and `MIN_SIDE_VALUE = 2` (in `app.matching`); every method goes through `decide`, except `attribute`. They were 65 and 3, and were changed after measuring (#154): a table on the pairs that guided the change overstates the rule.
 
 ## Run
 
