@@ -276,8 +276,8 @@ n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no 
 
 ## Job fair: stands in the shortlist (#6)
 
-- `shortlist_with_stands(me, pool, k, stands=None)`: every stand of the event (`stands`; default `vault.RECRUITERS`) enters the shortlist of a candidate who is not a stand, after the hard exclusions (same employer, people who must not find out) and outside k and `MAX_RECRUITERS`. That cap now counts only recruiters who are not stands. A stand never gets other stands. `stands=()` means no stands: the old behaviour.
-- `shortlist(me, pool, k)` keeps its public signature (the platform guard checks it) and uses the default stands. Part 4 passes the event's stands by calling `shortlist_with_stands` with `EventRecord.stands`.
+- `shortlist_with_stands(me, pool, k, stands=None)`: every stand of the event (`stands`, passed by the caller; none by default) enters the shortlist of a candidate who is not a stand, after the hard exclusions (same employer, people who must not find out) and outside k and `MAX_RECRUITERS`. That cap now counts only recruiters who are not stands. A stand never gets other stands. Without stands it is the plain shortlist.
+- `shortlist(me, pool, k)` keeps its public signature (the platform guard checks it) and its behaviour: no stands, kit recruiters capped by `MAX_RECRUITERS` as before. Stands exist only when Part 4 passes the event's stands to `shortlist_with_stands`.
 - Cost: each candidate's run talks to every stand plus k others, so a fair with many stands means more conversations per run.
 - Who decides: the judge proposes, the double yes decides. Reasons shown to people are public only (the writer never sees private items, and the leak filter runs on everything that leaves). Matching candidates with stands is recruitment: under the EU AI Act that is high-risk (Annex III 4(a)); validate with an expert before using it with real candidates.
 

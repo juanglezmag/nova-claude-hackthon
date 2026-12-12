@@ -231,19 +231,19 @@ def _clamp(x: float) -> float:
 
 
 def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidate]:
-    """Public signature, unchanged: shortlist_with_stands with the default stands (vault.RECRUITERS)."""
+    """Public signature and behaviour unchanged: no stands. Job fairs call shortlist_with_stands."""
     return shortlist_with_stands(me, pool, k)
 
 
 def shortlist_with_stands(me: AgentCard, pool: list[AgentCard], k: int = 5,
-                          stands: Iterable[str] | None = None) -> list[Candidate]:
+                          stands: Iterable[str] = ()) -> list[Candidate]:
     """Pick the most promising counterparts. k grows to BIG_POOL_K for a pool over BIG_POOL.
 
-    Job fair (#6): every stand of the event (`stands`, default vault.RECRUITERS) always enters the shortlist of a
-    candidate who is not a stand, after the hard exclusions and outside k and MAX_RECRUITERS. A stand never gets other
+    Job fair (#6): every stand of the event (`stands`, passed by the caller; none by default) always enters the shortlist
+    of a candidate who is not a stand, after the hard exclusions and outside k and MAX_RECRUITERS. A stand never gets other
     stands. The k other picks: RESERVED_SLOTS deterministic kit picks, one Haiku call for the rest, at most
-    MAX_RECRUITERS recruiters among them, word overlap if the model fails. `stands=()` means no stands."""
-    stand_ids = set(vault.RECRUITERS if stands is None else stands)
+    MAX_RECRUITERS recruiters among them, word overlap if the model fails. No stands: the plain shortlist."""
+    stand_ids = set(stands)
     k = slots(k, len(pool))
     if k <= 0:
         return []

@@ -56,12 +56,11 @@ def test_a_stand_never_gets_other_stands(ask):
     assert not set(out) & set(STANDS) and "H001" in out
 
 
-def test_without_stands_nothing_changes(ask, monkeypatch):
+def test_without_stands_nothing_changes(ask):
     picks = [(f"H{i:03d}", 0.9 - i / 100, "x") for i in range(12)] + [("S1", 0.95, "x")]
     ask(picks)
     with_none = [c.person_id for c in shortlist_with_stands(card("H900"), _pool(), k=5, stands=())]
     ask(picks)
-    monkeypatch.setattr(vault, "RECRUITERS", set())  # no default stands either
     default = [c.person_id for c in shortlist(card("H900"), _pool(), k=5)]
     assert with_none == default and len(with_none) == 8 and with_none[0] == "S1"  # S1 is just another pick here
 
@@ -75,8 +74,13 @@ def test_hard_exclusions_still_apply_to_stands(ask, monkeypatch):
     assert "S2" not in ids and ids[:2] == ["S1", "S3"]
 
 
-def test_default_stands_are_the_kit_recruiters(ask):
-    ask([])
-    pool = _pool() + [card(r) for r in sorted(vault.RECRUITERS)]
-    ids = [c.person_id for c in shortlist(card("H900"), pool, k=5)]
-    assert set(vault.RECRUITERS) <= set(ids)
+def test_no_stands_by_default_and_kit_recruiters_stay_capped(ask):
+    """Only the caller makes stands: shortlist() and shortlist_with_stands() without stands put nobody on top, and the
+    kit recruiters are ordinary picks under MAX_RECRUITERS, as before #226."""
+    recruiters = sorted(vault.RECRUITERS)
+    pool = _pool() + [card(r) for r in recruiters]
+    ask([(r, 0.99, "x") for r in recruiters] + [(f"H{i:03d}", 0.5, "x") for i in range(10)])
+    plain = [c.person_id for c in shortlist(card("H900"), pool, k=5)]
+    ask([(r, 0.99, "x") for r in recruiters] + [(f"H{i:03d}", 0.5, "x") for i in range(10)])
+    assert plain == [c.person_id for c in shortlist_with_stands(card("H900"), pool, k=5)]
+    assert len(plain) == 8 and sum(p in vault.RECRUITERS for p in plain) == MAX_RECRUITERS
