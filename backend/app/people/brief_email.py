@@ -140,7 +140,7 @@ def send(person: Person, brief: Brief) -> bool:
     try:
         key = os.getenv("RESEND_API_KEY", "").strip()
         if not person.email or not key or _mocked():
-            logger.info("brief email skipped for %s (%s)", person.id,
+            logger.warning("brief email skipped for %s (%s)", person.id,
                         "no address" if not person.email else "no RESEND_API_KEY" if not key else "mock parts")
             return False
         subject, body_html, body_text = render(brief, person)
@@ -150,7 +150,7 @@ def send(person: Person, brief: Brief) -> bool:
         if r.status_code >= 300:
             logger.warning("brief email for %s refused by Resend: HTTP %s", person.id, r.status_code)
             return False
-        logger.info("brief email sent for %s (resend id %s)", person.id, (r.json() or {}).get("id", "?"))
+        logger.warning("brief email sent for %s (resend id %s)", person.id, (r.json() or {}).get("id", "?"))
         return True
     except Exception as e:      # the message of an httpx error can carry the request: log the type only
         logger.warning("brief email for %s failed: %s", getattr(person, "id", "?"), type(e).__name__)
