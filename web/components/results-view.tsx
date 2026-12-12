@@ -13,7 +13,7 @@ import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { standLogo } from "@/lib/partners";
-import { askLabel, bareQuestion, bestFitId, topMatches, valueDots } from "@/lib/brief";
+import { askLabel, bareQuestion, bestFitId, shortName, topMatches, valueDots } from "@/lib/brief";
 import { Empty, ErrorBox, Loading } from "@/components/states";
 import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { AgentFace } from "@/components/company-agent";
@@ -165,18 +165,20 @@ export function ResultsView({ pid }: { pid: string }) {
 }
 
 
-/** Five dots for a 0..5 value: cobalt for "yes", the rest quiet. Read as "4 out of 5". */
+/** Five dots for a 0..5 value: cobalt for "yes", the rest quiet. One accessible phrase: "Good for you: 4 out of 5".
+ * No number from the judge: no meter, never an empty one that reads as a bad match. */
 function ValueMeter({ label, value }: { label: string; value: number }) {
   const n = valueDots(value);
+  if (n === null) return null;
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[13px] font-medium text-neutral-500">{label}</span>
+      <span aria-hidden className="text-[13px] font-medium text-neutral-500">{label}</span>
       <span aria-hidden className="flex gap-1">
         {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} className={`h-2 w-2 rounded-full ${i < n ? "bg-cobalt" : "bg-ink/15"}`} />
+          <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < n ? "bg-cobalt" : "bg-ink/25"}`} />
         ))}
       </span>
-      <span className="sr-only">{`${n} out of 5`}</span>
+      <span className="sr-only">{`${label}: ${n} out of 5`}</span>
     </div>
   );
 }
@@ -236,7 +238,7 @@ function MatchCard({
         {/* Both sides gain: the judge's value for you and for them, so a match reads as mutual, not one-way. */}
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <ValueMeter label="Good for you" value={m.verdict.value_for_a} />
-          <ValueMeter label={`Good for ${name.split(" ")[0] || "them"}`} value={m.verdict.value_for_b} />
+          <ValueMeter label={`Good for ${shortName(name)}`} value={m.verdict.value_for_b} />
         </div>
 
         {m.verdict.reasons.length > 0 && (

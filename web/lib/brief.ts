@@ -29,14 +29,33 @@ export function topMatches<T extends { is_match: boolean; score: number }>(list:
   return { shown: all ? yes : yes.slice(0, top), total: yes.length };
 }
 
-/** The one match worth a "Best fit" badge: the first of a score-sorted list, only when it beats the next one outright
- * (a tie crowns nobody, and one match alone needs no badge). */
-export function bestFitId<T extends { conversation_id: string; score: number }>(sorted: readonly T[]): string | null {
-  if (sorted.length < 2 || sorted[0].score <= sorted[1].score) return null;
-  return sorted[0].conversation_id;
+/** How the meters name the other side: a company agent by its company ("Karumi · Engineering" -> "Karumi"), a person
+ * by the first word of their name; an id or a placeholder gives "them". */
+export function shortName(name: string | undefined | null): string {
+  const n = askName(name);
+  if (!n) return "them";
+  if (n.includes(" · ")) return n.split(" · ")[0].trim() || "them";
+  return n.split(/\s+/)[0];
 }
 
-/** A 0..5 value from the judge, clamped and rounded for a five-dot meter. */
-export function valueDots(v: number | undefined): number {
-  return Number.isFinite(v) ? Math.max(0, Math.min(5, Math.round(v as number))) : 0;
+type Ranked = { conversation_id: string; score: number; verdict?: { value_for_a: number; value_for_b: number } };
+
+/** The least of the two sides' values: what makes a match mutual. */
+function mutual(m: Ranked): number {
+  return m.verdict ? Math.min(m.verdict.value_for_a, m.verdict.value_for_b) : 0;
+}
+
+/** The one match worth a "Best fit" badge. `sorted` comes from topMatches (score, high first). The first wins when it
+ * beats the second on score, or ties on score and is better for the weaker side (the thesis: good for both). A full
+ * tie, or one match alone, crowns nobody. */
+export function bestFitId<T extends Ranked>(sorted: readonly T[]): string | null {
+  if (sorted.length < 2) return null;
+  const [a, b] = sorted;
+  const ahead = a.score > b.score || (a.score === b.score && mutual(a) > mutual(b));
+  return ahead ? a.conversation_id : null;
+}
+
+/** A 0..5 value from the judge, clamped and rounded for a five-dot meter; null when there is no number to show. */
+export function valueDots(v: number | undefined): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(5, Math.round(v))) : null;
 }
