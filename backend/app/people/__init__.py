@@ -50,6 +50,19 @@ def send_brief(person: Person, brief) -> bool:
     return send(person, brief)
 
 
+def send_match(intro) -> dict[str, str]:
+    """D10 (#170). Emails both live sides of a double yes: who, why, the meeting and a link to confirm it.
+    {person id: Resend id} for those emailed; never raises."""
+    from app.people.match_email import send_match as send
+    return send(intro)
+
+
+def notify_match(intro) -> None:
+    """D10 (#170). send_match in a background thread: the caller never waits and never sees an error."""
+    from app.people.match_email import notify_match as notify
+    notify(intro)
+
+
 def clean_email(raw: str | None) -> str:
     """The sign-up email trimmed, "" if empty. ValueError if not valid (the message never repeats it)."""
     from app.people.brief_email import clean_email as clean

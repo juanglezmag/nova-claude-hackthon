@@ -15,7 +15,7 @@ from app.matching import claude_client, vault
 log = logging.getLogger(__name__)
 PROMPTS = Path(__file__).parent / "prompts"
 SCORE_PROMPTS = {"v2": "score.v2.md", "v3": "score.v3.md"}
-DEFAULT_SCORE_PROMPT = "v2"
+DEFAULT_SCORE_PROMPT = "v3"  # v3 by default since the decide rule went to 60 / min 2 (#154); v2 with PART3_SCORE_PROMPT
 DEFAULT_QUESTION = "What are you focusing on this quarter?"
 MAX_ITEMS = 3
 

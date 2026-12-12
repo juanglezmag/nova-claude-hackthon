@@ -17,7 +17,7 @@ Caveats: selection is circular for the hard negatives, `attribute` is wrong on t
 
 Cut line: hard negatives (`same_area`) go first, then `full`; dropping them changes n (the report line uses the real n).
 
-`MATCH_THRESHOLD = 65` and `MIN_SIDE_VALUE = 3` (in `app.matching`) are frozen before scoring; every method goes through `decide`, except `attribute`.
+`MATCH_THRESHOLD = 60` and `MIN_SIDE_VALUE = 2` (in `app.matching`); every method goes through `decide`, except `attribute`. They were 65 and 3, and were changed after measuring (#154): a table on the pairs that guided the change overstates the rule.
 
 ## Run
 
@@ -29,6 +29,8 @@ PART3_MODEL=claude-haiku-5-5 PYTHONPATH=backend python eval/run_eval.py --method
 ```
 
 Options: `--pairs`, `--out` (default `eval/results`), `--cache` (default `eval/results/cache`, gitignored), `--date`. Scorer results are cached (file name includes `PART3_MODEL`; entries carry a schema marker and whether `Verdict` has `outcome`, and a mismatch is ignored), so a rerun costs nothing. Delete the cache when #48 lands or prompts change. A failed call (any exception) counts as "no", shows in the `errors` column and is never cached. Report numbers from a Sonnet 5.5 run only.
+
+Gold set (#154): `--pairs eval/gold_pairs.json` adds a gold report (mutual and one-sided positives found, false positives by trap, score histogram) for both decision rules. `--replay` reads the cache only and never calls a model. `--vault live` scores with the platform's default vault seed, cached separately. See `docs/part3/README.md`, "Gold eval".
 
 ## What is committed
 

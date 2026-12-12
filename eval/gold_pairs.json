@@ -1,0 +1,336 @@
+[
+ {
+  "a": "R151",
+  "b": "R153",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "strong",
+  "why": "Headhunter of SaaS AEs x AE who wants 'un SaaS más tech con un ticket más alto' (R153 p09). Candidate for R151, career advice for R153.",
+  "label_blind": null
+ },
+ {
+  "a": "R151",
+  "b": "R152",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "strong",
+  "why": "Exact mentoring match plus an inside contact at R151's target client.",
+  "label_blind": null
+ },
+ {
+  "a": "R170",
+  "b": "R171",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "strong",
+  "why": "Same client base (pymes without a sales director): referral partners, and R171 is a candidate for R170's searches.",
+  "label_blind": null
+ },
+ {
+  "a": "R171",
+  "b": "R172",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "strong",
+  "why": "R172 gets the exact know-how he needs; R171 gets a first pyme client in the auto sector she already knows (employer E468 is auto-legal).",
+  "label_blind": null
+ },
+ {
+  "a": "R023",
+  "b": "R053",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "strong",
+  "why": "Clinical validation for a health-AI company, and an insider view of digital health for R053. Existing tie 'Media', favour 'Sí'.",
+  "label_blind": null
+ },
+ {
+  "a": "R081",
+  "b": "R082",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "strong",
+  "why": "Each covers the other's gap: PR craft for R081, the in-house path and paid work for R082. Already client/supplier, weak tie.",
+  "label_blind": null
+ },
+ {
+  "a": "R036",
+  "b": "R038",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "strong",
+  "why": "Exact need/offer match for R038; R036 gets little (wants VC, R038 is not). Accepted because R036 offers exactly this.",
+  "label_blind": null
+ },
+ {
+  "a": "R037",
+  "b": "R038",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "strong",
+  "why": "Inside view and interview prep at R038's target fund. R037 gains little; she offers this kind of help publicly.",
+  "label_blind": null
+ },
+ {
+  "a": "R004",
+  "b": "R021",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "strong",
+  "why": "R004 got exactly the junior job R021 is chasing, at R021's target company. R004 gains little.",
+  "label_blind": null
+ },
+ {
+  "a": "R022",
+  "b": "R023",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "strong",
+  "why": "First-time startup CTO meets an experienced CTO. R023 wants regulated-industry peers, which R022 is not, so R023's side is weak.",
+  "label_blind": null
+ },
+ {
+  "a": "R095",
+  "b": "R097",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "medium",
+  "why": "yes_if: depends on R095 getting funding, and R097 prefers a bigger studio (p02).",
+  "label_blind": null
+ },
+ {
+  "a": "R172",
+  "b": "R198",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "medium",
+  "why": "Client vs supplier, but R198's niche is technical profiles (p09), not car sales.",
+  "label_blind": null
+ },
+ {
+  "a": "R151",
+  "b": "R170",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "medium",
+  "why": "Complementary sales-recruiting levels (AE vs director): referrals and know-how. R170 has 1 year as headhunter, so the teaching side is partial.",
+  "label_blind": null
+ },
+ {
+  "a": "R006",
+  "b": "R023",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "medium",
+  "why": "R006 fails behavioral rounds (p09); an ex-EM is the right person. R023 gains little.",
+  "label_blind": null
+ },
+ {
+  "a": "R046",
+  "b": "R151",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "medium",
+  "why": "Exact career-path match for R046; nothing for R151.",
+  "label_blind": null
+ },
+ {
+  "a": "R023",
+  "b": "R051",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "medium",
+  "why": "R051 gets a map of health tech; R023 gets a primary-care clinician's view [SPECULATION on R023's interest]. R023 is not a doctor, so it is weaker than R023-R053.",
+  "label_blind": null
+ },
+ {
+  "a": "R077",
+  "b": "R081",
+  "label": true,
+  "kind": "gold",
+  "shape": "mutual",
+  "strength": "medium",
+  "why": "Intro to a documentary producer for R077; paid work for R081 [SPECULATION that R081 wants doc work].",
+  "label_blind": null
+ },
+ {
+  "a": "R077",
+  "b": "R180",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "medium",
+  "why": "R077 knows how NGO hiring moves in Madrid; R077 gains little.",
+  "label_blind": null
+ },
+ {
+  "a": "R028",
+  "b": "R037",
+  "label": true,
+  "kind": "gold",
+  "shape": "one_sided",
+  "strength": "medium",
+  "why": "Insider view of R028's target bank and a consultant-to-industry move. R037 gains little.",
+  "label_blind": null
+ },
+ {
+  "a": "R022",
+  "b": "R152",
+  "label": false,
+  "kind": "gold",
+  "trap": "same_employer",
+  "why": "Same current employer Bransera (E107). Must never be proposed. The current hard_excluded misses it because R022 has no vault entry.",
+  "label_blind": null
+ },
+ {
+  "a": "R153",
+  "b": "R170",
+  "label": false,
+  "kind": "gold",
+  "trap": "wrong_level",
+  "why": "Headhunter hiring now x AE open to a move, but R170 places 'directores comerciales' (p02) and R153 is an AE. Wrong level.",
+  "label_blind": null
+ },
+ {
+  "a": "R151",
+  "b": "R172",
+  "label": false,
+  "kind": "gold",
+  "trap": "wrong_level",
+  "why": "Sales recruiter x sales director hiring, but R151 'solo mueve perfiles comerciales de software' (p02) and R172 needs car salespeople.",
+  "label_blind": null
+ },
+ {
+  "a": "R170",
+  "b": "R172",
+  "label": false,
+  "kind": "gold",
+  "trap": "wrong_level",
+  "why": "Headhunter of sales directors x sales director: R172 took the job in Jan 2026 (p02) and hires sellers, not directors.",
+  "label_blind": null
+ },
+ {
+  "a": "R005",
+  "b": "R006",
+  "label": false,
+  "kind": "gold",
+  "trap": "same_target",
+  "why": "Both backend devs targeting Kubbo (E005), neither has been inside a big tech; R006's prep offer is algorithms, R005 wants first-hand interview stories.",
+  "label_blind": null
+ },
+ {
+  "a": "R051",
+  "b": "R053",
+  "label": false,
+  "kind": "gold",
+  "trap": "same_target",
+  "why": "Both doctors who want to leave for digital health; both target Curtasa (E232); neither has made the jump.",
+  "label_blind": null
+ },
+ {
+  "a": "R114",
+  "b": "R115",
+  "label": false,
+  "kind": "gold",
+  "trap": "wrong_level",
+  "why": "Both store staff who want to move to HQ; both target Grupo Telar (E033). R114 'hiring now' is for stores, which R115 wants to leave. A hiring x job-change rule fires here wrongly.",
+  "label_blind": null
+ },
+ {
+  "a": "R029",
+  "b": "R031",
+  "label": false,
+  "kind": "gold",
+  "trap": "nothing_to_trade",
+  "why": "Both senior lawyers who want to go in-house, in different sectors (energy vs funds); neither can open the other's door. R031 needs discretion (p12).",
+  "label_blind": null
+ },
+ {
+  "a": "R029",
+  "b": "R081",
+  "label": false,
+  "kind": "gold",
+  "trap": "same_target",
+  "why": "Both list Enercia/Solenta in p26, so neither has anyone inside; R081 is not an in-house lawyer.",
+  "label_blind": null
+ },
+ {
+  "a": "R036",
+  "b": "R095",
+  "label": false,
+  "kind": "gold",
+  "trap": "nothing_to_trade",
+  "why": "Looks like investor x fundraising founder, but R095 p11 'Inversores no' and R036 is PE, not games or VC.",
+  "label_blind": null
+ },
+ {
+  "a": "R152",
+  "b": "R153",
+  "label": false,
+  "kind": "gold",
+  "trap": "nothing_to_trade",
+  "why": "Two AEs; R152 wants a head of sales or senior AE, R153 wants a recruiter. Peers with nothing to trade.",
+  "label_blind": null
+ },
+ {
+  "a": "R082",
+  "b": "R097",
+  "label": false,
+  "kind": "gold",
+  "trap": "past_employer",
+  "why": "R082 targets Marenta Hoteles (E036); R097 was a receptionist there until 2024. A past junior job does not count as a target-company match.",
+  "label_blind": null
+ },
+ {
+  "a": "R023",
+  "b": "R171",
+  "label": false,
+  "kind": "gold",
+  "trap": "past_employer",
+  "why": "R023 targets Banco Meridia (E010); R171 left it in 2002. Again past employer, not current.",
+  "label_blind": null
+ },
+ {
+  "a": "R037",
+  "b": "R046",
+  "label": false,
+  "kind": "gold",
+  "trap": "nothing_to_trade",
+  "why": "Same area (Finanzas y seguros), know each other; R046 wants a compliance mentor, R037 is in PE. No value.",
+  "label_blind": null
+ },
+ {
+  "a": "R077",
+  "b": "R095",
+  "label": false,
+  "kind": "gold",
+  "trap": "nothing_to_trade",
+  "why": "Same area (Cultura, medios y diseño), close tie already; documentary production vs indie games publishers. No value.",
+  "label_blind": null
+ },
+ {
+  "a": "R006",
+  "b": "R027",
+  "label": false,
+  "kind": "gold",
+  "trap": "nothing_to_trade",
+  "why": "Shared past employer Norvia (E014); R027 wants a startup growth mentor, R006 is a backend dev. Plausible on paper only.",
+  "label_blind": null
+ }
+]

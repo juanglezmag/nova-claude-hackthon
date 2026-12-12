@@ -8,8 +8,9 @@ from app.matching.leak import scrub
 from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist  # noqa: F401
 from app.matching.mediator import MAX_ITEMS, Score, DEFAULT_QUESTION, conservative, quotes_in_transcript, score_pair, write_pair
 
-MATCH_THRESHOLD = 65  # frozen before the eval scores anything
-MIN_SIDE_VALUE = 3  # both sides need at least this much value
+MATCH_THRESHOLD = 60  # was 65; lowered after measuring (#154): a 3/3 pair worth meeting scored 60 and was dropped
+MIN_SIDE_VALUE = 2  # was 3; a one-sided pair (4/2) can match when the giving side explicitly offers the help
+MAX_MATCHES_PER_RUN = 3  # top_matches keeps at most this many per run
 
 
 def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
@@ -55,9 +56,21 @@ def build_verdict(a_id: str, b_id: str, fields: dict, rejected: bool = False) ->
 
 
 def decide(v: Verdict, conversation_id: str) -> MatchResult:
-    """Deterministic rule: match only if both sides get value, no dealbreaker was hit and the scorer did not say "no"."""
+    """Deterministic rule: a match if the scorer did not say "no", no dealbreaker was hit, each side gets at least
+    MIN_SIDE_VALUE and (a + b) * 10 >= MATCH_THRESHOLD. Scorer v3 gives the giving side a 2 only when it explicitly
+    offers that help, so a one-sided 4/2 pair is a real offer, not a polite maybe."""
     score = round((v.value_for_a + v.value_for_b) * 10)
     # An outcome left at its default is "no opinion" (fakes, older callers); only an explicit "no" rejects.
     rejected = "outcome" in v.model_fields_set and v.outcome == "no"
     is_match = (not rejected) and (not v.dealbreaker_hit) and min(v.value_for_a, v.value_for_b) >= MIN_SIDE_VALUE and score >= MATCH_THRESHOLD
     return MatchResult(a_id=v.a_id, b_id=v.b_id, is_match=is_match, score=score, verdict=v, conversation_id=conversation_id)
+
+
+def top_matches(results: list[MatchResult], k: int = MAX_MATCHES_PER_RUN) -> list[MatchResult]:
+    """The k best matches of one run: is_match only, by score, then by the larger side's value (a 5/2 pair, where one
+    person gets exactly what they need, beats a 4/3 one). Stable: input order breaks full ties. A cap, never a quota:
+    a run with no match returns []."""
+    def key(r: MatchResult) -> tuple[int, int]:
+        return r.score, max(r.verdict.value_for_a, r.verdict.value_for_b)
+
+    return sorted((r for r in results if r.is_match), key=key, reverse=True)[:max(0, k)]
