@@ -276,3 +276,38 @@ def test_route_reason_is_short_clean_and_never_conversation_text(fair):
     team = auth.new_token(KE)
     [row] = client.get(f"/profiles/{KE}/intros", headers={"X-Edit-Token": team}).json()
     assert "route_reason" not in row and row["other_id"] == "me"
+
+
+def _stands_by_store(monkeypatch):
+    monkeypatch.setattr(intros.events, "stand_ids", lambda rec: [s for s in rec.stands if s in store.people])
+
+
+def test_one_meeting_per_company_direct_then_routed(fair, monkeypatch):
+    """#309 review (Codex): Prosper's hiring agent in one run, its routing to Engineering in another: one meeting."""
+    _stands_by_store(monkeypatch)
+    conv("c1", PH, "Hi", "We like what you built.")                       # two teams, none named: stays with PH
+    end_of_run([match(PH, "c1")])
+    conv("c2", PH, "Hi", "Prosper AI · Engineering is your team.")
+    end_of_run([match(PH, "c2")])
+    [i] = store.intros.values()
+    assert i.to_id == PH
+
+
+def test_book_a_meeting_after_a_routed_one_returns_it(fair, monkeypatch):
+    _stands_by_store(monkeypatch)
+    conv("c1", KH, "Hi", "Karumi · Engineering will take it from here.")
+    end_of_run([match(KH, "c1")])
+    [routed] = store.intros.values()
+    got = intros.book_stand(KH, "me")
+    assert got.id == routed.id and len(store.intros) == 1
+
+
+def test_a_cancelled_company_meeting_is_not_rebooked_by_a_run(fair, monkeypatch):
+    _stands_by_store(monkeypatch)
+    intros.book_stand(KH, "me")                                            # direct, with the hiring agent
+    [i] = store.intros.values()
+    intros.cancel_meeting(i.id, "me")                                      # "I can't make it"
+    conv("c1", KH, "Hi", "Karumi · Engineering will take it from here.")
+    end_of_run([match(KH, "c1")])
+    [again] = store.intros.values()
+    assert again.id == i.id and again.meeting.status == "cancelled" and again.to_id == KH

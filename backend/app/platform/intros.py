@@ -323,6 +323,23 @@ def _after_booking(by: str, intro: Intro | None, accepted_now: bool, confirmed_n
         _notify_match(intro.id)
 
 
+def _company_intro(by: str, stand_id: str) -> Intro | None:
+    """Under _lock. #309 review (Codex): `by`'s intro with any stand of `stand_id`'s company (the organiser's StandInfo),
+    direct (Book a meeting) or routed, whatever its meeting's status: a cancelled one counts, so nothing is booked on top
+    of a person's "I can't make it". None when `stand_id` is not a stand or there is no such intro."""
+    if not is_stand(stand_id):
+        return None
+    from app.platform import company_route
+    try:
+        rec = events.get(events.event_of(stand_id))
+    except Exception:
+        return None
+    company = company_route.company_of(rec, stand_id)
+    same = {s for s in events.stand_ids(rec) if company_route.company_of(rec, s) == company} | {stand_id}
+    mine = [i for i in store.intros.values() if by in (i.from_id, i.to_id) and ({i.from_id, i.to_id} - {by}) & same]
+    return min(mine, key=lambda i: i.created_at) if mine else None
+
+
 def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro | None:
     """C10: `by` ran and matched: their agents book the meeting. No request; None for a non-match, a pair from
     different events or a pair one side declined. Idempotent: a second run of the same pair returns the same intro.
@@ -344,11 +361,9 @@ def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro
                      routed_from=routed_from, route_reason=reason[:120])
 
     with _lock:
-        if routed_from:                                 # an earlier run already routed `by` from this hiring agent
-            done = next((i for i in store.intros.values()
-                         if i.routed_from == routed_from and by in (i.from_id, i.to_id)), None)
-            if done is not None:
-                return None if done.status == "declined" else done
+        prior = _company_intro(by, other)               # one meeting per person and company, direct or routed
+        if prior is not None and to_id not in (prior.from_id, prior.to_id):
+            return None if prior.status == "declined" else prior     # kept as it is, even a cancelled one
         out = _book_pair(by, to_id, new)
         intro = out[0]
         if intro is not None and routed_from and not intro.routed_from:   # the pair met before, e.g. booked at the fair
@@ -402,9 +417,11 @@ def book_stand(stand_id: str, by: str) -> Intro:
                      status="accepted", created_at=now, decided_at=now)
 
     with _lock:
-        intro, accepted_now, confirmed_now = _book_pair(by, stand_id, new)
+        prior = _company_intro(by, stand_id)            # the company already has a meeting with `by`: that one
+        target = (prior.to_id if prior.from_id == by else prior.from_id) if prior is not None else stand_id
+        intro, accepted_now, confirmed_now = _book_pair(by, target, new)
         if intro is None:
-            if any({i.from_id, i.to_id} == {by, stand_id} and i.status == "declined" for i in store.intros.values()):
+            if any({i.from_id, i.to_id} == {by, target} and i.status == "declined" for i in store.intros.values()):
                 raise IntroError("declined", "This meeting was declined.", 409)
             raise IntroError("not_found", "Stand not found.", 404)
         if intro.meeting is not None and intro.meeting.status == "cancelled":      # the student asks again: book anew
