@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countdownText, looksLikeEmail, slotLabel } from "./spot.ts";
+import { countdownText, looksLikeEmail, offerChoice, slotLabel } from "./spot.ts";
 
 test("countdown runs down to 0:00 and stays there", () => {
   const now = Date.parse("2026-12-13T10:00:00Z");
@@ -21,4 +21,10 @@ test("email check is basic: one @, a dot after it, no spaces", () => {
   assert.ok(!looksLikeEmail("ana@example"));
   assert.ok(!looksLikeEmail("ana example@x.com"));
   assert.ok(!looksLikeEmail(`${"a".repeat(120)}@x.com`));
+});
+
+test("an offer with no free slots has nothing to book", () => {
+  assert.deepEqual(offerChoice([]), { kind: "none" });
+  const slots = [{ at: "2026-12-13T11:30:00Z", place: "Stand 4 · Karumi" }];
+  assert.deepEqual(offerChoice(slots), { kind: "pick", slots });
 });

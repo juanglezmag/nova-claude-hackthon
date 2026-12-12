@@ -287,14 +287,11 @@ def claim(oid: str, by: str, at: datetime, place: str, now: datetime | None = No
         if team and intros._proposed_received(stand) >= intros._cap(stand, by):
             raise IntroError("cap_reached", "This company has too many meetings to confirm. Try again later.", 409,
                              limit=intros._cap(stand, by))
-        old = store.intros.get(o.freed_from)
         meeting = Meeting(at=at, place=place, proposed_by=by if team else stand, updated_at=now,
                           status="proposed" if team else "confirmed", by_agents=team)
         intro = Intro(id=uuid.uuid4().hex, match_id=m.conversation_id, a_id=m.a_id, b_id=m.b_id, score=m.score,
                       first_question=m.verdict.first_question, from_id=by, to_id=stand, status="accepted",
-                      created_at=now, decided_at=now, meeting=meeting,
-                      answered_by="" if team or old is None else old.answered_by,
-                      recruiter_email="" if team or old is None else old.recruiter_email)
+                      created_at=now, decided_at=now, meeting=meeting)   # no recruiter yet: whoever handles it sets answered_by/recruiter_email
         store.intros[intro.id] = intro
         store.slot_offers[oid] = o.model_copy(update={"status": "claimed"})
     intros._signal_yes(by, intro.id)                   # a no-op while the team has not confirmed (is_double_yes)
