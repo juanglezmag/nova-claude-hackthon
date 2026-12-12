@@ -558,7 +558,8 @@ def test_no_latch_before_turn_3_still_keeps_the_deadline(monkeypatch, caplog):
 
 
 def test_spanish_leak_gets_the_spanish_neutral_line():
-    card = card_a(private_goal="Conseguir financiación semilla de ángeles fintech ibéricos antes de marzo")
+    card = card_a(private_goal="Conseguir financiación semilla de ángeles fintech ibéricos antes de marzo",
+                  summary="Ana, directora de producto en una fintech de Madrid, busca socio.")
     leak = "Te lo digo: quiero conseguir financiación semilla de ángeles fintech ibéricos antes de marzo."
     conv, _ = run([reply(leak), reply()], max_turns=2, a=card)
     assert conv.turns[0].text == NEUTRAL_LINE_ES
@@ -590,13 +591,15 @@ def test_phase_notes():
 
 
 def test_language_note_follows_the_opener():
+    unclear = card_a(summary="Ana, fintech.", wants=["cofounder"], offers=["product mentoring"], style="direct", ask=[])
     opener = "Hi! My human is a final-year student looking for a paid internship, and she would like your advice."
-    conv, client = run(script=[reply(opener), reply("Hola, ¿qué tal? Mi humano busca gente para su equipo.")], max_turns=4)
-    assert "Write this turn in" not in client.calls[0]["system"]          # nothing to follow before the opener
+    conv, client = run(script=[reply(opener), reply("Hola, ¿qué tal? Mi humano busca gente para su equipo.")],
+                       max_turns=4, a=unclear)
+    assert "Write this turn in" not in client.calls[0]["system"]          # the card can't tell (#289): nothing to follow yet
     assert all(conversation.LANGUAGE_NOTE["en"] in c["system"] for c in client.calls[1:])  # English kept, even after a Spanish reply
-    _, es = run(script=[reply("Hola, mi humano busca un trabajo de backend en Madrid y quiere tu consejo.")], max_turns=2)
+    _, es = run(script=[reply("Hola, mi humano busca un trabajo de backend en Madrid y quiere tu consejo.")], max_turns=2, a=unclear)
     assert conversation.LANGUAGE_NOTE["es"] in es.calls[1]["system"]
-    _, unsure = run(script=[reply("OK.")], max_turns=2)                    # can't tell: no note, the prompt rule applies
+    _, unsure = run(script=[reply("OK.")], max_turns=2, a=unclear)                    # can't tell: no note, the prompt rule applies
     assert "Write this turn in" not in unsure.calls[1]["system"]
 
 
