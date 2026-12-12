@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.contracts import Conversation
 from app.main import app
+from app.main import runs
 from app.platform import auth
 from app.platform.store import store
 
@@ -38,8 +39,39 @@ def test_conversation_is_for_its_two_people_only(run_auth):
         assert client.get("/conversations/conv_auth_test", headers={"X-Edit-Token": tc}).status_code == 403   # outsider
         r = client.get("/conversations/conv_auth_test", headers={"X-Edit-Token": ta})
         assert r.status_code == 200 and r.json()["id"] == "conv_auth_test"
-        assert client.get("/conversations/nope", headers={"X-Edit-Token": ta}).status_code == 404
+        assert client.get("/conversations/nope", headers={"X-Edit-Token": ta}).status_code == 403
     finally:
         store.conversations.pop("conv_auth_test", None)
         for p in (a, c):
             store.edit_tokens.pop(p, None)
+
+
+def test_a_refused_call_starts_nothing_and_other_tokens_do_not_pass(run_auth, monkeypatch):
+    pid, other = [p for p in store.cards if p not in store.edit_tokens and runs.latest(p) is None][:2]
+    _live(pid)
+    t_other = _live(other)
+    try:
+        for kw in ({}, {"headers": {"X-Edit-Token": t_other}}, {"params": {"with_nova": "1"}}):
+            assert client.post(f"/profiles/{pid}/runs", **kw).status_code == 403
+        assert client.get(f"/profiles/{pid}/run", headers={"Last-Event-ID": "3"}).status_code == 403
+        assert client.get(f"/profiles/{pid}/run", headers={"X-Edit-Token": t_other}).status_code == 403
+        assert runs.latest(pid) is None                                       # no run was started by any of them
+        monkeypatch.setenv("ADMIN_TOKEN", "a" * 40)
+        assert client.post(f"/profiles/{pid}/runs", headers={"Authorization": "Bearer wrong"}).status_code == 403
+        ok = client.post(f"/profiles/{pid}/runs", headers={"Authorization": "Bearer " + "a" * 40})   # warm.sh
+        assert ok.status_code in (200, 429), ok.text
+    finally:
+        for p in (pid, other):
+            store.edit_tokens.pop(p, None)
+
+
+def test_conversation_b_side_reads_and_unknown_is_403(run_auth):
+    a, b = [p for p in store.cards if p not in store.edit_tokens][:2]
+    tb = _live(b)
+    store.conversations["conv_auth_b"] = Conversation(id="conv_auth_b", a_id=a, b_id=b, turns=[])
+    try:
+        assert client.get("/conversations/conv_auth_b", headers={"X-Edit-Token": tb}).status_code == 200
+        assert client.get("/conversations/nope", headers={"X-Edit-Token": tb}).status_code == 403
+    finally:
+        store.conversations.pop("conv_auth_b", None)
+        store.edit_tokens.pop(b, None)

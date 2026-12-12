@@ -30,7 +30,8 @@ fi
 n=0; failed=0
 for pid in $ids; do
   n=$((n + 1))
-  resp=$(curl -sS -X POST "$BASE/profiles/$pid/runs?with_nova=0")
+  # Seeded attendees have no edit token: the organiser's ADMIN_TOKEN (from the environment, never printed) starts their runs.
+  resp=$(curl -sS -X POST -H "Authorization: Bearer ${ADMIN_TOKEN:?set ADMIN_TOKEN to warm runs}" "$BASE/profiles/$pid/runs?with_nova=0")
   rid=$(printf '%s' "$resp" | field run_id)
   if [ -z "$rid" ]; then echo "FAIL $pid: no run ($resp)" >&2; failed=$((failed + 1)); continue; fi
   start=$(date +%s); status=""; errs=""; ms=""; bad=0
