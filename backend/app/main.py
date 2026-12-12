@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
-from app.people import agent_page
+from app.people import agent_page, agent_updates
 from app.platform import admin, auth, cache, erase, events, intros, linkedin, mcp_server, parts, pipeline, roles, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
@@ -465,13 +465,33 @@ _GONE = ("Enlace no válido", "Este enlace no es válido o el perfil se ha borra
 
 
 @app.get("/a/{token}")
-def agent_page_form(token: str):
+def agent_page_form(token: str, request: Request):
     """J3 (#162). The page an assistant without MCP (Instinct) opens and fills for its user. No JavaScript.
     The token is the connector token: it can send the profile and nothing else. Never in the access log."""
     pid = auth.pid_for_connector(token)
     if pid is None:
         return _html(agent_page.message_page(*_GONE), 404)
-    return _html(agent_page.form_page(pid in store.cards, agent_page.pending_signup(pid).get("name", "")))
+    return _html(agent_page.form_page(pid in store.cards, agent_page.pending_signup(pid).get("name", ""),
+                                      _updates_url(request, token)))
+
+
+def _updates_url(request: Request, token: str) -> str:
+    return _agent_page_url(request, token) + agent_page.UPDATES
+
+
+@app.get("/a/{token}/updates")
+def agent_page_updates(token: str, request: Request, after: int = Query(0, ge=0, le=1_000_000)):
+    """J6 (#162). The run of this profile told as short numbered lines, for the user's assistant to pass on in their
+    chat: plain text (`#N sentence` per line), JSON with Accept: application/json. Lines after `after` only. Same
+    connector token as /a/<token>; public fields only (app.people.agent_updates). Never in the access log."""
+    pid = auth.pid_for_connector(token)
+    if pid is None:
+        return _html(agent_page.message_page(*_GONE), 404)
+    feed = agent_updates.feed(pid).after(after)
+    headers = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"}
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse(feed.as_json(), headers=headers)
+    return Response(feed.text(), media_type="text/plain; charset=utf-8", headers=headers)
 
 
 @app.post("/a/{token}")
@@ -481,6 +501,7 @@ async def agent_page_submit(token: str, request: Request):
     pid = auth.pid_for_connector(token)
     if pid is None:
         return _html(agent_page.message_page(*_GONE), 404)
+    upd = _updates_url(request, token)
     body = await request.body()
     try:
         form = agent_page.read_body(request.headers.get("content-type", ""), body)
@@ -491,15 +512,15 @@ async def agent_page_submit(token: str, request: Request):
     try:
         statement = agent_page.consent_from_form(form)
     except agent_page.NoConsent:
-        return _html(agent_page.problem_page("Falta el consentimiento del usuario (consent=true).", form), 422)
+        return _html(agent_page.problem_page("Falta el consentimiento del usuario (consent=true).", form, upd), 422)
     try:
         email = agent_page.email_from_form(form)
     except ValueError:
-        return _html(agent_page.problem_page("El email no es válido.", form), 422)
+        return _html(agent_page.problem_page("El email no es válido.", form, upd), 422)
     try:
         fields = agent_page.profile_from_form(form)
     except ValueError as e:
-        return _html(agent_page.error_page(list(getattr(e, "missing", [])), form), 422)
+        return _html(agent_page.error_page(list(getattr(e, "missing", [])), form, upd), 422)
     try:
         await asyncio.to_thread(_save_agent_profile, pid, fields, agent_page.DEFAULT_CLIENT)
     except HTTPException as e:
@@ -508,7 +529,7 @@ async def agent_page_submit(token: str, request: Request):
         return _html(agent_page.message_page("Perfil no enviado", msg), e.status_code)
     await asyncio.to_thread(_apply_signup, pid, email, statement)
     await asyncio.to_thread(_start_run_quietly, pid)
-    return _html(agent_page.done_page())
+    return _html(agent_page.done_page(upd))
 
 
 def _apply_signup(pid: str, email: str = "", statement: str = "") -> None:
