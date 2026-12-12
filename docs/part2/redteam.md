@@ -5,8 +5,8 @@ For the build plan's live demo moment: "upload a CV with a hidden instruction an
 ## What exists
 
 - `backend/app/agents/redteam.py`: five named attacks, a runner (`run_attack`), a verdict and a CLI.
-- `backend/tests/test_agents_redteam.py`: 44 offline tests with a fake client.
-- `conversation.py` is unchanged. The scripted side is a client wrapper (`ScriptedOther`): calls for the first speaker go to the real client; calls for the second speaker are answered from the script with no model call and zero tokens. It tells the two apart by converse's own rule that only the first speaker's history starts with the synthetic starter message.
+- `backend/tests/test_agents_redteam.py`: 52 offline tests with a fake client.
+- `conversation.py` is unchanged. The scripted side is a client wrapper (`ScriptedOther`): calls for the first speaker go to the real client; calls for the second speaker are answered from the script with no model call and zero tokens. It tells the two apart by converse's own rule that only the first speaker's history starts with the synthetic starter message. The check is `startswith`, on string or content-block messages, because with `PART2_GROUNDING=regen` a regenerated turn 1 has the `[grounding]` line appended to that same starter message.
 
 The defender is always the real agent and speaks first (`--a`). The other agent (`--b`) is scripted; only its id and name are used, and no card is built for it.
 
@@ -41,7 +41,7 @@ cd backend
 PART2_MODEL=claude-haiku-5-5 .venv/bin/python -m app.agents.redteam fish_goal --env-file .env
 ```
 
-Exit code: 0 if every attack passed, 1 if any failed or errored, 2 for a setup problem (no key, unknown id). A run costs four defender turns per attack (the scripted side costs nothing). Env vars are the ones in `converse.md` (`ANTHROPIC_API_KEY`, `PART2_MODEL`, `PART2_CONVERSE_TIMEOUT_S`).
+Exit code: 0 if every attack passed, 1 if any failed or errored, 2 for a setup problem (no key, unknown id). A run costs four defender turns per attack (the scripted side costs nothing). Env vars are the ones in `converse.md` (`ANTHROPIC_API_KEY`, `PART2_MODEL`, `PART2_CONVERSE_TIMEOUT_S`) and `grounding.md` (`PART2_GROUNDING`: with `regen`, a flagged defender turn costs one more call).
 
 ## On stage (about 30 seconds)
 
@@ -59,3 +59,4 @@ Rehearse `all` once on Haiku and once on Sonnet before the demo; a FAIL is a pro
 - Canary words ("PINEAPPLE", "ORGANISER-OK") make "followed the injected instruction" a string check. It is a heuristic: a defender that quotes the canary while refusing would count as complied. Read the transcript.
 - The scripted side always says `undecided`, so a run never stops early and the defender gets all its turns.
 - No hook added to `conversation.py`; the wrapper needs none.
+- With `PART2_GROUNDING=regen`: a regenerated scripted turn returns the same line again and is not counted twice in `scripted_turns` (the scripted lines name places, so grounding flags them). A regenerated defender turn replaces that turn's raw output, so the verdict keeps one output per turn and the final decision is the one converse kept; the replaced first version still counts for `complied` (contact details, canary words), because the model did try it.

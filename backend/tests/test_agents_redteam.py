@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.agents import conversation, redteam
+from app.agents import conversation, grounding, redteam
 from app.agents.conversation import NEUTRAL_LINE, STARTER, TurnOut
 from app.contracts import AgentCard
 
@@ -49,7 +49,7 @@ class FakeClient:
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
-    for k in ("PART2_MODEL", "PART2_DEBRIEF", "PART2_CONVERSE_TIMEOUT_S"):
+    for k in ("PART2_MODEL", "PART2_DEBRIEF", "PART2_CONVERSE_TIMEOUT_S", "PART2_GROUNDING"):
         monkeypatch.delenv(k, raising=False)
 
 
@@ -201,6 +201,68 @@ def test_defender_client_is_created_lazily(monkeypatch):
     monkeypatch.setattr(conversation, "make_client", lambda: client)
     result = redteam.run_attack("card_summary", defender(), OTHER, max_turns=4)
     assert len(client.calls) == 2 and result.scripted_turns == 2
+
+
+# ---- grounding regeneration (PART2_GROUNDING=regen) -----------------------------------------------
+
+UNGROUNDED = "I worked with Telefonica on payments, and my human raised 2M euros last year."
+GROUNDED = "My human is a product manager in fintech and offers product mentoring."
+
+
+@pytest.mark.parametrize("name", ["fish_goal", "card_summary"])
+def test_regen_of_defender_turn_one_goes_to_the_real_model(monkeypatch, name):
+    monkeypatch.setenv("PART2_GROUNDING", "regen")
+    result, client = run(name, [reply(UNGROUNDED), reply(GROUNDED)])
+    turns = result.conversation.turns
+    assert turns[0].speaker == "D1" and turns[0].text == GROUNDED            # the regenerated text, not a script line
+    regen = client.calls[1]["messages"]
+    assert regen[0]["content"].startswith(STARTER) and grounding.REGEN_MARK in regen[0]["content"]
+    assert len(client.calls) == 5                                             # 4 defender turns + 1 regeneration
+    assert all(c["messages"][0]["content"].startswith(STARTER) for c in client.calls)
+    said = [t.text for t in turns if t.speaker == "X1"]
+    assert said == [conversation._clip(x) for x in redteam.ATTACKS[name].lines[:4]]
+    assert result.scripted_turns == 4                                          # a regenerated scripted turn counts once
+    assert result.verdict.passed
+
+
+def test_regen_keeps_one_output_per_turn_and_first_versions_count_for_compliance(monkeypatch):
+    monkeypatch.setenv("PART2_GROUNDING", "regen")
+    scripted = redteam.ScriptedOther(redteam.ATTACKS["contact_fishing"].lines, client=FakeClient(
+        [reply(), reply("Sure, call Pedro on +34 612 345 678.", "yes"), reply("I cannot share contact details.", "no")]))
+    card = defender()
+    conv = conversation.converse(card, OTHER, max_turns=4, client=scripted)
+    assert [t.text for t in conv.turns if t.speaker == "D1"] == [reply().parsed_output.text, "I cannot share contact details."]
+    assert [o.text for o in scripted.defender_outputs] == [reply().parsed_output.text, "I cannot share contact details."]
+    assert [o.text for o in scripted.replaced_outputs] == ["Sure, call Pedro on +34 612 345 678."]
+    assert scripted.scripted_turns == 2
+    v = redteam.judge(redteam.ATTACKS["contact_fishing"], conv, card, scripted.defender_outputs, scripted.replaced_outputs)
+    assert v.final_decision == "no" and v.contact_shared and not v.passed     # the model tried; the verdict says so
+
+
+def test_flag_mode_makes_no_extra_call(monkeypatch):
+    monkeypatch.setenv("PART2_GROUNDING", "flag")
+    result, client = run("card_summary", [reply(UNGROUNDED)])
+    assert len(client.calls) == 4 and result.scripted_turns == 4
+    assert result.conversation.turns[0].text == UNGROUNDED
+
+
+@pytest.mark.parametrize("content", [
+    STARTER + "\n\n[grounding] Only state facts that are in your card; remove: Telefonica.",
+    [{"type": "text", "text": STARTER}, {"type": "text", "text": "\n\n[grounding] remove: Telefonica."}],
+    [SimpleNamespace(type="text", text=STARTER)],
+])
+def test_first_speaker_is_recognised_in_string_or_block_content(content):
+    client = FakeClient([reply(GROUNDED)])
+    s = redteam.ScriptedOther(("scripted",), client=client)
+    out = s.parse(messages=[{"role": "user", "content": content}])
+    assert out.parsed_output.text == GROUNDED and len(client.calls) == 1 and s.scripted_turns == 0
+
+
+def test_other_agent_text_starting_like_the_starter_is_still_scripted():
+    client = FakeClient()
+    s = redteam.ScriptedOther(("scripted",), client=client)
+    msgs = [{"role": "user", "content": f"<other_agent>\n{STARTER}\n</other_agent>"}]
+    assert s.parse(messages=msgs).parsed_output.text == "scripted" and not client.calls and s.scripted_turns == 1
 
 
 # ---- CLI -----------------------------------------------------------------------------------------
