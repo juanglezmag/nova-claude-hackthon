@@ -301,6 +301,24 @@ def test_debrief_hook_off_by_default_and_on_with_flag(monkeypatch):
     assert conv.debrief == {"A1": {"interest": 4}}
 
 
+def test_debrief_tokens_from_last_usage_when_run_for_returns_only_debriefs(monkeypatch):
+    """The real app.agents.debrief returns {person_id: dict} and exposes token sums through last_usage(conv_id)."""
+    module = types.ModuleType("app.agents.debrief")
+    module.run_for = lambda conv, a, b: {"A1": {"interest": 2}, "B1": {"interest": 5}}
+    module.last_usage = lambda conv_id: (11, 5)
+    monkeypatch.setitem(sys.modules, "app.agents.debrief", module)
+    monkeypatch.setenv("PART2_DEBRIEF", "1")
+    conv, _ = run(max_turns=2)
+    assert (conv.input_tokens, conv.output_tokens) == (211, 45)
+    assert conv.debrief == {"A1": {"interest": 2}, "B1": {"interest": 5}}
+
+
+def test_real_debrief_module_has_the_hook_interface():
+    from app.agents import debrief
+    assert callable(debrief.run_for) and callable(debrief.last_usage)
+    assert "debrief" in Conversation.model_fields
+
+
 def test_debrief_failure_is_skipped(monkeypatch):
     module = types.ModuleType("app.agents.debrief")
 
