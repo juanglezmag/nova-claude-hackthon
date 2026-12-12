@@ -40,6 +40,7 @@ export interface CreateProfileInput {
   offers: string[];
   cvText?: string;
   cvFile?: File | null;
+  email?: string;
 }
 
 export interface CreatedProfile {
@@ -239,6 +240,7 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   form.append("name", input.name);
   form.append("interests", input.interests.join(", "));
   form.append("offers", input.offers.join(", "));
+  if (input.email) form.append("email", input.email);
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
   const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>("/profiles", {
