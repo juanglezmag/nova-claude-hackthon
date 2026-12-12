@@ -44,7 +44,7 @@ STUDENT_PREFIX = "JS"
 # Varied sectors, each with 2 or more people working there now (checked by tests/test_job_fair.py).
 COMPANY_IDS = ("E001", "E107", "E010", "E014", "E169", "E024", "E026", "E030")
 
-HR = "Personas y talento (RRHH)"
+HR = "RRHH y talento"
 # (pattern on the job title, department). First match wins; no match: the person's area.
 DEPARTMENTS: tuple[tuple[str, str], ...] = (
     (r"recursos humanos|rrhh|talent|recruit|selecci[oó]n", HR),
