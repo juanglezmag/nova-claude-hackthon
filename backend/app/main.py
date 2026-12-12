@@ -1,6 +1,7 @@
 """Part 4. HTTP API. Run: uvicorn app.main:app --reload"""
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from datetime import datetime
 import logging
@@ -42,6 +43,7 @@ mcp_server.hide_connector_paths()      # the connector URL holds a secret: no ac
 
 @contextlib.asynccontextmanager
 async def lifespan(_app):
+    await asyncio.to_thread(livefeed.live.seed)     # the room totals, read from the store at start (a failure is logged and retried)
     async with mcp_server.running():          # builds the MCP app fresh per startup; a failure there never stops the API
         yield
 
