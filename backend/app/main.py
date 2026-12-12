@@ -10,7 +10,7 @@ import uuid
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
@@ -20,6 +20,18 @@ from app.platform.runs import RunBusy, runs
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
+# Part 3's vault and interviews snapshot (PART3_STATE) lives next to the SQLite file unless set: one volume keeps both.
+def part3_state_path(env) -> str | None:
+    """Where Part 3's snapshot goes when PART3_STATE is unset: part3.json next to a file DB_PATH; None in memory."""
+    db = (env.get("DB_PATH") or "").strip()
+    if (env.get("PART3_STATE") or "").strip() or db in ("", ":memory:"):
+        return None
+    return os.path.join(os.path.dirname(os.path.abspath(db)), "part3.json")
+
+
+if (_p3 := part3_state_path(os.environ)):
+    os.environ["PART3_STATE"] = _p3
+
 app = FastAPI(title="Agent networking API")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Run-Id"])
@@ -264,9 +276,26 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row.update(match_id=i.match_id, headline=p.headline if p else None, score=i.score)
         if pid == i.a_id:
             row["first_question"] = i.first_question
+        row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
+        row["revealed_by_you"] = _revealed(pid, i.id)
+        row["revealed_by_them"] = _revealed(other, i.id)
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row
+
+
+def _revealed(person_id: str, intro_id: str) -> list[dict]:
+    """The secrets `person_id` chose to reveal for this intro (Part 3 vault). Only ever shown after a double yes."""
+    from app.matching import vault
+    try:
+        entry = vault.get(person_id)
+    except Exception:
+        logger.exception("vault read failed")
+        return []
+    if entry is None:
+        return []
+    own = {s.id: s for s in entry.secrets}
+    return [{"id": k, "category": own[k].category, "text": own[k].text} for k in entry.revealed.get(intro_id, []) if k in own]
 
 
 def _intro_call(fn, key: str, body: ByBody, token: str | None):
@@ -290,6 +319,49 @@ def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)
 @app.post("/intros/{iid}/decline")
 def decline_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
     return _intro_call(intros.decline, iid, body, x_edit_token)
+
+
+reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)
+
+
+class RevealBody(BaseModel):
+    by: str
+    revealed_item_ids: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.get("/profiles/{pid}/reveal-options")
+def reveal_options(pid: str, x_edit_token: str | None = Header(None)):
+    """Your own secrets, to tick which ones to reveal after a double yes. Owner only."""
+    auth.require_owner(pid, x_edit_token)
+    from app.matching import vault
+    return [{"id": s.id, "category": s.category, "text": s.text} for s in vault.reveal_options(pid)]
+
+
+@app.post("/intros/{iid}/reveal")
+def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
+    """After both said yes, each side may reveal some of their own secrets to the other (ask #102). Owner only;
+    a foreign item id is 422. Sending the list again replaces the earlier choice."""
+    auth.require_owner(body.by, x_edit_token)
+    i = store.intros.get(iid)
+    if i is None or body.by not in (i.from_id, i.to_id):
+        raise HTTPException(404, detail={"code": "not_found", "message": "No such intro for this person."})
+    if i.status != "accepted":
+        raise HTTPException(409, detail={"code": "not_accepted", "message": "Reveal only after both said yes."})
+    other = i.to_id if body.by == i.from_id else i.from_id
+    if not auth.has_owner(other):                       # seeded or simulated: accepted by its agent, no person said yes
+        raise HTTPException(409, detail={"code": "no_person", "message": "Nobody can read a reveal to this attendee."})
+    from app.matching import vault
+    ids = list(dict.fromkeys(body.revealed_item_ids))
+    if not ids and vault.get(body.by) is None:
+        reveal_log.info("reveal intro=%s by=%s to=%s items=- (no vault entry)", iid, body.by, other)
+        return _row(i, body.by)                       # nothing to reveal and no vault entry: nothing to store
+    try:
+        vault.record_reveal(body.by, iid, ids)
+    except ValueError as e:
+        reveal_log.warning("reveal refused intro=%s by=%s items=%s (%s)", iid, body.by, ",".join(ids), e)
+        raise HTTPException(422, detail={"code": "not_your_item", "message": str(e)})
+    reveal_log.info("reveal intro=%s by=%s to=%s items=%s", iid, body.by, other, ",".join(ids) or "-")
+    return _row(i, body.by)
 
 
 @app.get("/profiles/{pid}/intros")
