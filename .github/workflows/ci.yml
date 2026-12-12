@@ -27,3 +27,13 @@ jobs:
           done
           docker logs api
           exit 1
+
+  worker:
+    name: Voice worker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the worker image from the repo root
+        run: docker build -f backend/Dockerfile.worker -t worker .
+      - name: Its dependencies import
+        run: docker run --rm worker python -c "import app.main, httpx, livekit.agents, livekit.api, livekit.plugins.google; print('ok')"
