@@ -1,6 +1,7 @@
 """Part 4. HTTP API. Run: uvicorn app.main:app --reload"""
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import re
@@ -15,7 +16,7 @@ from pydantic import BaseModel, Field
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
-from app.platform import auth, cache, erase, intros, parts, pipeline, tombstone
+from app.platform import auth, cache, erase, intros, mcp_server, parts, pipeline, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -34,7 +35,19 @@ def part3_state_path(env) -> str | None:
 if (_p3 := part3_state_path(os.environ)):
     os.environ["PART3_STATE"] = _p3
 
-app = FastAPI(title="Agent networking API")
+mcp_app = mcp_server.build_app()
+mcp_server.hide_connector_paths()      # the connector URL holds a secret: no access-log line for it
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_app):
+    async with mcp_app.router.lifespan_context(mcp_app):     # the MCP session manager must run inside ours
+        yield
+
+
+app = FastAPI(title="Agent networking API", lifespan=lifespan)
+app.mount("/mcp/a/{token}", mcp_app)                         # bring-your-own-agent (E1)
+app.add_middleware(mcp_server.SlashRewrite)                  # /mcp/a/<token> without the slash, no 307
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Run-Id"])
 parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
