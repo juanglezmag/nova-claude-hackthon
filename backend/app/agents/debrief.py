@@ -70,6 +70,9 @@ _sides: OrderedDict[str, tuple[str, str]] = OrderedDict()   # conv_id -> (a_id, 
 
 
 def _remember(conv_id: str, debriefs: dict[str, dict], usage: tuple[int, int], sides: tuple[str, str]) -> None:
+    from app.platform import tombstone  # a side deleted while the debrief ran must not be written back (D7)
+    if any(tombstone.is_erased(pid) for pid in sides):
+        return
     with _lock:
         for d, value in ((_store, debriefs), (_usage, usage), (_sides, sides)):
             d[conv_id] = value

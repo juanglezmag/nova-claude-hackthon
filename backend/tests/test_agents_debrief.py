@@ -288,3 +288,14 @@ def test_forget_finds_a_conversation_where_that_persons_own_side_failed():
     assert list(dbr.run_for(CONV, A, B, client=FakeClient(behave))) == ["A"]
     assert dbr.forget("B") == 1
     assert dbr.for_conversation("conv-1") == {}
+
+
+def test_a_person_deleted_during_the_debrief_is_not_written_back():
+    from app.platform import tombstone
+    tombstone._reset()
+    try:
+        tombstone.mark("B")
+        dbr.run_for(CONV, A, B, client=FakeClient())
+        assert dbr.for_conversation("conv-1") == {} and dbr.last_usage("conv-1") == (0, 0)
+    finally:
+        tombstone._reset()
