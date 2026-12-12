@@ -8,6 +8,7 @@ A recruiter sees only candidates with a request to their company, and only publi
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import re
 import secrets
@@ -35,6 +36,11 @@ CODE_GROUPS = 3                                   # of 4 characters: about 60 bi
 WRONG_MAX, WRONG_WINDOW_S = 20, 60.0              # wrong codes per address; a right code is never refused
 WRONG_ADDRESSES = 1000                            # addresses remembered, the oldest forgotten first
 MAX_WHY = 2
+MAX_EMAIL = 120
+EMAIL_RE = re.compile(r"^[^@\s<>,;\"']+@[^@\s<>,;\"']+\.[^@\s<>,;\"']+$")
+EMAIL_CODE_TTL = timedelta(minutes=10)
+EMAIL_CODE_TRIES = 5
+EMAIL_RESEND_AFTER = timedelta(minutes=1)
 _lock = threading.RLock()
 _wrong: OrderedDict[str, deque[float]] = OrderedDict()
 _index_lock = threading.Lock()
@@ -120,7 +126,24 @@ def _count_wrong(address: str) -> bool:
     return full
 
 
-def sign_in(code: str, name: str, address: str = "") -> tuple[str, RecruiterCode, RecruiterSession]:
+def _code_hash(session_id: str, code: str) -> str:
+    return token_hash(f"{session_id}:{code}")          # salted with the session: one table of 10^6 hashes is no use
+
+
+def _new_email_code(session_id: str, s: RecruiterSession) -> tuple[RecruiterSession, str]:
+    """A fresh 6-digit code for the session's email: stored hashed, 10 minutes, 5 tries. Returns the session and the code."""
+    code = f"{secrets.randbelow(10**6):06d}"
+    return s.model_copy(update={"email_code_hash": _code_hash(session_id, code), "email_code_tries": 0,
+                                "email_code_expires": now() + EMAIL_CODE_TTL}), code
+
+
+def email_status(s: RecruiterSession) -> str:
+    return "verified" if s.email and s.email_verified else "pending" if s.email else "none"
+
+
+def sign_in(code: str, name: str, address: str = "", email: str = "") -> tuple[str, RecruiterCode, RecruiterSession]:
+    """`email` (optional, already checked): the work email to verify. The 6-digit code that proves it is mailed here
+    (people.send_login_code, after the lock is released); until it is entered no email is ever used."""
     with _lock:
         code_id = token_hash(_normal(code))
         found = store.recruiter_codes.get(code_id)
@@ -132,9 +155,14 @@ def sign_in(code: str, name: str, address: str = "") -> tuple[str, RecruiterCode
             if _expired(s):
                 store.recruiter_sessions.pop(k, None)
         token = secrets.token_urlsafe(32)
-        session = RecruiterSession(code_id=code_id, name=name, created_at=now())
+        session = RecruiterSession(code_id=code_id, name=name, created_at=now(), email=email)
+        sent = None
+        if email:
+            session, sent = _new_email_code(token_hash(token), session)
         store.recruiter_sessions[token_hash(token)] = session
-        return token, found, session
+    if sent:
+        intros.send_later("send_login_code", email, sent, found.company)
+    return token, found, session
 
 
 class Recruiter(BaseModel):
@@ -144,6 +172,8 @@ class Recruiter(BaseModel):
     company: str
     name: str
     stands: list[str]
+    email: str = ""                                  # the VERIFIED work email only (copied to the intros they handle)
+    email_status: str = "none"                       # none | pending | verified
 
 
 def current(x_recruiter_token: str | None = Header(None, max_length=200)) -> Recruiter:
@@ -153,7 +183,8 @@ def current(x_recruiter_token: str | None = Header(None, max_length=200)) -> Rec
     if s is None or code is None or events.record(code.slug) is None:
         raise HTTPException(401, detail={"code": "signed_out", "message": "Sign in again with your company code."})
     return Recruiter(session_id=sid, slug=code.slug, company=code.company, name=s.name,
-                     stands=_stands_of(code.slug, code.company))
+                     stands=_stands_of(code.slug, code.company), email_status=email_status(s),
+                     email=s.email if s.email and s.email_verified else "")
 
 
 # ---- requests -------------------------------------------------------------------------------------------------------
@@ -233,7 +264,8 @@ def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
     if i.status == "accepted":
         meet = i.meeting
         row["meeting"] = None if meet is None else {"at": meet.at, "place": meet.place, "status": meet.status,
-                                                    "proposed_by_you": meet.proposed_by == sid, "by_agents": meet.by_agents}
+                                                    "proposed_by_you": meet.proposed_by == sid, "by_agents": meet.by_agents,
+                                                    "cancelled_by_you": meet.cancelled_by == sid}
         row["shared"] = intros.revealed(other, i.id) if is_double_yes(i) else []    # what the candidate chose to show this stand after the yes
     return row
 
@@ -245,6 +277,7 @@ class LoginBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     code: str = Field(min_length=1, max_length=60)
     name: str = Field(min_length=1, max_length=200)
+    email: str | None = Field(default=None, max_length=MAX_EMAIL)       # optional: the old front sends no email
 
 
 @router.post("/recruiter/login")
@@ -252,8 +285,56 @@ def login(body: LoginBody, request: Request):
     name = mcp_server.public_line(body.name, MAX_NAME)        # candidates read it: one plain line
     if not name:
         raise HTTPException(422, detail={"code": "bad_name", "message": "Type your name."})
-    token, code, _ = sign_in(body.code, name, _address(request))
-    return {"token": token, "company": code.company, "name": name}
+    email = (body.email or "").strip().lower()
+    if email and not EMAIL_RE.match(email):
+        raise HTTPException(422, detail={"code": "bad_email", "message": "Check the work email."})
+    token, code, session = sign_in(body.code, name, _address(request), email)
+    return {"token": token, "company": code.company, "name": name, "email_status": email_status(session)}
+
+
+class VerifyBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(max_length=20)
+
+
+@router.post("/recruiter/email/verify")
+def verify_email(body: VerifyBody, r: Recruiter = Depends(current)):
+    """The 6-digit code mailed at sign-in. Wrong: 422 bad_code (5 tries per code, then 429 too_many_tries); late: 410
+    code_expired. Only a verified email is ever copied to an intro."""
+    with _lock:
+        s = store.recruiter_sessions.get(r.session_id)
+        if s is None or not s.email:
+            raise HTTPException(422, detail={"code": "no_email", "message": "No work email to verify."})
+        if s.email_verified:
+            return {"email_status": "verified"}
+        if not s.email_code_hash or s.email_code_expires is None or now() >= s.email_code_expires:
+            raise HTTPException(410, detail={"code": "code_expired", "message": "That code expired. Ask for a new one."})
+        if s.email_code_tries >= EMAIL_CODE_TRIES:
+            raise HTTPException(429, detail={"code": "too_many_tries", "message": "Too many wrong codes. Ask for a new one."})
+        typed = re.sub(r"\D", "", body.code)
+        if not hmac.compare_digest(_code_hash(r.session_id, typed), s.email_code_hash):
+            store.recruiter_sessions[r.session_id] = s.model_copy(update={"email_code_tries": s.email_code_tries + 1})
+            raise HTTPException(422, detail={"code": "bad_code", "message": "That code does not match."})
+        store.recruiter_sessions[r.session_id] = s.model_copy(update={
+            "email_verified": True, "email_code_hash": "", "email_code_expires": None, "email_code_tries": 0})
+    return {"email_status": "verified"}
+
+
+@router.post("/recruiter/email/resend", status_code=204)
+def resend_email_code(r: Recruiter = Depends(current)):
+    """A new code (the old one stops working), at most once a minute."""
+    with _lock:
+        s = store.recruiter_sessions.get(r.session_id)
+        if s is None or not s.email:
+            raise HTTPException(422, detail={"code": "no_email", "message": "No work email to verify."})
+        if s.email_verified:
+            return
+        sent_at = s.email_code_expires - EMAIL_CODE_TTL if s.email_code_expires else None
+        if sent_at is not None and now() - sent_at < EMAIL_RESEND_AFTER:
+            raise HTTPException(429, detail={"code": "too_soon", "message": "Wait a minute before asking again."})
+        s, code = _new_email_code(r.session_id, s)
+        store.recruiter_sessions[r.session_id] = s
+    intros.send_later("send_login_code", s.email, code, r.company)
 
 
 @router.post("/recruiter/logout", status_code=204)
@@ -269,7 +350,7 @@ def inbox(r: Recruiter = Depends(current)):
     all_stands = set(events.stand_ids(events.get(r.slug)))        # another company's stand is not a candidate
     talked = {b if a in r.stands else a for a, b in ix.pairs
               if (a in r.stands) != (b in r.stands) and not (a in all_stands and b in all_stands)}
-    return {"company": r.company, "name": r.name, "event": {"id": r.slug, "name": events.get(r.slug).event.name},
+    return {"company": r.company, "name": r.name, "email_status": r.email_status, "event": {"id": r.slug, "name": events.get(r.slug).event.name},
             "stands": [{"id": s, "name": _stand_name(s)} for s in r.stands],
             "candidates_talked": len(talked), "requests": [_row(i, sid, ix.matches.get(i.match_id)) for i, sid in mine]}
 
@@ -285,12 +366,12 @@ def _act(iid: str, r: Recruiter, fn) -> dict:
 
 @router.post("/recruiter/intros/{iid}/accept")
 def accept(iid: str, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.accept(iid, sid, r.name))
+    return _act(iid, r, lambda sid: intros.accept(iid, sid, name=r.name, email=r.email))
 
 
 @router.post("/recruiter/intros/{iid}/decline")
 def decline(iid: str, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.decline(iid, sid, r.name))
+    return _act(iid, r, lambda sid: intros.decline(iid, sid, name=r.name))
 
 
 class MeetingBody(BaseModel):
@@ -300,7 +381,7 @@ class MeetingBody(BaseModel):
 
 @router.post("/recruiter/intros/{iid}/meeting")
 def propose(iid: str, body: MeetingBody, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.propose_meeting(iid, sid, body.at, body.place, r.name))
+    return _act(iid, r, lambda sid: intros.propose_meeting(iid, sid, body.at, body.place, name=r.name, email=r.email))
 
 
 class ConfirmBody(BaseModel):
@@ -309,13 +390,13 @@ class ConfirmBody(BaseModel):
 
 @router.post("/recruiter/intros/{iid}/meeting/confirm")
 def confirm(iid: str, body: ConfirmBody, r: Recruiter = Depends(current)):
-    return _act(iid, r, lambda sid: intros.confirm_meeting(iid, sid, body.at, r.name))
+    return _act(iid, r, lambda sid: intros.confirm_meeting(iid, sid, body.at, name=r.name, email=r.email))
 
 
 @router.post("/recruiter/intros/{iid}/meeting/cancel")
 def cancel(iid: str, r: Recruiter = Depends(current)):
     """"We can't make it": the slot is free again and either side may propose another time."""
-    return _act(iid, r, lambda sid: intros.cancel_meeting(iid, sid))
+    return _act(iid, r, lambda sid: intros.cancel_meeting(iid, sid, email=r.email))
 
 
 # ---- organiser ------------------------------------------------------------------------------------------------------

@@ -63,6 +63,11 @@ def erase_profile(pid: str) -> dict:
         intros = [i.id for i in store.intros.values() if pid in (i.from_id, i.to_id, i.a_id, i.b_id)]
         for iid in intros:
             store.intros.pop(iid, None)
+        for oid, o in list(store.slot_offers.items()):       # meetings v2: freed places offered to them or from their stand
+            if pid in (o.candidate_id, o.stand_id):
+                store.slot_offers.pop(oid, None)
+            elif pid in o.skipped:
+                store.slot_offers[oid] = o.model_copy(update={"skipped": [x for x in o.skipped if x != pid]})
     db = store.db
     other_runs = runlog.runs.scrub(pid)                 # before run_stages goes: it finds runs by their events
     run_ids = [r["id"] for r in db.q("SELECT id FROM runs WHERE person_id=?", (pid,))]
