@@ -38,6 +38,20 @@ def _double_yes(pid: str, intro_id: str | None = None) -> None:
             karumi.prepare_soon(intro_id)             # K1: a Karumi stand's agent answers before the meeting
         except Exception:                             # never breaks the double yes it follows
             logging.getLogger(__name__).warning("karumi prep did not start", exc_info=True)
+        _notify_match(intro_id)
+
+
+def _notify_match(intro_id: str) -> None:
+    """D10: every double yes passes here (web, MCP from Claude or ChatGPT), so the match email goes out from here.
+    Part 1's people.notify_match sends in its own thread; until it exists this does nothing. Never breaks the yes."""
+    try:
+        from app import people
+        notify = getattr(people, "notify_match", None)
+        intro = store.intros.get(intro_id)
+        if callable(notify) and intro is not None:
+            notify(intro)
+    except Exception:
+        logging.getLogger(__name__).warning("match email not started for intro %s", intro_id, exc_info=True)
 
 
 def find_match(match_id: str) -> MatchResult | None:
