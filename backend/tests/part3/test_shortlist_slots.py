@@ -2,7 +2,7 @@
 import pytest
 
 from app.contracts import AgentCard
-from app.matching import claude_client
+from app.matching import claude_client, vault
 from app.platform import parts
 from tests.part3.test_shortlist import FakeAsk
 
@@ -43,7 +43,8 @@ def test_gold_attendee_positives_reach_the_judge(shortlist, monkeypatch):
     assert len(pool) > 50 and all(p in attendees for pair in GOLD_ATTENDEE_POSITIVES for p in pair)
     monkeypatch.setattr(claude_client, "ask", FakeAsk(picks=[]))
     lists = {pid: shortlist(card(pid), pool, k=5) for pid in attendees}
-    assert all(len(v) == 8 for v in lists.values())  # k grows to 8 for a pool over 50
+    # k grows to 8 for a pool over 50; the event's stands (vault.RECRUITERS by default) come on top, outside k
+    assert all(len([c for c in v if c.person_id not in vault.RECRUITERS]) == 8 for v in lists.values())
     reached = {(a, b) for a, b in GOLD_ATTENDEE_POSITIVES
                if b in [c.person_id for c in lists[a]] or a in [c.person_id for c in lists[b]]}
     assert reached >= REACHED_BY_RULES
@@ -53,14 +54,14 @@ def test_reserved_slots_survive_a_model_that_fills_every_slot(shortlist, monkeyp
     attendees, pool = _event_pool()
     others = [p for p in attendees if p not in ("R038", "R037", "R036")]
     monkeypatch.setattr(claude_client, "ask", FakeAsk(picks=[(p, 0.9, "x") for p in others[:8]]))
-    out = [c.person_id for c in shortlist(card("R038"), pool, k=5)]
+    out = [c.person_id for c in shortlist(card("R038"), pool, k=5) if c.person_id not in vault.RECRUITERS]
     assert out[:2] == ["R037", "R036"] and len(out) == 8  # target company first, then the p11/p22 topic
 
 
 def test_reserved_slots_also_used_when_the_model_fails(shortlist, monkeypatch):
     attendees, pool = _event_pool()
     monkeypatch.setattr(claude_client, "ask", FakeAsk(error=claude_client.LLMError("down")))
-    assert [c.person_id for c in shortlist(card("R021"), pool, k=5)][0] == "R004"
+    assert [c.person_id for c in shortlist(card("R021"), pool, k=5) if c.person_id not in vault.RECRUITERS][0] == "R004"
 
 
 def test_rule_score_is_symmetric_and_zero_outside_the_kit():

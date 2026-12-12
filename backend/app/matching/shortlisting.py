@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -16,6 +17,7 @@ log = logging.getLogger(__name__)
 
 PROMPT_PATH = Path(__file__).parent / "prompts" / "shortlist.v1.md"
 GENERIC_WHY = "Shared professional interests"
+STAND_WHY = "A stand at this event"
 MAX_RECRUITERS = 2
 MAX_WHY = 160
 MAX_FIELD = 500
@@ -229,9 +231,32 @@ def _clamp(x: float) -> float:
 
 
 def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidate]:
-    """Pick the k most promising counterparts: hard exclusions, RESERVED_SLOTS deterministic kit picks, one Haiku call
-    for the rest, at most 2 recruiters. k grows to BIG_POOL_K for a pool over BIG_POOL. Falls back to word overlap."""
+    """Public signature, unchanged: shortlist_with_stands with the default stands (vault.RECRUITERS)."""
+    return shortlist_with_stands(me, pool, k)
+
+
+def shortlist_with_stands(me: AgentCard, pool: list[AgentCard], k: int = 5,
+                          stands: Iterable[str] | None = None) -> list[Candidate]:
+    """Pick the most promising counterparts. k grows to BIG_POOL_K for a pool over BIG_POOL.
+
+    Job fair (#6): every stand of the event (`stands`, default vault.RECRUITERS) always enters the shortlist of a
+    candidate who is not a stand, after the hard exclusions and outside k and MAX_RECRUITERS. A stand never gets other
+    stands. The k other picks: RESERVED_SLOTS deterministic kit picks, one Haiku call for the rest, at most
+    MAX_RECRUITERS recruiters among them, word overlap if the model fails. `stands=()` means no stands."""
+    stand_ids = set(vault.RECRUITERS if stands is None else stands)
     k = slots(k, len(pool))
+    if k <= 0:
+        return []
+    others = [c for c in pool if c.person_id not in stand_ids]
+    if me.person_id in stand_ids or not stand_ids:
+        return _ranked(me, others, k)
+    fixed = [Candidate(person_id=c.person_id, prefilter_score=1.0, why=STAND_WHY)
+             for c in _eligible(me, pool) if c.person_id in stand_ids]
+    return fixed + _ranked(me, others, k)
+
+
+def _ranked(me: AgentCard, pool: list[AgentCard], k: int) -> list[Candidate]:
+    """The k ranked picks from pool (no stands in it): reserved kit picks, Haiku, heuristic top-up, recruiter cap."""
     eligible = _eligible(me, pool)
     if not eligible or k <= 0:
         return []

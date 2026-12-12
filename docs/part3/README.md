@@ -274,6 +274,13 @@ n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no 
   Add `PART3_SCORE_PROMPT=v2` or `v3` to compare prompts; each prompt and each vault variant has its own cache files.
 - Result: not measured (no key). When shown, say that n is small (35), that the labels are one person's, and that the threshold was changed after measuring.
 
+## Job fair: stands in the shortlist (#6)
+
+- `shortlist_with_stands(me, pool, k, stands=None)`: every stand of the event (`stands`; default `vault.RECRUITERS`) enters the shortlist of a candidate who is not a stand, after the hard exclusions (same employer, people who must not find out) and outside k and `MAX_RECRUITERS`. That cap now counts only recruiters who are not stands. A stand never gets other stands. `stands=()` means no stands: the old behaviour.
+- `shortlist(me, pool, k)` keeps its public signature (the platform guard checks it) and uses the default stands. Part 4 passes the event's stands by calling `shortlist_with_stands` with `EventRecord.stands`.
+- Cost: each candidate's run talks to every stand plus k others, so a fair with many stands means more conversations per run.
+- Who decides: the judge proposes, the double yes decides. Reasons shown to people are public only (the writer never sees private items, and the leak filter runs on everything that leaves). Matching candidates with stands is recruitment: under the EU AI Act that is high-risk (Annex III 4(a)); validate with an expert before using it with real candidates.
+
 ## Pending for Álvaro (needs keys or accounts)
 
 If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
