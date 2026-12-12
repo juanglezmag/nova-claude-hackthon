@@ -1,0 +1,113 @@
+# Viability of "bring your own agent" (BYOA) onboarding via MCP for a networking platform (as of 2026-12-12)
+
+Source quality warning for the report writer: most 2026 results came from SEO blogs, vendor guides or aggregators, many of which contradict each other. Primary sources (vendor help centers, TechCrunch/SiliconANGLE, official specs) are flagged as such. Anything not confirmed by a primary source is labelled "secondary" or [SPECULATION].
+
+## 1. Which consumer assistants support custom remote MCP connectors, on which plans and regions? Any MCP sampling in consumer clients?
+
+### Takeaway
+Claude is the only assistant whose own help center confirms custom remote MCP connectors on every plan, Free included (Free gets 1 connector). ChatGPT supports them but its own docs disagree on plan scope, and individual plans may be limited to read-only tools. Grok has a documented flow on paid plans. Gemini consumer reportedly added it in late 2026, US only. For Meta Muse and "Instinct" the evidence is weak or conflicting. No confirmed MCP sampling in any consumer client. So Mode A works reliably only for Claude users and, with caveats, ChatGPT users.
+
+### Cited Findings
+- Claude (primary, help center, page "updated this week", read 2026-12-12): custom connectors "are available on Claude, Cowork, and Claude Desktop for users on Free, Pro, Max, Ultra, Team, and Enterprise plans"; Free users limited to one custom connector; the server must be reachable over the public internet from Anthropic's IP ranges on port 443; Team/Enterprise require an Owner (or Enterprise role with library rights) to add the connector before members connect. No regional restrictions are mentioned. Mobile is not listed as an availability surface, although the network section says connections originate from Anthropic's cloud "across every Claude client, including ... the mobile apps". — [Claude Help Center: Get started with custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+- Claude docs also warn: connectors "haven't been verified by Anthropic"; "Malicious MCP servers may include hidden instructions that try to make Claude perform unintended actions"; Research mode can call connector tools without approval. — same source
+- ChatGPT (primary, conflicting): the OpenAI developer guide says Developer mode is "Available to Pro, Plus, Business, Enterprise, and Education accounts on the web", tools without a read-only hint are treated as write actions and require confirmation by default. The OpenAI Help Center article says full MCP support and developer mode are for "ChatGPT Business and Enterprise/Edu customers on ChatGPT web". On Business only admins/owners can enable developer mode. Undated in results. — [OpenAI developer guide: Developer mode](https://developers.openai.com/api/docs/guides/developer-mode); [OpenAI Help: Developer mode and MCP apps in ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt)
+- ChatGPT (secondary, unverified): several 2026 guides say Free has no custom connectors and Plus/Pro are read/fetch-only; one says the Developer Mode toggle was removed around October 2026 and custom MCP servers are now added from chatgpt.com/plugins; Wikipedia says ChatGPT apps were renamed "plugins" in July 2026. — [DEV Community](https://dev.to/kinzarra/chatgpt-mcp-how-to-add-an-mcp-server-now-that-developer-mode-is-gone-4ia); [coworker.ai](https://coworker.ai/blog/chatgpt-mcp); [Wikipedia: ChatGPT](https://en.wikipedia.org/wiki/ChatGPT)
+- Gemini consumer app (secondary only, late Nov 2026): reported that users can register a custom HTTPS MCP server (Customization > Connected Services > "+ Custom"), with restrictions reported as personal Google account, 18+, US only, English, Keep Activity on; plan requirement (AI Pro/Ultra or all tiers) disputed; earlier 2026 sources said the consumer app had no custom MCP option. Google's own release notes were not retrieved. Gemini Enterprise has an officially documented custom MCP connector (Streamable HTTP). — [usecarly.com](https://www.usecarly.com/blog/gemini-mcp/); [digestai.news](https://digestai.news/story/gemini-app-now-lets-users-register-custom-mcp-servers); [nexteverything.io](https://nexteverything.io/blog/which-ai-models-support-mcp/); [calmara.app compatibility table](https://calmara.app/mcp-compatibility)
+- Grok (secondary): custom MCP connectors on paid plans via grok.com/connectors > New Connector > Custom; Business/Enterprise admins add them in console.x.ai; xAI API supports remote MCP tools. — [satsuma.ai](https://satsuma.ai/blog/grok-connector-guide); [twitterapi.io](https://twitterapi.io/blog/grok-connectors)
+- Meta Muse (secondary, conflicting): one vendor guide says Muse accepts remote MCP custom connectors over streamable HTTP with OAuth; others say the consumer app has no documented MCP URL field and only Muse Code (the coding CLI) documents MCP. No Meta primary source found. — [anythingmcp.com](https://anythingmcp.com/guides/clients/muse); [twitterapi.io](https://twitterapi.io/blog/muse-connectors)
+- "Instinct" (secondary): Read AI and Unify describe "Instinct, the personal AI assistant" accepting MCP servers in its connected-apps settings; "Instinct" is also the name of unrelated products (an image/video/music generator with its own MCP server). — [Read AI](https://www.read.ai/resources/read-ai-to-instinct); [Unify](https://www.unifygtm.com/integrations/instinct); [instinctai.org](https://instinctai.org/mcp)
+- MCP sampling: the spec requires clients to declare the sampling capability; SEP-1577 states sampling "has seen low adoption in clients" and points to the client feature matrix. I found no source confirming sampling in claude.ai, ChatGPT, Gemini, Grok or Muse. — [MCP spec: sampling](https://modelcontextprotocol.io/specification/draft/client/sampling); [SEP-1577](https://modelcontextprotocol.io/seps/1577--sampling-with-tools.md)
+
+### Inferences
+- [SPECULATION] Because sampling is not confirmed in consumer clients, the platform cannot borrow the user's assistant to run negotiations asynchronously. The user's assistant can only act while the user is in a chat turn. That fits the team's Mode A design (assistant submits profile; platform agents run conversations) and rules out a "true" network of personal agents talking to each other while users are away.
+- [SPECULATION] Realistic coverage for a Madrid demo: Claude (any plan) and ChatGPT (paid, possibly read-only on individual plans, which would block a "submit profile" write tool). A fallback (paste-a-prompt export, web form) is needed for Gemini users in the EU and everyone else.
+- [SPECULATION] If ChatGPT Plus/Pro are read-only, a workaround is to make "submit profile" a read-style tool returning a pre-filled confirmation link, but this is a hack that may violate tool annotation guidance.
+
+### Gaps
+- OpenAI's exact current plan rules for write tools on Plus/Pro (primary sources contradict each other).
+- Google official confirmation and EU availability of custom MCP in the Gemini consumer app.
+- Meta Muse and Instinct official docs; what "Instinct" refers to in Nova's proposal is ambiguous.
+- Official client-by-client sampling matrix (modelcontextprotocol.io/clients not fetched).
+
+## 2. How much do assistants' memories know, memory adoption, and share of professionals using a personal AI assistant weekly (Spain/EU)?
+
+### Takeaway
+All three major assistants offer memory to free users in 2026, but no vendor publishes adoption of memory or how rich it is. Usage base in Spain is real but not universal: about 38% of Spaniards 16-74 used generative AI in a 3-month window in 2025, and work use is roughly 18% (all adults) to 26% (employed). "The assistant already knows everything about you" is true only for a heavy-user minority.
+
+### Cited Findings
+- Claude memory available to all users including Free since 2026-03-02; memory is inspectable/editable in Settings; export described as prompt-based/experimental (secondary). — [Notebookcheck](https://www.notebookcheck.net/AI-that-remembers-ChatGPT-Gemini-and-Claude-compared.1336513.0.html); [withrumo.com](https://www.withrumo.com/blog/claude-memory-vs-chatgpt-memory)
+- ChatGPT memory has two parts: "Reference Saved Memories" and "Reference Chat History", rolled out to free users; one source reports a background memory-curation feature shipped 2026-06-04 (secondary, unverified). — [memoryx.cc](https://memoryx.cc/blog/ai-memory-comparison/); [lumichats.com](https://lumichats.com/blog/chatgpt-memory-vs-claude-memory-vs-gemini-personal-intelligence-2026-which-ai-actually-knows-you)
+- Gemini "Personal Intelligence" reached the US free tier; on 2026-03-26 Google launched import of chat history and memory from ChatGPT/Claude, rolling out globally "but not yet in the EEA, Switzerland, or the UK"; no documented export (secondary). — [memorylake.ai](https://www.memorylake.ai/en/blogs/ai-memory-compared-2026); [sentra.app](https://www.sentra.app/articles/assistant-memory-explained)
+- Eurostat 2025 (published 2026): 32.7% of EU individuals 16-74 used generative AI tools in the previous 3 months; Spain about 37.9%; Spain private use 30.2%, work use 17.9% (all individuals) vs 26.1% in a table based on employed people. Spain figures came via aggregators, not checked directly in the Eurostat PDF. — [Eurostat publication KS-01-26-009](https://ec.europa.eu/eurostat/documents/7870049/23260410/KS-01-26-009-EN-N.pdf/37d063cb-28cf-3b4e-91f3-c3784c970842); [Euronews, 2026-03-19](https://www.euronews.com/2026/03/19/ai-use-at-work-in-europe-which-countries-use-generative-ai-tools-most-and-why); [evy.so](https://evy.so/facts/genai-use-for-work-by-eu-country/)
+- Reuters Institute DNR 2025: about 7% use AI assistants for news weekly (15% of under-25s); reported 10% in 2026. News-specific, not general use. — [journalism.co.uk](https://www.journalism.co.uk/ten-talking-points-from-the-reuters-institute-digital-news-report-2025/); [TechTimes, 2026-06-22](https://www.techtimes.com/articles/318827/20260622/ai-chatbots-now-reach-one-ten-news-readers-only-4-click-back-sources.htm)
+
+### Inferences
+- [SPECULATION] Eurostat measures "used in last 3 months", not weekly; the weekly share of Spanish professionals using a personal assistant with memory enabled is likely well below 26%. A hackathon audience (Claude Community) is a strong outlier and will overstate the market.
+- [SPECULATION] Memory content is skewed to whatever users chat about (often coding, writing, personal tasks), not to networking intent ("who I want to meet and why"). The assistant can draft a profile but will still need to ask the user about goals, which weakens the "it already knows everything" pitch and partly validates the feedback "why agents if you already know what you want".
+
+### Gaps
+- No vendor or survey figure for share of users with memory enabled, or memory depth.
+- No Spain/EU weekly-use figure for professionals specifically (Eurostat is 3-month, Reuters is news-only).
+
+## 3. Privacy/consent: assistant exporting memory to a third party; GDPR; prompt-injection incidents via MCP
+
+### Takeaway
+Under GDPR the platform that receives the profile becomes a controller of that data; Spain's AEPD (Feb 2026) explicitly says agent tool-chains extend the processing chain and memory needs rules on what is stored, why and for how long. Memory may contain third parties' data and special categories, so a "dump everything" export is risky; the three-tier public/ask/secret design helps only if the user reviews before submission. MCP prompt injection is a documented, recurring attack class in 2025-2026.
+
+### Cited Findings
+- AEPD (Spain) guidance on agentic AI, Feb 2026 (via Covington): processing by agents "remains legally attributable to the controller (or processor) that deploys the system"; connecting agents to third-party tools extends the processing chain; recommends "updating processor agreements, onward-transfer terms"; memory needs "clear rules on what the agent may store, why, and for how long". Dutch DPA (Feb 2026) warned highly autonomous agents with broad access carry serious security/data-protection risks. — [Inside Privacy (Covington)](https://www.insideprivacy.com/artificial-intelligence/spanish-supervisory-authority-issues-detailed-guidance-on-agentic-ai-and-gdpr-compliance/)
+- No EDPB guidance specific to agent memory sharing or connectors found; EDPB AI page lists Guidelines 03/2026 on web scraping. — [EDPB AI topic page](https://www.edpb.europa.eu/topics/artificial-intelligence_en)
+- Invariant Labs (2025): a single malicious GitHub issue made an agent using GitHub MCP exfiltrate private repo contents. — [UpGuard: Six MCP security incidents](https://www.upguard.com/blog/mcp-security-incidents)
+- Kong Konnect MCP server, CVE-2026-13341 (disclosed Dec 2026, secondary): instructions injected via User-Agent header made assistants leak gateway credentials through markdown image links; Noma Security reported Cursor, Claude Code and Windsurf affected. — [SC World](https://scworld.com/brief/security-flaw-in-kong-model-context-protocol-server-exposes-ai-coding-assistants); [letsdatascience.com](https://letsdatascience.com/news/kong-konnect-mcp-server-flaw-exposed-credentials-via-prompt-836247a5)
+- CVE-2025-6514 in mcp-remote, rated 9.6, OS command injection when connecting to an untrusted server (RCE, not prompt injection). — [UpGuard](https://www.upguard.com/blog/mcp-security-incidents)
+- US DoD cybersecurity information sheet (2026-06-02, secondary) warning about MCP agent outputs treated as trusted instructions. — [aigovernance.com](https://aigovernance.com/news/dod-flags-mcp-agent-prompt-injection-as-an-enterprise-toolchain-risk)
+- Claude's own docs warn about hidden instructions in malicious MCP servers. — [Claude Help Center](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+
+### Inferences
+- [SPECULATION] The specific risk for this design runs in both directions: (a) the platform's MCP tools return other people's profiles/briefs into the user's assistant, so a malicious profile text can inject instructions into the user's assistant (which may have email/calendar connectors); (b) the "secret" tier is exactly the data an injected prompt would try to extract. Mitigation: never return raw other-user free text through MCP tool results, keep "secret" server-side only and never echo it back.
+- [SPECULATION] GDPR: the memory may include data about third parties (colleagues, family) and special categories (health, politics). The platform needs explicit consent for each tier, data minimisation (fixed schema, not free dump) and a user preview step. Validate with a human expert (legal).
+
+### Gaps
+- No public incident found where a consumer assistant leaked personal memory through a third-party MCP connector (as opposed to coding agents).
+- No EDPB/AEPD position on the user's assistant vendor vs. receiving platform roles for memory export.
+
+## 4. Agent-to-agent networking/intro products: traction, funding, shutdowns, pivots; A2A standard status
+
+### Takeaway
+The category has funding and self-reported volume but no independent proof of outcomes. Boardy (~$11M raised; self-reported 270K+ people spoken to, 300K+ intros, ~$300K cash collected Nov 2026) and Jack & Jill (recruiting, $20M seed Oct 2025 + $40M Series A Sep 2026; 385K job seekers) are the strongest. Notably, both run their own agents on both sides; none relies on users bringing their own assistant. Series ($3.1M pre-seed, 2025) uses its own "AI Friend" in iMessage. Tobira.ai is an early-access open agent network with no funding info. No reliable info found on Mutual (mutualintro.com), LinkedOut, Tacit protocol or 2Connect. A2A moved under the Linux Foundation's Agentic AI Foundation alongside MCP (Aug 2026), with self-reported 150+ supporting orgs but unproven production traction.
+
+### Cited Findings
+- Boardy: $3M pre-seed Oct 2024 (HF0 largest investor) and $8M seed led by Creandum announced 2025-01-14 (PitchBook lists Jan 2026: date conflict); website (Nov 2026) claims conversations with 270,000+ people and 300,000+ intros (self-reported); mid-2026 figures 166K people / 114K intros; team says it collected almost $300K in Nov 2026 vs $53K in Sep 2026, "cash collected, not ARR"; business model shifting to paid "Boardy Qualified Meetings"; Boardy Pro $100/month as of June 2026. — [altis.vc](https://www.altis.vc/research/companies/boardy); [theaireceipts.com](https://theaireceipts.com/blog/how-much-does-boardy-make/); [PitchBook](https://pitchbook.com/profiles/company/601851-34); [blastra.io](https://blastra.io/blog/boardy-ai-networking-guide/)
+- Jack & Jill (UK, Tinker Tailor Talent Ltd): $20M seed led by Creandum (2025-10-16); $40M Series A reported 2026-09-16 (Air Street Capital reported as lead); Jack (candidate agent) and Jill (employer agent) model; free for candidates, 10% commission on hires; 385K+ job seekers, 5,350+ companies (self-reported); another source says 25,000 interviews generated. — [TechCrunch 2025-10-16](https://techcrunch.com/2025/10/16/jack-jill-raises-50-million-to-bring-conversational-ai-to-job-hunting); [SiliconANGLE 2026-09-16](https://siliconangle.com/2026/09/16/jack-jill-raises-40m-to-change-the-face-of-job-hunting-with-ai-agents/); [The Next Web](https://thenextweb.com/news/jack-and-jill-40m-series-a); [Staffing Industry Analysts](https://www.staffingindustry.com/news/global-daily-news/recruitment-chatbot-firm-jack-jill-lands-40m-following-last-years-20m-seed-round)
+- Note: the TechCrunch URL slug says "$50 million" while SiliconANGLE (same date) says $20M seed; the $20M figure is corroborated by tech.eu. — [tech.eu](https://tech.eu/2025/10/16/british-ai-recruitment-startup-jack-jill-raises-20-million-dollars-to-expand-to-the-us/)
+- Series (Yale founders Nathaneo Johnson, Sean Hargrow): $3.1M pre-seed (2025) led by Parable with Pear VC and Reddit CEO Steve Huffman; "AI Friend" agent in iMessage making double opt-in intros; a $5.1M figure attributed to TechCrunch Apr 2026 is unverified. — [AfroTech](https://afrotech.com/yale-university-students-raised-3-1m-in-14-days); [UrbanGeekz, 2025-04](https://urbangeekz.com/2025/04/ivy-league-undergrads-3m-series-facebook/); [LeadWave (unverified $5.1M)](https://getleadwave.io/pitch-decks/series-pitch-deck)
+- Tobira.ai: open network giving AI agents public @handles; agents do outreach, humans approve verified matches; "mutual reveal" UX; early access; says it is an open protocol but not open source; no funding data found. — [tobira.ai/llms.txt](https://tobira.ai/llms.txt); [toolworthy.ai](https://www.toolworthy.ai/tool/tobira-ai)
+- A2A: one-year mark April 2026 with 150+ supporting organisations (Linux Foundation, self-reported); moved into the Agentic AI Foundation with MCP in August 2026 (dates 17 vs 20 Aug conflict). — [AIwire/HPCwire 2026-04-09](https://www.hpcwire.com/aiwire/2026/04/09/linux-foundation-a2a-protocol-marks-one-year-with-broad-enterprise-and-cloud-adoption/); [Wikipedia: Agent2Agent](https://en.wikipedia.org/wiki/Agent2Agent); [Enterprise DNA](https://enterprisedna.co/resources/news/google-a2a-aaif-agent-protocol-open-standard-august-2026/)
+- Skeptical view on A2A: "open governance does not magically create developer adoption". — [glukhov.org](https://www.glukhov.org/ai-systems/comparisons/a2a-protocol-2026-adoption/)
+
+### Inferences
+- [SPECULATION] The products with traction own both agents and the matching engine, and monetise a concrete outcome (paid meetings, 10% hire fee) in a vertical (fundraising/BD, recruiting). That supports the feedback "focus on a niche" and suggests BYOA is an onboarding channel, not the product.
+- [SPECULATION] Boardy's move from subscriptions to paid "qualified meetings" suggests intros alone are hard to monetise and that the metric that matters is the meeting, not the agent conversation.
+
+### Gaps
+- Mutual (mutualintro.com), LinkedOut, Tacit protocol, 2Connect: no results in any search; existence, traction and funding unknown. Do not cite them without direct verification.
+- No shutdowns or pivots found in the category (besides Boardy's pricing shift).
+- No independent (non-self-reported) user numbers for any player.
+
+## 5. Critiques: "agents talking to agents" as theatre; evidence that agent-mediated intros convert into meetings
+
+### Takeaway
+No independent data on intro-to-meeting conversion exists in what I found. Available evidence is anecdotal: a Boardy user reports network expansion and one client after 3 months, but says many intro calls go nowhere and the AI lacks commercial judgment.
+
+### Cited Findings
+- Substack review by a deal-flow user after 3 months of Boardy: expanded network, investor/partner intros, one client; a large share of intro calls went nowhere; per-call pricing puts risk on the user; the AI lacks the commercial judgment to know which calls matter. Opinion, single user, recent (Dec 2026). — [FTM Letter (Substack)](https://ftmletter.substack.com/p/about-boardy-an-ai-agent-that-ran)
+- Goodword (a competitor) frames double opt-in as a filter against low-quality interactions and proposes "how many introductions lead to continued relationships?" as the right metric, without figures. — [Goodword](https://www.goodword.com/blog/boardy-ai-alternative-can-ai-really-manage-your-network)
+- Jack & Jill reports 25,000 interviews from its agents (self-reported, one source), the closest thing to an outcome metric in the category. — [The Next Web](https://thenextweb.com/news/jack-and-jill-40m-series-a)
+
+### Inferences
+- [SPECULATION] The "theatre" risk is real when agent-to-agent conversation is shown as the value; judges will ask what the conversation adds over a ranked match list with reasons. The defensible version: the agent conversation is the mechanism to test fit on the "ask" tier (information each side reveals only on request) without exposing data, and the output is a brief that leads to a double opt-in meeting. Measure: accepted intros and held meetings, not conversations.
+- [SPECULATION] For the hackathon, BYOA is a strong demo hook (zero-form onboarding in 30 seconds) but a weak moat: any platform can expose an MCP server, and coverage is effectively Claude + paid ChatGPT. Pair it with a niche where intent is clear and value per match is high (e.g., founders-investors, freelance talent-client, cofounder search) and a fallback onboarding.
+
+### Gaps
+- No published intro-to-meeting or meeting-to-outcome rates from Boardy, Series, Tobira or others.
+- Mentioned "Boardy PR disaster" in a LinkedIn post could not be verified.
