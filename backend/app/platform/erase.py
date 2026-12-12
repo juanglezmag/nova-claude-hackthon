@@ -7,6 +7,7 @@ conversations the person took part in and their beer highlights (and the other a
 received, their runs with events and stage timings, their name inside other people's runs (events and stage rows),
 pair_cache rows that include them, and Part 3's private vault entry (app.matching.vault.delete, which holds the
 secrets, ask items, do_not_tell and reveal choices that the interview confirm stores for live sign-ups).
+Part 2's in-memory post-call debriefs of both sides of their conversations are dropped (app.agents.debrief.forget).
 Part 3's in-memory interviews are Part 3's to forget: erase calls app.interview.routes.forget(pid) if it exists
 (ask on the team board); until then those drafts stay in that process. The card_cache stays because it is keyed by a
 hash of the content, not by person (it holds no conversation text).
@@ -43,10 +44,25 @@ def _part3(pid: str) -> None:
         raise
 
 
+def _forget_debriefs(pid: str) -> None:
+    """Part 2's in-memory debriefs of every conversation `pid` took part in, both sides. Best effort: a missing module
+    or an error is logged and the delete goes on."""
+    try:
+        forget = getattr(importlib.import_module("app.agents.debrief"), "forget", None)
+        if forget:
+            forget(pid)
+    except ImportError:
+        pass                                                   # the debrief module is not in this build
+    except Exception:
+        log.exception("erase %s: debrief forget failed", pid)
+
+
 def erase_profile(pid: str) -> dict:
     """Delete everything about `pid`. Returns what was removed, as counts. Safe to repeat."""
     tombstone.mark(pid)
     runlog.runs.forget(pid)                     # cancels the run in flight and drops its runs from memory
+    _forget_debriefs(pid)                       # after the tombstone (debrief._remember refuses erased people), and
+                                                # before the steps that can raise, so a retry never skips it
     convs = [cid for cid, c in store.conversations.items() if pid in (c.a_id, c.b_id)]
     for cid in convs:
         store.conversations.pop(cid, None)
