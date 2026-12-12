@@ -24,18 +24,9 @@ function formatDates(starts: string, ends: string): string {
 }
 
 const STEPS = [
-  {
-    title: "Join in two minutes",
-    body: "Your CV or your own AI agent.",
-  },
-  {
-    title: "Agents talk, you watch",
-    body: "Your agent talks to the people worth your time.",
-  },
-  {
-    title: "Only a double yes",
-    body: "You meet only when both sides say yes.",
-  },
+  { title: "Join in two minutes", body: "Your CV or your own AI agent." },
+  { title: "Agents talk first", body: "Yours meets every company's." },
+  { title: "Only a double yes", body: "Then a time at their stand." },
 ];
 
 export function EventView() {
@@ -90,21 +81,7 @@ export function EventView() {
         </div>
       </section>
 
-      <ol className="grid gap-px overflow-hidden rounded-xl border border-ink bg-ink sm:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li key={s.title} className="bg-white px-5 py-5">
-            <p className="font-display text-sm font-bold tabular-nums text-neutral-500">
-              {i + 1}
-            </p>
-            <p className="mt-1 font-display text-lg font-bold leading-tight">
-              {s.title}
-            </p>
-            <p className="mt-1.5 text-[15px] leading-snug text-neutral-600">
-              {s.body}
-            </p>
-          </li>
-        ))}
-      </ol>
+      <Steps />
 
       <FairCompanies stands={attendees.filter((a) => a.is_stand)} people={attendees.filter((a) => !a.is_stand).length} />
     </div>
@@ -159,5 +136,26 @@ export function Meeting() {
         <circle cx="218" cy="110" r="7" />
       </g>
     </svg>
+  );
+}
+
+/** The three steps, short. Shared by the landing and the fair page. */
+export function Steps() {
+  return (
+    <ol className="grid gap-px overflow-hidden rounded-xl border border-ink bg-ink sm:grid-cols-3">
+      {STEPS.map((s, i) => (
+        <li key={s.title} className="bg-white px-5 py-5">
+          <p className="font-display text-sm font-bold tabular-nums text-neutral-500">
+            {i + 1}
+          </p>
+          <p className="mt-1 font-display text-lg font-bold leading-tight">
+            {s.title}
+          </p>
+          <p className="mt-1.5 text-[15px] leading-snug text-neutral-600">
+            {s.body}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }
