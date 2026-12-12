@@ -90,7 +90,8 @@ def with_hobbies(card: AgentCard, person: Person) -> AgentCard:
     hobbies = person.extra.get("hobbies") if person.source != "live" else None
     if card.interests or not isinstance(hobbies, list):
         return card
-    return card.model_copy(update={"interests": clean([str(h) for h in hobbies])})
+    from app.people.scrub import scrub_contact   # #343 review: the simulated file is not scrubbed at load time
+    return card.model_copy(update={"interests": clean([scrub_contact(str(h)) for h in hobbies])})
 
 
 def use_mock() -> bool:

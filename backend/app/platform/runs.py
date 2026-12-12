@@ -237,8 +237,6 @@ class RunManager:
         try:
             pipeline.run(state.person_id, emit=state.emit, k=k, with_nova=with_nova, run_id=state.id,
                          cancel=self._cancels.get(state.id))
-            threading.Thread(target=_warm_beer, args=(state.person_id,), daemon=True,
-                             name=state.id + "-beer").start()
         except Exception:                            # same shape as before: a generic error, then done closes the stream
             log.exception("run %s failed", state.id)
             status = "error"
@@ -247,6 +245,12 @@ class RunManager:
             over.set()
             state.finish(status)
             livefeed.run_ended(state.id)
+        if status == "done":                         # after done: a warm-up that cannot start never marks the run failed
+            try:
+                threading.Thread(target=_warm_beer, args=(state.person_id,), daemon=True,
+                                 name=state.id + "-beer").start()
+            except Exception:
+                log.warning("beer highlights warm-up not started for %s", state.id, exc_info=True)
 
     def _watchdog(self, state: RunState, over: threading.Event) -> None:
         """A run never stays without `done`: if the deadline passes and nobody closed it, close it here."""

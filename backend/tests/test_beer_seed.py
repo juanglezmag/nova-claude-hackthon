@@ -28,6 +28,8 @@ def test_live_interests_are_kept(monkeypatch):
 
 
 def test_warm_fills_the_cache_once(monkeypatch):
+    from app.platform import tombstone
+    tombstone._reset()                 # an earlier test may leave "B" erased; highlights skip erased people (#343)
     monkeypatch.setenv("MOCK_LLM", "1")
     monkeypatch.setattr(store, "highlights", {})
     monkeypatch.setattr(store, "conversations", {
@@ -47,3 +49,82 @@ def test_warm_never_raises(monkeypatch):
         raise RuntimeError("x")
     monkeypatch.setattr(intros, "beer_results", boom)
     assert hl.warm("A") == 0
+
+
+# --- #343 review: erase during warm-up, run wiring -------------------------------------------------------------
+
+def test_highlights_are_not_written_when_a_person_is_erased_during_the_model_call(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.contracts import AgentCard, Conversation, Turn
+    from app.people import highlights as hl
+    from app.platform import tombstone
+    from app.platform.store import store
+
+    monkeypatch.setattr(store, "highlights", {})
+    monkeypatch.setattr(store, "conversations", {})
+    conv = Conversation(id="cw", a_id="wa", b_id="wb", turns=[Turn(speaker="wa", text="hola")])
+    store.conversations["cw"] = conv
+
+    class EraseMidCall:
+        def __init__(self):
+            self.messages = self
+
+        def parse(self, **kw):
+            tombstone.mark("wb")                       # the erase lands while the model is answering
+            store.conversations.pop("cw", None)
+            draft = hl._Draft(highlights=[hl._Item(kind="funny", text="x")])
+            return SimpleNamespace(parsed_output=draft, stop_reason="end_turn",
+                                   usage=SimpleNamespace(input_tokens=1, output_tokens=1))
+
+    try:
+        hl.highlights(conv, AgentCard(person_id="wa", wants=[], offers=[], summary="a"), AgentCard(person_id="wb", wants=[], offers=[], summary="b"),
+                      client=EraseMidCall())
+        assert "cw" not in store.highlights
+    finally:
+        tombstone._reset()
+
+
+def test_an_erased_person_never_reaches_the_model(monkeypatch):
+    from app.contracts import AgentCard, Conversation, Turn
+    from app.people import highlights as hl
+    from app.platform import tombstone
+    from app.platform.store import store
+
+    monkeypatch.setattr(store, "highlights", {})
+
+    class Boom:
+        def __init__(self):
+            self.messages = self
+
+        def parse(self, **kw):
+            raise AssertionError("the model must not be called")
+
+    tombstone.mark("xb")
+    try:
+        out = hl.highlights(Conversation(id="cx", a_id="xa", b_id="xb", turns=[Turn(speaker="xa", text="hi")]),
+                            AgentCard(person_id="xa", wants=[], offers=[], summary="a"), AgentCard(person_id="xb", wants=[], offers=[], summary="b"),
+                            client=Boom())
+        assert out and "cx" not in store.highlights
+    finally:
+        tombstone._reset()
+
+
+def test_a_warm_up_that_cannot_start_never_marks_the_run_failed(monkeypatch):
+    import threading
+
+    from app.platform import runs
+
+    real = threading.Thread
+
+    class NoBeerThread(real):
+        def start(self):
+            if self.name.endswith("-beer"):
+                raise RuntimeError("can't start new thread")
+            return super().start()
+
+    monkeypatch.setattr(runs.threading, "Thread", NoBeerThread)
+    monkeypatch.setattr("app.platform.pipeline.run", lambda *a, **k: None)
+    state = runs.RunState("r-beer", "p-beer")
+    runs.RunManager()._work(state, k=5, with_nova=False)
+    assert state.status == "done"

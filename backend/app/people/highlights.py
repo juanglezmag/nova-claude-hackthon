@@ -25,6 +25,7 @@ from pydantic import BaseModel
 
 from app.contracts import AgentCard, Conversation
 from app.people.scrub import scrub_contact
+from app.platform import tombstone
 from app.platform.models import Highlight
 from app.platform.store import store
 
@@ -76,6 +77,8 @@ def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: Age
         if (hit := store.highlights.get(cid)) is not None:
             return list(hit)
         cards = [c for c in (card_a, card_b) if c is not None]
+        if tombstone.is_erased(conversation.a_id) or tombstone.is_erased(conversation.b_id):
+            return _fixed(cards)                       # never send an erased person's card to the model
         if client is None and use_mock():
             out = _fixed(cards)
         else:
@@ -83,11 +86,16 @@ def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: Age
             if drafted is None:
                 return _fixed(cards)                   # not cached: the next open tries the model again
             out = _pad(clean(drafted, cards, _emails(conversation)), cards)
-        store.highlights[cid] = out
+        # #343 review: an erase can land during the model call. The erase marks the tombstone first, so writing only
+        # while neither person is tombstoned (atomically with the erase) leaves no row quoting an erased card.
+        tombstone.write_unless_erased([conversation.a_id, conversation.b_id],
+                                      lambda: store.highlights.__setitem__(cid, out))
         return list(out)
 
 
 WARM_WORKERS = 4
+WARM_SLOTS = threading.BoundedSemaphore(3)   # #343 review: at most 3 warm-up model calls at once across all runs,
+                                             # so warm-ups after many parallel runs never crowd out the runs' own calls
 
 
 def warm(person_id: str) -> int:
@@ -107,7 +115,8 @@ def warm(person_id: str) -> int:
 
     def one(c: Conversation) -> None:
         try:
-            highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id))
+            with WARM_SLOTS:
+                highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id))
         except Exception:
             log.warning("highlights warm %s failed", c.id, exc_info=True)
 
