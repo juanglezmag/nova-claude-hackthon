@@ -6,8 +6,9 @@ else, never anyone else's profile. The flow:
   GET /auth/linkedin/start?event=slug  -> LinkedIn's consent page (state kept here, 10 minutes)
   GET /auth/linkedin/callback          -> code exchanged for a token, /v2/userinfo read once, token dropped;
                                           a one-time ticket, then back to the web: /join?event=slug&li=<ticket>
-  GET /auth/linkedin/ticket/{ticket}   -> the web prefills the form (name, photo)
-  POST /events/{slug}/profiles li=...  -> the sign-up takes the ticket: the photo goes on the person
+  GET /auth/linkedin/ticket/{ticket}   -> the web prefills the form (name, photo); header X-Li-Secret: the secret
+  POST /events/{slug}/profiles li=... li_secret=...  -> the sign-up takes the ticket: the photo goes on the person
+The browser keeps a random secret and sends only its sha256 to start (h=); the ticket answers only to that secret.
 
 Off (404) until LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET are set. Tickets and states live in memory only.
 """

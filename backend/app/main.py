@@ -195,7 +195,7 @@ def create_event_profile(slug: str, response: Response, name: str = Form(...), i
 def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
                     cv: UploadFile | None, email: str = "", li: str = "", li_secret: str = "") -> dict:
     rec = events.get(slug)
-    from_li = linkedin.take(li, li_secret) if li else None     # only the browser that signed in (#261)
+    from_li = linkedin.peek(li, li_secret) if li else None     # only the browser that signed in (#261); taken on save
     if li and from_li is None:
         raise HTTPException(422, detail={"code": "linkedin_expired", "message": "Your LinkedIn sign-in expired. Try again."})
     if not rec.join_open:
@@ -230,6 +230,8 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
     except Exception:
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not build the profile, try again")
+    if li and linkedin.take(li, li_secret) is None:          # used up meanwhile (another tab): nothing saved
+        raise HTTPException(422, detail={"code": "linkedin_expired", "message": "Your LinkedIn sign-in expired. Try again."})
     token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
     if slug != DEFAULT_EVENT.id:
         store.event_of[pid] = slug     # before the person: never briefly listed in the default event
@@ -291,10 +293,11 @@ def linkedin_callback(request: Request, code: str = Query("", max_length=2000), 
 
 
 @app.get("/auth/linkedin/ticket/{ticket}")
-def linkedin_ticket(ticket: str, response: Response, s: str = Query("", max_length=128)):
+def linkedin_ticket(ticket: str, response: Response, x_li_secret: str = Header("", max_length=128)):
     """The form prefill for a LinkedIn sign-in: name and photo. Only for the browser holding the secret `s` whose
-    hash started the sign-in (#261); 404 otherwise, or when expired (10 minutes)."""
-    info = linkedin.peek(ticket[:64], s)
+    hash started the sign-in (#261), sent in the X-Li-Secret header so it never lands in access logs; 404 otherwise,
+    or when expired (10 minutes)."""
+    info = linkedin.peek(ticket[:64], x_li_secret)
     if info is None:
         raise HTTPException(404, "expired")
     response.headers["Cache-Control"] = "no-store"
