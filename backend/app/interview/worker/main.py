@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 import re
 import time
@@ -55,6 +56,18 @@ def parse_dispatch_metadata(raw: str | None) -> tuple[str, str]:
         raise ValueError("dispatch metadata must be JSON with an interview_id")
     language = data.get("language")
     return iid, language if language in ("es", "en") else "es"
+
+
+def dispatch_started_at(raw: str | None, now: float) -> float:
+    """The interview's start from the dispatch metadata, so the hard cap matches the API's can_end.
+    Falls back to `now` (the person joining) when it is missing or unusable, and never lies in the future."""
+    try:
+        value = json.loads(raw or "").get("started_at")
+    except (ValueError, AttributeError):
+        return now
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        return now
+    return min(float(value), now)
 
 
 def build_instructions(language: str) -> str:
@@ -181,7 +194,8 @@ async def run_session(ctx) -> None:
 
     iid, language = parse_dispatch_metadata(ctx.job.metadata)  # dispatch metadata, never room metadata
     participant = await ctx.wait_for_participant()  # [UNVERIFIED] never greet an empty room
-    state = InterviewState(iid, language, ApiClient())  # the clock starts when the person is here
+    # the clock counts from the interview's start (the API's can_end uses the same), not from the person joining
+    state = InterviewState(iid, language, ApiClient(), started_at=dispatch_started_at(ctx.job.metadata, time.time()))
     queue: asyncio.Queue = asyncio.Queue()  # one consumer keeps turns in order
     background: set[asyncio.Task] = set()  # keep references so tasks are not garbage collected
 
