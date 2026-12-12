@@ -7,13 +7,14 @@ import {
   streamRun,
   type Candidate,
   type MatchResult,
+  type OutsideItem,
   type RunEvent,
   type Turn,
 } from "@/lib/api";
 import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox } from "@/components/states";
-import { Avatar, ButtonLink, PageTitle } from "@/components/ui";
+import { Avatar, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 
 interface Thread {
   candidate: Candidate;
@@ -28,6 +29,7 @@ interface State {
   order: string[];
   threads: Record<string, Thread>;
   runErrors: string[]; // errors not tied to one candidate
+  outside: OutsideItem[]; // real Nova members, no agent
   summary: { matches: number; errors: number } | null;
 }
 
@@ -35,6 +37,7 @@ const initial: State = {
   phase: "connecting",
   order: [],
   threads: {},
+  outside: [],
   runErrors: [],
   summary: null,
 };
@@ -69,7 +72,7 @@ function reducer(s: State, a: Action): State {
     case "lost":
       return s.phase === "done" ? s : { ...s, phase: "lost" };
     case "shortlist": {
-      let next: State = { ...s, phase: "running" };
+      let next: State = { ...s, phase: "running", outside: a.outside.length ? a.outside : s.outside };
       for (const c of a.candidates) {
         next = ensure(next, c.person_id);
         next = patch(next, c.person_id, { candidate: c });
@@ -248,7 +251,34 @@ export function RunView({ pid }: { pid: string }) {
           />
         ))}
       </div>
+
+      {state.outside.length > 0 && <OutsideRoom items={state.outside} />}
     </div>
+  );
+}
+
+/** Real Nova members: shown as plain text, never as a conversation, because nobody speaks for them. */
+function OutsideRoom({ items }: { items: OutsideItem[] }) {
+  return (
+    <section aria-label="Outside the room" className="space-y-2">
+      <SectionTitle aside={items.length}>Outside the room</SectionTitle>
+      <p className="text-[15px] text-neutral-600">
+        Nova members who fit what you are looking for. They have no agent here, so nobody spoke for them: reach out yourself if it makes sense.
+      </p>
+      <ul className="divide-y divide-line">
+        {items.map((o) => (
+          <li key={o.person_id} className="flex min-w-0 items-start gap-3 py-3.5">
+            <Avatar name={o.display_name} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium leading-tight">{o.display_name}</p>
+              {o.headline && <p className="truncate text-sm text-neutral-500">{o.headline}</p>}
+              {o.why && <p className="mt-1 break-words text-[15px] text-neutral-700">{o.why}</p>}
+            </div>
+            <span className="shrink-0 pt-0.5 text-[13px] text-neutral-500">Nova member</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
