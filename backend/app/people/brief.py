@@ -32,6 +32,14 @@ class TalkItem(BriefItem):
     """A BriefItem plus what to talk about. Same contract fields; `topics` is only read by the email.
     Serialised as a plain BriefItem wherever a Brief goes through the API."""
     topics: list[str] = []
+    refer: str = ""         # job fair (C10): "Puede recomendarte internamente en {company}" when they can refer
+
+
+def refer_line(other: Person) -> str:
+    """The job fair line for someone whose Person.extra says they can refer (staff of a company), else ""."""
+    extra = other.extra or {}
+    company = _clean(extra.get("company_name"), 8)
+    return f"Puede recomendarte internamente en {company}" if extra.get("can_refer") is True and company else ""
 
 
 def _words(text: str, n: int) -> str:
@@ -82,7 +90,7 @@ def _item(r: MatchResult, me: Person | None, other: Person) -> TalkItem:
     return TalkItem(person_id=other.id, display_name=_clean(other.display_name, 8) or other.id,
                     headline=_clean(other.headline, 16), source=other.source, score=r.score, why=why,
                     first_question=_clean(r.verdict.first_question, QUESTION_WORDS),
-                    conversation_id=r.conversation_id, topics=_topics(reasons, me, other))
+                    conversation_id=r.conversation_id, topics=_topics(reasons, me, other), refer=refer_line(other))
 
 
 def _outside(o) -> OutsideItem | None:

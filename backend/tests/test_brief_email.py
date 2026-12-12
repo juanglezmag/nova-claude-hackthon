@@ -207,3 +207,38 @@ def test_render_reads_intro_objects_and_escapes_the_place(brief):
     _, html, text = render(brief, ME, [i])
     assert "Os vemos en &lt;b&gt;Barra&lt;/b&gt;, dom 13/12, 11:00" in html and "<b>Barra" not in html
     assert "Os vemos en <b>Barra</b>, dom 13/12, 11:00" in text
+
+
+# ---------- D10: "Quiero quedar" ----------
+
+def test_every_person_has_a_quiero_quedar_button_to_the_app(brief, monkeypatch):
+    monkeypatch.setenv("FRONT_URL", "https://app.example.org/")
+    _, html, text = render(brief, ME, [])
+    link = "https://app.example.org/results/L1"
+    assert html.count(f'href="{link}"') == len(brief.items) and html.count("Quiero quedar") == len(brief.items)
+    assert text.count(f"Quiero quedar: {link}") == len(brief.items)
+
+
+def test_front_url_defaults_to_localhost_and_ignores_junk(brief, monkeypatch):
+    monkeypatch.delenv("FRONT_URL", raising=False)
+    assert 'href="http://localhost:3000/results/L1"' in render(brief, ME, [])[1]
+    monkeypatch.setenv("FRONT_URL", "javascript:alert(1)")
+    assert "javascript:" not in render(brief, ME, [])[1]
+
+
+def test_brief_links_carry_no_edit_token(brief, monkeypatch):
+    from app.platform import auth
+    from app.platform.store import store
+    token = auth.new_token(ME.id)
+    try:
+        _, html, text = render(brief, ME, [])
+    finally:
+        store.edit_tokens.pop(ME.id, None)
+    assert token not in html and token not in text and "token" not in html.lower()
+
+
+def test_simulated_person_is_never_emailed(live_send, brief):
+    calls, answer = live_send
+    answer(httpx.Response(200, json={"id": "re_1"}))
+    sim = ME.model_copy(update={"source": "simulated"})
+    assert send(sim, brief) is False and calls == []

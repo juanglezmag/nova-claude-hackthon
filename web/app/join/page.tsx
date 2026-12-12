@@ -1,35 +1,79 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import { ConnectAgent } from "@/components/connect-agent";
+import { ConnectInstinct, InstinctMark } from "@/components/connect-instinct";
+import { FairIntroFromParams } from "@/components/fair-intro";
+import { JoinBoxes } from "@/components/join-boxes";
 import { JoinForm } from "@/components/join-form";
 import { JoinFormForEvent } from "@/components/join-form-for-event";
-import { FairIntroFromParams } from "@/components/fair-intro";
+import { PageTitle } from "@/components/ui";
+import { hasInstinctIcon } from "@/lib/instinct-icon";
 
-const choice =
-  "block rounded-xl border bg-white p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
-const current = `${choice} border-ink`;
-const other = `${choice} border-ink/15 hover:border-ink/40`;
+const glyph = "h-5 w-5 fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round]";
 
 export default function Page() {
+  const icon = hasInstinctIcon();
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <Suspense fallback={null}>
         <FairIntroFromParams />
       </Suspense>
-      <nav aria-label="How to join" className="grid gap-3 sm:grid-cols-2">
-        <a href="#join-form" className={current}>
-          <p className="font-display text-lg font-bold">Tell us about you</p>
-          <p className="text-[15px] text-neutral-600">Your CV, a short form or an interview. We build your agent.</p>
-        </a>
-        <Link href="/join/agent" className={other}>
-          <p className="font-display text-lg font-bold">Connect your own agent</p>
-          <p className="text-[15px] text-neutral-600">Claude, ChatGPT, Gemini or another assistant that already knows you.</p>
-        </Link>
-      </nav>
-      <div id="join-form" className="scroll-mt-24">
-        <Suspense fallback={<JoinForm />}>
-          <JoinFormForEvent />
-        </Suspense>
-      </div>
+      <PageTitle title="Join the event">
+        <p>Pick one way. Your agent then meets the other attendees&apos; agents for you.</p>
+      </PageTitle>
+      <JoinBoxes
+        boxes={[
+          {
+            id: "instinct",
+            title: "Connect with Instinct",
+            subtitle: "One tap. Instinct already knows you and fills in your profile on WhatsApp.",
+            mark: icon ? <InstinctMark icon /> : undefined,
+            children: <ConnectInstinct icon={icon} />,
+          },
+          {
+            id: "agent",
+            title: "Connect your own agent",
+            subtitle: "Claude, ChatGPT or any assistant with MCP that already knows you.",
+            mark: (
+              <svg viewBox="0 0 20 20" className={glyph}>
+                <path d="M7 2.5v4M13 2.5v4M5 6.5h10v3a5 5 0 0 1-10 0zM10 14.5v3" />
+              </svg>
+            ),
+            children: (
+              <div className="space-y-8">
+                <ConnectAgent />
+                <details className="group/nomcp max-w-xl border-t border-ink/10 pt-5">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium [-webkit-tap-highlight-color:transparent] [&::-webkit-details-marker]:hidden">
+                    <svg aria-hidden viewBox="0 0 20 20" className={`${glyph} h-4 w-4 transition-transform duration-200 group-open/nomcp:rotate-90`}>
+                      <path d="M7.5 5 12.5 10 7.5 15" />
+                    </svg>
+                    My assistant has no MCP
+                  </summary>
+                  <div className="pt-4">
+                    <Suspense fallback={<JoinForm pasteOnly />}>
+                      <JoinFormForEvent pasteOnly />
+                    </Suspense>
+                  </div>
+                </details>
+              </div>
+            ),
+          },
+          {
+            id: "about",
+            title: "Tell us about you",
+            subtitle: "Your CV, a short form or an interview. We build your agent.",
+            mark: (
+              <svg viewBox="0 0 20 20" className={glyph}>
+                <path d="M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 17a6 6 0 0 1 12 0" />
+              </svg>
+            ),
+            children: (
+              <Suspense fallback={<JoinForm />}>
+                <JoinFormForEvent />
+              </Suspense>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

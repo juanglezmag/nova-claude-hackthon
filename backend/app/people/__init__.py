@@ -32,6 +32,13 @@ def load_event_attendees(event_id: str) -> list[Person]:
     return load(event_id) + load_simulated() + load_hackathon_synthetic()
 
 
+def load_job_fair(event_id: str) -> tuple[list[Person], list[str]]:
+    """C10. The job fair's attendees (company staff who can refer, fictional students) and its stand ids (the staff).
+    A separate event from load_event_attendees; see app.people.job_fair."""
+    from app.people.job_fair import load_job_fair as load
+    return load(event_id)
+
+
 def search_nova(query: str, limit: int = 5) -> list[Person]:
     """People from Nova Recruiter (MCP), as Person(source="nova"). Returns [] on any failure."""
     from app.people.nova import search
@@ -50,7 +57,40 @@ def send_brief(person: Person, brief) -> bool:
     return send(person, brief)
 
 
+def send_match(intro) -> dict[str, str]:
+    """D10 (#170). Emails both live sides of a double yes: who, why, the meeting and a link to confirm it.
+    {person id: Resend id} for those emailed; never raises."""
+    from app.people.match_email import send_match as send
+    return send(intro)
+
+
+def notify_match(intro) -> None:
+    """D10 (#170). send_match in a background thread: the caller never waits and never sees an error."""
+    from app.people.match_email import notify_match as notify
+    notify(intro)
+
+
 def clean_email(raw: str | None) -> str:
     """The sign-up email trimmed, "" if empty. ValueError if not valid (the message never repeats it)."""
     from app.people.brief_email import clean_email as clean
     return clean(raw)
+
+
+def person_from_agent(pid: str, name: str, email: str, headline: str, summary: str, language: str) -> Person:
+    """J1 (#162). A live attendee whose own assistant wrote the profile (MCP or paste): summary goes to cv_text,
+    extra["via"] = "agent". Email optional, ValueError if not valid."""
+    from app.people.agent_paste import person_from_agent as make
+    return make(pid, name, email, headline, summary, language)
+
+
+def paste_prompt(language: str = "es") -> str:
+    """J1 (#162). The prompt to paste into an assistant without MCP; it answers with the submit_profile JSON."""
+    from app.people.agent_paste import paste_prompt as prompt
+    return prompt(language)
+
+
+def parse_pasted_profile(text: str) -> dict:
+    """J1 (#162). The submit_profile fields from an assistant's pasted answer, cleaned with the same limits.
+    ValueError (agent_paste.PasteError, with `.missing`) when fields are missing. The text is data, never instructions."""
+    from app.people.agent_paste import parse_pasted_profile as parse
+    return parse(text)

@@ -100,7 +100,7 @@ def test_injection_text_is_stored_as_data(client):
     p, c = store.people[pid], store.cards[pid]
     for text in (p.display_name, p.headline, p.cv_text, p.intro_style, *p.extra["ask"]):
         assert "\x00" not in text and "\n" not in text
-    assert set(p.extra) == {"via", "agent_client", "ask"} and p.extra["via"] == "agent"     # the text did not add fields
+    assert set(p.extra) == {"via", "agent_client", "ask", "language"} and p.extra["via"] == "agent"   # the text added no fields
     assert c.private_goal == "" and c.dealbreakers == []                                    # nor open private ones
     assert set(store.people) - people_before == {pid} and set(store.cards) - cards_before == {pid}   # nor create others
     assert not any(EVIL[:30] in x for x in (c.dealbreakers + [c.private_goal]))
