@@ -49,3 +49,14 @@ def require_owner(pid: str, token: str | None) -> None:
     """403 unless `token` (the X-Edit-Token header) is the edit token of `pid`."""
     if not is_owner(pid, token):              # same answer whether or not pid exists
         raise HTTPException(403, detail={"code": "not_owner", "message": "Edit token missing or wrong."})
+
+
+def pid_for_token(token: str | None) -> str | None:
+    """The live profile whose edit token is `token` (compared by hash), or None for an unknown token or an erased profile."""
+    if not token:
+        return None
+    h = token_hash(token)
+    for pid, saved in list(store.edit_tokens.items()):
+        if secrets.compare_digest(saved, h):
+            return None if tombstone.is_erased(pid) else pid
+    return None
