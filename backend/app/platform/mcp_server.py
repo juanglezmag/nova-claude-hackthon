@@ -490,7 +490,7 @@ def respond_intro(ctx: Context, intro_id: str, accept: bool, user_confirmed: boo
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False))
 def answer_meeting(ctx: Context, intro_id: str, attend: bool, user_confirmed: bool, at: str = "") -> dict:
     """Answer a meeting the agents booked for your user (C10): attend=true confirms the time and place shown in
-    list_intros, attend=false says they cannot make it (the slot is freed; either side can propose another time).
+    list_intros, attend=false cancels it for good (the slot is freed; nobody proposes another time on it).
     Confirming is your user's yes: contact details and the match email follow. Call only after the user decided in this
     conversation, and pass user_confirmed=true only then. To confirm, pass `at`: the meeting time exactly as list_intros
     showed it to the user; if the other side changed it meanwhile, nothing is confirmed and you show the new time."""

@@ -48,6 +48,9 @@ class Meeting(BaseModel):
     status: Literal["proposed", "confirmed", "cancelled"]   # cancelled: one side said it cannot; the slot is free again
     updated_at: datetime
     by_agents: bool = False      # booked by the agents at the end of a run, not typed by a person
+    cancelled_by: str = ""       # meetings v2: person id of the side that cancelled
+    reminders_sent: list[str] = []   # meetings v2: "24h" and "1h", each sent at most once
+    contacts_sent: bool = False  # meetings v2: the after-meeting contact email went out
 
 
 class PrepAnswer(BaseModel):
@@ -80,6 +83,7 @@ class Intro(BaseModel):
     route_reason: str = Field(default="", max_length=300)   # short and clean (<=120 written): the judge's public reason
     match_email_sent: bool = False   # #309 review: the match email goes out once per intro, whatever re-books it
     yes_signalled: bool = False      # the double yes was announced (room screen, Karumi prep) once for this intro
+    recruiter_email: str = ""        # PRIVATE (meetings v2): the VERIFIED work email of the recruiter who handled it; never in a row
 
 
 class RecruiterCode(BaseModel):
@@ -94,6 +98,27 @@ class RecruiterSession(BaseModel):
     code_id: str                 # key in store.recruiter_codes
     name: str                    # what they typed: for the team and the candidate, not proof of who they are
     created_at: datetime
+    email: str = ""              # PRIVATE: work email typed at sign-in; only copied to an intro once verified
+    email_verified: bool = False
+    email_code_hash: str = ""    # sha256 of the 6-digit code (salted with the session id); never the code
+    email_code_expires: datetime | None = None
+    email_code_tries: int = 0
+
+
+class SlotOffer(BaseModel):
+    """A meeting spot a candidate freed at a company stand, offered to the next candidate on its waitlist for 15 minutes."""
+    id: str                                # uuid4 hex
+    slug: str                              # event
+    company: str
+    stand_id: str                          # the stand whose meeting was freed
+    candidate_id: str                      # who is offered the spot
+    at: datetime
+    place: str                             # the freed slot
+    status: Literal["open", "claimed", "declined", "expired"]
+    created_at: datetime
+    expires_at: datetime                   # created_at + 15 min
+    freed_from: str                        # intro id that was cancelled
+    skipped: list[str] = []                # candidate ids already offered this freed slot (the chain)
 
 
 class IntroError(Exception):
