@@ -103,7 +103,7 @@ def _counts(rec: EventRecord) -> dict:
             "stands": len(events.stand_ids(rec)),
             "runs": sum(1 for r in list(store.results) if events.event_of(r) == slug),
             "conversations": len(convs), "matches": sum(1 for c in convs.values() if c[2]),
-            "double_yes": len(yes), "meetings": sum(1 for i in yes if i.meeting is not None)}
+            "double_yes": len(yes), "meetings": sum(1 for i in yes if i.meeting is not None and i.meeting.status != "cancelled")}
 
 
 def stand_counts(rec: EventRecord) -> list[dict]:
