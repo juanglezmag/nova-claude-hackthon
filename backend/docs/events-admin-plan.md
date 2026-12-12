@@ -121,49 +121,35 @@ Read as (our interpretation, not their words):
 - On a match, the student gets a meeting at the stand at a set time and arrives with the homework done: why they fit, three questions to ask. The company person gets the same brief about the student.
 - Unclear, not used: the end of the last line ("final del rol sin entender").
 
-### Model (Part 4, no contract change)
+### What is built for Sunday (Part 4, `p4-admin-events`, issues #210 to #214)
 
-`EventRecord` gets one more field, separate from `kind` (which says test or demo, not the format):
+A smaller model, decided by the platform session:
 
-```
-EventRecord(..., format: "networking" | "job_fair" = "networking")
+- A stand is an attendee marked per event: `EventRecord.stands: list[str]` (person ids, default empty), set through `EVENTS` or `PATCH /admin/events/{slug}`.
+- Attendee lists return `is_stand`.
+- `GET /admin/events/{slug}/stands` gives per stand: conversations, matches and double yeses (counts only).
+- A meeting at the stand is the meeting from #179, set by hand: `place` is the stand, `at` the agreed time.
+- No `format`, no companies or slots tables, no `extra["role"]`, no contract change.
 
-companies table   company_id -> Company(event, name, stand, join_code_hash)
-slots table       slot_id -> Slot(company_id, starts, ends,
-                                  type: "talk" | "one_to_one",
-                                  capacity, booked: list[intro_id])
-```
+The two-sided job fair and how it fits the bring-your-own-agent plan are in `backend/docs/byo-agent-plan.md`, section "Job fairs: two sides" (#208).
 
-- A company person is a `Person(source="live")` with `extra["company_id"]`, `extra["employer_ids"]` and `extra["role"] = "staff"`. Students have `extra["role"] = "attendee"`. Same approach as the BYO plan's `extra["via"]`, so `contracts.py` does not change. If the team wants `role` as a real field, it is a separate `[decision]`.
-- Staff join through a per-company invite link (`/e/{slug}?company=<code>`), so nobody can claim to work at a company. The code is stored hashed, like the admin token.
-- **Pool rule in a job fair:** students meet staff only; staff meet students only. Colleagues never meet each other, which Part 3 already enforces through `employer_ids` (A4, #199).
-- **Meeting on a match:** reuse the meetings from #179. After the double yes, `propose_meeting` gets the company's stand as `place` and the first free `one_to_one` slot as `at`, instead of free text. Talk slots are booked like an intro with a capacity, with no double yes.
-- **Brief:** for a job fair, the same brief fields, worded for the case: why you fit this team, three questions to ask, and for the staff side who is coming and why. This is Part 1 (brief builder) and Part 2 (debrief prompt), not Part 4.
+### Vision, after Sunday (not built)
 
-### Admin and screens
+If the stands model proves useful, the next step is a full job fair format:
 
-- `/admin/{slug}` for a job fair: add companies (name, stand) and their slots, or paste a CSV. Each company gets its invite link and QR for its staff.
-- Student side: results show the company and the stand; Meetings shows the slot. The talk slots of companies you matched with appear as "Join the 12:00 talk".
-- Projected screen: same counts, plus meetings booked per company. No names (decision 3).
+- `EventRecord.format: "networking" | "job_fair"`, separate from `kind` (test or demo).
+- A company with a stand and several staff, ideally from different departments. Staff join through a per-company invite link (code stored hashed), so nobody can claim to work at a company or have their agent declare it.
+- Slots per company: a group talk at a set time, and one-to-one meetings at the stand. On a double yes, the first free slot fills the meeting from #179.
+- Pool rule: students meet staff only, and the other way round. Colleagues never meet, which Part 3 already enforces through `employer_ids` (A4, #199).
+- Brief worded for the case: why you fit this team and three questions to ask; the staff side sees who is coming and why. Three questions need Part 3 (`Verdict.first_question` is one).
+- Over MCP: `get_event` returns the companies and open slots; later tools `list_slots` and `book_slot`, called only after the user asks.
 
-### Fit with "bring your own agent" (`backend/docs/byo-agent-plan.md`)
+Rough size: 10 h or more across Part 4, the front and Parts 1 to 3.
 
-- The connector URL is already planned as `/mcp/e/<event>/a/<token>/`. A job fair uses the same path; the event's `format` decides the rules, not the URL.
-- `get_event` returns `format`, and for a job fair the companies, stands and open slots, all public data.
-- Staff can connect their own agent too: `submit_profile` for a staff member only works on a profile created through the company invite, so an agent cannot declare itself staff.
-- New tools, later: `list_slots` and `book_slot`, with "Call only after the user asked for it", like `request_intro`.
-- Nothing in E1 to E5 changes. The one thing to keep: the event comes from the URL, never from what the agent says.
+### For the pitch
 
-### Does it fit by Sunday?
-
-**No: it is the vision, not the demo.** Rough size: back 4 to 5 h (companies, slots, invite, pool rule, slot booking), front 3 to 4 h, plus brief wording in Parts 1 and 2. That is 10 h or more, on top of PR 3 to 6 and the BYO PRs, which already use the time to the Sunday 12:00 freeze.
-
-What fits with no code, for the pitch:
-
-1. One slide: "Same engine, a job fair": a student, three companies, a meeting at Stand B at 11:30 with three questions to ask.
-2. A story in the demo, with today's code: a teammate joins as "Recruiter, data team at a fictional company"; on a double yes, the meeting from #179 is set with place "Stand B". It shows the idea without the company model.
-
-If after Sunday we build it, the order is: `format` and the pool rule (1.5 h), companies and invite (2 h), slots and booking (2 h), front (3 to 4 h), brief wording (Parts 1 and 2).
+1. One slide: "Same engine, a job fair": a candidate, three stands, a meeting at Stand B at 11:30 with the questions to ask.
+2. In the demo, with Sunday's build: a stand attendee, a double yes, and the meeting set at the stand.
 
 ## Pull requests, in order
 
@@ -205,7 +191,7 @@ Total about 10 to 11.5 hours. 1 to 3 and 4 to 6 can run in parallel against the 
 3. **Projector:** QR and counts only, no names. The screen is public.
 4. **Start:** PR 1 starts now; changes from review are folded in.
 
-Still open: whether the job fair format (section above) is built after Sunday or stays a slide; whether this file moves to `docs/` (repo rule) and whether `Person.event` should replace the `event_of` table later.
+Still open: whether the full job fair format (vision above) is built after Sunday; whether this file moves to `docs/` (repo rule) and whether `Person.event` should replace the `event_of` table later.
 
 ## Sources
 
