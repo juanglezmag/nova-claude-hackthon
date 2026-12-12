@@ -333,6 +333,54 @@ def test_fast_turns_keep_the_normal_rules(monkeypatch):
     assert [must_decide_sent(c) for c in client.calls] == [False] * 6 + [True, True]
 
 
+def timed(clock, seconds, decisions=()):
+    """Fake turns: turn i moves the clock by seconds[i] (the last value repeats) and returns decisions[i]."""
+    def make(i):
+        def turn(kwargs):
+            clock["t"] += seconds[min(i, len(seconds) - 1)]
+            return reply(decision=decisions[i] if i < len(decisions) else "undecided")
+        return turn
+    return [make(i) for i in range(8)]
+
+
+def test_forced_decision_stays_on_once_the_clock_forces_it(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    # Turn 3 starts at 20 s: 18 s left < 2 x 10 s average, so it must decide. Turns 3 to 8 then take 2 s each, which
+    # makes the average look fine again; the forced mode must stay on anyway.
+    conv, client = run(timed(clock, [10, 10, 2]))
+    assert len(conv.turns) == 8
+    assert [must_decide_sent(c) for c in client.calls] == [False, False] + [True] * 6
+    assert all("close" in c["system"] for c in client.calls[2:])
+
+
+def test_both_sides_decided_under_forced_mode_stops_before_the_normal_minimum(monkeypatch, caplog):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    # A says yes on forced turn 3, B says yes on forced turn 4: the talk ends there, not at turn 6.
+    conv, client = run(timed(clock, [10, 10, 2], ["undecided", "undecided", "yes", "yes"]))
+    assert len(conv.turns) == 4 and len(client.calls) == 4
+    assert "end=decided" in caplog.text
+
+
+def test_a_decision_given_before_forced_mode_does_not_count_as_forced(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    # B said yes on turn 2, before the clock forced anything; A says yes on forced turn 3. B must still answer under
+    # forced mode (turn 4) before the talk can end early.
+    conv, client = run(timed(clock, [10, 10, 2], ["undecided", "yes", "yes", "yes"]))
+    assert len(conv.turns) == 4
+
+
+def test_forced_yes_from_one_side_only_keeps_going(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    # A says yes on forced turn 3, B stays undecided on forced turn 4 and after: no early stop, the talk runs out.
+    conv, client = run(timed(clock, [10, 10, 2], ["undecided", "undecided", "yes", "undecided"]))
+    assert len(conv.turns) == 8
+
+
 def test_spanish_leak_gets_the_spanish_neutral_line():
     card = card_a(private_goal="Conseguir financiación semilla de ángeles fintech ibéricos antes de marzo")
     leak = "Te lo digo: quiero conseguir financiación semilla de ángeles fintech ibéricos antes de marzo."

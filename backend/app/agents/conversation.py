@@ -9,7 +9,8 @@ Every generated turn goes through a leak check against the speaker's `private_go
 through the grounding check (app.agents.grounding): claims not backed by the speaker's card or the other side's words
 are counted, and with PART2_GROUNDING=regen the turn is regenerated once.
 A turn's call is retried once on a transient API error (429, 5xx / 529 overloaded, connection or timeout) when at least
-15 s of the deadline remain. When the time left looks like two turns or fewer, the next turns must decide.
+15 s of the deadline remain. When the time left looks like two turns or fewer, the next turns must decide; that forced
+mode stays on for the rest of the talk, and once both sides have decided under it the talk ends, even before turn 4 / 6.
 Logs carry only model, counts, tokens and seconds; never card text, turn text or the private goal.
 
 CLI: `python -m app.agents.conversation R151 R153 [--max-turns 8] [--env-file .env]`.
@@ -271,10 +272,13 @@ def _clip(text: str) -> str:
     return " ".join(words) if len(words) <= MAX_WORDS else " ".join(words[:MAX_WORDS]) + "..."
 
 
-def _should_stop(n: int, latest: dict[str, str]) -> bool:
-    """Both sides decided; a "no" may end it from turn 4, a yes / yes_if needs at least 6 turns."""
+def _should_stop(n: int, latest: dict[str, str], forced_by: frozenset[str] | set[str] = frozenset()) -> bool:
+    """Both sides decided; a "no" may end it from turn 4, a yes / yes_if needs at least 6 turns. `forced_by`: the
+    speakers whose latest decision came under forced mode; when it covers both sides, the talk ends at once."""
     if len(latest) < 2 or "undecided" in latest.values():
         return False
+    if set(latest) <= set(forced_by):
+        return True
     return n >= 4 if "no" in latest.values() else n >= 6
 
 
@@ -305,6 +309,8 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
     from app.agents import grounding
     ground = grounding.mode()
     latest: dict[str, str] = {}
+    forced_by: set[str] = set()     # speakers whose latest decision was given under forced mode
+    final = False                   # forced mode: once on, it stays on for the rest of the talk
     leak_hits = flags = regens = retries = forced = 0
     end = "max_turns"
 
@@ -316,9 +322,11 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
         if elapsed > deadline - DEADLINE_MARGIN_S:
             end = "deadline"
             break
-        # Slow turns: if fewer than about two average turns fit before no new turn may start, decide now.
+        # Slow turns: if fewer than about two average turns fit before no new turn may start, decide now. A latch:
+        # faster turns later must not switch it off again after one side was already told "this is your last turn".
         avg = elapsed / len(conv.turns) if conv.turns else 0.0
-        final = n < max_turns - 1 and avg > 0 and deadline - DEADLINE_MARGIN_S - elapsed < DECIDE_AVG_TURNS * avg
+        final = final or (n < max_turns - 1 and avg > 0
+                          and deadline - DEADLINE_MARGIN_S - elapsed < DECIDE_AVG_TURNS * avg)
         forced += final
         me = a if n % 2 == 1 else b
         system, msgs = system_prompt(me, n, max_turns, final=final), messages_for(me.person_id, conv.turns)
@@ -365,9 +373,13 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
         turn = Turn(speaker=me.person_id, text=text)
         conv.turns.append(turn)
         latest[me.person_id] = decision
+        if final and decision != "undecided":
+            forced_by.add(me.person_id)
+        else:
+            forced_by.discard(me.person_id)
         if on_turn:
             on_turn(turn)
-        if n < max_turns and _should_stop(n, latest):
+        if n < max_turns and _should_stop(n, latest, forced_by):
             end = "decided"
             break
     seconds = _clock() - started
