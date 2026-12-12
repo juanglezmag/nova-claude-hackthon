@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>Agents meet before you do: pitch slides</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap">
+<style>
+/* page frame: five 1920x1080 slides, one under the other; prints one slide per page */
+* { margin:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+html { background:#FDFEFC; }
+body { width:1920px; }
+section { position:relative; width:1920px; height:1080px; box-sizing:border-box; overflow:hidden; break-after:page; }
+section:last-of-type { break-after:auto; }
+@page { size:1920px 1080px; margin:0; }
+@media print { .arrive { animation:none !important; } }
+
+/* the deck's own styles */
+body { font-family:'Inter', Arial, sans-serif; color:#0B0F0D; }
+section { padding:112px 128px 150px; background:#FDFEFC; display:flex; flex-direction:column; }
+section.ink { background:#0B0F0D; color:#FDFEFC; }
+section.mint { background:#B8F5D0; }
+h1, h2, h3, .big, .num { font-family:'Space Grotesk', Arial, sans-serif; font-weight:700; }
+h1 { font-size:128px; line-height:1.02; letter-spacing:-3px; }
+h2 { font-size:72px; line-height:1.08; letter-spacing:-1.5px; }
+h3 { font-size:40px; line-height:1.2; }
+p, li { font-size:32px; line-height:1.4; }
+.soft { color:#47524C; }
+.ink .soft { color:#B9C7BF; }
+.source { position:absolute; left:128px; bottom:56px; width:1664px; font-size:24px; line-height:1.3; color:#5A665F; }
+.ink .source { color:#9DACA3; }
+
+.facts { display:flex; gap:120px; margin-top:72px; }
+.facts .num { font-size:100px; line-height:1.1; color:#B8F5D0; }
+
+.split { display:flex; gap:96px; margin-top:72px; flex:1; }
+.left { width:640px; }
+.right { flex:1; display:flex; flex-direction:column; gap:40px; }
+.big { font-size:280px; line-height:0.9; letter-spacing:-10px; }
+.quote { border-top:3px solid #0B0F0D; padding-top:28px; }
+.quote .said { font-family:'Space Grotesk', Arial, sans-serif; font-weight:500; font-size:48px; line-height:1.22; }
+.quote .who { margin-top:16px; font-size:28px; color:#47524C; }
+
+.steps { width:1060px; display:flex; flex-direction:column; }
+.step { display:flex; gap:40px; border-top:2px solid #C9D3CD; padding:22px 0 24px; }
+.step .num { font-size:40px; line-height:1.2; width:48px; }
+.step .txt { flex:1; }
+.step .txt p { font-size:28px; color:#47524C; margin-top:4px; }
+.scan { width:508px; background:#B8F5D0; border-radius:24px; padding:40px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; align-self:flex-start; }
+.scan h3 { margin-top:24px; text-align:center; }
+.scan p { font-size:24px; margin-top:6px; text-align:center; }
+.qr { width:428px; height:428px; }
+
+.price { font-size:200px; line-height:0.95; letter-spacing:-7px; }
+.why { display:flex; flex-direction:column; gap:28px; margin-top:44px; }
+.why p { font-size:28px; }
+table { font-size:30px; width:928px; }
+
+.plan { display:flex; gap:48px; margin-top:auto; }
+.plan div { flex:1; border-top:4px solid #0B0F0D; padding-top:28px; }
+.plan .when { font-size:28px; font-weight:600; }
+.plan h3 { margin-top:12px; }
+.plan .what { font-size:28px; margin-top:12px; color:#1F2A24; }
+
+.arrive { animation:arrive 500ms ease-out both; animation-delay:calc(var(--i) * 110ms); }
+@keyframes arrive { from { opacity:0; } to { opacity:1; } }
+</style>
+</head>
+<body>
+
+<section id="queue" class="ink" data-transition="fade">
+<h1>The fair is closing.<br>You’re still in the queue.</h1>
+<svg width="1664" height="190" viewBox="0 0 1664 190" style="margin-top:72px; flex-shrink:0" aria-label="A queue of fourteen people at a company stand. The last person is highlighted.">
+<path d="M0 18h210v34H0z" fill="#FDFEFC"/><path d="M14 52h10v60H14zM186 52h10v60h-10z" fill="#FDFEFC"/><path d="M0 108h210v60H0z" fill="#FDFEFC"/>
+<path d="M0 172h1664" stroke="#4A5750" stroke-width="4"/><circle cx="330" cy="62" r="24" fill="#4A5750"/><path d="M296 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="428" cy="62" r="24" fill="#4A5750"/><path d="M394 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="526" cy="62" r="24" fill="#4A5750"/><path d="M492 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="624" cy="62" r="24" fill="#4A5750"/><path d="M590 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="722" cy="62" r="24" fill="#4A5750"/><path d="M688 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="820" cy="62" r="24" fill="#4A5750"/><path d="M786 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="918" cy="62" r="24" fill="#4A5750"/><path d="M884 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="1016" cy="62" r="24" fill="#4A5750"/><path d="M982 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="1114" cy="62" r="24" fill="#4A5750"/><path d="M1080 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="1212" cy="62" r="24" fill="#4A5750"/><path d="M1178 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="1310" cy="62" r="24" fill="#4A5750"/><path d="M1276 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="1408" cy="62" r="24" fill="#4A5750"/><path d="M1374 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="1506" cy="62" r="24" fill="#4A5750"/><path d="M1472 168v-34a34 34 0 0 1 68 0v34z" fill="#4A5750"/><circle cx="1614" cy="62" r="24" fill="#B8F5D0"/><path d="M1580 168v-34a34 34 0 0 1 68 0v34z" fill="#B8F5D0"/></svg>
+<div style="display:flex; align-items:flex-end; gap:48px; margin-top:64px">
+<p class="num" style="font-size:240px; line-height:0.9; letter-spacing:-8px; color:#B8F5D0">17:58</p>
+<h3 style="padding-bottom:20px">Doors close<br>at 18:00</h3>
+</div>
+<div style="position:absolute; right:128px; top:690px; display:flex; align-items:center; gap:40px">
+<div style="text-align:right"><h3>Skip the queue:<br>scan now</h3><p class="soft" style="font-size:28px; margin-top:12px">First three phones only</p></div>
+<svg width="330" height="330" viewBox="0 0 390 390" aria-label="QR code that opens the join page of the demo job fair"><rect width="390" height="390" fill="#FDFEFC"/><path fill="#0B0F0D" d="M30 30h70v10h-70zM120 30h10v10h-10zM160 30h10v10h-10zM220 30h20v10h-20zM260 30h10v10h-10zM290 30h70v10h-70zM30 40h10v10h-10zM90 40h10v10h-10zM140 40h20v10h-20zM170 40h30v10h-30zM210 40h10v10h-10zM230 40h10v10h-10zM250 40h10v10h-10zM290 40h10v10h-10zM350 40h10v10h-10zM30 50h10v10h-10zM50 50h30v10h-30zM90 50h10v10h-10zM110 50h10v10h-10zM130 50h20v10h-20zM170 50h10v10h-10zM190 50h10v10h-10zM210 50h10v10h-10zM230 50h20v10h-20zM290 50h10v10h-10zM310 50h30v10h-30zM350 50h10v10h-10zM30 60h10v10h-10zM50 60h30v10h-30zM90 60h10v10h-10zM110 60h80v10h-80zM200 60h10v10h-10zM230 60h10v10h-10zM260 60h20v10h-20zM290 60h10v10h-10zM310 60h30v10h-30zM350 60h10v10h-10zM30 70h10v10h-10zM50 70h30v10h-30zM90 70h10v10h-10zM110 70h10v10h-10zM140 70h30v10h-30zM190 70h10v10h-10zM210 70h60v10h-60zM290 70h10v10h-10zM310 70h30v10h-30zM350 70h10v10h-10zM30 80h10v10h-10zM90 80h10v10h-10zM110 80h10v10h-10zM150 80h50v10h-50zM230 80h20v10h-20zM290 80h10v10h-10zM350 80h10v10h-10zM30 90h70v10h-70zM110 90h10v10h-10zM130 90h10v10h-10zM150 90h10v10h-10zM170 90h10v10h-10zM190 90h10v10h-10zM210 90h10v10h-10zM230 90h10v10h-10zM250 90h10v10h-10zM270 90h10v10h-10zM290 90h70v10h-70zM110 100h10v10h-10zM130 100h30v10h-30zM180 100h20v10h-20zM210 100h10v10h-10zM230 100h30v10h-30zM270 100h10v10h-10zM30 110h10v10h-10zM50 110h50v10h-50zM130 110h10v10h-10zM160 110h30v10h-30zM200 110h10v10h-10zM220 110h10v10h-10zM250 110h30v10h-30zM290 110h50v10h-50zM30 120h20v10h-20zM70 120h10v10h-10zM100 120h40v10h-40zM150 120h30v10h-30zM190 120h20v10h-20zM220 120h20v10h-20zM260 120h20v10h-20zM290 120h20v10h-20zM320 120h20v10h-20zM350 120h10v10h-10zM30 130h20v10h-20zM60 130h10v10h-10zM80 130h30v10h-30zM120 130h10v10h-10zM140 130h50v10h-50zM210 130h10v10h-10zM250 130h10v10h-10zM310 130h10v10h-10zM330 130h20v10h-20zM30 140h60v10h-60zM120 140h30v10h-30zM170 140h10v10h-10zM190 140h10v10h-10zM220 140h40v10h-40zM270 140h10v10h-10zM310 140h30v10h-30zM350 140h10v10h-10zM40 150h10v10h-10zM70 150h30v10h-30zM110 150h20v10h-20zM200 150h10v10h-10zM220 150h20v10h-20zM250 150h10v10h-10zM270 150h20v10h-20zM310 150h20v10h-20zM40 160h10v10h-10zM70 160h10v10h-10zM110 160h10v10h-10zM140 160h10v10h-10zM160 160h10v10h-10zM190 160h10v10h-10zM220 160h10v10h-10zM240 160h10v10h-10zM260 160h10v10h-10zM280 160h20v10h-20zM330 160h30v10h-30zM30 170h20v10h-20zM90 170h60v10h-60zM170 170h20v10h-20zM200 170h10v10h-10zM250 170h10v10h-10zM280 170h20v10h-20zM320 170h10v10h-10zM340 170h10v10h-10zM30 180h20v10h-20zM70 180h20v10h-20zM100 180h10v10h-10zM130 180h10v10h-10zM160 180h10v10h-10zM180 180h20v10h-20zM230 180h40v10h-40zM280 180h30v10h-30zM320 180h20v10h-20zM30 190h10v10h-10zM50 190h50v10h-50zM120 190h10v10h-10zM140 190h10v10h-10zM170 190h20v10h-20zM200 190h10v10h-10zM250 190h40v10h-40zM300 190h20v10h-20zM350 190h10v10h-10zM40 200h40v10h-40zM120 200h30v10h-30zM170 200h10v10h-10zM190 200h10v10h-10zM210 200h40v10h-40zM260 200h10v10h-10zM290 200h20v10h-20zM320 200h40v10h-40zM30 210h10v10h-10zM50 210h10v10h-10zM70 210h10v10h-10zM90 210h10v10h-10zM110 210h10v10h-10zM130 210h30v10h-30zM170 210h30v10h-30zM230 210h30v10h-30zM270 210h10v10h-10zM300 210h20v10h-20zM330 210h20v10h-20zM30 220h20v10h-20zM80 220h10v10h-10zM110 220h20v10h-20zM140 220h20v10h-20zM180 220h10v10h-10zM210 220h10v10h-10zM230 220h40v10h-40zM300 220h50v10h-50zM50 230h10v10h-10zM70 230h30v10h-30zM140 230h20v10h-20zM200 230h10v10h-10zM220 230h20v10h-20zM250 230h10v10h-10zM270 230h10v10h-10zM300 230h30v10h-30zM340 230h10v10h-10zM30 240h20v10h-20zM60 240h30v10h-30zM100 240h10v10h-10zM120 240h30v10h-30zM190 240h80v10h-80zM290 240h10v10h-10zM320 240h20v10h-20zM350 240h10v10h-10zM30 250h10v10h-10zM50 250h10v10h-10zM80 250h20v10h-20zM110 250h10v10h-10zM150 250h10v10h-10zM180 250h30v10h-30zM240 250h20v10h-20zM270 250h80v10h-80zM30 260h10v10h-10zM70 260h20v10h-20zM100 260h10v10h-10zM120 260h10v10h-10zM150 260h20v10h-20zM180 260h20v10h-20zM220 260h60v10h-60zM290 260h10v10h-10zM310 260h30v10h-30zM350 260h10v10h-10zM30 270h10v10h-10zM70 270h10v10h-10zM90 270h10v10h-10zM110 270h20v10h-20zM160 270h10v10h-10zM200 270h10v10h-10zM220 270h10v10h-10zM250 270h70v10h-70zM340 270h20v10h-20zM110 280h20v10h-20zM140 280h20v10h-20zM190 280h10v10h-10zM220 280h10v10h-10zM240 280h10v10h-10zM260 280h20v10h-20zM310 280h10v10h-10zM330 280h10v10h-10zM350 280h10v10h-10zM30 290h70v10h-70zM120 290h20v10h-20zM180 290h40v10h-40zM250 290h30v10h-30zM290 290h10v10h-10zM310 290h10v10h-10zM330 290h20v10h-20zM30 300h10v10h-10zM90 300h10v10h-10zM110 300h60v10h-60zM230 300h20v10h-20zM260 300h20v10h-20zM310 300h30v10h-30zM350 300h10v10h-10zM30 310h10v10h-10zM50 310h30v10h-30zM90 310h10v10h-10zM110 310h10v10h-10zM130 310h10v10h-10zM150 310h10v10h-10zM200 310h10v10h-10zM250 310h10v10h-10zM270 310h60v10h-60zM340 310h10v10h-10zM30 320h10v10h-10zM50 320h30v10h-30zM90 320h10v10h-10zM110 320h10v10h-10zM140 320h10v10h-10zM170 320h10v10h-10zM210 320h30v10h-30zM260 320h10v10h-10zM280 320h10v10h-10zM310 320h20v10h-20zM340 320h20v10h-20zM30 330h10v10h-10zM50 330h30v10h-30zM90 330h10v10h-10zM110 330h10v10h-10zM130 330h10v10h-10zM180 330h10v10h-10zM200 330h20v10h-20zM230 330h10v10h-10zM250 330h20v10h-20zM290 330h20v10h-20zM330 330h10v10h-10zM30 340h10v10h-10zM90 340h10v10h-10zM120 340h10v10h-10zM140 340h10v10h-10zM160 340h10v10h-10zM180 340h10v10h-10zM210 340h10v10h-10zM230 340h20v10h-20zM280 340h20v10h-20zM310 340h10v10h-10zM330 340h10v10h-10zM30 350h70v10h-70zM110 350h10v10h-10zM130 350h10v10h-10zM150 350h30v10h-30zM200 350h10v10h-10zM230 350h10v10h-10zM250 350h60v10h-60zM340 350h10v10h-10z"/></svg>
+</div>
+</section>
+
+<section id="problem" data-transition="fade">
+<h2>Neither side gets to choose</h2>
+<div class="split">
+<div class="left arrive" style="--i:0">
+<p class="big">194</p>
+<h3 style="margin-top:32px">CVs per company, on average</h3>
+<p class="soft" style="margin-top:16px">One fair in Valencia: 7,400+ visitors, 215+ companies, 41,700+ CVs. Recruiters find out who fits once they’re home.</p>
+</div>
+<div class="right">
+<div class="quote arrive" style="--i:2"><p class="said">“I went to a university job fair. It was all consultancies and car companies again. No use to me at all.”</p><p class="who"><b>The candidate.</b> Simulated answer, junior product engineer, 18 to 24</p></div>
+<div class="quote arrive" style="--i:4"><p class="said">“At fairs you stand at your stand and talk to whoever walks past. You don’t choose.”</p><p class="who"><b>The stand.</b> Simulated answer, sales adviser at property fairs</p></div>
+</div>
+</div>
+<p class="source">Valencia Polytechnic University (UPV), 2025: 41,700 ÷ 215. Quotes: simulated answers in Nova’s hackathon survey kit (R128, R160), our translation.</p>
+</section>
+
+<section id="product" data-transition="fade">
+<h2>Your profile skips the queue</h2>
+<div class="split" style="margin-top:56px">
+<div class="steps" style="width:1664px">
+<div class="step arrive" style="--i:0; padding:34px 0 36px"><p class="num" style="font-size:64px; line-height:1.1; width:72px">1</p><div class="txt"><h3 style="font-size:44px">You join</h3><p style="font-size:30px">Paste a CV, or connect the AI assistant you already use.</p></div></div>
+<div class="step arrive" style="--i:1; padding:34px 0 36px"><p class="num" style="font-size:64px; line-height:1.1; width:72px">2</p><div class="txt"><h3 style="font-size:44px">Agents talk first</h3><p style="font-size:30px">Yours meets each company’s agent. Claude Sonnet 5.5 runs both sides, and a separate call judges the fit.</p></div></div>
+<div class="step arrive" style="--i:2; padding:34px 0 36px"><p class="num" style="font-size:64px; line-height:1.1; width:72px">3</p><div class="txt"><h3 style="font-size:44px">Both people say yes</h3><p style="font-size:30px">No one is introduced without a double yes. Code enforces that rule, not the model.</p></div></div>
+<div class="step arrive" style="--i:3; padding:34px 0 36px"><p class="num" style="font-size:64px; line-height:1.1; width:72px">4</p><div class="txt"><h3 style="font-size:44px">You meet at the stand</h3><p style="font-size:30px">At a set time, knowing why you fit and what to ask first.</p></div></div>
+</div>
+</div>
+</section>
+
+<section id="business" class="ink" data-transition="fade">
+<h2>Companies already spend the money</h2>
+<div style="display:flex; align-items:flex-end; gap:56px; margin-top:48px">
+<p class="big price" style="color:#B8F5D0"><span style="font-size:64px; letter-spacing:-1px">up to </span>€770M</p>
+<h3 style="flex:1; padding-bottom:14px">a year on job fairs<br>and hiring events in Europe</h3>
+</div>
+<div style="display:flex; gap:56px; margin-top:104px">
+<div style="width:600px; border-top:4px solid #B8F5D0; padding-top:28px">
+<p class="num" style="font-size:120px; line-height:1.05; letter-spacing:-3px; color:#B8F5D0"><span style="font-size:48px; letter-spacing:0">up to </span>€113M</p>
+<p style="margin-top:12px"><b>a year for us</b>, if every company at every big fair buys (TAM)</p>
+</div>
+<div style="flex:1; border-top:4px solid #33443A; padding-top:28px">
+<p class="num" style="font-size:120px; line-height:1.05; letter-spacing:-3px">€470</p>
+<p style="margin-top:12px"><b>per company, per fair.</b> Under a fifth of what a big fair costs</p>
+</div>
+<div style="flex:1; border-top:4px solid #33443A; padding-top:28px">
+<p class="num" style="font-size:120px; line-height:1.05; letter-spacing:-3px">€0</p>
+<p style="margin-top:12px"><b>for candidates.</b> The company pays, the candidate never does</p>
+</div>
+</div>
+<p class="source">Our estimates, high case. Spend is stands plus staff time, about €2,700 per company at a big fair. TAM: 2,400 fairs × 100 companies × €470.</p>
+</section>
+
+<section id="next" class="mint">
+<h1>Agents meet<br>before you do</h1>
+<div class="plan">
+<div class="arrive" style="--i:0"><p class="when">This week</p><h3>Ask who would pay</h3><p class="what">Five campus recruiters: would you pay €470 for a checked shortlist?</p></div>
+<div class="arrive" style="--i:1"><p class="when">February 2027</p><h3>Try it at a real fair</h3><p class="what">Our target is Satelec, Madrid, 23 to 25 February. Our list against the normal queue.</p></div>
+<div class="arrive" style="--i:2"><p class="when">After that</p><h3>Every agent can join</h3><p class="what">Any candidate’s or company’s agent connects over MCP. We are the layer between HR and talent.</p></div>
+</div>
+<p class="source" style="color:#33443A">Agent networking. Built in 48 hours with Claude, for Claude Community × Nova, Madrid.</p>
+</section>
+
+</body>
+</html>
