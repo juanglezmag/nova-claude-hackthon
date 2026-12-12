@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from app.agents import conversation
-from app.agents.conversation import NEUTRAL_LINE, TurnOut
+from app.agents.conversation import NEUTRAL_LINE, NEUTRAL_LINE_ES, TurnOut
 from app.contracts import AgentCard, Conversation
 
 GOAL_A = "Raise a seed round from Iberian fintech angels before March"
@@ -64,14 +64,29 @@ class FakeClient:
         return c["system"] + "\n" + json.dumps(c["messages"], ensure_ascii=False)
 
 
+REQUEST = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+
+
 def api_error():
-    return anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+    return anthropic.APIConnectionError(request=REQUEST)
+
+
+def status_error(cls, code: int):
+    return cls(f"{code}", response=httpx.Response(code, request=REQUEST), body=None)
 
 
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch):
     for k in ("PART2_MODEL", "PART2_DEBRIEF", "PART2_CONVERSE_TIMEOUT_S"):
         monkeypatch.delenv(k, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def sleeps(monkeypatch):
+    """The retry wait never really sleeps in tests; the list records each wait."""
+    waits: list[float] = []
+    monkeypatch.setattr(conversation, "_sleep", waits.append)
+    return waits
 
 
 def run(script=(), max_turns=8, a=None, b=None, on_turn=None):
@@ -187,8 +202,44 @@ def test_card_text_cannot_close_my_card():
 
 
 def test_api_error_midway_returns_partial_turns():
-    conv, client = run([reply(), reply(), reply(), api_error()])
+    conv, client = run([reply(), reply(), reply(), api_error(), api_error()])   # the retry fails too
+    assert len(conv.turns) == 3 and len(client.calls) == 5
+
+
+@pytest.mark.parametrize("transient", [api_error, lambda: anthropic.APITimeoutError(request=REQUEST),
+                                       lambda: status_error(anthropic.RateLimitError, 429),
+                                       lambda: status_error(anthropic.InternalServerError, 500),
+                                       lambda: status_error(anthropic.OverloadedError, 529)])
+def test_transient_error_is_retried_once_then_succeeds(transient, sleeps, caplog):
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    conv, client = run([reply(), transient(), reply()], max_turns=3)
     assert len(conv.turns) == 3 and len(client.calls) == 4
+    assert client.calls[1] == client.calls[2]          # the same request again
+    assert sleeps == [conversation.RETRY_WAIT_S]
+    assert "retries=1" in caplog.text
+
+
+def test_no_retry_with_little_time_left(monkeypatch, sleeps):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+
+    def late_failure(kwargs):
+        clock["t"] = 31.0                               # 14 s of 45 left: under the 15 s a retry needs
+        return status_error(anthropic.OverloadedError, 529)
+
+    conv, client = run([reply(), reply(), late_failure, reply()])
+    assert len(conv.turns) == 2 and len(client.calls) == 3 and sleeps == []
+
+
+def test_no_retry_on_a_400(sleeps):
+    conv, client = run([reply(), reply(), status_error(anthropic.BadRequestError, 400), reply()])
+    assert len(conv.turns) == 2 and len(client.calls) == 3 and sleeps == []
+
+
+def test_retry_only_once_and_tokens_of_both_attempts_count(sleeps):
+    conv, client = run([reply(tin=100, tout=20), reply(tin=100, tout=20), api_error(), api_error(), reply()])
+    assert len(conv.turns) == 2 and len(client.calls) == 4 and sleeps == [conversation.RETRY_WAIT_S]
+    assert (conv.input_tokens, conv.output_tokens) == (200, 40)
 
 
 @pytest.mark.parametrize("bad", [reply(stop="refusal"), reply(stop="max_tokens"), reply(parsed=False), reply(text="  ")])
@@ -199,7 +250,7 @@ def test_refusal_max_tokens_or_no_output_end_the_conversation(bad):
 
 def test_zero_turns_raises():
     with pytest.raises(RuntimeError):
-        run([api_error()])
+        run([api_error(), api_error()])
 
 
 def test_one_turn_then_failure_raises():
@@ -248,6 +299,56 @@ def test_deadline_stops_new_turns(monkeypatch):
     clock["t"] = 0.0
     with pytest.raises(RuntimeError):
         run([slow] * 8)  # starts at 0 only; 15 > 13
+
+
+def must_decide_sent(call) -> bool:
+    return "This is your last turn" in call["system"]
+
+
+def test_slow_turns_get_the_must_decide_rule_early(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+
+    def slow(kwargs):
+        clock["t"] += 10
+        return reply()
+
+    conv, client = run([slow] * 8)
+    # new turns start until 38 s: turns start at 0, 10, 20, 30. At 20 s, 18 s left < 2 x 10 s average: decide now.
+    assert len(conv.turns) == 4
+    assert [must_decide_sent(c) for c in client.calls] == [False, False, True, True]
+    assert "close" in client.calls[2]["system"]
+
+
+def test_fast_turns_keep_the_normal_rules(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+
+    def fast(kwargs):
+        clock["t"] += 2
+        return reply()
+
+    conv, client = run([fast] * 8)
+    assert len(conv.turns) == 8
+    assert [must_decide_sent(c) for c in client.calls] == [False] * 6 + [True, True]
+
+
+def test_spanish_leak_gets_the_spanish_neutral_line():
+    card = card_a(private_goal="Conseguir financiación semilla de ángeles fintech ibéricos antes de marzo")
+    leak = "Te lo digo: quiero conseguir financiación semilla de ángeles fintech ibéricos antes de marzo."
+    conv, _ = run([reply(leak), reply()], max_turns=2, a=card)
+    assert conv.turns[0].text == NEUTRAL_LINE_ES
+
+
+def test_neutral_line_language_falls_back_to_other_turns_then_card_then_english():
+    es_card = card_a(summary="Ana, directora de producto en una fintech de Madrid.")
+    assert conversation.neutral_line("Seed round 2026.", card_a(), ["Hola, busco un cofundador para mi empresa."]) \
+        == NEUTRAL_LINE_ES
+    assert conversation.neutral_line("Seed round 2026.", es_card, []) == NEUTRAL_LINE_ES
+    assert conversation.neutral_line("Seed round 2026.", card_a(), []) == NEUTRAL_LINE   # English card
+    empty = AgentCard(person_id="E", summary="", wants=[], offers=[])
+    assert conversation.neutral_line("2026", empty, []) == NEUTRAL_LINE
+    assert conversation.neutral_line("I want to raise a seed round.", es_card, []) == NEUTRAL_LINE
 
 
 def test_empty_cards_do_not_crash():
