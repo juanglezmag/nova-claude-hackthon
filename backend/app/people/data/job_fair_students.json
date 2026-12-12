@@ -1,0 +1,642 @@
+[
+ {
+  "id": "JS01",
+  "source": "simulated",
+  "display_name": "Lucía Zabaleta Irigoyen",
+  "headline": "Estudiante de máster en Ciencia de Datos buscando prácticas en analítica",
+  "city": "Madrid",
+  "cv_text": "Máster en Ciencia de Datos, Instituto Tecnológico Valdemoro (2024-actualidad). Grado en Matemáticas, Universidad del Henares (2020-2024). Proyecto de predicción de abandono de clientes de una telco con Python y scikit-learn. Prácticas de verano en Datamar Consultores, limpiando y automatizando informes en SQL. Habilidades: SQL avanzado, Python (pandas) y visualización con Power BI.",
+  "interests": [
+   "Prácticas en un equipo de analítica de datos",
+   "Proyectos de modelos predictivos aplicados a negocio",
+   "Conocer herramientas de visualización y cuadros de mando"
+  ],
+  "offers": [
+   "Limpieza y consultas SQL sobre grandes volúmenes de datos",
+   "Modelos estadísticos sencillos y bien documentados",
+   "Cuadros de mando claros para personas no técnicas"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Máster en Ciencia de Datos",
+   "stage": "Último curso de máster",
+   "looking_for": "Prácticas en analítica de datos",
+   "target_department": "Datos y analítica",
+   "target_company": "Nubeca"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS02",
+  "source": "simulated",
+  "display_name": "Iratxe Mendiburu Sagardoy",
+  "headline": "Estudiante de último curso de Ingeniería Informática buscando prácticas en desarrollo de software",
+  "city": "Madrid",
+  "cv_text": "Grado en Ingeniería Informática en la Escuela Politécnica del Henares (4º curso, media 7,8). Proyecto final: API REST para gestión de huertos urbanos con Node.js, PostgreSQL y pruebas automatizadas con Jest. Prácticas de verano en Tallerista Digital (Valencia), donde migré un módulo de facturación de JavaScript a TypeScript. Habilidades: Git y flujo de revisión de código por pull requests, Docker básico para entornos de desarrollo.",
+  "interests": [
+   "Prácticas en un equipo de desarrollo backend",
+   "Conversar con ingenieros sobre testing y calidad de código",
+   "Conocer procesos de integración y despliegue continuo"
+  ],
+  "offers": [
+   "Experiencia con TypeScript y Node.js en proyectos reales",
+   "Buenas prácticas de pruebas automatizadas y revisión de código",
+   "Capacidad para documentar APIs y colaborar con equipos de producto"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Ingeniería Informática",
+   "stage": "Último curso",
+   "looking_for": "Prácticas en desarrollo de software",
+   "target_department": "Ingeniería de software",
+   "target_company": "Bransera"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS03",
+  "source": "simulated",
+  "display_name": "Eneko Aizpurua Lasarte",
+  "headline": "Graduado en Administración y Dirección de Empresas buscando primer empleo en ventas B2B",
+  "city": "Madrid",
+  "cv_text": "Grado en Administración y Dirección de Empresas, Universidad Cardenal Ardanza (2020-2024), con especialidad en marketing y comercio internacional. Prácticas de 4 meses como comercial junior en Distribuciones Olabe S.L., gestionando una cartera de 60 clientes minoristas y superando el objetivo trimestral en un 12%. Trabajo de verano como dependiente en Ferretería Iturbe Hermanos, atención al cliente y control de inventario. Proyecto final de grado: plan de entrada en el mercado portugués para una cooperativa agrícola ficticia. Habilidades: negociación comercial, uso avanzado de Excel y CRM Salesforce, inglés nivel C1.",
+  "interests": [
+   "Prácticas en un equipo comercial de ventas B2B",
+   "Conocer el proceso de captación y gestión de cuentas corporativas",
+   "Formación en técnicas de negociación y cierre de ventas"
+  ],
+  "offers": [
+   "Capacidad para gestionar cartera de clientes y cumplir objetivos",
+   "Experiencia en CRM y seguimiento del embudo de ventas",
+   "Inglés profesional para clientes internacionales"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en ADE",
+   "stage": "Recién graduado",
+   "looking_for": "Primer empleo en ventas",
+   "target_department": "Ventas",
+   "target_company": "Bransera"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS04",
+  "source": "simulated",
+  "display_name": "Teodora Varela Ochoa de Lizarralde",
+  "headline": "Graduada en Ingeniería Informática buscando primer empleo en desarrollo de software",
+  "city": "Madrid",
+  "cv_text": "Grado en Ingeniería Informática por la Universidad Politécnica de Valdeluz (2024). Trabajo de fin de grado: API de gestión de turnos hospitalarios desarrollada con Node.js y PostgreSQL, con pruebas automatizadas y despliegue en contenedores Docker. Prácticas de verano en Softcrest Consultores, colaborando en el mantenimiento de una aplicación web en Java con Spring Boot. Proyecto personal: aplicación de finanzas domésticas en React con integración continua mediante GitHub Actions. Habilidades: diseño de pruebas unitarias con JUnit y Jest, y control de versiones con Git en flujos de trabajo colaborativos.",
+  "interests": [
+   "Prácticas en un equipo de desarrollo de software",
+   "Conocer procesos de calidad y pruebas en entornos bancarios",
+   "Oportunidades de primer empleo en desarrollo backend"
+  ],
+  "offers": [
+   "Desarrollo de APIs con pruebas automatizadas",
+   "Experiencia en integración continua y despliegues con Docker",
+   "Buena comunicación en revisiones de código y trabajo en equipo"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Ingeniería Informática",
+   "stage": "Recién graduada",
+   "looking_for": "Primer empleo como desarrolladora de software",
+   "target_department": "Ingeniería de software",
+   "target_company": "Banco Meridia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS05",
+  "source": "simulated",
+  "display_name": "Rodrigo Ascarza Villanueva",
+  "headline": "Estudiante de último curso de ADE busca prácticas en banca y atención al cliente",
+  "city": "Madrid",
+  "cv_text": "Grado en Administración y Dirección de Empresas, Universidad Europea de Canarias (2021-2025), con especialidad en finanzas. Prácticas de verano en una cooperativa de ahorro de Soria, atendiendo consultas de socios y gestionando incidencias de cuentas. Proyecto de fin de grado sobre fidelización de clientes en banca digital. Manejo de Excel avanzado y Salesforce a nivel básico. Certificado de inglés B2 y experiencia como voluntario en una oficina de información al consumidor.",
+  "interests": [
+   "Prácticas en oficina o banca comercial",
+   "Puestos de atención y gestión de clientes particulares",
+   "Programas de formación para banca digital"
+  ],
+  "offers": [
+   "Escucha activa y trato cercano con el cliente",
+   "Análisis de datos de cartera con Excel avanzado",
+   "Capacidad para resolver incidencias y explicar productos financieros con claridad"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en ADE",
+   "stage": "Último curso",
+   "looking_for": "Prácticas en banca y clientes",
+   "target_department": "Banca y clientes",
+   "target_company": "Banco Meridia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS06",
+  "source": "simulated",
+  "display_name": "Gaspar Olazábal Requena",
+  "headline": "Grado en ADE con mención en Contabilidad, busco prácticas en auditoría",
+  "city": "Madrid",
+  "cv_text": "Grado en Administración y Dirección de Empresas, Centro Universitario Cardenal Alcocer (Valladolid), 4º curso, con mención en Contabilidad.\nTrabajo de fin de grado sobre control interno en pymes del sector hostelero, con revisión de cierres contables de tres empresas ficticias.\nPrácticas de verano en Asesoría Trujillo Pardo (Burgos): conciliaciones bancarias y archivo de facturas en Excel y SAP.\nMonitor de voluntariado fiscal en la Cooperativa Vecinal de Parla, ayudando a declarar la renta a familias de bajos ingresos.\nHabilidades: análisis de muestras estadísticas en Excel avanzado y lectura de balances según el PGC.\nInglés B2 acreditado.",
+  "interests": [
+   "Prácticas en un equipo de auditoría financiera",
+   "Conocer el proceso de revisión de cuentas anuales",
+   "Hablar con socios sobre trayectorias en auditoría interna"
+  ],
+  "offers": [
+   "Conciliación de cuentas y revisión documental",
+   "Manejo de Excel avanzado para análisis de muestras",
+   "Disposición para trabajar en plazos de cierre ajustados"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en ADE",
+   "stage": "Último curso",
+   "looking_for": "Prácticas en auditoría",
+   "target_department": "Auditoría",
+   "target_company": "Norvia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS07",
+  "source": "simulated",
+  "display_name": "Marina Ezquerra Tolosana",
+  "headline": "Graduada en ADE buscando prácticas en consultoría de estrategia y marketing",
+  "city": "Madrid",
+  "cv_text": "Grado en Administración y Dirección de Empresas por la Universidad Cardenal Alcántara (2019-2023), con especialidad en marketing digital. Proyecto final sobre estrategia de penetración de una cadena de cafeterías en Valencia, con modelo de segmentación y plan de lanzamiento. Prácticas de verano en la agencia Brisa Creativa Estudio, apoyando campañas de captación para clientes del sector alimentario. Manejo avanzado de Excel y Power BI, y experiencia redactando briefs estratégicos y presentaciones para comité directivo.",
+  "interests": [
+   "Prácticas en un equipo de estrategia de crecimiento",
+   "Proyectos de marketing para sectores de consumo",
+   "Conocer casos de transformación digital de empresas medianas"
+  ],
+  "offers": [
+   "Análisis de mercado y segmentación de clientes con datos",
+   "Elaboración de presentaciones ejecutivas y briefs claros",
+   "Apoyo en campañas de marketing digital y medición de resultados"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en ADE con especialidad en marketing",
+   "stage": "Recién graduada",
+   "looking_for": "Prácticas en consultoría",
+   "target_department": "Consultoría de estrategia y marketing",
+   "target_company": "Norvia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS08",
+  "source": "simulated",
+  "display_name": "Casilda Ruipérez Navarrete",
+  "headline": "Estudiante de último curso de Enfermería que busca prácticas en quirófano y reanimación",
+  "city": "Madrid",
+  "cv_text": "Grado en Enfermería, Centro Universitario San Ildefonso (Madrid), últimos cursos · Prácticas clínicas de 400 horas en Unidad de Cuidados Postanestésicos · Trabajo de verano como auxiliar en una clínica dental de Alcalá de Henares (Clínica Dental Ardemar) · Voluntariado en un banco de alimentos del barrio de Vallecas · Habilidades: monitorización básica de constantes, preparación de carros de paradas y control de materiales estériles · Certificado en soporte vital básico y avanzado",
+  "interests": [
+   "Prácticas de enfermería en quirófano y área de anestesia",
+   "Conocer el circuito de preanestesia y consultas de valoración",
+   "Hablar con enfermeras de reanimación sobre rotaciones y formación continuada"
+  ],
+  "offers": [
+   "Manejo cuidadoso de vías periféricas y control de constantes vitales",
+   "Organización de material estéril y preparación de carros de paradas",
+   "Buena comunicación con pacientes ansiosos antes de la intervención"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Enfermería",
+   "stage": "Último curso",
+   "looking_for": "Prácticas",
+   "target_department": "Anestesiología",
+   "target_company": "Hospital público · Madrid"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS09",
+  "source": "simulated",
+  "display_name": "Aitana Bermúdez Quiroga",
+  "headline": "Graduada en Fisioterapia que busca prácticas en rehabilitación hospitalaria",
+  "city": "Madrid",
+  "cv_text": "Graduada en Fisioterapia por la Escuela Universitaria San Ildefonso de Madrid (2021-2025). Trabajo de fin de grado sobre protocolos de rehabilitación respiratoria postquirúrgica. Prácticas de verano en una clínica de fisioterapia de Alcalá de Henares, atendiendo a pacientes con lesiones de hombro y rodilla. Voluntariado en una residencia de mayores del distrito de Carabanchel, realizando sesiones de movilidad y ejercicios de equilibrio. Habilidades: terapia manual y valoración funcional con escalas Barthel y Tinetti; manejo de electroterapia y ultrasonidos.",
+  "interests": [
+   "Prácticas en una unidad de rehabilitación funcional",
+   "Programas de fisioterapia respiratoria y postquirúrgica",
+   "Contacto con equipos de terapia ocupacional y logopedia"
+  ],
+  "offers": [
+   "Valoración funcional de pacientes con escalas estandarizadas",
+   "Terapia manual y ejercicio terapéutico supervisado",
+   "Registro clínico ordenado y seguimiento de la evolución del paciente"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Fisioterapia",
+   "stage": "Recién graduada",
+   "looking_for": "Prácticas o primer empleo",
+   "target_department": "Rehabilitación",
+   "target_company": "Hospital público · Madrid"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS10",
+  "source": "simulated",
+  "display_name": "Ainhoa Galdeano Ruiz de Ocáriz",
+  "headline": "Graduada en Ingeniería Industrial que busca su primer empleo en ingeniería de procesos",
+  "city": "Madrid",
+  "cv_text": "Graduada en Ingeniería Industrial por la Escuela Politécnica del Alto Manzanares (2023-2024). Trabajo de fin de grado sobre optimización de la línea de envasado de una conservera, reduciendo tiempos de cambio de formato un 18%. Prácticas de verano en una planta de componentes de automoción en Getafe, con seguimiento de OEE y análisis de paradas. Manejo de Excel avanzado, Minitab para control estadístico de procesos y AutoCAD para distribución de planta.",
+  "interests": [
+   "Prácticas en un equipo de mejora continua de procesos",
+   "Puestos de ingeniería de procesos en planta industrial",
+   "Conocer proyectos de optimización de líneas de producción"
+  ],
+  "offers": [
+   "Análisis de paradas y cuellos de botella con datos reales",
+   "Propuestas de reducción de tiempos de cambio de formato (SMED)",
+   "Documentación de procesos y estándares de trabajo"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Ingeniería Industrial",
+   "stage": "Recién graduada",
+   "looking_for": "Prácticas o primer empleo",
+   "target_department": "Ingeniería de procesos",
+   "target_company": "Motoria"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS11",
+  "source": "simulated",
+  "display_name": "Benito Carrascosa Ulloa",
+  "headline": "Estudiante de último curso de Ingeniería Industrial que busca prácticas en producción",
+  "city": "Madrid",
+  "cv_text": "Grado en Ingeniería Industrial en la Escuela Politécnica del Henares (4º curso, media 7,6). Proyecto de fin de grado sobre reducción de tiempos de cambio de formato en una línea de envasado mediante metodología SMED. Prácticas de verano de dos meses en una planta de componentes de automoción en Guadalajara, apoyando al equipo de mantenimiento preventivo y registrando paradas en el MES. Habilidades: Lean Manufacturing y análisis de OEE con Excel avanzado y Power BI. Carnet de carretilla elevadora y curso de prevención de riesgos laborales de nivel básico.",
+  "interests": [
+   "Prácticas en un equipo de producción o planta industrial",
+   "Conocer proyectos de mejora continua y Lean en fábrica",
+   "Hablar con responsables de turnos sobre planificación de línea"
+  ],
+  "offers": [
+   "Análisis de paradas y cálculo de OEE con datos reales",
+   "Propuestas de reducción de tiempos de cambio de formato",
+   "Apoyo en seguimiento de órdenes de fabricación y registro en MES"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Ingeniería Industrial",
+   "stage": "Último curso, busca prácticas",
+   "looking_for": "Prácticas en producción",
+   "target_department": "Producción",
+   "target_company": "Motoria"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS12",
+  "source": "simulated",
+  "display_name": "Joaquín Benavent Aldaz",
+  "headline": "Grado en Ingeniería Aeroespacial buscando prácticas en diseño estructural aeronáutico",
+  "city": "Madrid",
+  "cv_text": "Grado en Ingeniería Aeroespacial por la Universidad Politécnica del Norte (4º curso, media 7,8). Proyecto de final de curso: diseño preliminar de un ala para un UAV de 12 kg con análisis de cargas en MATLAB. Prácticas de verano en Talleres Ferrándiz Hermanos (mantenimiento de componentes de fibra de carbono). Monitor de laboratorio de resistencia de materiales durante dos cursos. Habilidades: CATIA V5 y elementos finitos con ANSYS.",
+  "interests": [
+   "Prácticas en un equipo de diseño estructural",
+   "Proyectos de aeronaves eléctricas o UAV",
+   "Ingeniería de certificación y normativa EASA"
+  ],
+  "offers": [
+   "Modelado 3D y planos en CATIA",
+   "Análisis de elementos finitos de componentes ligeros",
+   "Documentación técnica ordenada y trazable"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Ingeniería Aeroespacial",
+   "stage": "Último curso",
+   "looking_for": "Prácticas",
+   "target_department": "Ingeniería aeronáutica",
+   "target_company": "Aerovant"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS13",
+  "source": "simulated",
+  "display_name": "Leonor Quintanilla Brizuela",
+  "headline": "Estudiante de último curso de Ingeniería Aeroespacial buscando prácticas en pruebas de vuelo",
+  "city": "Madrid",
+  "cv_text": "Grado en Ingeniería Aeroespacial por la Escuela Técnica de Valdeluz (4º curso, nota media 7,8). Proyecto de fin de grado sobre adquisición de datos de vibraciones en un ala de fibra de carbono con sensores acelerométricos y LabVIEW. Prácticas de verano de dos meses en el taller de mantenimiento de Talleres Ornitec, registrando partes de incidencias y ayudando en inspecciones de tren de aterrizaje. Voluntaria en el aeroclub Monte Ceniza, con 15 horas de vuelo como alumna piloto. Habilidades: análisis de datos en Python (pandas, matplotlib) y redacción de informes técnicos en inglés nivel C1.",
+  "interests": [
+   "Prácticas en un equipo de ensayos en vuelo",
+   "Participar en campañas de instrumentación y adquisición de datos",
+   "Conocer ingenieros de certificación y seguridad de vuelo"
+  ],
+  "offers": [
+   "Tratamiento y análisis de datos de telemetría con Python",
+   "Redacción de informes técnicos y registros de ensayo en inglés",
+   "Experiencia práctica en instrumentación y mantenimiento de aeronaves"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Ingeniería Aeroespacial",
+   "stage": "Último curso",
+   "looking_for": "Prácticas",
+   "target_department": "Ensayos en vuelo",
+   "target_company": "Aerovant"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS14",
+  "source": "simulated",
+  "display_name": "Nerea Sotomayor Gálvez de Urrutia",
+  "headline": "Graduada en Periodismo buscando primer empleo en comunicación corporativa",
+  "city": "Madrid",
+  "cv_text": "Grado en Periodismo por la Universidad Cardenal Lanza de Segovia (2021-2025), con TFG sobre narrativa de marca en la industria de la construcción. Prácticas de seis meses en la agencia Verbena Digital como redactora de contenidos para redes sociales y blog corporativo. Coordinadora del boletín interno de la Asociación de Estudiantes de Comunicación, con tres ediciones mensuales. Trabajo de verano como cajera en una librería de Valladolid. Habilidades: redacción de notas de prensa, gestión de Canva y Meta Business Suite, y manejo básico de análisis de audiencias con Google Analytics.",
+  "interests": [
+   "Prácticas en un equipo de comunicación interna",
+   "Conocer proyectos de comunicación en empresas de construcción e infraestructuras",
+   "Hablar con responsables de relaciones con medios"
+  ],
+  "offers": [
+   "Redacción de notas de prensa y contenidos para web y redes",
+   "Seguimiento de métricas de audiencia y reportes mensuales",
+   "Apoyo en la organización de eventos y comunicación interna"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Periodismo",
+   "stage": "Recién graduada",
+   "looking_for": "Prácticas o primer empleo",
+   "target_department": "Comunicación",
+   "target_company": "Cimenta Global"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS15",
+  "source": "simulated",
+  "display_name": "Dalmacio Fuentes Zuazola",
+  "headline": "Estudiante de último curso de Ingeniería Industrial que busca prácticas en Producción",
+  "city": "Madrid",
+  "cv_text": "Grado en Ingeniería Industrial por la Escuela Politécnica del Henares (4º curso, media 7,8). Proyecto de fin de grado sobre optimización de líneas de envasado con reducción de tiempos de cambio de formato (metodología SMED). Prácticas de verano de 2024 en una planta de conservas de Albacete, apoyando al equipo de turnos en el control de paradas y registro de OEE. Habilidades: lectura de planos y diagramas de flujo, Excel avanzado y manejo básico de SAP PP.",
+  "interests": [
+   "Prácticas en un equipo de producción o planta industrial",
+   "Conocer proyectos de mejora continua y lean manufacturing",
+   "Contacto con responsables de planificación de producción"
+  ],
+  "offers": [
+   "Análisis de paradas y cálculo de OEE con datos reales de línea",
+   "Propuestas de reducción de tiempos de cambio de formato",
+   "Apoyo en el seguimiento de órdenes de fabricación y planificación semanal"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Ingeniería Industrial",
+   "stage": "Último curso de grado",
+   "looking_for": "Prácticas en Producción",
+   "target_department": "Producción",
+   "target_company": "Cimenta Global"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS16",
+  "source": "simulated",
+  "display_name": "Ismael Carrizosa Pujadas",
+  "headline": "Recién graduado en Psicología del Trabajo busca primer empleo en programas de graduados",
+  "city": "Madrid",
+  "cv_text": "Grado en Psicología por la Universidad Europea Ibérica de Estudios Sociales (2023-2025), con TFG sobre incorporación de talento joven en empresas tecnológicas. Prácticas de seis meses en el área de selección de Logística Vernal S.L., donde coordiné procesos de entrevistas para 40 candidatos. Monitor voluntario en un programa de mentoría para jóvenes en Vallecas. Habilidades: diseño de itinerarios de onboarding y análisis de encuestas de clima con Excel y Power BI.",
+  "interests": [
+   "Programas de graduados con rotación por áreas",
+   "Prácticas en equipos de selección y employer branding",
+   "Charlas sobre desarrollo profesional y mentoría"
+  ],
+  "offers": [
+   "Experiencia en entrevistas por competencias y selección de perfiles junior",
+   "Capacidad para diseñar y dar seguimiento a planes de onboarding",
+   "Facilidad para acompañar a compañeros nuevos y recoger feedback"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Psicología del Trabajo",
+   "stage": "Recién graduado",
+   "looking_for": "Primer empleo en programa de graduados",
+   "target_department": "Prácticas y programa de graduados",
+   "target_company": "Nubeca"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS17",
+  "source": "simulated",
+  "display_name": "Begoña Salvatierra Iturbe",
+  "headline": "Graduada en Psicología buscando prácticas en programas de talento y selección",
+  "city": "Madrid",
+  "cv_text": "Graduada en Psicología por la Universidad Europea de Levante (2024), con TFG sobre procesos de acogida en empresas medianas. Prácticas de tres meses en un despacho de orientación laboral en Valencia, donde apoyé la preparación de entrevistas y el seguimiento de candidatos. Proyecto voluntario en un banco de horas para jóvenes sin experiencia, diseñando itinerarios de inserción. Máster de Recursos Humanos en curso (fin de semana). Habilidades: entrevistas por competencias y análisis de encuestas de clima con SPSS.",
+  "interests": [
+   "Prácticas en un programa de graduados con rotación por áreas",
+   "Acompañamiento de primer empleo y onboarding",
+   "Selección de perfiles junior con entrevistas por competencias"
+  ],
+  "offers": [
+   "Organización de sesiones de acogida y mentoría para nuevos talentos",
+   "Análisis de encuestas de satisfacción y clima para mejorar el programa",
+   "Preparación de candidatos y seguimiento de procesos de selección"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Psicología",
+   "stage": "Recién graduada",
+   "looking_for": "Prácticas en RR. HH.",
+   "target_department": "Prácticas y programa de graduados",
+   "target_company": "Bransera"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS18",
+  "source": "simulated",
+  "display_name": "Hilario Cuadrado Montesinos",
+  "headline": "Graduado en Finanzas busca prácticas en banca comercial y programas de graduados",
+  "city": "Madrid",
+  "cv_text": "Grado en Administración y Dirección de Empresas por la Universidad Pontificia de Ávila, con especialización en finanzas corporativas. Máster en Análisis Financiero en el Colegio Universitario Santa Engracia (en curso). Prácticas de verano en Asesoría Lumbreras y Ortuño, Valladolid, preparando modelos de flujo de caja para pymes. Proyecto de fin de grado sobre riesgo de crédito en hipotecas de tipo variable. Habilidades: Excel avanzado con tablas dinámicas y modelos financieros, y manejo de Power BI para informes de seguimiento.",
+  "interests": [
+   "Prácticas en banca comercial con contacto con clientes",
+   "Programa de graduados con rotación entre áreas de riesgos y finanzas",
+   "Conocer procesos de concesión de crédito a pymes"
+  ],
+  "offers": [
+   "Análisis de datos financieros y elaboración de informes claros",
+   "Capacidad para trabajar con modelos de Excel y Power BI",
+   "Experiencia previa en asesoría a pequeños negocios"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en ADE y máster en Análisis Financiero",
+   "stage": "Último curso de máster",
+   "looking_for": "Prácticas o programa de graduados",
+   "target_department": "Prácticas y programa de graduados",
+   "target_company": "Banco Meridia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS19",
+  "source": "simulated",
+  "display_name": "Valentina Ocampo Riera",
+  "headline": "Graduada en Psicología del Trabajo buscando su primer empleo en recursos humanos",
+  "city": "Madrid",
+  "cv_text": "Graduada en Psicología por la Universidad Cardenal Ardanaz (2024), con especialidad en Psicología de las Organizaciones. Proyecto de fin de grado sobre engagement en equipos híbridos, con encuestas a 120 trabajadores. Prácticas de selección en Talento Vadillo Consultores (verano 2023), donde preparé entrevistas por competencias y ayudé a depurar un banco de candidatos de 400 perfiles. Habilidades: análisis estadístico con SPSS y redacción de informes de evaluación; también coordino voluntariado universitario de mentoría para alumnos de primero.",
+  "interests": [
+   "Prácticas en el equipo de selección de talento",
+   "Programas de graduados con rotación entre áreas",
+   "Conocer cómo se diseña la evaluación del desempeño"
+  ],
+  "offers": [
+   "Preparación de entrevistas por competencias con rigor metodológico",
+   "Análisis de datos de encuestas de clima y satisfacción",
+   "Acompañamiento a nuevos incorporados como mentora"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Psicología",
+   "stage": "Recién graduada",
+   "looking_for": "Prácticas en RR. HH.",
+   "target_department": "Prácticas y programa de graduados",
+   "target_company": "Norvia"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ },
+ {
+  "id": "JS20",
+  "source": "simulated",
+  "display_name": "Sofía Abascal Terrones",
+  "headline": "Graduada en Enfermería busca prácticas en gestión sanitaria",
+  "city": "Madrid",
+  "cv_text": "Grado en Enfermería por la Escuela Universitaria Santa Engracia de Alcalá de Henares (2021-2025), con Trabajo Fin de Grado sobre adherencia terapéutica en pacientes crónicos. Prácticas hospitalarias en planta de Medicina Interna y en urgencias de un centro privado de Getafe. Voluntaria durante dos veranos en un centro de día para personas mayores de Vallecas, coordinando turnos y registros de medicación. Habilidades: manejo de historia clínica electrónica y formación en protocolos de prevención de infecciones.",
+  "interests": [
+   "Prácticas en gestión de camas y continuidad asistencial",
+   "Programa de graduados en enfermería y calidad asistencial",
+   "Participación en proyectos de seguridad del paciente"
+  ],
+  "offers": [
+   "Experiencia real en planta y manejo de historia clínica electrónica",
+   "Capacidad de coordinar turnos y registros con equipos multidisciplinares",
+   "Formación reciente en protocolos de prevención de infecciones"
+  ],
+  "extra": {
+   "role": "candidate",
+   "source": "simulated",
+   "derived_from": "job_fair",
+   "studies": "Grado en Enfermería",
+   "stage": "Recién graduada",
+   "looking_for": "Prácticas o programa de graduados",
+   "target_department": "Prácticas y programa de graduados",
+   "target_company": "Hospital público · Madrid"
+  },
+  "intro_transcript": "",
+  "intro_style": "",
+  "email": "",
+  "consent_at": null
+ }
+]

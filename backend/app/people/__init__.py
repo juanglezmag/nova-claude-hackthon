@@ -32,6 +32,13 @@ def load_event_attendees(event_id: str) -> list[Person]:
     return load(event_id) + load_simulated() + load_hackathon_synthetic()
 
 
+def load_job_fair(event_id: str) -> tuple[list[Person], list[str]]:
+    """C10. The job fair's attendees (company staff who can refer, fictional students) and its stand ids (the staff).
+    A separate event from load_event_attendees; see app.people.job_fair."""
+    from app.people.job_fair import load_job_fair as load
+    return load(event_id)
+
+
 def search_nova(query: str, limit: int = 5) -> list[Person]:
     """People from Nova Recruiter (MCP), as Person(source="nova"). Returns [] on any failure."""
     from app.people.nova import search
