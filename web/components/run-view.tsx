@@ -256,7 +256,7 @@ export function RunView({ pid }: { pid: string }) {
         )}
       </div>
 
-      <div className="-mt-4 space-y-4">
+      <div className="space-y-3">
         <WhatsHappening />
         <RunSteps
           total={total}

@@ -17,7 +17,7 @@ import {
   type Stage,
   type ThreadLike,
 } from "@/lib/run-carousel";
-import { Avatar, initials } from "@/components/ui";
+import { Avatar, buttonClass, initials } from "@/components/ui";
 
 export interface CarouselThread {
   id: string;
@@ -33,7 +33,7 @@ const LINE: Record<Stage, string> = {
   talking: "bg-neutral-50",
   judging: "bg-neutral-50",
   match: "bg-wash",
-  nomatch: "bg-neutral-100",
+  nomatch: "bg-neutral-50",
   failed: "bg-red-50 text-red-900",
 };
 
@@ -68,6 +68,9 @@ export function Bubbles({ pid, name, turns, stage, myTurnNext }: { pid: string; 
   return (
     <>
       {stage === "waiting" && <li className="text-[14px] text-neutral-500">The conversation will appear here when it starts.</li>}
+      {stage === "failed" && turns.length === 0 && (
+        <li className="text-[14px] text-neutral-500">Your agent could not reach {first}&apos;s agent this time.</li>
+      )}
       {turns.map((turn, i) => {
         const mine = turn.speaker === pid;
         return (
@@ -140,9 +143,9 @@ function Card({
       aria-hidden={role === "hidden"}
       inert={role === "hidden"}
       onClick={role === "side" ? () => onFocus(th.id) : undefined}
-      className={`flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border bg-white ${border} ${
-        role === "side" ? "cursor-pointer opacity-90 hover:opacity-100" : ""
-      } ${role === "center" ? "shadow-[0_22px_44px_-26px_rgba(0,0,0,0.4)]" : ""}`}
+      className={`flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${border} ${
+        role === "side" ? "cursor-pointer opacity-80 hover:opacity-100" : ""
+      }`}
     >
       <header className="flex items-center gap-3 px-4 pb-3 pt-3.5">
         <Avatar name={th.name} lit={stage === "match"} />
@@ -160,7 +163,7 @@ function Card({
         <Bubbles pid={pid} name={th.name} turns={th.t.turns} stage={stage} myTurnNext={myTurnNext} />
       </ol>
       <footer className="flex min-h-11 items-center justify-between gap-2 border-t border-line px-4 py-2 text-[13px] text-neutral-500">
-        <span className={role === "center" ? "" : "invisible"}>
+        <span className={role === "center" && th.t.turns.length > 0 ? "" : "invisible"}>
           {th.t.turns.length} {th.t.turns.length === 1 ? "message" : "messages"}
         </span>
         {SHOW_CONVERSATIONS && th.t.turns.length > 0 && (
@@ -269,7 +272,7 @@ export function RunCarousel({
   return (
     <div className="space-y-4">
       {showNarrator && narr && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-ink px-4 py-3.5 text-white sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex flex-col gap-2 rounded-xl bg-ink px-5 py-4 text-white sm:flex-row sm:items-center sm:gap-4">
           <p className="flex shrink-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-cobalt-soft">
             <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-cobalt-soft" />
             Right now
@@ -282,7 +285,7 @@ export function RunCarousel({
             <button
               type="button"
               onClick={() => go(nextLive)}
-              className="min-h-11 shrink-0 self-start rounded-full bg-cobalt px-4 text-[13.5px] font-medium text-white hover:bg-cobalt-deep sm:self-center"
+              className={buttonClass("primary", "shrink-0 self-start sm:self-center")}
             >
               Next: {firstName(threads[nextLive].name)} is talking →
             </button>
@@ -312,7 +315,7 @@ export function RunCarousel({
             return (
               <div
                 key={th.id}
-                className={`absolute left-0 top-0 transition-[transform,width,height,opacity] ${EASE} ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
+                className={`absolute left-0 top-0 motion-safe:transition-[transform,width,height,opacity] ${EASE} ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
                 style={{ width: p.w, height: p.h, transform: `translate(${p.x}px, ${p.y}px)` }}
               >
                 <Card pid={pid} th={th} role={role} onOpen={onOpen} onFocus={onFocus} />
@@ -322,7 +325,7 @@ export function RunCarousel({
       </div>
 
       <div className="flex items-center gap-2.5">
-        <button type="button" aria-label="Previous conversation" onClick={() => go(idx - 1)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-ink/15 bg-white hover:border-ink">
+        <button type="button" aria-label="Previous conversation" onClick={() => go(idx - 1)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-ink/15 bg-white motion-safe:transition-colors hover:border-ink/40">
           ←
         </button>
         <div ref={faceRow} className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
@@ -336,7 +339,7 @@ export function RunCarousel({
                 aria-current={cur ? "true" : undefined}
                 aria-label={`${th.name}: ${SHORT_STATE[st]}`}
                 onClick={() => onFocus(th.id)}
-                className={`flex min-w-16 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 ${cur ? "bg-neutral-100" : "hover:bg-neutral-50"}`}
+                className={`flex w-[84px] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 sm:w-auto sm:min-w-16 sm:flex-1 sm:shrink ${cur ? "bg-wash" : "hover:bg-neutral-50"}`}
               >
                 <span aria-hidden className="relative">
                   <span
@@ -348,13 +351,13 @@ export function RunCarousel({
                   </span>
                   <span className={`absolute -bottom-0.5 -right-0.5 h-[11px] w-[11px] rounded-full border-2 border-white ${FACE_DOT[st]}`} />
                 </span>
-                <span className={`whitespace-nowrap text-[12.5px] leading-tight ${cur ? "font-bold" : "font-medium"}`}>{firstName(th.name)}</span>
-                <span className="whitespace-nowrap text-[11px] leading-tight text-neutral-500">{SHORT_STATE[st]}</span>
+                <span className={`max-w-full truncate text-[12.5px] leading-tight ${cur ? "font-bold" : "font-medium"}`}>{firstName(th.name)}</span>
+                <span className="max-w-full truncate text-[11px] leading-tight text-neutral-500">{SHORT_STATE[st]}</span>
               </button>
             );
           })}
         </div>
-        <button type="button" aria-label="Next conversation" onClick={() => go(idx + 1)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-ink/15 bg-white hover:border-ink">
+        <button type="button" aria-label="Next conversation" onClick={() => go(idx + 1)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-ink/15 bg-white motion-safe:transition-colors hover:border-ink/40">
           →
         </button>
       </div>

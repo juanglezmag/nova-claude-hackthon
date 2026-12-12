@@ -76,14 +76,14 @@ export function ConversationSheet({
       <div
         aria-hidden
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-ink/35 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-40 bg-ink/35 motion-safe:transition-opacity motion-safe:duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
       <section
         role="dialog"
         aria-modal="true"
         aria-label={th ? `Conversation with ${th.name}` : "Conversation"}
         inert={!open}
-        className={`fixed inset-x-0 bottom-0 z-50 flex h-[88vh] flex-col rounded-t-2xl bg-white shadow-[0_-20px_60px_-30px_rgba(0,0,0,0.5)] transition-transform duration-[450ms] ease-[cubic-bezier(.2,.75,.2,1)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[min(560px,100%)] sm:rounded-none ${
+        className={`fixed inset-x-0 bottom-0 z-50 flex h-[88vh] flex-col rounded-t-xl border-t border-line bg-white motion-safe:transition-transform motion-safe:duration-[450ms] ease-[cubic-bezier(.2,.75,.2,1)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[min(560px,100%)] sm:rounded-none sm:border-l sm:border-t-0 ${
           open ? "translate-x-0 translate-y-0" : "translate-y-full sm:translate-x-full sm:translate-y-0"
         }`}
       >
@@ -96,14 +96,14 @@ export function ConversationSheet({
                 {th.headline && <p className="truncate text-[13px] text-neutral-500">{th.headline}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-1.5 text-[13px] tabular-nums text-neutral-500">
-                <button type="button" aria-label="Previous conversation" onClick={() => move(-1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 hover:border-ink">
+                <button type="button" aria-label="Previous conversation" onClick={() => move(-1)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/15 transition-colors hover:border-ink/40">
                   ←
                 </button>
                 {i + 1}/{n}
-                <button type="button" aria-label="Next conversation" onClick={() => move(1)} className="flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 hover:border-ink">
+                <button type="button" aria-label="Next conversation" onClick={() => move(1)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/15 transition-colors hover:border-ink/40">
                   →
                 </button>
-                <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className="ml-1 flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 hover:border-ink">
+                <button ref={closeBtn} type="button" aria-label="Close" onClick={onClose} className="ml-1 flex h-10 w-10 items-center justify-center rounded-lg border border-ink/15 transition-colors hover:border-ink/40">
                   ✕
                 </button>
               </div>
@@ -121,7 +121,7 @@ export function ConversationSheet({
                 <Bubbles pid={pid} name={th.name} turns={th.t.turns} stage={stage} myTurnNext={nextSpeakerIsMe(th.t.turns, pid)} />
               </ol>
               {result && (
-                <div className={`mt-5 rounded-2xl p-4 ${result.is_match ? "bg-wash" : "bg-neutral-50"}`}>
+                <div className={`mt-5 rounded-xl p-4 ${result.is_match ? "bg-wash" : "bg-neutral-50"}`}>
                   <p className="font-display text-lg font-bold">
                     {result.is_match ? "Worth meeting" : "Your agent said no"} · {result.score}/100
                   </p>

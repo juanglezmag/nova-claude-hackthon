@@ -1,60 +1,51 @@
 import { steps, type StepState } from "@/lib/run-carousel";
 
-const BOX: Record<StepState, string> = {
-  done: "sm:border-line",
-  active: "bg-neutral-50 sm:border-ink sm:bg-white sm:shadow-[0_6px_18px_-12px_rgba(0,0,0,0.35)]",
-  pending: "sm:border-line",
+const ROW: Record<StepState, string> = {
+  done: "bg-white",
+  active: "bg-wash",
+  pending: "bg-white text-neutral-400",
 };
 
-const DOT: Record<StepState, string> = {
-  done: "border-ink bg-ink text-white",
-  active: "border-ink text-ink",
-  pending: "border-neutral-300 text-neutral-500",
-};
-
-/** Where the run is: picking people, agents talking, results. Live, so a first-time visitor knows what is going on. */
+/**
+ * Where the run is: picking people, agents talking, results. Same look as the event page's `Steps`
+ * (`event-view.tsx`), but live: the step in progress is tinted and says what is happening.
+ */
 export function RunSteps(props: { total: number; finished: number; live: number; matches: number; done: boolean }) {
   return (
-    <ol aria-label="Progress" className="grid grid-cols-1 gap-0.5 sm:grid-cols-3 sm:gap-2.5">
+    <ol aria-label="Progress" className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
       {steps(props).map((s, i) => (
-        <li
-          key={i}
-          aria-current={s.state === "active" ? "step" : undefined}
-          className={`flex items-start gap-2.5 rounded-lg px-2.5 py-1.5 transition-colors sm:rounded-xl sm:border sm:px-3.5 sm:py-3 ${BOX[s.state]}`}
-        >
-          <span
-            aria-hidden
-            className={`relative mt-px inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] font-display text-xs font-bold ${DOT[s.state]}`}
-          >
-            {s.state === "done" ? "✓" : i + 1}
+        <li key={i} aria-current={s.state === "active" ? "step" : undefined} className={`px-5 py-4 motion-safe:transition-colors ${ROW[s.state]}`}>
+          <p className={`flex items-center gap-2 text-sm font-medium tabular-nums ${s.state === "pending" ? "" : "text-cobalt"}`}>
+            {String(i + 1).padStart(2, "0")}
+            {s.state === "done" && <span className="text-neutral-500">· Done</span>}
             {s.state === "active" && (
-              <span className="absolute -inset-1 rounded-full border border-ink/40 motion-safe:animate-ping" />
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-cobalt" />
+                Now
+              </span>
             )}
-          </span>
-          <div className="min-w-0">
-            <p className={`text-[14.5px] font-semibold leading-snug ${s.state === "pending" ? "text-neutral-500" : ""}`}>
-              {s.title}
-              {s.state === "done" && <span className="sr-only"> (done)</span>}
-            </p>
-            <p className={`mt-0.5 text-[13px] leading-snug text-neutral-500 ${s.state === "active" ? "" : "hidden sm:block"}`}>{s.sub}</p>
-          </div>
+          </p>
+          <p className="mt-1.5 font-display text-lg font-semibold leading-tight tracking-tight">{s.title}</p>
+          <p className={`mt-1 text-[15px] leading-snug ${s.state === "pending" ? "" : "text-neutral-600"} ${s.state === "active" ? "" : "hidden sm:block"}`}>
+            {s.sub}
+          </p>
         </li>
       ))}
     </ol>
   );
 }
 
-/** Help on demand, closed by default: no tour, no overlay. */
+/** Help on demand, closed by default: no tour, no overlay. Same fold as the intro recorder on `/ready`. */
 export function WhatsHappening() {
   return (
-    <details className="group">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-[15px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-ink text-[11px] font-bold no-underline">
-          ?
-        </span>
+    <details className="group rounded-xl border border-ink/15 bg-white">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 font-medium [&::-webkit-details-marker]:hidden">
         What&apos;s happening here?
+        <span aria-hidden className="text-neutral-500 transition-transform group-open:rotate-45">
+          +
+        </span>
       </summary>
-      <ol className="mt-1 max-w-[62ch] list-decimal space-y-1 rounded-xl bg-neutral-50 py-3.5 pl-9 pr-4 text-[15px] text-neutral-700">
+      <ol className="list-decimal space-y-1 border-t border-line py-4 pl-10 pr-5 text-[15px] leading-snug text-neutral-700">
         <li>
           Everyone here sent an agent. <strong className="font-semibold text-ink">Yours speaks for you</strong>, using only what
           you told it in the interview. Theirs speaks for them.
