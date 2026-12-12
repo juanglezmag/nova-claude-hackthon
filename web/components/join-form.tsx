@@ -364,7 +364,7 @@ function readPasted(raw: string): PastedPreview | null {
 /** "Bring your agent" for assistants without MCP (Instinct, chat apps): copy the prompt, paste the answer back. */
 function PasteFromAgent({ answer, onAnswer }: { answer: string; onAnswer: (v: string) => void }) {
   const uid = useId();
-  const [lang, setLang] = useState<"es" | "en">("es");
+  const [lang, setLang] = useState<"es" | "en">("en");
   const [prompt, setPrompt] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {

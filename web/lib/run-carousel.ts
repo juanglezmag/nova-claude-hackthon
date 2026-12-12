@@ -94,7 +94,7 @@ export function steps(o: { total: number; finished: number; live: number; matche
   return [
     {
       state: picked ? "done" : "active",
-      title: o.total ? `Picked ${o.total} ${o.total === 1 ? "person" : "people"} for you` : "Picking people for you",
+      title: o.total ? `Picked ${o.total} for you` : "Picking who to meet",
       sub: "From the stands and the people here, by what you told us.",
     },
     { state: o.done ? "done" : picked ? "active" : "pending", title: "Your agent talks to their agents", sub: talking },
@@ -122,7 +122,7 @@ export function narratorCopy(stage: Stage, o: { first: string; reason?: string; 
 /** The line under the page title: what is happening and what the person has to do (nothing). */
 export function runSummary(phase: string, o: { total: number; matches: number; busy?: boolean }): string {
   if (phase === "connecting") return "Your agent is choosing who to talk to, from what you told us.";
-  if (phase === "running") return "Your agent is talking to each person's agent to see who is worth your time. You don't have to do anything.";
+  if (phase === "running") return "Your agent is talking to their agents to see who is worth your time. You don't have to do anything.";
   if (phase === "lost") return o.busy ? "Nothing has started yet." : "Results so far may be incomplete.";
   if (phase !== "done" || o.total === 0) return "";
   const talked = `Your agent talked to ${o.total} ${o.total === 1 ? "person" : "people"} for you`;

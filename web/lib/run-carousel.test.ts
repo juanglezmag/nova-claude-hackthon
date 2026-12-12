@@ -59,7 +59,8 @@ test("steps follow the run: picking, talking, results", () => {
   const done = steps({ total: 6, finished: 6, live: 0, matches: 3, done: true });
   assert.deepEqual(done.map((s) => s.state), ["done", "done", "active"]);
   assert.equal(done[2].sub, "3 worth meeting. You decide whether to meet.");
-  assert.equal(done[0].title, "Picked 6 people for you");
+  assert.equal(done[0].title, "Picked 6 for you");
+  assert.equal(steps({ total: 0, finished: 0, live: 0, matches: 0, done: false })[0].title, "Picking who to meet");
 });
 
 test("narratorCopy tells the story of the one in focus in one plain sentence", () => {
@@ -76,7 +77,7 @@ test("runSummary says what is happening and what the person has to do, once", ()
   assert.equal(runSummary("connecting", { total: 0, matches: 0 }), "Your agent is choosing who to talk to, from what you told us.");
   assert.equal(
     runSummary("running", { total: 4, matches: 0 }),
-    "Your agent is talking to each person's agent to see who is worth your time. You don't have to do anything.",
+    "Your agent is talking to their agents to see who is worth your time. You don't have to do anything.",
   );
   assert.equal(runSummary("done", { total: 6, matches: 2 }), "Your agent talked to 6 people for you and said no to 4 of them.");
   assert.equal(runSummary("done", { total: 4, matches: 4 }), "Your agent talked to 4 people for you. All of them are worth meeting.");

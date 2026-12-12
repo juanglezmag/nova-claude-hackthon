@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ProgressView } from "./progress-view";
 
 export const metadata: Metadata = {
-  title: "Tu progreso · Beforehand",
+  title: "Your progress · Beforehand",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

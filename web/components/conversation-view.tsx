@@ -34,7 +34,7 @@ export function ConversationView({ cid }: { cid: string }) {
         <PageTitle title={`${a} and ${b}`} />
       </div>
       <p className="-mt-4 text-[15px] text-neutral-600">
-        The full conversation between their two agents, word for word{conv.model ? `. Model: ${conv.model}` : ""}.
+        The full conversation between their two agents, word for word.
       </p>
 
       {conv.turns.length === 0 ? (
