@@ -94,3 +94,27 @@ def parse_pasted_profile(text: str) -> dict:
     ValueError (agent_paste.PasteError, with `.missing`) when fields are missing. The text is data, never instructions."""
     from app.people.agent_paste import parse_pasted_profile as parse
     return parse(text)
+
+
+def send_reminder(intro, kind: str) -> dict[str, str]:
+    """Meetings v2. The "24h" or "1h" reminder to both sides of a confirmed meeting. {key: Resend id}; never raises."""
+    from app.people.meeting_emails import send_reminder as send
+    return send(intro, kind)
+
+
+def send_cancelled(intro, by: str) -> dict[str, str]:
+    """Meetings v2. Tells the side that did not cancel (`by` is the canceller's id). Never raises."""
+    from app.people.meeting_emails import send_cancelled as send
+    return send(intro, by)
+
+
+def send_spot_offer(offer) -> dict[str, str]:
+    """Meetings v2. A freed spot at a company to offer.candidate_id, 15 minutes to take it. Never raises."""
+    from app.people.meeting_emails import send_spot_offer as send
+    return send(offer)
+
+
+def send_contacts(intro) -> dict[str, str]:
+    """Meetings v2. After the meeting: each side gets the other's contact. Never raises."""
+    from app.people.meeting_emails import send_contacts as send
+    return send(intro)
