@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import {
   ApiError,
   getCard,
+  getRun,
+  startRun,
   streamRun,
   type Candidate,
   type MatchResult,
@@ -31,6 +33,7 @@ interface State {
   runErrors: string[]; // errors not tied to one candidate
   outside: OutsideItem[]; // real Nova members, no agent
   summary: { matches: number; errors: number } | null;
+  busy: boolean; // the server had no room for another run
 }
 
 const initial: State = {
@@ -40,14 +43,15 @@ const initial: State = {
   outside: [],
   runErrors: [],
   summary: null,
+  busy: false,
 };
 
 type Action =
-  RunEvent | { type: "lost" } | { type: "missing" } | { type: "reset" };
+  RunEvent | { type: "lost" } | { type: "missing" } | { type: "reset" } | { type: "reconnect" } | { type: "busy" };
 
 function ensure(s: State, id: string): State {
   if (s.threads[id]) return s;
-  const candidate = { person_id: id, prefilter_score: 0, why: "" };
+  const candidate = { person_id: id, prefilter_score: 0 };
   return {
     ...s,
     order: [...s.order, id],
@@ -69,6 +73,10 @@ function reducer(s: State, a: Action): State {
       return initial;
     case "missing":
       return { ...s, phase: "missing" };
+    case "busy":
+      return { ...s, phase: "lost", busy: true };
+    case "reconnect":
+      return s.phase === "lost" ? { ...s, busy: false, phase: s.order.length ? "running" : "connecting" } : s;
     case "lost":
       return s.phase === "done" ? s : { ...s, phase: "lost" };
     case "shortlist": {
@@ -135,34 +143,86 @@ export function RunView({ pid }: { pid: string }) {
   const [state, dispatch] = useReducer(reducer, initial);
   const [attempt, setAttempt] = useState(0);
   const { byId, refresh } = useAttendees();
+  // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
+  const run = useRef<{ pid: string; id: string; received: number; autoRetries: number } | null>(null);
 
   useEffect(() => {
-    dispatch({ type: "reset" });
     let live = true;
     let close = () => {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const follow = (r: NonNullable<typeof run.current>) => {
+      close = streamRun(r.id, r.received, {
+        onEvent: (ev) => {
+          dispatch(ev);
+          // The shortlist may include people added during the run (Nova members): reload names.
+          if (ev.type === "shortlist") refresh();
+        },
+        onReceived: () => {
+          r.received += 1;
+          // The connection works: a long run may drop several times, each one counts from here.
+          r.autoRetries = 0;
+        },
+        onConnectionError: () => {
+          if (!live) return;
+          // A phone that locks its screen drops the stream: try again by itself a few times, then offer Retry.
+          if (r.autoRetries < 3) {
+            r.autoRetries += 1;
+            timer = setTimeout(() => live && resume(r), 1500);
+          } else {
+            dispatch({ type: "lost" });
+          }
+        },
+      });
+    };
+
     // Check the profile first: a stream to an unknown profile only fails as a dropped connection.
-    getCard(pid).then(
-      () => {
-        if (!live) return;
-        close = streamRun(pid, {
-          onEvent: (ev) => {
-            dispatch(ev);
-            // The shortlist may include people added during the run (Nova members): reload names.
-            if (ev.type === "shortlist") refresh();
+    const begin = () => {
+      run.current = null;
+      dispatch({ type: "reset" });
+      getCard(pid)
+        .then(() => (live ? startRun(pid) : null))
+        .then(
+          (id) => {
+            if (!live || !id) return;
+            run.current = { pid, id, received: 0, autoRetries: 0 };
+            follow(run.current);
           },
-          onConnectionError: () => dispatch({ type: "lost" }),
-        });
-      },
-      (e) => {
-        if (!live) return;
-        if (e instanceof ApiError && e.status === 404) {
-          forgetProfileId(pid);
-          dispatch({ type: "missing" });
-        } else dispatch({ type: "lost" });
-      },
-    );
+          (e) => {
+            if (!live) return;
+            if (e instanceof ApiError && e.status === 404) {
+              forgetProfileId(pid);
+              dispatch({ type: "missing" });
+            } else if (e instanceof ApiError && e.status === 429) {
+              dispatch({ type: "busy" });
+            } else dispatch({ type: "lost" });
+          },
+        );
+    };
+
+    // Same run, from the events already received. If the server forgot it (restart), start a new one.
+    const resume = (r: NonNullable<typeof run.current>) => {
+      getRun(r.id).then(
+        () => live && follow(r),
+        (e) => {
+          if (!live) return;
+          if (e instanceof ApiError && e.status === 404) begin();
+          else follow(r); // unreachable server: the stream fails and the retry logic takes over
+        },
+      );
+    };
+
+    const known = run.current?.pid === pid ? run.current : null;
+    if (known) {
+      known.autoRetries = 0;
+      dispatch({ type: "reconnect" });
+      resume(known);
+    } else {
+      begin();
+    }
     return () => {
       live = false;
+      clearTimeout(timer);
       close();
     };
   }, [pid, attempt, refresh]);
@@ -183,7 +243,9 @@ export function RunView({ pid }: { pid: string }) {
         ? `${matches} ${matches === 1 ? "person" : "people"} worth meeting`
         : "No one worth meeting this time"
       : state.phase === "lost"
-        ? "The connection dropped"
+        ? state.busy
+          ? "Your agent is waiting for a free slot"
+          : "The connection dropped"
         : total
           ? "Your agent is meeting people"
           : "Finding the right people";
@@ -199,7 +261,8 @@ export function RunView({ pid }: { pid: string }) {
               `${finished} of ${total} conversations finished.`}
             {state.phase === "done" &&
               `From ${total} ${total === 1 ? "conversation" : "conversations"}. Your agent said no to the rest for you.`}
-            {state.phase === "lost" && "Results so far may be incomplete."}
+            {state.phase === "lost" &&
+              (state.busy ? "Nothing has started yet." : "Results so far may be incomplete.")}
           </p>
         </PageTitle>
         {state.phase === "done" && (
@@ -225,7 +288,11 @@ export function RunView({ pid }: { pid: string }) {
 
       {state.phase === "lost" && (
         <ErrorBox
-          message="The live connection dropped before the run finished."
+          message={
+            state.busy
+              ? "Too many runs right now, try again in a minute."
+              : "The live connection dropped before the run finished."
+          }
           onRetry={() => setAttempt((n) => n + 1)}
         />
       )}
