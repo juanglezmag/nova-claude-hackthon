@@ -276,3 +276,16 @@ def test_review_book_stand_for_a_gone_person_is_not_called_declined(sent):
     with pytest.raises(intros.IntroError) as e:
         intros.book_stand("S1", "ghost")
     assert e.value.code != "declined"
+
+
+def test_review_a_time_proposed_to_a_stand_is_a_double_yes_at_once(sent, monkeypatch):
+    from datetime import timedelta
+    signals = []
+    monkeypatch.setattr(intros, "_double_yes", lambda by, iid=None: signals.append(iid))
+    person("A"), person("S1")
+    run("A", [match("A", "S1")])
+    i = next(iter(store.intros.values()))
+    signals.clear()
+    store.intros[i.id] = store.intros[i.id].model_copy(update={"yes_signalled": False})
+    intros.propose_meeting(i.id, "A", i.meeting.at + timedelta(hours=1), "Stand 2")   # the stand confirms by itself
+    assert signals == [i.id]
