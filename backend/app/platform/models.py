@@ -179,3 +179,4 @@ class BeerCard(BaseModel):
     cheers: Literal["none", "sent", "received", "accepted", "declined"]
     meeting: Meeting | None       # at the bar, once both said yes
     intro_id: str | None = None   # added to the fixed shape: the id the intro accept and decline routes take
+    interests: list[str] = []     # BEER5 (#352): the other person's public card interests (hobbies), chips on the card

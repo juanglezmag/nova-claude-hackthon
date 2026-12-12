@@ -947,15 +947,20 @@ def beer(pid: str, x_edit_token: str | None = Header(None)):
         other = c.b_id if c.a_id == pid else c.a_id
         person = store.people[other]
         i = beers.get(other)
+        found = highlights.ready(c, store.cards.get(c.a_id), store.cards.get(c.b_id))   # never waits for the model
+        if not i and not highlights.is_fun(found):
+            continue                            # BEER5 (#352): only the conversations with something fun (a Cheers stays)
         state = i.status if i else "none"
-        if state == "requested":
-            state = "sent" if i.from_id == pid else "received"
+        if state == "requested":                # BEER5 (#352): blind, like a swipe. A Cheers you did not answer yet
+            state = "sent" if i.from_id == pid else "none"   # looks like no Cheers; your own Cheers makes it a double yes
         cards.append(BeerCard(
             conversation_id=cid, person_id=other, matched=results[cid].is_match,
             display_name=mcp_server.public_line(person.display_name, mcp_server.MAX_NAME) or "Attendee",
             headline=mcp_server.public_line(person.headline, mcp_server.MAX_TEXT) or "",
-            highlights=highlights.ready(c, store.cards.get(c.a_id), store.cards.get(c.b_id)),   # never waits for the model
-            cheers=state, meeting=i.meeting if i else None, intro_id=i.id if i else None))
+            highlights=found,
+            cheers=state, meeting=i.meeting if i else None, intro_id=i.id if i and state != "none" else None,
+            interests=[x for x in (mcp_server.public_line(t, mcp_server.MAX_TEXT) for t in
+                                   (store.cards[other].interests if other in store.cards else [])[:6]) if x]))
     return cards
 
 
@@ -1105,4 +1110,6 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
 def profile_intros(pid: str, x_edit_token: str | None = Header(None)):
     """Who asked whom is private: owner only."""
     auth.require_owner(pid, x_edit_token)
-    return [_row(i, pid) for i in intros.for_person(pid)]
+    # BEER5 (#352): a Cheers you have not answered stays blind; your own Cheers on the 🍺 tab makes the double yes.
+    return [_row(i, pid) for i in intros.for_person(pid)
+            if not (i.kind == "beer" and i.status == "requested" and i.to_id == pid)]
