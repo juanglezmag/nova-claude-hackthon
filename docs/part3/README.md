@@ -213,10 +213,12 @@ What exists:
 - The greeting is a paraphrase of `OPENING`, not verbatim (a realtime model has no separate text to speech). It also says the interviewer is an AI assistant (AI Act art. 50 transparency; validate with a human expert).
 - `can_end` counts committed speech segments in voice, so "enough segments" is a proxy, not "all topics covered". The hard cap and the prompt cover the rest.
 - Prompt: `worker/prompts/voice.v1.md` holds only the voice-specific rules. `build_instructions(language)` is `script_prompt(language, "voice")` plus that file (its leading header comment stripped); instructions are set on the Agent only.
-- Env: the API and the worker need the same `WORKER_TOKEN`; the worker also takes `API_BASE_URL`, `GOOGLE_API_KEY`, the LiveKit variables, optional `GEMINI_VOICE` and `GEMINI_MODEL`.
+- Env: the API and the worker need the same `WORKER_TOKEN`; the worker also takes `API_BASE_URL`, `GOOGLE_API_KEY`, the LiveKit variables, optional `GEMINI_VOICE`, `GEMINI_MODEL` (default `gemini-3.1-flash-live-preview`) and `VOICE_CUSTOM_VAD` (default off).
 - Tests: `backend/tests/part3/test_voice_token.py` (fake `livekit` modules in `sys.modules`) and `test_voice_worker.py` (httpx mocked). No network, no LiveKit. The glue itself is not tested.
 
 Run (needs keys and the three packages, see Pending): `python -m app.interview.worker.main dev`.
+
+- C4 voice fix (2026-12-12, production "agent never spoke"): the warning `received server content but no active generation` means Gemini answered the greeting's `generate_reply` with an empty turn (reproduced offline against livekit-agents 1.9.2 with a faked Gemini socket). The worker now greets from `Interviewer.on_enter` with one retry, defaults to `gemini-3.1-flash-live-preview` (override `GEMINI_MODEL`), uses Gemini's own turn detection unless `VOICE_CUSTOM_VAD=1`, and preloads the plugin in `prewarm`. Unverified until a live run: that 3.1 greets on the first turn, and why the person's speech got no answer (best guess: our low-sensitivity end-of-turn setting kept the turn open).
 
 [UNVERIFIED: check against installed versions] Names written from memory, never run. All are in `voice.py` (`_create`) and `worker/main.py` (`run_session`, `main`, constants at the top):
 
@@ -248,6 +250,7 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 
 - Why: in the #154 run (Sonnet 5.5, n = 30, positives chosen by us), `full` found 0 of 9 positives while `mediator_vault`, same scorer on an empty conversation, found 3. The agents never see private notes, so a polite "no" in the transcript outweighed what the notes reveal.
 - `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. Since #154 v3 is the default (`PART3_SCORE_PROMPT=v2` switches back) and also says the giving side of a one-sided pair scores 2 only when it explicitly offers that help, else 0 or 1.
+- `prompts/write.v2.md` (#203, default; `PART3_WRITE_PROMPT=v1` switches back): the writer gets each person's first name (`display_label`: the platform store's `display_name`, else the headline, else the id; `pair_labels` adds the surname initial when both share a first name) and writes reasons and `first_question` in the third person with those names, so the brief reads right for either person. In code, `name_labels` replaces only "Persona A/B" and "Person A/B"; bare letters stay, because "A Lucía le interesa", "plan B" and "Serie A" are ordinary words (#231). A "no" from the scorer also calls the writer, on Haiku, with `<outcome>no</outcome>` and public data only, for 1 or 2 public reasons; if there is none, the writer fails, or the leak filter drops them all, the reason is a fixed line in the conversation's language (`NEUTRAL_NO_REASONS`, "es" or "en" from common words in the transcript, Spanish on a tie). A scorer failure (`LLMError`) keeps `reasons=[]`, so `pipeline._fallback_verdict` still reads it as a failure and does not cache it. Cost: one Haiku call per "no" pair, inside the judge timeout; matches keep Sonnet. The eval never calls the writer.
 - Eval cache: v2 keeps its old file names, so existing caches still replay; v3 adds `__scorev3`, so it never replays a v2 verdict. The report names the prompt.
 - Run (needs a key, not run yet): with a new cache folder, `PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --cache eval/results/cache-v2-<date>`, then the same with `PART3_SCORE_PROMPT=v3`. #174 (Part 2 agent prompt v2) is still open: say in the table whether it was merged for the run.
 
@@ -282,6 +285,8 @@ n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no 
 - Who decides: the judge proposes, the double yes decides. Reasons shown to people are public only (the writer never sees private items, and the leak filter runs on everything that leaves). Matching candidates with stands is recruitment: under the EU AI Act that is high-risk (Annex III 4(a)); validate with an expert before using it with real candidates.
 
 ## Pending for Álvaro (needs keys or accounts)
+
+- #203: `python -m app.matching.cli judge R151 R153` and one pair that ends in "no", to check names, roles and the "no" reason on real output, then paste both into the PR.
 
 If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
 

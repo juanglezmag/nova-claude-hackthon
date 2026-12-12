@@ -1,20 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { getAttendees, getEvent, type Attendee } from "@/lib/api";
+import { useCallback } from "react";
+import { getAttendees, getEvent } from "@/lib/api";
 import { useMyProfileId } from "@/lib/my-profile";
 import { useLoad } from "@/lib/use-load";
-import { Empty, ErrorBox, Loading } from "@/components/states";
-import { Avatar, ButtonLink, SectionTitle } from "@/components/ui";
-
-const SOURCE_LABEL: Record<Attendee["source"], string> = {
-  dataset: "Attendee",
-  nova: "Nova member",
-  live: "Joined here",
-  simulated: "Attendee",
-};
-
-const FIRST = 12; // a phone shows a dozen, then "Show everyone"
+import { ErrorBox, Loading } from "@/components/states";
+import { FairCompanies } from "@/components/fair-companies";
+import { ButtonLink } from "@/components/ui";
 
 function formatDates(starts: string, ends: string): string {
   const s = new Date(starts);
@@ -32,18 +24,9 @@ function formatDates(starts: string, ends: string): string {
 }
 
 const STEPS = [
-  {
-    title: "Join in two minutes",
-    body: "Your CV, what you are looking for and what you can offer. A voice intro if you like.",
-  },
-  {
-    title: "Agents talk, you watch",
-    body: "Your agent talks to the people most worth your time. Every conversation streams live.",
-  },
-  {
-    title: "Only a double yes",
-    body: "An intro happens only when both of you say yes, and nobody gets more than 4 requests.",
-  },
+  { title: "Tell it who you are", body: "Upload your CV, or connect Claude, ChatGPT or Instinct." },
+  { title: "Your agent talks to every company", body: "Before you arrive, it has a short chat with each stand's agent." },
+  { title: "You meet when both want to", body: "If you and the company both say yes, you get a time at their stand and notes on what to talk about." },
 ];
 
 export function EventView() {
@@ -72,9 +55,8 @@ export function EventView() {
               Your agent meets the room before you do.
             </h1>
             <p className="mt-5 max-w-[46ch] text-lg leading-snug">
-              It has the awkward first five minutes with everyone worth meeting,
-              and says no for you to the rest. You walk in knowing who to find,
-              why, and what to ask.
+              It talks to everyone first and says no for you. You walk in
+              knowing who to find and what to ask.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               {myId ? (
@@ -99,89 +81,15 @@ export function EventView() {
         </div>
       </section>
 
-      <ol className="grid gap-px overflow-hidden rounded-xl border border-ink bg-ink sm:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <li key={s.title} className="bg-white px-5 py-5">
-            <p className="font-display text-sm font-bold tabular-nums text-neutral-500">
-              {i + 1}
-            </p>
-            <p className="mt-1 font-display text-lg font-bold leading-tight">
-              {s.title}
-            </p>
-            <p className="mt-1.5 text-[15px] leading-snug text-neutral-600">
-              {s.body}
-            </p>
-          </li>
-        ))}
-      </ol>
+      <Steps />
 
-      <section className="space-y-4">
-        <SectionTitle
-          aside={`${attendees.length} ${attendees.length === 1 ? "person" : "people"}`}
-        >
-          Who is coming
-        </SectionTitle>
-        {attendees.length === 0 ? (
-          <Empty title="No one yet">Be the first to join.</Empty>
-        ) : (
-          <AttendeeList attendees={attendees} myId={myId} />
-        )}
-      </section>
+      <FairCompanies stands={attendees.filter((a) => a.is_stand)} people={attendees.filter((a) => !a.is_stand).length} />
     </div>
   );
 }
 
-function AttendeeList({ attendees, myId }: { attendees: Attendee[]; myId: string | null }) {
-  const [all, setAll] = useState(false);
-  // You first, then everyone else in the order the event lists them.
-  const sorted = [...attendees.filter((a) => a.id === myId), ...attendees.filter((a) => a.id !== myId)];
-  const shown = all ? sorted : sorted.slice(0, FIRST);
-  return (
-    <>
-          <ul id="attendee-list" className="grid gap-x-8 sm:grid-cols-2">
-            {shown.map((a) => (
-              <li
-                key={a.id}
-                className="flex min-w-0 items-center gap-3 border-b border-line py-3.5"
-              >
-                <Avatar name={a.name} you={a.id === myId} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">
-                    {a.name}
-                    {a.id === myId && (
-                      <span className="font-normal text-neutral-500">
-                        {" "}
-                        (you)
-                      </span>
-                    )}
-                  </p>
-                  <p className="truncate text-sm text-neutral-500">
-                    {[a.headline, a.city].filter(Boolean).join(", ") ||
-                      "No headline yet"}
-                  </p>
-                </div>
-                <span className="shrink-0 text-[13px] text-neutral-500">
-                  {SOURCE_LABEL[a.source] ?? a.source}
-                </span>
-              </li>
-            ))}
-          </ul>
-      {sorted.length > FIRST && (
-        <button
-          onClick={() => setAll((v) => !v)}
-          aria-expanded={all}
-          aria-controls="attendee-list"
-          className="inline-flex min-h-11 items-center text-[15px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
-        >
-          {all ? "Show fewer" : `Show all ${sorted.length} people`}
-        </button>
-      )}
-    </>
-  );
-}
-
 /** Two agents meeting: the logo's circles at poster size, with the overlap where a match happens. */
-function Meeting() {
+export function Meeting() {
   return (
     <svg
       viewBox="0 0 280 220"
@@ -228,5 +136,26 @@ function Meeting() {
         <circle cx="218" cy="110" r="7" />
       </g>
     </svg>
+  );
+}
+
+/** The three steps, short. Shared by the landing and the fair page. */
+export function Steps() {
+  return (
+    <ol className="grid gap-px overflow-hidden rounded-xl border border-ink bg-ink sm:grid-cols-3">
+      {STEPS.map((s, i) => (
+        <li key={s.title} className="bg-white px-5 py-5">
+          <p className="font-display text-sm font-bold tabular-nums text-neutral-500">
+            {i + 1}
+          </p>
+          <p className="mt-1 font-display text-lg font-bold leading-tight">
+            {s.title}
+          </p>
+          <p className="mt-1.5 text-[15px] leading-snug text-neutral-600">
+            {s.body}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }

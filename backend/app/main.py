@@ -102,7 +102,14 @@ def event():
 def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
     stands = set(events.stand_ids(events.get(slug)))
     return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
-             "is_stand": p.id in stands} for p in people_]
+             "is_stand": p.id in stands, **({"company": c} if p.id in stands and (c := _company(p)) else {})}
+            for p in people_]
+
+
+def _company(p) -> str:
+    """The company a stand works for (Person.extra.company, set by the dataset or the organiser). Plain text, clipped."""
+    c = (p.extra or {}).get("company")
+    return c.strip()[:80] if isinstance(c, str) else ""
 
 
 @app.get("/event/attendees")

@@ -91,12 +91,14 @@ def test_no_public_topic_means_no_reasons(monkeypatch, judge):
     assert v.value_for_a == 4
 
 
-def test_outcome_no_skips_writer(monkeypatch, judge):
-    fake = use(monkeypatch, Fake(sc=score(outcome="no", value_for_a=1, value_for_b=1)))
+def test_outcome_no_asks_the_writer_for_public_reasons(monkeypatch, judge):
+    fake = use(monkeypatch, Fake(sc=score(outcome="no", value_for_a=1, value_for_b=1),
+                                 wd=words(reasons=["B1 already has a cofounder"], first_question="")))
     v = judge(conv(), card("A1"), card("B1"))
-    assert [c[0] for c in fake.calls] == [Score]
-    assert v.reasons == [] and (v.value_for_a, v.value_for_b) == (1, 1)
-    assert v.outcome == "no" and "outcome" in v.model_fields_set
+    assert [c[0] for c in fake.calls] == [Score, Words]
+    assert "<outcome>no</outcome>" in fake.calls[1][2]
+    assert v.reasons == ["B1 already has a cofounder"] and (v.value_for_a, v.value_for_b) == (1, 1)
+    assert v.outcome == "no" and "outcome" in v.model_fields_set and v.first_question == ""
 
 
 def test_outputs_scrubbed(monkeypatch, judge):
@@ -130,7 +132,7 @@ def test_llm_error_conservative(monkeypatch, judge, failing):
     v = judge(conv(), card("A1"), card("B1"))
     assert (v.a_id, v.b_id) == ("A1", "B1")
     if failing is Score:
-        assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence, v.first_question) == (0, 0, [], [], "")
+        assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence, v.first_question) == (0, 0, [], [], "")  # [] marks a failure for pipeline._fallback_verdict
     else:  # score kept, no reasons
         assert (v.value_for_a, v.value_for_b, v.reasons, v.evidence) == (4, 4, [], [])
         assert v.first_question == "What are you focusing on this quarter?"
