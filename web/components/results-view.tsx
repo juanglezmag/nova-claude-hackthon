@@ -13,7 +13,7 @@ import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { standLogo } from "@/lib/partners";
-import { askLabel, bareQuestion, topMatches } from "@/lib/brief";
+import { askLabel, bareQuestion, bestFitId, shortName, topMatches, valueDots } from "@/lib/brief";
 import { Empty, ErrorBox, Loading } from "@/components/states";
 import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { AgentFace } from "@/components/company-agent";
@@ -50,6 +50,7 @@ export function ResultsView({ pid }: { pid: string }) {
   // #288: every match stays a match (no cap in the server); the brief leads with the three best, the rest one tap away.
   const { shown, total } = topMatches(matches, TOP, showAll);
   const no = matches.filter((m) => !m.is_match);
+  const best = bestFitId(shown);
 
   if (matches.length === 0)
     return (
@@ -95,6 +96,7 @@ export function ResultsView({ pid }: { pid: string }) {
                 m={m}
                 byId={byId}
                 intro={intro}
+                best={m.conversation_id === best}
               />
             ))}
           </ul>
@@ -163,19 +165,44 @@ export function ResultsView({ pid }: { pid: string }) {
 }
 
 
+/** Five dots for a 0..5 value: cobalt for "yes", the rest quiet. One accessible phrase: "Good for you: 4 out of 5".
+ * No number from the judge: no meter, never an empty one that reads as a bad match. */
+function ValueMeter({ label, value }: { label: string; value: number }) {
+  const n = valueDots(value);
+  if (n === null) return null;
+  return (
+    <div className="flex items-center gap-2">
+      <span aria-hidden className="text-[13px] font-medium text-neutral-500">{label}</span>
+      <span aria-hidden className="flex gap-1">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < n ? "bg-cobalt" : "bg-ink/35"}`} />
+        ))}
+      </span>
+      <span className="sr-only">{`${label}: ${n} out of 5`}</span>
+    </div>
+  );
+}
+
 function MatchCard({
   m,
   byId,
   intro,
+  best = false,
 }: {
   m: MatchResult;
   byId: ById;
   intro?: IntroContext;
+  best?: boolean;
 }) {
   const name = nameOf(byId, m.b_id);
   const headline = byId[m.b_id]?.headline;
   return (
-    <li className="rounded-xl border border-ink/20 bg-white">
+    <li className={`rounded-xl border bg-white ${best ? "border-cobalt ring-1 ring-cobalt" : "border-ink/20"}`}>
+      {best && (
+        <p className="rounded-t-[11px] bg-cobalt px-5 py-1.5 text-[13px] font-medium tracking-wide text-white">
+          Best fit
+        </p>
+      )}
       {/* Who, then the brief: the question to ask leads, the reasons follow, the score is a quiet number. */}
       <div className="flex items-start gap-3 px-5 pt-5">
         <AgentFace name={name} logo={standLogo(byId[m.b_id])} you />
@@ -206,6 +233,14 @@ function MatchCard({
               “{bareQuestion(m.verdict.first_question)}”
             </p>
           </div>
+        )}
+
+        {/* Both sides gain: the judge's value for you and for them, so a match reads as mutual, not one-way. */}
+        {(valueDots(m.verdict.value_for_a) !== null || valueDots(m.verdict.value_for_b) !== null) && (
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <ValueMeter label="Good for you" value={m.verdict.value_for_a} />
+          <ValueMeter label={`Good for ${shortName(name)}`} value={m.verdict.value_for_b} />
+        </div>
         )}
 
         {m.verdict.reasons.length > 0 && (
