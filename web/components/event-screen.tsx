@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getEventPublic, getEventStats, type EventStats } from "@/lib/api";
+import { getEventCompanies, getEventPublic, getEventStats, type CompanyCounts, type EventStats } from "@/lib/api";
+import { partnerFor } from "@/lib/partners";
 import { Figure } from "@/components/live-room";
 import { Logo } from "@/components/logo";
 import { isPrivateHost, Qr, useJoinUrl } from "@/components/room-view";
@@ -17,6 +18,7 @@ export function EventScreen({ slug }: { slug: string }) {
   const [name, setName] = useState("");
   const [online, setOnline] = useState(true);
   const [missing, setMissing] = useState(false);
+  const [companies, setCompanies] = useState<CompanyCounts[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -24,8 +26,12 @@ export function EventScreen({ slug }: { slug: string }) {
       (e) => live && setName(e.name),
       () => live && setMissing(true),
     );
-    const tick = () =>
-      getEventStats(slug).then(
+    const tick = () => {
+      getEventCompanies(slug).then(
+        (c) => live && setCompanies(c),
+        () => {}, // the totals below say whether the server is reachable
+      );
+      return getEventStats(slug).then(
         (s) => {
           if (!live) return;
           setStats(s);
@@ -33,6 +39,7 @@ export function EventScreen({ slug }: { slug: string }) {
         },
         () => live && setOnline(false),
       );
+    };
     tick();
     const t = setInterval(tick, POLL_MS);
     return () => {
@@ -74,13 +81,61 @@ export function EventScreen({ slug }: { slug: string }) {
             {missing ? "This event does not exist" : !online ? "Reconnecting" : name || " "}
           </p>
         </header>
-        <div className="grid grid-cols-2 gap-x-16 gap-y-[3vh]" aria-live="off">
+        <div className={`grid gap-x-12 gap-y-[3vh] ${companies.length ? "grid-cols-4" : "grid-cols-2"}`} aria-live="off">
           <Figure value={stats.attendees} label="Agents at the fair" note={`${stats.attendees_live} sent by people here`} />
           <Figure value={stats.conversations} label="Conversations between agents" />
           <Figure value={stats.matches} label="Matches" note="Each person sees their own" />
           <Figure value={stats.double_yes} label="Double yes" note="Both sides said yes: a time is reserved" accent={stats.double_yes > 0} />
         </div>
+        {companies.length > 0 && <CompanyBoard rows={companies} />}
       </section>
+    </div>
+  );
+}
+
+/** F3 (#285): what each company's agents did. Counts only, no candidate names. */
+function CompanyBoard({ rows }: { rows: CompanyCounts[] }) {
+  const cols = ["Candidates met", "Matches", "Double yes", "Meetings"] as const;
+  return (
+    <div className="min-h-0 flex-1 border-t border-ink/20 pt-[2vh]">
+      <p className="font-display text-[3vh] font-semibold tracking-tight">At each stand</p>
+      <table className="mt-[1.5vh] w-full border-collapse text-left">
+        <thead>
+          <tr className="text-[2vh] text-neutral-500">
+            <th className="pb-[1vh] font-medium">Company</th>
+            {cols.map((c) => (
+              <th key={c} className="pb-[1vh] text-right font-medium">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const p = partnerFor(r.company);
+            return (
+              <tr key={r.company} className="border-t border-line">
+                <td className="py-[1.2vh]">
+                  <span className="flex items-center gap-4 font-display text-[3.2vh] font-semibold tracking-tight">
+                    {p?.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.logo} alt="" className="h-[4.5vh] w-[4.5vh] rounded-md object-cover" />
+                    ) : (
+                      <span aria-hidden className="inline-block h-[4.5vh] w-[4.5vh] rounded-md bg-ink" />
+                    )}
+                    {r.company}
+                  </span>
+                </td>
+                {[r.candidates, r.matches, r.double_yes, r.meetings].map((v, k) => (
+                  <td key={k} className={`py-[1.2vh] text-right font-display text-[4.4vh] font-semibold tabular-nums tracking-tight ${k >= 2 && v > 0 ? "text-cobalt" : ""}`}>
+                    {v}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
