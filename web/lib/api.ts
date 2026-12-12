@@ -216,7 +216,7 @@ export interface Intro {
   prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
   routed_from?: string; // #214, accepted only: the company's hiring agent that passed you to this team agent
   routed_from_name?: string; // "Karumi · Hiring"
-  route_reason?: string; // the hiring agent's own sentence naming the team (model text: show it quoted); may be ""
+  route_reason?: string; // candidate only: why you fit, the judge's public reason in one line (<=120 chars); may be ""
 }
 
 export interface PrepAnswer {

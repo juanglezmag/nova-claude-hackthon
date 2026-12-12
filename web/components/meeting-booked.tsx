@@ -40,8 +40,8 @@ export function MeetingBooked({ intro, pid, name }: { intro: Intro; pid: string;
   );
 }
 
-/** #214, company route: "Karumi · Hiring sends you to Karumi · Engineering", with the company's logo and the hiring
- * agent's own reason, quoted (model text). Nothing for an intro nobody routed. */
+/** #214, company route: "Karumi · Hiring sends you to Karumi · Engineering", with the company's logo and why you fit
+ * (the judge's short public reason, shown to the candidate only). Nothing for an intro nobody routed. */
 export function RouteNote({ intro }: { intro: Intro }) {
   if (!intro.routed_from) return null;
   return (
@@ -52,7 +52,7 @@ export function RouteNote({ intro }: { intro: Intro }) {
           <span className="font-medium">{intro.routed_from_name || "Their hiring team"}</span> sends you to{" "}
           <span className="font-medium">{intro.other_name}</span>
         </p>
-        {intro.route_reason && <p className="break-words text-neutral-600">“{intro.route_reason}”</p>}
+        {intro.route_reason && <p className="break-words text-neutral-600">{intro.route_reason}</p>}
       </div>
     </div>
   );
