@@ -25,8 +25,8 @@ test("empty, blank or unknown highlights are dropped, and none is fine", () => {
 });
 
 test("the bar line shows the place and the Madrid time", () => {
-  assert.equal(barLine({ place: "Bar tras el evento", at: "2026-12-13T19:30:00Z" }), "Bar tras el evento · 20:30");
-  assert.equal(barLine({ place: "", at: "2026-12-13T19:30:00Z" }), "Bar tras el evento · 20:30");
+  assert.equal(barLine({ place: "Bar after the event", at: "2026-12-13T19:30:00Z" }), "Bar after the event · 20:30");
+  assert.equal(barLine({ place: "", at: "2026-12-13T19:30:00Z" }), "Bar after the event · 20:30");
 });
 
 test("beers are kept apart from professional meetings", () => {

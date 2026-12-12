@@ -604,11 +604,12 @@ def update_prep(intro_id: str, **fields) -> None:
             store.intros[intro_id] = cur.model_copy(update=fields)
 
 
-BAR = "Bar tras el evento"
+BAR = "Bar after the event"
+BAR_TABLES = 6                          # beers at the bar in the same 15-minute slot, per event: 48 from 20:00 to 22:00
 
 
 def _bar(intro: Intro, now: datetime) -> Meeting:
-    """Under the C10 lock. One bar per event, with a personal gap across all venues."""
+    """Under the C10 lock. One bar per event with BAR_TABLES tables, with a personal gap across all venues."""
     from app.people.meeting import EVENT_TZ, MARGIN, suggest_meeting
     slug = events.event_of(intro.from_id)
     try:
@@ -621,17 +622,17 @@ def _bar(intro: Intro, now: datetime) -> Meeting:
     opening = local.replace(hour=20, minute=0, second=0, microsecond=0)
     closing = opening.replace(hour=22)
     taken = []
+    tables: dict[datetime, int] = {}                     # other people's beers in each slot
     pair = {intro.from_id, intro.to_id}
     for i in store.intros.values():
         if i.id == intro.id or not i.meeting or i.meeting.status == "cancelled":
             continue
         if pair.intersection((i.from_id, i.to_id)):
-            gap = BOOK_SLOT * BOOK_GAP_SLOTS
+            taken.extend((BAR, at) for at in _grid_near(i.meeting.at, BOOK_SLOT * BOOK_GAP_SLOTS))
         elif i.kind == "beer" and events.event_of(i.from_id) == slug:
-            gap = BOOK_SLOT
-        else:
-            continue
-        taken.extend((BAR, at) for at in _grid_near(i.meeting.at, gap))
+            for at in _grid_near(i.meeting.at, BOOK_SLOT):
+                tables[at] = tables.get(at, 0) + 1
+    taken.extend((BAR, at) for at, n in tables.items() if n >= BAR_TABLES)
     slot = suggest_meeting(intro.id, max(local, opening) - MARGIN, taken, [BAR])
     at = datetime.fromisoformat(slot["at"])
     if at + BOOK_SLOT > closing:

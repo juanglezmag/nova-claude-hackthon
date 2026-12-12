@@ -47,3 +47,34 @@ def test_warm_never_raises(monkeypatch):
         raise RuntimeError("x")
     monkeypatch.setattr(intros, "beer_results", boom)
     assert hl.warm("A") == 0
+
+
+# --- #343 review: run wiring and scrubbed hobbies ------------------------------------------------------------------
+
+def test_a_warm_up_that_cannot_start_never_marks_the_run_failed(monkeypatch):
+    import threading
+
+    from app.platform import runs
+
+    real = threading.Thread
+
+    class NoBeerThread(real):
+        def start(self):
+            if self.name.endswith("-beer"):
+                raise RuntimeError("can't start new thread")
+            return super().start()
+
+    monkeypatch.setattr(runs.threading, "Thread", NoBeerThread)
+    monkeypatch.setattr("app.platform.pipeline.run", lambda *a, **k: None)
+    state = runs.RunState("r-beer", "p-beer")
+    runs.RunManager()._work(state, k=5, with_nova=False)
+    assert state.status == "done"
+
+
+
+def test_hobbies_are_scrubbed_of_contact_details():
+    p = Person(id="S1", source="simulated", display_name="Sim",
+               extra={"hobbies": ["Climbing, write me at sim@example.com", "Board games"]})
+    card = AgentCard(person_id="S1", summary="", wants=[], offers=[])
+    interests = agent_card.with_hobbies(card, p).interests
+    assert interests and not any("@" in h for h in interests)

@@ -24,8 +24,14 @@ def load_event_attendees(event_id: str) -> list[Person]:
     """Seed attendees: 30 from the dataset plus the committed fictional ones (source="simulated", #35):
     invented people derived from Nova profiles (S###) and the synthetic hackathon crowd (H###).
 
-    Real Nova profiles are never attendees.
+    Their public fields are in English (app.people.seed_english). Real Nova profiles are never attendees.
     """
+    from app.people.seed_english import in_english
+    return [in_english(p) for p in _seed_originals(event_id)]
+
+
+def _seed_originals(event_id: str) -> list[Person]:
+    """The same people with the Spanish fields of their source files."""
     from app.people.hackathon import load_hackathon_synthetic
     from app.people.seed import load_event_attendees as load
     from app.people.simulate import load_simulated

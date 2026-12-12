@@ -124,21 +124,21 @@ def _pair():
 def test_brief_item_says_who_can_refer_and_the_stand_meeting():
     student, staff, peer = _pair()
     brief = build_brief("JS01", [_match("JS01", "JF-R010"), _match("JS01", "JS02", 60)], [student, staff, peer])
-    assert brief.items[0].refer == "Puede recomendarte internamente en Nubeca" and brief.items[1].refer == ""
+    assert brief.items[0].refer == "Can refer you internally at Nubeca" and brief.items[1].refer == ""
     meeting = Meeting(at=datetime(2026, 12, 13, 10, 30, tzinfo=timezone.utc), place="Stand Nubeca",
                       proposed_by="JF-R010", status="confirmed", updated_at=datetime.now(timezone.utc))
     intro = Intro(id="i1", match_id="m1", a_id="JS01", b_id="JF-R010", score=80, first_question="", from_id="JS01", to_id="JF-R010", status="accepted", meeting=meeting,
                   created_at=datetime.now(timezone.utc))
     _, html, text = brief_email.render(brief, student, intros=[intro])
-    assert "Puede recomendarte internamente en Nubeca" in text and "Puede recomendarte internamente en Nubeca" in html
+    assert "Can refer you internally at Nubeca" in text and "Can refer you internally at Nubeca" in html
     assert "Reunión en su stand: Stand Nubeca, dom 13/12, 11:30" in text
-    assert text.count("Puede recomendarte") == 1                                 # not on the other student
+    assert text.count("Can refer you") == 1                                 # not on the other student
 
 
 def test_match_email_names_the_stand():
     student, staff, _ = _pair()
     meeting = {"at": "2026-12-13T11:30:00+01:00", "place": "Stand Nubeca", "status": "confirmed"}
     _, html, text = match_email.render_match(student, staff, _match("JS01", "JF-R010"), meeting)
-    assert "Puede recomendarte internamente en Nubeca" in text and "Reunión en su stand (confirmada): Stand Nubeca" in text
+    assert "Can refer you internally at Nubeca" in text and "Reunión en su stand (confirmada): Stand Nubeca" in text
     _, _, plain = match_email.render_match(staff, student, _match("JF-R010", "JS01"), meeting)
     assert "recomendarte" not in plain and "Quedada confirmada" in plain

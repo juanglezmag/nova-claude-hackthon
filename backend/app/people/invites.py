@@ -218,8 +218,8 @@ def _mask(name: str) -> str:
 
 
 def _demo(k: int) -> int:
-    from app.people import load_event_attendees
-    attendees = load_event_attendees(DEFAULT_EVENT.id)
+    from app.people import _seed_originals
+    attendees = _seed_originals(DEFAULT_EVENT.id)          # the THEMES patterns read the Spanish fields
     gaps = find_gaps(attendees)
     print(f"Huecos de la sala ({len(attendees)} asistentes):")
     for g in gaps:
