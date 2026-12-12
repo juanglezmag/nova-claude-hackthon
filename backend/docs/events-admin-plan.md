@@ -76,7 +76,7 @@ Admin, header `Authorization: Bearer <ADMIN_TOKEN>`:
 | GET | `/admin/events` | All events with their counts |
 | POST | `/admin/events` | Create: `slug`, `name`, `city`, `starts`, `ends`, `theme`, `kind`. Slug: 3 to 40 chars, `a-z0-9-` |
 | PATCH | `/admin/events/{slug}` | Open or close joining, rename |
-| GET | `/admin/events/{slug}/conversations` | Only if decision 1 says yes |
+| GET | `/admin/events/{slug}/conversations` | Conversations between fictional attendees only (decision 1) |
 
 The existing routes keep working and mean "the default event".
 
@@ -116,7 +116,7 @@ Each one small, with its own tests and the repo's PR template. Estimates are for
 | 4 | `web-event-slug` | Front | `/e/{slug}` event page and join; `api.ts` takes a slug; `/` redirects | 1 | 1.5 h |
 | 5 | `web-admin-events` | Front | `/admin` token gate, list, create form, `/admin/{slug}` with link and QR | 3, 4 | 2 h |
 | 6 | `web-event-screen` | Front | `/e/{slug}/screen` projected report | 3 | 1.5 h |
-| 7 | `p4-admin-conversations` | Both | Organiser transcripts, only if decision 1 says yes | 3, 5 | 1.5 h |
+| 7 | `p4-admin-conversations` | Both | Organiser transcripts, fictional attendees only (decision 1) | 3, 5 | 1.5 h |
 
 Total about 10 to 11.5 hours. 1 to 3 and 4 to 6 can run in parallel against the mock once 1 is merged.
 
@@ -137,13 +137,14 @@ Total about 10 to 11.5 hours. 1 to 3 and 4 to 6 can run in parallel against the 
 2. **Zero code:** two backend deployments on Railway (`test` and `demo`), each with its own database, and two front env values. Same separation, no admin, nothing to review.
 3. **Cut first:** organiser transcripts (PR 7), then the create form (PR 5, keep the env var), then the stats on the screen (show the QR only).
 
-## Open decisions (for Emilio, then the team)
+## Decisions (Emilio, Saturday 12 Dec)
 
-1. **Organiser transcripts.** The brief asks for them, but `main` decided the opposite in `83ee52f` (organisers see attendees only). Options: (a) none; (b) only conversations between fictional attendees; (c) all, with the consent text saying organisers can read them.
-2. **Fictional attendees in both events?** Proposed: yes in the demo event, so the room has people to match from the first minute; optional in the test event.
-3. **What the projector shows.** Proposed: counts and the QR only. Names of double yeses only with consent.
-4. **Event list from the env var or created live?** Proposed: both. The env var guarantees the two events after any redeploy; the form is for new ones.
-5. **Where this file lives.** The repo rules put notes in `docs/`; it is in `backend/docs/` as asked. Move it if the team prefers.
+1. **Organiser transcripts:** only conversations between fictional attendees (seeded and simulated). Conversations with a live attendee stay private, as `83ee52f` decided.
+2. **Fictional attendees:** only in the demo event (`seeded=True`). The test event holds just us and the people from Nova.
+3. **Projector:** QR and counts only, no names. The screen is public.
+4. **Start:** PR 1 starts now; changes from review are folded in.
+
+Still open: whether this file moves to `docs/` (repo rule) and whether `Person.event` should replace the `event_of` table later.
 
 ## Sources
 

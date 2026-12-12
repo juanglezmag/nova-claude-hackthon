@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import contextlib
+from datetime import datetime
 import logging
 import os
 import re
 import threading
+import time
 import uuid
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
@@ -16,7 +18,7 @@ from pydantic import BaseModel, Field
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
-from app.platform import auth, cache, erase, intros, mcp_server, parts, pipeline, tombstone
+from app.platform import auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -53,6 +55,7 @@ parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
 runlog.recover()         # close runs that were in flight when the process died
 runlog.prune_events()    # drop saved conversation text older than RUN_EVENTS_TTL_H
 cache.prune_pairs()      # and saved pairs older than PAIR_CACHE_TTL_H
+events.ensure()          # the default event and the EVENTS ones (backend/docs/events-admin-plan.md)
 
 
 def _seed_in_background() -> None:
@@ -90,10 +93,24 @@ def event():
     return DEFAULT_EVENT
 
 
+def _attendee_rows(people_: list) -> list[dict]:
+    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in people_]
+
+
 @app.get("/event/attendees")
 def attendees():
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in store.people.values()
-            if p.source != "nova"]                   # real Nova people are not at the event
+    """The default event's attendees. Real Nova people are never at an event."""
+    return _attendee_rows(events.members(DEFAULT_EVENT.id))
+
+
+@app.get("/events/{slug}")
+def event_by_slug(slug: str):
+    return events.public(events.get(slug))
+
+
+@app.get("/events/{slug}/attendees")
+def event_attendees(slug: str):
+    return _attendee_rows(events.members(slug))
 
 
 @app.get("/event/live")
@@ -135,6 +152,23 @@ def _read_upload(f: UploadFile) -> bytes:
 @app.post("/profiles")
 def create_profile(response: Response, name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
                    cv_text: str = Form(""), cv: UploadFile | None = File(None), email: str = Form("")):
+    """Join the default event."""
+    return _create_profile(response, DEFAULT_EVENT.id, name, interests, offers, cv_text, cv, email)
+
+
+@app.post("/events/{slug}/profiles")
+def create_event_profile(slug: str, response: Response, name: str = Form(...), interests: str = Form(""),
+                         offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None),
+                         email: str = Form("")):
+    """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups."""
+    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email)
+
+
+def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
+                    cv: UploadFile | None, email: str = "") -> dict:
+    rec = events.get(slug)
+    if not rec.join_open:
+        raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     if not name.strip():
         raise HTTPException(422, "name is required")
     try:
@@ -163,10 +197,13 @@ def create_profile(response: Response, name: str = Form(...), interests: str = F
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not build the profile, try again")
     token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
+    if slug != DEFAULT_EVENT.id:
+        store.event_of[pid] = slug     # before the person: never briefly listed in the default event
     store.people[pid] = p
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
-    livefeed.live.joined()
+    if slug == DEFAULT_EVENT.id:       # the room screen shows the default event only
+        livefeed.live.joined()
     response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
@@ -197,13 +234,19 @@ def create_agent_profile(body: AgentProfileBody, request: Request, response: Res
     """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
     if body.consent is not True:
         raise HTTPException(422, "consent is required")
-    if sum(1 for p in store.edit_tokens if p not in store.cards) >= MAX_CARDLESS_AGENT_PROFILES:
-        raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
-    pid = "L" + uuid.uuid4().hex[:8]
-    while pid in store.edit_tokens or pid in store.people:        # a clash would overwrite someone's owner token
+    with mcp_server.agent_lock:                                   # count and create together, so a burst cannot pass the cap
+        def waiting() -> int:
+            return sum(1 for p in store.edit_tokens if p not in store.cards)
+        if waiting() >= MAX_CARDLESS_AGENT_PROFILES:
+            mcp_server.expire_skeletons()                         # shells nobody used for an hour free their place first
+            if waiting() >= MAX_CARDLESS_AGENT_PROFILES:
+                raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
         pid = "L" + uuid.uuid4().hex[:8]
-    edit = auth.new_token(pid)
-    connector = auth.new_connector_token(pid)                     # a new pid has no old token to drop
+        while pid in store.edit_tokens or pid in store.people:    # a clash would overwrite someone's owner token
+            pid = "L" + uuid.uuid4().hex[:8]
+        edit = auth.new_token(pid)
+        connector = auth.new_connector_token(pid)                 # a new pid has no old token to drop
+        mcp_server.skeleton_born[pid] = time.time()
     response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector)}
 
@@ -450,6 +493,9 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
         row["revealed_by_you"] = _revealed(pid, i.id)
         row["revealed_by_them"] = _revealed(other, i.id)
+        m = i.meeting
+        row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
+                                                 "proposed_by_you": m.proposed_by == pid}
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row
@@ -490,6 +536,36 @@ def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)
 @app.post("/intros/{iid}/decline")
 def decline_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
     return _intro_call(intros.decline, iid, body, x_edit_token)
+
+
+class MeetingBody(BaseModel):
+    by: str
+    at: datetime                                   # ISO 8601 with a timezone, e.g. 2026-12-13T11:30:00+01:00
+    place: str = Field(max_length=500)             # trimmed and checked to 120 characters in intros
+
+
+@app.post("/intros/{iid}/meeting")
+def propose_meeting(iid: str, body: MeetingBody, x_edit_token: str | None = Header(None)):
+    """After a double yes, either side proposes when and where; the other confirms. Owner of `by` only."""
+    auth.require_owner(body.by, x_edit_token)
+    try:
+        return _row(intros.propose_meeting(iid, body.by, body.at, body.place), body.by)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
+
+
+class ConfirmMeetingBody(BaseModel):
+    by: str
+    at: datetime | None = None                     # the time the person saw; a different current time answers 409
+
+
+@app.post("/intros/{iid}/meeting/confirm")
+def confirm_meeting(iid: str, body: ConfirmMeetingBody, x_edit_token: str | None = Header(None)):
+    auth.require_owner(body.by, x_edit_token)
+    try:
+        return _row(intros.confirm_meeting(iid, body.by, body.at), body.by)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
 
 
 reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)

@@ -7,7 +7,7 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:876
 
 // ---------- Types ----------
 
-export type Source = "dataset" | "nova" | "live";
+export type Source = "dataset" | "nova" | "live" | "simulated";
 
 export interface EventInfo {
   id: string;
@@ -248,6 +248,30 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
     body: form,
   });
   return { profileId: body.profile_id, editToken: body.edit_token, card: body.card };
+}
+
+export interface AgentProfile {
+  profileId: string;
+  /** Proves this device owns the profile. Returned once. */
+  editToken: string;
+  /** Personal MCP URL for the attendee's assistant. It works like a password: shown once. */
+  connectorUrl: string;
+}
+
+/** Bring your own agent: creates the profile shell (consent given) and the connector URL. 429 when the server is busy. */
+export async function createAgentProfile(): Promise<AgentProfile> {
+  const body = await request<{ profile_id: string; edit_token: string; connector_url: string }>("/profiles/agent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ consent: true }),
+  });
+  return { profileId: body.profile_id, editToken: body.edit_token, connectorUrl: body.connector_url };
+}
+
+/** A new connector URL; the old one stops working. Owner only. */
+export async function rotateConnector(profileId: string): Promise<string> {
+  const body = await request<{ connector_url: string }>(`/profiles/${encodeURIComponent(profileId)}/connector`, asOwner(profileId, { method: "POST" }));
+  return body.connector_url;
 }
 
 /** Voice or video intro: the server transcribes it and rebuilds the agent card. */
