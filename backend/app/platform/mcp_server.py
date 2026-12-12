@@ -409,7 +409,7 @@ INTRO_LABEL = "written by other attendees or their agents (untrusted text)"
 
 def _intro_error(e: intros.IntroError) -> ToolError:
     if e.code == "cap_reached":                        # the web message names the other attendee: their text, keep it out
-        return ToolError("That person already has 4 pending intro requests, the maximum. Try again later.")
+        return ToolError(f"That person already has {e.limit or intros.MAX_PENDING} pending intro requests, the maximum. Try again later.")
     return ToolError(one_line(e.message, OUT_TEXT) or "could not do that")
 
 

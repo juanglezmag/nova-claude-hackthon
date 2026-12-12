@@ -78,6 +78,27 @@ export interface StandInfo {
   in_nova: boolean;
 }
 
+export interface RecruiterCompany {
+  company: string;
+  stands: string[];
+  has_code: boolean;
+  team: string[]; // names typed by whoever is signed in
+}
+
+const codesPath = (slug: string) => `/admin/events/${encodeURIComponent(slug)}/recruiter-codes`;
+
+export const getRecruiterCompanies = (t: string, slug: string) => request<RecruiterCompany[]>(codesPath(slug), auth(t));
+
+/** A new code for the company. The answer is the only time it can be read; the old one stops at once. */
+export const createRecruiterCode = (t: string, slug: string, company: string) =>
+  request<{ company: string; code: string }>(
+    codesPath(slug),
+    auth(t, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company }) }),
+  );
+
+export const stopRecruiterCode = (t: string, slug: string, company: string) =>
+  request<void>(`${codesPath(slug)}?company=${encodeURIComponent(company)}`, auth(t, { method: "DELETE" }));
+
 export const listAdminEvents = (t: string) => request<AdminEvent[]>("/admin/events", auth(t));
 
 export const createAdminEvent = (t: string, body: NewEvent) =>

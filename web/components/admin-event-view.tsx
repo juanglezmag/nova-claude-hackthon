@@ -6,6 +6,7 @@ import { ApiError, getEventAttendees } from "@/lib/api";
 import { getAdminStands, listAdminEvents, patchAdminEvent, setAdminToken, useAdminToken, type AdminEvent } from "@/lib/admin-api";
 import { useLoad } from "@/lib/use-load";
 import { AdminTokenGate } from "@/components/admin-token-gate";
+import { RecruiterCodes } from "@/components/recruiter-codes";
 import { isPrivateHost, Qr, useJoinUrl } from "@/components/room-view";
 import { Chip, ErrorBox, Loading } from "@/components/states";
 import { Button, ButtonLink, SectionTitle, TextLink } from "@/components/ui";
@@ -33,7 +34,7 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function Stands({ token, ev, onChanged }: { token: string; ev: AdminEvent; onChanged: () => void }) {
+function Stands({ token, ev, onChanged, onInfo }: { token: string; ev: AdminEvent; onChanged: () => void; onInfo: () => void }) {
   const slug = ev.id;
   const loadStands = useCallback(() => getAdminStands(token, slug), [token, slug]);
   const loadPeople = useCallback(() => getEventAttendees(slug), [slug]);
@@ -51,6 +52,7 @@ function Stands({ token, ev, onChanged }: { token: string; ev: AdminEvent; onCha
     try {
       await patchAdminEvent(token, slug, { stand_info: info });
       stands.retry();
+      onInfo(); // the codes are per company: their list follows the names
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the stand.");
     }
@@ -158,6 +160,7 @@ function Detail({ token, slug }: { token: string; slug: string }) {
   const { data, error, retry } = useLoad(load, "Could not load the event.");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [infoRev, setInfoRev] = useState(0);
 
   if (error === "invalid admin token") return <AdminTokenGate message="That token was not accepted." />;
   if (error) return <ErrorBox message={error} onRetry={retry} />;
@@ -235,7 +238,8 @@ function Detail({ token, slug }: { token: string; slug: string }) {
         ))}
       </dl>
 
-      <Stands token={token} ev={ev} onChanged={retry} />
+      <Stands token={token} ev={ev} onChanged={retry} onInfo={() => setInfoRev((n) => n + 1)} />
+      <RecruiterCodes key={`${infoRev}-${ev.stands.join()}`} token={token} slug={slug} />
       <p className="text-sm text-neutral-500">
         <Link href="/room" className="underline-offset-4 hover:underline">
           Room QR of the default event

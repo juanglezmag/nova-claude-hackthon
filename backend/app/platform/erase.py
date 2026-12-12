@@ -74,6 +74,8 @@ def erase_profile(pid: str) -> dict:
     pairs = db.x("DELETE FROM pair_cache WHERE a_id=? OR b_id=?", (pid, pid))
     store.cards.pop(pid, None)
     store.people.pop(pid, None)
+    from app.platform import recruiters         # here: recruiters pulls in modules that import this one
+    recruiters.forget_indexes()
     _part3(pid)
     auth.drop_connector_tokens(pid)             # already dead through the tombstone; this frees the rows
     store.edit_tokens.pop(pid, None)
