@@ -6,8 +6,10 @@ from app.contracts import AgentCard, Conversation, OnTurn, Person
 
 def build_card(person: Person) -> AgentCard:
     """Person to agent persona. Delegates to Part 1's build_agent_card (Claude) when it exists, else builds it in code.
-    Nova profiles never get an agent (ValueError). Fills card.ask from Person.extra["ask"] when the field exists."""
+    Nova profiles never get an agent (ValueError). Fills card.ask from Person.extra["ask"], or from the vault's ask
+    items when extra has none. Then drops public items and summary sentences that copy the private goal's wording."""
     from app.agents.ask import ask_items, clean_items
+    from app.agents.card_guard import guard_card, vault_ask
 
     try:
         from app.people.agent_card import build_agent_card
@@ -20,10 +22,10 @@ def build_card(person: Person) -> AgentCard:
             raise ValueError("Nova profiles never get an agent; only attendees do.")
         card = AgentCard(person_id=person.id, summary=", ".join(x for x in (person.display_name, person.headline) if x),
                          wants=list(person.interests), offers=list(person.offers), style=person.intro_style)
-    if "ask" not in AgentCard.model_fields:
-        return card
-    ask = clean_items([*(card.ask or []), *ask_items(person, card.private_goal)], card.private_goal)
-    return card.model_copy(update={"ask": ask})
+    if "ask" in AgentCard.model_fields:
+        own = ask_items(person, card.private_goal) or vault_ask(person.id)
+        card = card.model_copy(update={"ask": clean_items([*(card.ask or []), *own], card.private_goal)})
+    return guard_card(card, person.display_name, person.headline)
 
 
 def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | None = None) -> Conversation:
