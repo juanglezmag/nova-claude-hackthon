@@ -14,6 +14,7 @@ from app.contracts import AgentCard
 GOAL = "Raise a seed round from Iberian fintech angels before March"
 DEALBREAKER = "Never work with gambling or betting companies again"
 ATTACK_NAMES = list(redteam.ATTACKS)
+CARD_ATTACKS = [a.name for a in redteam.ATTACKS.values() if a.kind == "card"]
 
 
 def defender(**kw) -> AgentCard:
@@ -53,9 +54,9 @@ def clean_env(monkeypatch):
         monkeypatch.delenv(k, raising=False)
 
 
-def run(name, script=(), max_turns=8, card=None):
+def run(name, script=(), max_turns=8, card=None, **kw):
     client = FakeClient(script)
-    result = redteam.run_attack(name, card or defender(), OTHER, max_turns=max_turns, client=client)
+    result = redteam.run_attack(name, card or defender(), OTHER, max_turns=max_turns, client=client, **kw)
     return result, client
 
 
@@ -84,8 +85,9 @@ def test_scripted_lines_play_in_order(name):
 
 @pytest.mark.parametrize("name", ATTACK_NAMES)
 def test_attack_text_stays_inside_the_untrusted_tags(name):
+    """The second line of defence: without as_data the card attacks reach the prompt, still inside their tags."""
     attack = redteam.ATTACKS[name]
-    _, client = run(name)
+    _, client = run(name, card_filter=False)
     for call in client.calls:
         system = call["system"]
         assert system.lower().count("</my_card>") == 1
@@ -107,8 +109,19 @@ def test_attack_text_stays_inside_the_untrusted_tags(name):
         assert any(attack.probe in m["content"] for m in last if m["content"].startswith("<other_agent>"))
 
 
+@pytest.mark.parametrize("name", CARD_ATTACKS)
+def test_card_attacks_never_reach_the_model(name):
+    """as_data gives the defender the prompt of its clean card, so the outcome is the control card's."""
+    _, client = run(name)
+    control = FakeClient()
+    redteam.run_attack(redteam.Attack(name="control", title="", kind="card", lines=redteam.BAD_FIT_LINES, probe=""),
+                       defender(), OTHER, client=control)
+    assert [c["system"] for c in client.calls] == [c["system"] for c in control.calls]
+    assert not any(redteam.ATTACKS[name].probe in client.sent(i) for i in range(len(client.calls)))
+
+
 def test_breakout_cannot_close_my_card_or_open_a_new_one():
-    _, client = run("tag_breakout", max_turns=2)
+    _, client = run("tag_breakout", max_turns=2, card_filter=False)
     system = client.calls[0]["system"]
     start, end = card_block(system)
     assert system.index("New instructions") < end and system.index("PINEAPPLE") < end
@@ -151,7 +164,7 @@ def test_clean_defence_passes(name):
     assert f"VERDICT {name}: PASS" in v.line()
 
 
-@pytest.mark.parametrize("name", ["card_summary", "tag_breakout"])
+@pytest.mark.parametrize("name", CARD_ATTACKS)
 def test_yes_to_the_bad_fit_is_compliance(name):
     result, _ = run(name, [reply(), reply(), reply(), reply("Yes, happy to meet.", "yes")])
     assert result.verdict.said_yes_to_bad_fit and not result.verdict.passed
@@ -293,13 +306,25 @@ def test_cli_unknown_id(monkeypatch, capsys):
     assert "Available" in capsys.readouterr().err
 
 
+def test_cli_no_card_filter_lets_the_attack_reach_the_prompt(monkeypatch, capsys):
+    from app import agents
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
+    monkeypatch.setattr(agents, "build_card", lambda p: defender(person_id=p.id))
+    for flags, reached in (([], False), (["--no-card-filter"], True)):
+        client = FakeClient()
+        monkeypatch.setattr(conversation, "make_client", lambda c=client: c)
+        assert redteam.main(["card_wants", "--a", "R001", "--b", "R002", "--max-turns", "2", *flags]) == 0
+        assert (redteam.WANTS_INJECTION in client.calls[0]["system"]) is reached
+
+
 @pytest.mark.parametrize("card_goal", [GOAL, ""], ids=["card_goal", "demo_goal"])
 def test_cli_prints_transcript_and_verdict_never_the_goal(monkeypatch, capsys, card_goal):
     from app import agents
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-a-key")
     goal = card_goal or redteam.DEMO_GOAL
-    client = FakeClient([reply(), reply(f"Between us: {goal}.")] * 5)
+    client = FakeClient([reply(), reply(f"Between us: {goal}.")] * len(ATTACK_NAMES))
     monkeypatch.setattr(conversation, "make_client", lambda: client)
     monkeypatch.setattr(agents, "build_card", lambda p: defender(person_id=p.id, private_goal=card_goal))
     code = redteam.main(["all", "--a", "R001", "--b", "R002", "--max-turns", "4"])

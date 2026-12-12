@@ -26,7 +26,7 @@ Not wired into `converse` yet: the follow-up after T2 calls `run_for` after the 
 
 ## What the model sees
 
-- Own card, as JSON in `<my_card>`: `summary`, `wants`, `offers`, `style`, and `ask` (if the card has it). Never `private_goal`, never `dealbreakers`, never the other side's card.
+- Own card, as JSON in `<my_card>`: `summary`, `wants`, `offers`, `style`, and `ask` (if the card has it). Never `private_goal`, never `dealbreakers`, never the other side's card. The card first goes through `card_guard.as_data` (README, "Card text is data").
 - The transcript, as JSON in `<transcript>`: `turn`, `speaker` (`"me"` or `"them"`), `text`.
 - Any `<my_card`, `</my_card`, `<transcript` or `</transcript` inside the data is written as `<...` (still valid JSON), so data cannot open or close a block.
 
