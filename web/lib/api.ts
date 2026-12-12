@@ -28,6 +28,10 @@ export interface Attendee {
   is_stand?: boolean;
   /** Stands only, when known: the company they recruit for. People of one company share a stand. */
   company?: string;
+  /** Kind of person for the fair cards: student, hr, engineering, data, product, design, sales, founder, or "". */
+  kind?: string;
+  /** Stands only: in Nova's network (the Nova fast track). Never sent for candidates. */
+  in_nova?: boolean;
 }
 
 export interface AgentCard {

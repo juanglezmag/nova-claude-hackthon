@@ -79,7 +79,11 @@ export function EventView() {
 
       <Steps />
 
-      <FairCompanies stands={attendees.filter((a) => a.is_stand)} people={attendees.filter((a) => !a.is_stand).length} />
+      <FairCompanies
+        stands={attendees.filter((a) => a.is_stand)}
+        people={attendees.filter((a) => !a.is_stand).length}
+        candidates={attendees.filter((a) => !a.is_stand)}
+      />
     </div>
   );
 }

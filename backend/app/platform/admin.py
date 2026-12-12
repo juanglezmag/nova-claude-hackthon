@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.contracts import DEFAULT_EVENT, now
 from app.platform import events
-from app.platform.models import EventRecord
+from app.platform.models import EventRecord, StandInfo
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
@@ -105,10 +105,12 @@ def stand_counts(rec: EventRecord) -> list[dict]:
     yes = _double_yes(slug)
     out = []
     for sid in events.stand_ids(rec):
+        info = rec.stand_info.get(sid)
         mine = [c for c in convs.values() if sid in (c[0], c[1])]
         out.append({"person_id": sid, "name": store.people[sid].display_name, "conversations": len(mine),
                     "matches": sum(1 for c in mine if c[2]),
-                    "double_yes": sum(1 for i in yes if sid in (i.from_id, i.to_id))})
+                    "double_yes": sum(1 for i in yes if sid in (i.from_id, i.to_id)),
+                    "company": info.company if info else "", "in_nova": bool(info and info.in_nova)})
     return out
 
 
@@ -143,6 +145,7 @@ class EventPatch(BaseModel):
     join_open: bool | None = None
     name: str | None = Field(default=None, min_length=1, max_length=120)
     stands: list[str] | None = Field(default=None, max_length=MAX_STANDS)
+    stand_info: dict[str, StandInfo] | None = Field(default=None, max_length=MAX_STANDS)  # per stand: company, in Nova
 
 
 @admin.get("/events")
@@ -178,6 +181,11 @@ def patch_event(slug: str, body: EventPatch):
             if p is None or not events.in_event(p, rec):
                 raise HTTPException(422, detail={"code": "not_in_event", "message": "A stand must be a person in this event."})
         upd["stands"] = ids
+    if body.stand_info is not None:
+        listed = set(upd.get("stands", rec.stands) or ())
+        if any(pid not in listed for pid in body.stand_info):
+            raise HTTPException(422, detail={"code": "not_a_stand", "message": "Stand info is only for people marked as stands."})
+        upd["stand_info"] = {pid: StandInfo(company=i.company.strip(), in_nova=i.in_nova) for pid, i in body.stand_info.items()}
     rec = rec.model_copy(update=upd)
     store.events[slug] = rec
     return _admin_view(rec)
