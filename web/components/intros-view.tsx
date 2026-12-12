@@ -5,6 +5,7 @@ import { acceptIntro, ApiError, declineIntro, getRevealOptions, revealToIntro, t
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
+import { SHOW_CONVERSATIONS } from "@/lib/features";
 
 export function IntrosView({ pid }: { pid: string }) {
   const { intros, error, refresh } = useIntros(pid);
@@ -67,7 +68,7 @@ export function IntrosView({ pid }: { pid: string }) {
                       <p className="font-display text-lg font-medium leading-snug">“{i.first_question}”</p>
                     </div>
                   )}
-                  {i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
+                  {SHOW_CONVERSATIONS && i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
                   <RevealSection intro={i} pid={pid} options={options} />
                 </div>
               </li>

@@ -8,6 +8,7 @@ import {
   type Intro,
   type MatchResult,
 } from "@/lib/api";
+import { SHOW_CONVERSATIONS } from "@/lib/features";
 import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
@@ -110,15 +111,17 @@ export function ResultsView({ pid }: { pid: string }) {
                   <p className="font-medium leading-tight">
                     {nameOf(byId, m.b_id)}
                   </p>
-                  <p className="text-[15px] text-neutral-600">
+                  <p className="text-base text-neutral-600 sm:text-[15px]">
                     {m.verdict.reasons[0] ?? "No reason given."}
                   </p>
-                  <Link
-                    href={`/conversations/${m.conversation_id}`}
-                    className="inline-flex min-h-11 items-center text-sm text-neutral-600 underline decoration-ink/20 underline-offset-4 hover:text-ink"
-                  >
-                    Read the conversation
-                  </Link>
+                  {SHOW_CONVERSATIONS && (
+                    <Link
+                      href={`/conversations/${m.conversation_id}`}
+                      className="inline-flex min-h-11 items-center text-sm text-neutral-600 underline decoration-ink/20 underline-offset-4 hover:text-ink"
+                    >
+                      Read the conversation
+                    </Link>
+                  )}
                 </div>
                 <span className="shrink-0 pt-0.5 text-sm tabular-nums text-neutral-500">
                   {m.score}
@@ -181,15 +184,21 @@ function MatchCard({
       <div className="flex items-center gap-3 bg-mint px-5 py-4">
         <Avatar name={name} you />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-display text-xl font-bold leading-tight">
+          {/* Wrap rather than cut: on a phone the name and role are how you find the person in the room. */}
+          <p className="break-words font-display text-xl font-bold leading-tight">
             {name}
           </p>
           {headline && (
-            <p className="truncate text-sm text-ink/70">{headline}</p>
+            <p className="line-clamp-2 text-[15px] leading-snug text-ink/70 sm:text-sm">
+              {headline}
+            </p>
           )}
         </div>
-        <span className="shrink-0 text-sm tabular-nums text-ink/70">
+        <span className="shrink-0 self-start pt-1 text-sm tabular-nums text-ink/70">
           {m.score}
+          <span className="text-ink/40" aria-hidden>
+            /100
+          </span>
           <span className="sr-only"> out of 100</span>
         </span>
       </div>
@@ -206,7 +215,7 @@ function MatchCard({
         {m.verdict.reasons.length > 0 && (
           <div className="space-y-1">
             <p className="text-sm font-medium text-neutral-500">Why</p>
-            <ul className="space-y-1 text-[15px]">
+            <ul className="list-disc space-y-1.5 pl-5 text-[17px] leading-snug marker:text-ink/40 sm:text-[15px]">
               {m.verdict.reasons.map((r, i) => (
                 <li key={i}>{r}</li>
               ))}
@@ -214,11 +223,14 @@ function MatchCard({
           </div>
         )}
 
+
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-4">
           {intro && <IntroAction match={m} name={name} ctx={intro} />}
-          <TextLink href={`/conversations/${m.conversation_id}`}>
-            Read the conversation
-          </TextLink>
+          {SHOW_CONVERSATIONS && (
+            <TextLink href={`/conversations/${m.conversation_id}`}>
+              Read the conversation
+            </TextLink>
+          )}
         </div>
       </div>
     </li>
