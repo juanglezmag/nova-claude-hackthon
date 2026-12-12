@@ -748,25 +748,12 @@ def _intro_call(fn, key: str, body: ByBody, token: str | None):
 
 @app.post("/matches/{mid}/request")
 def request_intro(mid: str, body: ByBody, x_edit_token: str | None = Header(None)):
-    row = _intro_call(intros.request, mid, body, x_edit_token)
-    if row.get("status") == "accepted":    # a crossed request (or an agent's instant yes) is already the double yes
-        _email_match(row["id"])
-    return row
+    return _intro_call(intros.request, mid, body, x_edit_token)   # the match email goes out from intros._double_yes
 
 
 @app.post("/intros/{iid}/accept")
 def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
-    row = _intro_call(intros.accept, iid, body, x_edit_token)
-    _email_match(iid)
-    return row
-
-
-def _email_match(iid: str) -> None:
-    """D10: email both sides of the double yes, in a thread; never breaks the answer."""
-    try:
-        people.notify_match(store.intros.get(iid))
-    except Exception:
-        logger.warning("match email not started for intro %s", iid)
+    return _intro_call(intros.accept, iid, body, x_edit_token)
 
 
 @app.post("/intros/{iid}/decline")
