@@ -104,7 +104,10 @@ def event():
 def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
     rec = events.get(slug)
     stands = set(events.stand_ids(rec))
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
+    # #267: names and headlines an attendee's own assistant wrote are public here and on the room screen: shown without
+    # markup, links or anything that reads as an order (stored as sent; the agent page and MCP keep it as data).
+    return [{"id": p.id, "name": mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee",
+             "headline": mcp_server.public_line(p.headline, mcp_server.MAX_TEXT), "city": p.city, "source": p.source,
              "is_stand": p.id in stands, "kind": roles.kind(p.headline, p.extra),
              **({"company": c} if p.id in stands and (c := _company(p, rec)) else {}),
              **({"in_nova": True} if p.id in stands and _in_nova(p, rec) else {}),
