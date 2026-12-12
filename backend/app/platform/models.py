@@ -84,6 +84,9 @@ class Intro(BaseModel):
     match_email_sent: bool = False   # #309 review: the match email goes out once per intro, whatever re-books it
     yes_signalled: bool = False      # the double yes was announced (room screen, Karumi prep) once for this intro
     recruiter_email: str = ""        # PRIVATE (meetings v2): the VERIFIED work email of the recruiter who handled it; never in a row
+    # BEER (#337): "beer" is a Cheers between two people, to meet at the bar after the event. Never a match: it stays out
+    # of the match metrics, the room screen and company_counts (is_double_yes), and professional booking never sees it.
+    kind: Literal["intro", "beer"] = "intro"
 
 
 class RecruiterCode(BaseModel):
@@ -132,6 +135,26 @@ class IntroError(Exception):
 
 def is_double_yes(i: "Intro") -> bool:
     """Both people said yes. A meeting the agents booked counts once a person confirmed it (C10): until then only the
-    agents agreed. Shared by the admin counts and the room screen, so the two never disagree."""
+    agents agreed. Shared by the admin counts and the room screen, so the two never disagree. A beer is never one (#337)."""
     m = i.meeting
-    return i.status == "accepted" and not (m is not None and m.by_agents and m.status != "confirmed")
+    return i.kind == "intro" and i.status == "accepted" and not (m is not None and m.by_agents and m.status != "confirmed")
+
+
+class Highlight(BaseModel):
+    """BEER1 (#337): one fun line about a conversation between two people. Only from the conversation text and public
+    card fields, scrubbed; never private_goal, ask, dealbreakers or contact details."""
+    kind: Literal["funny", "common", "curious"]
+    text: str = Field(max_length=120)
+
+
+class BeerCard(BaseModel):
+    """BEER2 (#337): one person-to-person conversation as its participant sees it in the 🍺 tab."""
+    conversation_id: str
+    person_id: str                # the other person
+    display_name: str
+    headline: str
+    matched: bool
+    highlights: list[Highlight]   # 3 to 5 (fewer only if the model gave fewer clean ones)
+    cheers: Literal["none", "sent", "received", "accepted", "declined"]
+    meeting: Meeting | None       # at the bar, once both said yes
+    intro_id: str | None = None   # added to the fixed shape: the id the intro accept and decline routes take
