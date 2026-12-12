@@ -1,12 +1,10 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { ErrorBox, Loading } from "@/components/states";
 import { ButtonLink } from "@/components/ui";
 import { FairCompanies, useFair } from "@/components/fair-companies";
 import { Meeting, Steps } from "@/components/event-view";
 
-const SLUG = /^[a-z0-9-]{3,40}$/;
 
 /** The short context a phone sees after the QR: where you are, what your agent does, which companies are here. */
 export function FairIntro({ slug, join = false, part = "all" }: { slug: string; join?: boolean; part?: "all" | "top" | "companies" }) {
@@ -70,7 +68,3 @@ export function FairIntro({ slug, join = false, part = "all" }: { slug: string; 
 }
 
 /** On /join: the fair's context above the form, only when the link names an event (`?event=<slug>`). */
-export function FairIntroFromParams({ part = "top" }: { part?: "top" | "companies" }) {
-  const raw = useSearchParams().get("event") ?? "";
-  return SLUG.test(raw) ? <FairIntro slug={raw} part={part} /> : null;
-}

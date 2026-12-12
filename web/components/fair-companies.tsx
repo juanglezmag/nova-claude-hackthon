@@ -7,6 +7,7 @@ import {
   getEventAttendees,
   getEventPublic,
   type Attendee,
+  type EventInfo,
 } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { Avatar, initials } from "@/components/ui";
@@ -187,15 +188,25 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
   );
 }
 
+// The join page mounts the fair twice (hero and company list): both share one load per event for a few seconds.
+const fairLoads = new Map<string, { at: number; p: Promise<[EventInfo, Attendee[]]> }>();
+const FAIR_SHARE_MS = 10_000;
+
+function loadFair(slug?: string): Promise<[EventInfo, Attendee[]]> {
+  const key = slug ?? "";
+  const hit = fairLoads.get(key);
+  if (hit && Date.now() - hit.at < FAIR_SHARE_MS) return hit.p;
+  const p: Promise<[EventInfo, Attendee[]]> = slug
+    ? Promise.all([getEventPublic(slug), getEventAttendees(slug)])
+    : Promise.all([getEvent(), getAttendees()]);
+  fairLoads.set(key, { at: Date.now(), p });
+  p.catch(() => fairLoads.delete(key)); // a failed load is not shared: retry fetches again
+  return p;
+}
+
 /** Loads one event (or the default one) and its attendees; splits stands from people. */
 export function useFair(slug?: string) {
-  const fetchAll = useCallback(
-    () =>
-      slug
-        ? Promise.all([getEventPublic(slug), getEventAttendees(slug)])
-        : Promise.all([getEvent(), getAttendees()]),
-    [slug],
-  );
+  const fetchAll = useCallback(() => loadFair(slug), [slug]);
   const state = useLoad(fetchAll, "Could not load the event.");
   const data = state.data
     ? {
