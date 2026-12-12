@@ -26,6 +26,7 @@ def test_counts_per_company_without_candidate_data(monkeypatch):
                  MatchResult(conversation_id="x2", a_id=c1, b_id=s2, is_match=False, score=40, verdict=v(c1, s2))],
             c2: [MatchResult(conversation_id="x3", a_id=c2, b_id=s1, is_match=True, score=70, verdict=v(c2, s1))]}
     monkeypatch.setattr(store, "results", fake)
+    monkeypatch.setattr(store, "intros", {})          # C10: earlier runs in the shared store book meetings with stands
     got = client.get("/events/nova-claude-hackathon/companies").json()
     assert got == [{"company": "Karumi", "agents": 2, "candidates": 2, "matches": 2, "double_yes": 0, "meetings": 0}]
     text = str(got)
