@@ -17,8 +17,15 @@ for a in "$@"; do
   esac
 done
 
+port_busy() { # lsof where present, else a plain TCP connect (bash /dev/tcp)
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -ti "tcp:$1" -sTCP:LISTEN >/dev/null 2>&1
+  else
+    (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+  fi
+}
 for p in "$API_PORT" "$WEB_PORT"; do
-  if lsof -ti "tcp:$p" -sTCP:LISTEN >/dev/null 2>&1; then
+  if port_busy "$p"; then
     echo "Port $p is already in use. Stop that process first." >&2
     exit 1
   fi
@@ -50,7 +57,7 @@ fi
 
 # --- front setup ---
 cd "$ROOT/web"
-if [ ! -d node_modules ]; then
+if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
   echo "Installing web dependencies (npm ci)..."
   npm ci --no-audit --no-fund
 fi
@@ -59,9 +66,17 @@ fi
 set -m
 PIDS=()
 cleanup() {
-  trap - INT TERM EXIT
+  trap - EXIT
+  trap '' INT TERM                      # a second Ctrl-C must not leave the servers orphaned
   echo; echo "Stopping..."
   for pid in ${PIDS[@]+"${PIDS[@]}"}; do kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true; done
+  for _ in 1 2 3 4 5 6 7 8 9 10; do    # up to 5 s, then KILL
+    alive=0
+    for pid in ${PIDS[@]+"${PIDS[@]}"}; do kill -0 "$pid" 2>/dev/null && alive=1; done
+    [ "$alive" = 0 ] && break
+    sleep 0.5
+  done
+  for pid in ${PIDS[@]+"${PIDS[@]}"}; do kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true; done
   for pid in ${PIDS[@]+"${PIDS[@]}"}; do wait "$pid" 2>/dev/null || true; done
 }
 trap 'cleanup; exit 130' INT TERM
@@ -83,16 +98,17 @@ cd "$ROOT/web"
 NEXT_PUBLIC_API_URL="http://localhost:$API_PORT" PORT="$WEB_PORT" npm run dev &
 PIDS+=($!)
 
-wait_for() { # url name
+wait_for() { # url name pid
   for _ in $(seq 1 90); do
+    kill -0 "$3" 2>/dev/null || { echo "$2 exited during start-up; see the output above." >&2; return 1; }
     curl -fsS -o /dev/null "$1" 2>/dev/null && return 0
     sleep 1
   done
   echo "$2 did not answer at $1 within 90 s." >&2
   return 1
 }
-wait_for "http://localhost:$API_PORT/health" backend
-wait_for "http://localhost:$WEB_PORT" front
+wait_for "http://localhost:$API_PORT/health" backend "${PIDS[0]}"
+wait_for "http://localhost:$WEB_PORT" front "${PIDS[1]}"
 
 echo
 echo "Backend: http://localhost:$API_PORT  (docs: http://localhost:$API_PORT/docs)"
