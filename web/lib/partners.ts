@@ -68,8 +68,9 @@ export const PARTNERS: Partner[] = [
     founded: 2024,
     stage: "Series A",
     jobs: [
-      { title: "Mid Forward Deployed Engineer", location: "Barcelona · Hybrid", url: "https://www.linkedin.com/jobs/view/4495518566/" },
-      { title: "GTM Strategy & Operations Associate", location: "Madrid · Hybrid", url: "https://www.linkedin.com/jobs/view/4501704393/" },
+      { title: "AI Product Manager", location: "Madrid · Hybrid", url: "https://jobs.ashbyhq.com/prosper-ai/2dbe76ca-9c09-4879-9533-e1847bd31782" },
+      { title: "AI Engineer", location: "Barcelona · Hybrid", url: "https://jobs.ashbyhq.com/prosper-ai/fc1781c3-3fee-47f6-bf76-c5e2a6357eaf" },
+      { title: "Mid Forward Deployed Engineer", location: "Barcelona · Hybrid", url: "https://jobs.ashbyhq.com/prosper-ai/7784d5bc-5f72-4177-885e-10e2bb1e56e9" },
     ],
   },
   {
