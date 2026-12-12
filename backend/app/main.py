@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.platform import auth, cache, erase, intros, parts, pipeline, tombstone
+from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
 from app.platform.store import store
@@ -81,6 +82,25 @@ def attendees():
             if p.source != "nova"]                   # real Nova people are not at the event
 
 
+@app.get("/event/live")
+def event_live():
+    """Room screen feed: a snapshot, then anonymous aggregate events. Open, no token, no ids, names or texts (#98)."""
+    try:
+        gen = livefeed.live.stream()
+        first = next(gen)                       # subscribes now, so a full house answers 503 instead of a dead stream
+    except livefeed.Busy:
+        raise HTTPException(503, "too many screens connected")
+
+    def body():
+        try:
+            yield first
+            yield from gen
+        finally:
+            gen.close()
+    return StreamingResponse(body(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
 MAX_UPLOAD = 10 * 1024 * 1024
 LIMITS = {"name": 100, "interests": 1000, "offers": 1000, "cv_text": 20000}
 
@@ -127,6 +147,7 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.people[pid] = p
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
+    livefeed.live.joined()
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 

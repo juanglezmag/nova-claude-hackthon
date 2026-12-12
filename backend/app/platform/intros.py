@@ -14,6 +14,7 @@ from typing import Literal
 
 from app.contracts import MatchResult
 from app.platform import auth, settings
+from app.platform.live import live
 from app.platform.models import Intro, IntroError
 from app.platform.store import store
 
@@ -55,6 +56,7 @@ def request(match_id: str, by: str) -> Intro:
             if i.status == "requested" and i.from_id == to_id and i.to_id == by:
                 done = i.model_copy(update={"status": "accepted", "decided_at": _now()})
                 store.intros[i.id] = done
+                live.double_yes()
                 return done
         if existing:
             raise IntroError("already_requested", "An introduction was already requested for this pair.", 409)
@@ -66,6 +68,7 @@ def request(match_id: str, by: str) -> Intro:
                           first_question=m.verdict.first_question, from_id=by, to_id=to_id,
                           status="accepted", created_at=now, decided_at=now)
             store.intros[intro.id] = intro
+            live.double_yes()
             return intro
         if _pending_received(to_id) >= MAX_PENDING:
             p = store.people.get(to_id)
@@ -89,6 +92,8 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"]) -> 
             raise IntroError("not_pending", f"This request is already {intro.status}.", 409)
         intro = intro.model_copy(update={"status": status, "decided_at": _now()})
         store.intros[intro_id] = intro
+        if status == "accepted":
+            live.double_yes()
         return intro
 
 
