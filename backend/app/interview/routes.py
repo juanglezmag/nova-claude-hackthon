@@ -172,16 +172,25 @@ def _answered(iv: Interview) -> int:
     return sum(1 for t in user_turns(iv) if t.strip())
 
 
+def _closed(iv: Interview) -> bool:
+    """The text interview already sent its closing line (#321): it is over for turns."""
+    closing = script.CLOSING[iv.language]
+    return any(role == "agent" and text == closing for role, text in iv.turns)
+
+
 @router.post("/{iid}/turns")
 def turns(iid: str, body: Turn, x_edit_token: str | None = Header(None)):
+    """`ended` is true once the closing line is the answer: the web then hides the answer box and shows the review.
+    A turn after that (or past MAX_USER_TURNS) stores nothing, calls no model and returns the same closed state, so
+    the closing line is never appended twice."""
     iv = _get(iid, x_edit_token)
     if not body.text.strip():
         raise HTTPException(422, "text must not be blank")
     with _lock:
         if _interviews.get(iid) is not iv:  # replaced by a newer start while we were reading
             raise HTTPException(404, "unknown interview")
-        if _answered(iv) >= MAX_USER_TURNS:  # bound cost and storage: close without calling the model
-            return {"question": script.CLOSING[iv.language], "can_end": True}
+        if _closed(iv) or _answered(iv) >= MAX_USER_TURNS:  # bound cost and storage: no model, nothing stored
+            return {"question": script.CLOSING[iv.language], "can_end": True, "ended": True}
         iv.turns.append(("user", body.text))
         n_user = _answered(iv)
         transcript = render(iv)
@@ -189,7 +198,9 @@ def turns(iid: str, body: Turn, x_edit_token: str | None = Header(None)):
     with _lock:
         iv.turns.append(("agent", question))
     _persist()
-    return {"question": question, "can_end": script.can_end(iv.started_at, time.time(), n_user)}
+    ended = question == script.CLOSING[iv.language]
+    return {"question": question, "can_end": ended or script.can_end(iv.started_at, time.time(), n_user),
+            "ended": ended}
 
 
 @router.post("/{iid}/transcript", status_code=204)

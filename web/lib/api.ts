@@ -526,7 +526,8 @@ export function startInterview(profileId: string): Promise<{ interview_id: strin
   return postJson("/interviews", profileId, { person_id: profileId, language: "en" });
 }
 
-export function sendTurn(profileId: string, iid: string, text: string): Promise<{ question: string; can_end: boolean }> {
+/** `ended`: the closing line was sent; the interview takes no more answers (#321). */
+export function sendTurn(profileId: string, iid: string, text: string): Promise<{ question: string; can_end: boolean; ended?: boolean }> {
   return postJson(`/interviews/${encodeURIComponent(iid)}/turns`, profileId, { text });
 }
 
