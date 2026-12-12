@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Warms the pair cache: one run per seeded attendee against a running API, so the demo loads instantly.
 # Runs without the Nova search (with_nova=0). A run that ends with errors counts as failed.
-# Usage: bash backend/scripts/warm.sh [base_url [id ...]]     (default http://localhost:8000). No secrets needed.
+# Usage: bash backend/scripts/warm.sh [base_url [id ...]]     (default http://localhost:8000). Needs ADMIN_TOKEN in the environment (never printed; sent to curl on stdin).
 # Without ids it walks /event/attendees and skips source=="live"; with ids it warms only those.
 # Each line shows the run's matches. For the demo, a saved pair replays at REPLAY_TURN_DELAY_MS per turn (set it on the
 # API, in ms; empty or 0 means instant): about 600 looks like a live chat, 0 for tests.
@@ -27,11 +27,12 @@ else
   [ -n "$ids" ] || { echo "no seeded attendees at $BASE (is /ready true?)" >&2; exit 1; }
 fi
 
+[ -n "${ADMIN_TOKEN:-}" ] || { echo "set ADMIN_TOKEN (the organiser's token): seeded attendees have no edit token" >&2; exit 1; }
 n=0; failed=0
 for pid in $ids; do
   n=$((n + 1))
   # Seeded attendees have no edit token: the organiser's ADMIN_TOKEN (from the environment, never printed) starts their runs.
-  resp=$(curl -sS -X POST -H "Authorization: Bearer ${ADMIN_TOKEN:?set ADMIN_TOKEN to warm runs}" "$BASE/profiles/$pid/runs?with_nova=0")
+  resp=$(printf 'header = "Authorization: Bearer %s"\n' "$ADMIN_TOKEN" | curl -sS -K - -X POST "$BASE/profiles/$pid/runs?with_nova=0")
   rid=$(printf '%s' "$resp" | field run_id)
   if [ -z "$rid" ]; then echo "FAIL $pid: no run ($resp)" >&2; failed=$((failed + 1)); continue; fi
   start=$(date +%s); status=""; errs=""; ms=""; bad=0

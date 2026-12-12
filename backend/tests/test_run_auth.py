@@ -75,3 +75,10 @@ def test_conversation_b_side_reads_and_unknown_is_403(run_auth):
     finally:
         store.conversations.pop("conv_auth_b", None)
         store.edit_tokens.pop(b, None)
+
+
+def test_without_an_admin_token_no_bearer_opens_runs(run_auth, monkeypatch):
+    monkeypatch.delenv("ADMIN_TOKEN", raising=False)
+    pid = next(p for p in store.cards if p not in store.edit_tokens)
+    for h in ("Bearer ", "Bearer x", "bearer", "Basic x"):
+        assert client.post(f"/profiles/{pid}/runs", headers={"Authorization": h}).status_code == 403, h
