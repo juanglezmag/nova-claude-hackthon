@@ -21,13 +21,13 @@ MAX_SLOTS = 24 * 4                   # look a day ahead at most
 
 # Generic spots of the demo venue: nothing here claims a fact about the building that we do not know.
 DEFAULT_SPOTS: list[str] = [
-    "Mesa 1, zona central",
-    "Mesa 2, zona central",
-    "Mesa 3, junto al escenario",
-    "Mesa 4, junto al escenario",
-    "Barra del café",
-    "Zona de sofás, junto a la entrada",
-    "Terraza",
+    "Table 1, central area",
+    "Table 2, central area",
+    "Table 3, next to the stage",
+    "Table 4, next to the stage",
+    "Coffee bar",
+    "Sofa area, next to the entrance",
+    "Terrace",
 ]
 
 

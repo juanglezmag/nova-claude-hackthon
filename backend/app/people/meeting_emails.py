@@ -48,7 +48,7 @@ class _Side:
 
     def __init__(self, key: str, pid: str, person, stand: bool, recruiter_email: str) -> None:
         self.key, self.pid, self.person, self.stand = key, pid, person, stand
-        self.name = _plain(_get(person, "display_name", "")) or ("el stand" if stand else "la otra persona")
+        self.name = _plain(_get(person, "display_name", "")) or ("the stand" if stand else "the other person")
         email = ""
         if stand:
             try:
@@ -105,13 +105,13 @@ def _company(side: _Side) -> str:
 
 
 def render_login_code(email: str, code: str, company: str) -> tuple[str, str, str]:
-    who, digits = _plain(company) or "tu equipo", _plain(code)
-    subject = f"Tu código para {who}: {digits}"
-    text = f"Tu código para {who}: {digits}. Caduca en 10 minutos. Si no lo pediste, ignora este correo."
-    body = (f'<p style="font-size:16px;margin:0 0 12px">Tu código para {_e(who)}:</p>'
+    who, digits = _plain(company) or "your team", _plain(code)
+    subject = f"Your code for {who}: {digits}"
+    text = f"Your code for {who}: {digits}. It expires in 10 minutes. If you did not ask for it, ignore this email."
+    body = (f'<p style="font-size:16px;margin:0 0 12px">Your code for {_e(who)}:</p>'
             f'<p style="font-size:28px;font-weight:700;letter-spacing:4px;margin:0 0 12px">{_e(digits)}</p>'
-            '<p style="font-size:14px;color:#666;margin:0">Caduca en 10 minutos. '
-            'Si no lo pediste, ignora este correo.</p>')
+            '<p style="font-size:14px;color:#666;margin:0">It expires in 10 minutes. '
+            'If you did not ask for it, ignore this email.</p>')
     return subject, body, text
 
 
@@ -120,7 +120,7 @@ def send_login_code(email: str, code: str, company: str) -> str | None:
     (bad address, no key, mocks on). Never raises; the address and the code are never logged."""
     try:
         to = clean_email(email)
-        who = _plain(company) or "tu equipo"
+        who = _plain(company) or "your team"
         person = Person(id=RECRUITER, source="live", display_name=who, email=to)
         return deliver("login code", person, lambda: render_login_code(to, code, who))
     except Exception as e:
@@ -136,7 +136,7 @@ def _meeting_text(meeting) -> str:
 # ---------- Rendering ----------
 
 def _page(subject: str, heading: str, lead: str, box: list[str], note: str = "", button: tuple[str, str] | None = None,
-          footer: str = "Te llega porque nos diste tu dirección; no la compartimos con nadie.") -> tuple[str, str, str]:
+          footer: str = "You get this because you gave us your address; we only share it with someone you met, after a meeting you both confirmed.") -> tuple[str, str, str]:
     """(subject, html, text) in the look of the match email: a heading, one line, a box of lines, an optional note
     and button."""
     box_html = "".join(f'<p style="margin:{0 if i == 0 else 4}px 0 0;{"font-weight:600;" if i == 0 else ""}">{_e(x)}</p>'
@@ -145,7 +145,7 @@ def _page(subject: str, heading: str, lead: str, box: list[str], note: str = "",
                  f'{_e(note)}</p>') if note else ""
     btn = button_html(*button) if button else ""
     html_page = (
-        '<!doctype html><html lang="es"><head><meta charset="utf-8">'
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">'
         f'<title>{_e(subject)}</title></head>'
         '<body style="margin:0;padding:0;background:#f4f2ee;color:#1a1a1a;font-family:-apple-system,BlinkMacSystemFont,'
@@ -172,54 +172,54 @@ def _page(subject: str, heading: str, lead: str, box: list[str], note: str = "",
 
 def _first_name_of(side: _Side) -> str:
     if side.stand:
-        return "equipo"
-    return _first_name(side.person) if side.person is not None else "hola"
+        return "team"
+    return _first_name(side.person) if side.person is not None else "there"
 
 
 def render_reminder(me: _Side, other: _Side, meeting, kind: str, question: str = "") -> tuple[str, str, str]:
-    when_word = "en una hora" if kind == "1h" else "mañana"
+    when_word = "in one hour" if kind == "1h" else "tomorrow"
     them = other.name
-    box = [f"Quedada {when_word}", _meeting_text(meeting) or "Mira sitio y hora en la app.", f"Con {them}"]
-    note = f"Para empezar: {question}" if question else ""
+    box = [f"Meeting {when_word}", _meeting_text(meeting) or "See the place and time in the app.", f"With {them}"]
+    note = f"To start: {question}" if question else ""
     link = app_link(MEETINGS_PATH, me.pid)
-    return _page(f"Quedas {when_word} con {them}", f"Hola {_first_name_of(me)}, quedáis {when_word}",
-                 "Un recordatorio de vuestra quedada.", box, note, ("Ver la quedada", link))
+    return _page(f"You meet {them} {when_word}", f"Hi {_first_name_of(me)}, you have a meeting {when_word}",
+                 "A reminder of your meeting.", box, note, ("See the meeting", link))
 
 
 def render_cancelled(me: _Side, other: _Side, meeting) -> tuple[str, str, str]:
     them = other.name
     where = _meeting_text(meeting)
-    box = ["Quedada cancelada"] + ([where] if where else []) + [f"Con {them}"]
+    box = ["Meeting cancelled"] + ([where] if where else []) + [f"With {them}"]
     link = app_link(MEETINGS_PATH, me.pid)
-    return _page(f"{them} ha cancelado la quedada", f"Hola {_first_name_of(me)}, se ha cancelado la quedada",
-                 f"{them} ya no puede quedar.", box, "", ("Ver mis quedadas", link))
+    return _page(f"{them} cancelled the meeting", f"Hi {_first_name_of(me)}, the meeting was cancelled",
+                 f"{them} can no longer meet.", box, "", ("See my meetings", link))
 
 
 def render_spot_offer(person: Person, offer) -> tuple[str, str, str]:
-    company = _plain(_get(offer, "company", "")) or "la empresa"
+    company = _plain(_get(offer, "company", "")) or "the company"
     where = _meeting_text(offer)
-    box = [f"Hueco con {company}"] + ([where] if where else []) + [f"Tienes {SPOT_MINUTES} minutos para cogerlo."]
+    box = [f"Free spot with {company}"] + ([where] if where else []) + [f"You have {SPOT_MINUTES} minutes to take it."]
     link = app_link(SPOT_PATH, str(_get(offer, "id", "")))
-    return _page(f"Se ha liberado un hueco con {company}", f"Hola {_first_name(person)}, se ha liberado un hueco",
-                 f"Se ha liberado un hueco con {company} y eres el siguiente.", box,
-                 f"Tienes {SPOT_MINUTES} minutos: después pasa a otra persona.", ("Elegir hora", link))
+    return _page(f"A spot with {company} is free", f"Hi {_first_name(person)}, a spot is free",
+                 f"A spot with {company} is free and you are next.", box,
+                 f"You have {SPOT_MINUTES} minutes: after that it goes to someone else.", ("Choose a time", link))
 
 
 def render_contacts(me: _Side, other: _Side) -> tuple[str, str, str]:
     """`other`'s name and contact for `me`; never `me`'s own."""
     them = other.name
     company = _company(other) if other.stand else ""
-    box = [f"Contacto de {them}"] + ([f"Empresa: {company}"] if company else [])
+    box = [f"How to reach {them}"] + ([f"Company: {company}"] if company else [])
     if other.contact:
         box.append(f"Email: {other.contact}")
-        note = "Escríbele cuando quieras: ya tenéis el sí de los dos."
+        note = "Write to them any time: you both said yes."
     else:
-        box.append("Su email de contacto no está disponible por ahora.")
-        note = "Si quieres seguir en contacto, vuelve a la app."
+        box.append("Their contact email is not available for now.")
+        note = "If you want to stay in touch, go back to the app."
     link = app_link(MEETINGS_PATH, me.pid)
-    return _page(f"Gracias por quedar con {them}", f"Hola {_first_name_of(me)}, gracias por quedar",
-                 f"Gracias por quedar con {them}. Aquí tienes cómo seguir en contacto.", box, note,
-                 ("Ver mis quedadas", link))
+    return _page(f"Thanks for meeting {them}", f"Hi {_first_name_of(me)}, thanks for meeting",
+                 f"Thanks for meeting {them}. Here is how to stay in touch.", box, note,
+                 ("See my meetings", link))
 
 
 # ---------- Senders ----------
@@ -239,7 +239,7 @@ def _meeting_of(intro):
 
 
 def send_reminder(intro, kind: str) -> dict[str, str]:
-    """The 24 h ("mañana") or 1 h ("en una hora") reminder to both sides of a confirmed meeting. Never raises."""
+    """The 24 h ("tomorrow") or 1 h ("in one hour") reminder to both sides of a confirmed meeting. Never raises."""
     sent: dict[str, str] = {}
     try:
         if kind not in ("24h", "1h"):
@@ -278,7 +278,7 @@ def send_cancelled(intro, by: str) -> dict[str, str]:
 
 
 def send_spot_offer(offer) -> dict[str, str]:
-    """"Se ha liberado un hueco con <company>" to offer.candidate_id, with 15 minutes to take it. Never raises."""
+    """"A spot with <company> is free" to offer.candidate_id, with 15 minutes to take it. Never raises."""
     sent: dict[str, str] = {}
     try:
         from app.platform.store import store
@@ -315,20 +315,20 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Render the five meeting emails with fictional people.")
     ap.add_argument("--preview", metavar="DIR", required=True, help="folder to write the HTML files in")
     args = ap.parse_args(argv)
-    cand = Person(id="L-demo", source="live", display_name="Lucía Prueba", email="lucia@example.com")
-    stand = Person(id="S-demo", source="simulated", display_name="Acme Inventada · Hiring")
-    meeting = NS(at="2026-12-12T18:30:00+01:00", place="Mesa 2, zona central", status="confirmed")
+    cand = Person(id="L-demo", source="live", display_name="Lucia Test", email="lucia@example.com")
+    stand = Person(id="S-demo", source="simulated", display_name="Acme Madeup · Hiring")
+    meeting = NS(at="2026-12-12T18:30:00+01:00", place="Table 2, central area", status="confirmed")
     me_c = _Side("L-demo", cand.id, cand, False, "")
     me_s = _Side(RECRUITER, stand.id, stand, True, "marta.ficticia@example.com")
-    offer = NS(id="0123456789abcdef", company="Acme Inventada", at=meeting.at, place=meeting.place)
+    offer = NS(id="0123456789abcdef", company="Acme Madeup", at=meeting.at, place=meeting.place)
     out = Path(args.preview)
     out.mkdir(parents=True, exist_ok=True)
     files = {
-        "reminder-24h": render_reminder(me_c, me_s, meeting, "24h", "¿Cuántas horas a la semana podrías dedicar?"),
+        "reminder-24h": render_reminder(me_c, me_s, meeting, "24h", "How many hours a week could you give?"),
         "cancelled": render_cancelled(me_c, me_s, meeting),
         "spot-offer": render_spot_offer(cand, offer),
         "contacts": render_contacts(me_c, me_s),
-        "login-code": render_login_code("marta.ficticia@example.com", "123456", "Acme Inventada"),
+        "login-code": render_login_code("marta.ficticia@example.com", "123456", "Acme Madeup"),
     }
     for name, (subject, page, _) in files.items():
         (out / f"{name}.html").write_text(page, encoding="utf-8")

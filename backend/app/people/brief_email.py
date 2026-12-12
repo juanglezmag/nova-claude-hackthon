@@ -9,7 +9,7 @@ The address and the body are never logged: only the person id and Resend's messa
 
 Links carry no secret (D10, #170): never the edit token, nothing that acts for someone. A button only opens a page of
 the app, where the browser that made the profile already holds its token; the action happens there. The brief's
-"Quiero quedar" opens /results/{pid}, the page with the "request an introduction" button of each match.
+"Request to meet" opens /results/{pid}, the page with the "request an introduction" button of each match.
 
 Preview without sending: python -m app.people.brief_email --preview out.html
 """
@@ -34,7 +34,7 @@ RESEND_URL = "https://api.resend.com/emails"
 DEFAULT_FROM = "Brief <onboarding@resend.dev>"
 TIMEOUT_S = 8.0
 TEMPLATE = Path(__file__).parent / "templates" / "brief_email.html"
-EXAMPLE_LABEL = "perfil de ejemplo"
+EXAMPLE_LABEL = "example profile"
 DEFAULT_FRONT_URL = "http://localhost:3000"
 RESULTS_PATH = "/results/{pid}"      # web/app/results/[pid]: each match with its "request an introduction" button
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}")
@@ -71,18 +71,18 @@ def _e(s: str) -> str:
 
 
 def _first_name(person: Person) -> str:
-    return (person.display_name or "").split(" ")[0] or "hola"
+    return (person.display_name or "").split(" ")[0] or "there"
 
 
 def _label(item: BriefItem) -> str:
     return EXAMPLE_LABEL if item.source == "simulated" else ""
 
 
-_DAYS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 def _when(at) -> str:
-    """'sáb 13/12, 18:30' in the event's time zone, from a datetime or an ISO string; "" if unreadable."""
+    """'Sat 13/12, 18:30' in the event's time zone, from a datetime or an ISO string; "" if unreadable."""
     from app.people.meeting import EVENT_TZ, _as_dt
     dt = _as_dt(at)
     if dt is None:
@@ -96,9 +96,9 @@ def _field(obj, key: str):
 
 
 def confirmed_meetings(person_id: str, intros) -> dict[str, str]:
-    """{other person id: "Os vemos en {place}, {when}"} for the double yes of `person_id` whose meeting (Part 4,
+    """{other person id: "We meet at {place}, {when}"} for the double yes of `person_id` whose meeting (Part 4,
     #179: Intro.meeting) is confirmed. Proposed meetings, open requests and intros without a meeting give nothing."""
-    return {pid: f"Os vemos en {where}" for pid, where in confirmed_spots(person_id, intros).items()}
+    return {pid: f"We meet at {where}" for pid, where in confirmed_spots(person_id, intros).items()}
 
 
 def confirmed_spots(person_id: str, intros) -> dict[str, str]:
@@ -128,7 +128,7 @@ def meeting_line(item: BriefItem, where: str) -> str:
     """The meeting line of an item: at a job fair stand (someone who can refer) or a plain meeting. "" if none."""
     if not where:
         return ""
-    return f"Reunión en su stand: {where}" if getattr(item, "refer", "") else f"Os vemos en {where}"
+    return f"Meeting at their stand: {where}" if getattr(item, "refer", "") else f"We meet at {where}"
 
 
 def _refer_html(item: BriefItem) -> str:
@@ -149,12 +149,12 @@ def _item_html(i: int, item: BriefItem, meeting: str = "", link: str = "") -> st
     why = "".join(f'<li style="margin:0 0 4px;">{_e(w)}</li>' for w in item.why)
     talk = "".join(f'<li style="margin:0 0 4px;">{_e(t)}</li>' for t in topics)
     talk_block = (f'<p style="margin:12px 0 4px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;'
-                  f'color:#6b6b6b;">De qué hablar</p><ul style="margin:0;padding-left:18px;">{talk}</ul>') if talk else ""
+                  f'color:#6b6b6b;">What to talk about</p><ul style="margin:0;padding-left:18px;">{talk}</ul>') if talk else ""
     question = (f'<p style="margin:12px 0 0;padding:10px 12px;border-left:3px solid #1a1a1a;background:#f7f5f0;">'
-                f'<strong>Pregunta para empezar:</strong> {_e(item.first_question)}</p>') if item.first_question else ""
+                f'<strong>A question to start:</strong> {_e(item.first_question)}</p>') if item.first_question else ""
     headline = f'<p style="margin:2px 0 0;color:#5a5a5a;">{_e(item.headline)}</p>' if item.headline else ""
     return (f'<tr><td style="padding:0 0 12px;"><div style="background:#fff;border-radius:12px;padding:16px;font-size:15px;line-height:1.5;">'
-            f'<p style="margin:0;font-size:13px;color:#6b6b6b;">{i}. Encaje {item.score}/100</p>'
+            f'<p style="margin:0;font-size:13px;color:#6b6b6b;">{i}. Match {item.score}/100</p>'
             f'<h2 style="margin:2px 0 0;font-size:18px;line-height:1.3;">{_e(item.display_name)}{badge}</h2>{headline}'
             f'{_refer_html(item)}{_meeting_html(meeting)}'
             f'<ul style="margin:10px 0 0;padding-left:18px;">{why}</ul>{talk_block}{question}'
@@ -170,17 +170,17 @@ def _outside_html(outside: list[OutsideItem]) -> str:
         + (f'<br><span style="color:#5a5a5a;">{_e("; ".join(o.why))}</span>' if o.why else "")
         + "</li>" for o in outside)
     return (f'<tr><td style="padding:8px 0 12px;"><div style="background:#fff;border-radius:12px;padding:16px;font-size:15px;line-height:1.5;">'
-            f'<h2 style="margin:0 0 4px;font-size:18px;">Fuera de la sala</h2>'
-            f'<p style="margin:0 0 10px;color:#5a5a5a;">Personas reales de Nova que no están en el evento. Ningún agente habló con ellas.</p>'
+            f'<h2 style="margin:0 0 4px;font-size:18px;">Outside the room</h2>'
+            f'<p style="margin:0 0 10px;color:#5a5a5a;">Real people from Nova who are not at the event. No agent talked to them.</p>'
             f'<ul style="margin:0;padding-left:18px;">{rows}</ul></div></td></tr>')
 
 
-MEET_LABEL = "Quiero quedar"
+MEET_LABEL = "Request to meet"
 
 
 def _item_text(i: int, item: BriefItem, meeting: str = "", link: str = "") -> str:
     label = f" ({_label(item)})" if _label(item) else ""
-    lines = [f"{i}. {item.display_name}{label} · encaje {item.score}/100"]
+    lines = [f"{i}. {item.display_name}{label} · match {item.score}/100"]
     if item.headline:
         lines.append(f"   {item.headline}")
     if getattr(item, "refer", ""):
@@ -190,10 +190,10 @@ def _item_text(i: int, item: BriefItem, meeting: str = "", link: str = "") -> st
     lines += [f"   - {w}" for w in item.why]
     topics = getattr(item, "topics", []) or []
     if topics:
-        lines.append("   De qué hablar:")
+        lines.append("   What to talk about:")
         lines += [f"   - {t}" for t in topics]
     if item.first_question:
-        lines.append(f"   Pregunta para empezar: {item.first_question}")
+        lines.append(f"   A question to start: {item.first_question}")
     if link:
         lines.append(f"   {MEET_LABEL}: {link}")
     return "\n".join(lines)
@@ -206,20 +206,20 @@ def render(brief: Brief, person: Person, intros=None) -> tuple[str, str, str]:
     spots = confirmed_spots(person.id, _store_intros() if intros is None else intros)
     meet = {it.person_id: meeting_line(it, spots.get(it.person_id, "")) for it in brief.items}
     n = len(brief.items)
-    subject = (f"Tu brief: {n} persona{'s' if n != 1 else ''} con las que hablar" if n
-               else "Tu brief del evento")
+    subject = (f"Your brief: {n} {'people' if n != 1 else 'person'} to talk to" if n
+               else "Your brief for the event")
     name = _first_name(person)
-    intro = ("Tu agente habló con otros asistentes. Estas son las personas con las que más te conviene hablar, "
-             "por qué y cómo empezar." if n else "Tu agente no encontró a nadie con quien hablar esta vez.")
+    intro = ("Your agent talked to other attendees. These are the people you should talk to first, "
+             "why, and how to start." if n else "Your agent did not find anyone for you to talk to this time.")
     link = app_link(RESULTS_PATH, person.id)
     items = "".join(_item_html(i, it, meet.get(it.person_id, ""), link) for i, it in enumerate(brief.items, 1))
     page = Template(TEMPLATE.read_text(encoding="utf-8")).safe_substitute(
         subject=_e(subject), preheader=_e(intro), event=_e(DEFAULT_EVENT.name), name=_e(name), intro=_e(intro),
         items=items, outside=_outside_html(brief.outside))
-    text = [f"Hola {name}, este es tu brief ({DEFAULT_EVENT.name}).", "", intro, ""]
+    text = [f"Hi {name}, here is your brief ({DEFAULT_EVENT.name}).", "", intro, ""]
     text += [_item_text(i, it, meet.get(it.person_id, ""), link) + "\n" for i, it in enumerate(brief.items, 1)]
     if brief.outside:
-        text += ["Fuera de la sala (personas reales de Nova, sin agente):"]
+        text += ["Outside the room (real people from Nova, no agent):"]
         text += [f"- {o.display_name}" + (f" · {o.headline}" if o.headline else "") + (f": {'; '.join(o.why)}" if o.why else "")
                  for o in brief.outside]
     return subject, page, "\n".join(text).strip() + "\n"
@@ -282,36 +282,36 @@ def example_intros(me: Person) -> list[dict]:
     from datetime import datetime
     return [{"id": "intro-demo", "from_id": me.id, "to_id": "S901", "status": "accepted",
              "meeting": {"at": datetime.fromisoformat("2026-12-12T18:30:00+01:00"),
-                         "place": "Mesa 3, junto al escenario", "status": "confirmed"}}]
+                         "place": "Table 3, next to the stage", "status": "confirmed"}}]
 
 
 def example() -> tuple[Brief, Person]:
     """A brief with synthetic people, for the preview. Nobody here is real."""
     from app.people.brief import build_brief
-    me = Person(id="L-demo", source="live", display_name="Lucía Prueba", interests=["agentes de IA", "cofundador técnico"],
-                offers=["producto B2B", "contactos con inversores"])
+    me = Person(id="L-demo", source="live", display_name="Lucia Test", interests=["AI agents", "technical cofounder"],
+                offers=["B2B product", "investor contacts"])
     others = [
-        Person(id="S901", source="simulated", display_name="Marta Ejemplo", headline="CTO en una startup de logística",
-               interests=["producto B2B"], offers=["agentes de IA en producción", "Python"]),
-        Person(id="L902", source="live", display_name="Diego Inventado", headline="Ingeniero de ML, busca proyecto",
-               interests=["contactos con inversores"], offers=["cofundador técnico a tiempo parcial"]),
-        Person(id="H903", source="simulated", display_name="Nora Ficticia", headline="Diseñadora de producto",
-               interests=["salud digital"], offers=["research con usuarios"]),
+        Person(id="S901", source="simulated", display_name="Marta Example", headline="CTO at a logistics startup",
+               interests=["B2B product"], offers=["AI agents in production", "Python"]),
+        Person(id="L902", source="live", display_name="Diego Madeup", headline="ML engineer, looking for a project",
+               interests=["investor contacts"], offers=["part-time technical cofounder"]),
+        Person(id="H903", source="simulated", display_name="Nora Fictional", headline="Product designer",
+               interests=["digital health"], offers=["user research"]),
     ]
     def r(b: str, score: int, reasons: list[str], q: str) -> MatchResult:
         v = Verdict(a_id=me.id, b_id=b, value_for_a=score // 20, value_for_b=3, dealbreaker_hit=False,
                     evidence=[], first_question=q, reasons=reasons, outcome="yes" if score >= 50 else "no")
         return MatchResult(a_id=me.id, b_id=b, is_match=score >= 50, score=score, verdict=v, conversation_id=f"conv_{b}")
     results = [
-        r("S901", 86, ["Ya tiene agentes en producción, justo lo que quieres aprender.",
-                       "Busca a alguien de producto B2B como tú.", "Ambos estáis en Madrid esta semana."],
-          "¿Qué fue lo más difícil de llevar vuestros agentes a producción?"),
-        r("L902", 72, ["Busca un proyecto y podría ser el cofundador técnico que buscas."],
-          "¿Cuántas horas a la semana podrías dedicar a un proyecto nuevo?"),
-        r("H903", 31, ["Su foco es salud digital, lejos de lo que buscas."], "¿En qué estás trabajando ahora?"),
+        r("S901", 86, ["They already run agents in production, just what you want to learn.",
+                       "They are looking for someone in B2B product, like you.", "You are both in Madrid this week."],
+          "What was the hardest part of taking your agents to production?"),
+        r("L902", 72, ["They are looking for a project and could be the technical cofounder you want."],
+          "How many hours a week could you give to a new project?"),
+        r("H903", 31, ["Their focus is digital health, far from what you want."], "What are you working on now?"),
     ]
-    outside = [{"person_id": "N-demo", "display_name": "A*** R.", "headline": "Partner en un fondo seed",
-                "why": ["Invierte en herramientas B2B con IA"]}]
+    outside = [{"person_id": "N-demo", "display_name": "A*** R.", "headline": "Partner at a seed fund",
+                "why": ["Invests in B2B AI tools"]}]
     return build_brief(me.id, results, [me, *others], outside), me
 
 

@@ -39,6 +39,19 @@ class EventRecord(BaseModel):
     created_at: datetime
 
 
+# the meeting places' names before they were in English -> now
+_OLD_PLACES = {
+    "Bar tras el evento": "Bar after the event",
+    "Mesa 1, zona central": "Table 1, central area",
+    "Mesa 2, zona central": "Table 2, central area",
+    "Mesa 3, junto al escenario": "Table 3, next to the stage",
+    "Mesa 4, junto al escenario": "Table 4, next to the stage",
+    "Barra del café": "Coffee bar",
+    "Zona de sofás, junto a la entrada": "Sofa area, next to the entrance",
+    "Terraza": "Terrace",
+}
+
+
 class Meeting(BaseModel):
     """Where and when two people who both said yes will meet. One side proposes, the other confirms or says it cannot.
     C10 (#297): after a run the agents book it themselves (by_agents); `proposed_by` is the person whose run booked it."""
@@ -54,9 +67,10 @@ class Meeting(BaseModel):
 
     @field_validator("place")
     @classmethod
-    def _english_bar(cls, v: str) -> str:
-        """BEER4 (#337): beers saved while the bar's name was in Spanish read like the new ones (intros.BAR)."""
-        return "Bar after the event" if v == "Bar tras el evento" else v
+    def _english_place(cls, v: str) -> str:
+        """BEER4 (#337), D9 (#322): meetings saved while the places had Spanish names read like the new ones
+        (intros.BAR, people.meeting.DEFAULT_SPOTS), so an old and a new booking of the same table still clash."""
+        return _OLD_PLACES.get(v, v)
 
 
 class PrepAnswer(BaseModel):

@@ -52,7 +52,7 @@ def test_reminder_goes_to_both_sides(net):
     assert set(sent) == {"L1", "recruiter"}
     assert to_of(net) == [CAND_ADDR, REC_ADDR]
     cand_mail = next(c for c in net if c["json"]["to"] == [CAND_ADDR])
-    assert "mañana" in body(cand_mail) and "Mesa 2" in body(cand_mail) and "¿Qué buscas?" in body(cand_mail)
+    assert "tomorrow" in body(cand_mail) and "Mesa 2" in body(cand_mail) and "¿Qué buscas?" in body(cand_mail)
     assert "https://app.example.org/meetings/L1" in body(cand_mail)
     rec_mail = next(c for c in net if c["json"]["to"] == [REC_ADDR])
     assert "Lucía" in body(rec_mail) and "¿Qué buscas?" not in body(rec_mail)    # the question is a_id's
@@ -60,7 +60,7 @@ def test_reminder_goes_to_both_sides(net):
 
 def test_reminder_1h_wording_and_bad_kind(net):
     meeting_emails.send_reminder(world(), "1h")
-    assert all("en una hora" in body(c) for c in net)
+    assert all("in one hour" in body(c) for c in net)
     net.clear()
     assert meeting_emails.send_reminder(world(), "2h") == {}
     assert net == []
@@ -92,8 +92,8 @@ def test_spot_offer_to_the_candidate_without_token(net):
     assert set(meeting_emails.send_spot_offer(offer)) == {"L1"}
     mail = net[0]
     assert mail["json"]["to"] == [CAND_ADDR]
-    assert mail["json"]["subject"] == "Se ha liberado un hueco con Acme Inventada"
-    assert "15 minutos" in body(mail) and "Mesa 2" in body(mail)
+    assert mail["json"]["subject"] == "A spot with Acme Inventada is free"
+    assert "15 minutes" in body(mail) and "Mesa 2" in body(mail)
     assert "https://app.example.org/spot/abc123" in body(mail)
     assert "token" not in body(mail).lower()
 
@@ -104,7 +104,7 @@ def test_contacts_each_side_gets_the_other_never_its_own(net):
     cand_mail = next(c for c in net if c["json"]["to"] == [CAND_ADDR])
     rec_mail = next(c for c in net if c["json"]["to"] == [REC_ADDR])
     assert REC_ADDR in body(cand_mail) and CAND_ADDR not in body(cand_mail)
-    assert "Acme Inventada" in body(cand_mail) and "Gracias por quedar" in body(cand_mail)
+    assert "Acme Inventada" in body(cand_mail) and "Thanks for meeting" in body(cand_mail)
     assert CAND_ADDR in body(rec_mail) and REC_ADDR not in body(rec_mail)
     assert "token" not in (body(cand_mail) + body(rec_mail)).lower()
 
@@ -112,11 +112,11 @@ def test_contacts_each_side_gets_the_other_never_its_own(net):
 def test_contacts_one_side_without_address(net):
     sent = meeting_emails.send_contacts(world(rec_email=""))
     assert set(sent) == {"L1"}
-    assert "no está disponible" in body(net[0]) and REC_ADDR not in body(net[0])
+    assert "not available" in body(net[0]) and REC_ADDR not in body(net[0])
     net.clear()
     sent = meeting_emails.send_contacts(world(cand_email=""))
     assert set(sent) == {"recruiter"}
-    assert "no está disponible" in body(net[0])
+    assert "not available" in body(net[0])
 
 
 def test_invalid_recruiter_address_is_no_address(net):
@@ -178,8 +178,8 @@ def test_login_code_body_has_code_and_address_only_in_to(net, caplog):
     assert rid == "re_1" and len(net) == 1
     j = net[0]["json"]
     assert j["to"] == [REC_ADDR]
-    assert "Tu código para Acme Inventada: 123456" in j["text"]
-    assert "Caduca en 10 minutos" in j["text"] and "ignora este correo" in j["text"]
+    assert "Your code for Acme Inventada: 123456" in j["text"]
+    assert "It expires in 10 minutes" in j["text"] and "ignore this email" in j["text"]
     assert "123456" in j["html"] and "123456" in j["subject"]
     assert REC_ADDR not in j["html"] + j["text"] + j["subject"]
     assert REC_ADDR not in caplog.text and "123456" not in caplog.text
