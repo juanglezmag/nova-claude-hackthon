@@ -126,6 +126,7 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
     store.people[pid] = p
     store.cards[pid] = card_
+    pipeline.warm_nova(card_)
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 
@@ -151,6 +152,7 @@ def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None 
         raise HTTPException(502, "could not update the profile, try again")
     store.people[pid] = p
     store.cards[pid] = card_
+    pipeline.warm_nova(card_)
     return {"intro": r, "card": card_}
 
 
@@ -249,7 +251,7 @@ def metrics():
 def matches(pid: str, x_edit_token: str | None = Header(None)):
     """Verdicts, reasons and conversation ids: owner only. The live run stays open (EventSource sends no headers)."""
     auth.require_owner(pid, x_edit_token)
-    return store.results.get(pid, [])
+    return [pipeline._public_result(r) for r in store.results.get(pid, [])]
 
 
 @app.get("/conversations/{cid}")

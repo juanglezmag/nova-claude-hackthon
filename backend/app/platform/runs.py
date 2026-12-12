@@ -42,6 +42,9 @@ def public_data(type_: str, data: dict) -> dict:
         return {k: v for k, v in data.items() if k in VERDICT_PUBLIC or k == "with"}
     if type_ == "result" and isinstance(data.get("verdict"), dict):
         return {**data, "verdict": {k: v for k, v in data["verdict"].items() if k in VERDICT_PUBLIC}}
+    if type_ == "shortlist" and isinstance(data.get("candidates"), list):      # older saved runs carried `why`
+        return {**data, "candidates": [{k: v for k, v in c.items() if k != "why"} if isinstance(c, dict) else c
+                                       for c in data["candidates"]]}
     return data
 
 
