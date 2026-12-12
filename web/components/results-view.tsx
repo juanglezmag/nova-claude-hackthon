@@ -175,7 +175,7 @@ function ValueMeter({ label, value }: { label: string; value: number }) {
       <span aria-hidden className="text-[13px] font-medium text-neutral-500">{label}</span>
       <span aria-hidden className="flex gap-1">
         {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < n ? "bg-cobalt" : "bg-ink/25"}`} />
+          <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < n ? "bg-cobalt" : "bg-ink/35"}`} />
         ))}
       </span>
       <span className="sr-only">{`${label}: ${n} out of 5`}</span>
@@ -236,10 +236,12 @@ function MatchCard({
         )}
 
         {/* Both sides gain: the judge's value for you and for them, so a match reads as mutual, not one-way. */}
+        {(valueDots(m.verdict.value_for_a) !== null || valueDots(m.verdict.value_for_b) !== null) && (
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <ValueMeter label="Good for you" value={m.verdict.value_for_a} />
           <ValueMeter label={`Good for ${shortName(name)}`} value={m.verdict.value_for_b} />
         </div>
+        )}
 
         {m.verdict.reasons.length > 0 && (
           <div className="space-y-1.5">

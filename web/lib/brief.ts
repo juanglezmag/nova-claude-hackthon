@@ -24,8 +24,9 @@ export function bareQuestion(q: string | undefined | null): string {
 }
 
 /** Matches worth meeting, best score first, without touching the input; `top` of them unless `all`. */
-export function topMatches<T extends { is_match: boolean; score: number }>(list: readonly T[], top: number, all: boolean): { shown: T[]; total: number } {
-  const yes = list.filter((m) => m.is_match).sort((a, b) => b.score - a.score);
+export function topMatches<T extends { is_match: boolean; score: number; verdict?: { value_for_a: number; value_for_b: number } }>(list: readonly T[], top: number, all: boolean): { shown: T[]; total: number } {
+  // Score first; on a tie, the match that is better for the weaker side (good for both) leads.
+  const yes = list.filter((m) => m.is_match).sort((a, b) => b.score - a.score || mutual(b) - mutual(a));
   return { shown: all ? yes : yes.slice(0, top), total: yes.length };
 }
 
@@ -34,14 +35,14 @@ export function topMatches<T extends { is_match: boolean; score: number }>(list:
 export function shortName(name: string | undefined | null): string {
   const n = askName(name);
   if (!n) return "them";
-  if (n.includes(" · ")) return n.split(" · ")[0].trim() || "them";
+  if (n.includes("·")) return n.split("·")[0].trim() || "them";
   return n.split(/\s+/)[0];
 }
 
 type Ranked = { conversation_id: string; score: number; verdict?: { value_for_a: number; value_for_b: number } };
 
 /** The least of the two sides' values: what makes a match mutual. */
-function mutual(m: Ranked): number {
+function mutual(m: { verdict?: { value_for_a: number; value_for_b: number } }): number {
   return m.verdict ? Math.min(m.verdict.value_for_a, m.verdict.value_for_b) : 0;
 }
 
