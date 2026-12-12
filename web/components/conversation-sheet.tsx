@@ -49,7 +49,7 @@ export function ConversationSheet({
   useEffect(() => {
     if (open) {
       wasOpen.current = true;
-      closeBtn.current?.focus();
+      requestAnimationFrame(() => closeBtn.current?.focus()); // after the sheet turns visible, or focus() is a no-op
     } else if (wasOpen.current) {
       wasOpen.current = false;
       const visible = (el: Element | null) => (el && !el.closest("[inert]") ? (el as HTMLElement) : null);

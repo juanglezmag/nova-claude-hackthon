@@ -42,7 +42,7 @@ function byCompany(stands: Attendee[]): [string, Attendee[]][] {
   const groups = new Map<string, Attendee[]>();
   const ordered = [...stands].sort((a, b) => (a.stand_order ?? 1e9) - (b.stand_order ?? 1e9));
   for (const s of ordered) {
-    const key = (s.company?.trim() || s.name).toLowerCase(); // the server groups case-blind too (company_route)
+    const key = s.company?.trim().toLowerCase() || `id:${s.id}`; // as the server: case-blind company, else the stand itself
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
   return [...groups.values()].map((team) => [team[0].company?.trim() || team[0].name, team]);

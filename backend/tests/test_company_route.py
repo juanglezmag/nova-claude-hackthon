@@ -408,3 +408,27 @@ def test_polish_at_a_fair_a_person_match_is_not_booked(fair):
     conv("c1", NH, "hi", "ok")
     end_of_run([person_match, match(NH, "c1")])
     assert {i.to_id for i in store.intros.values()} == {NH}
+
+
+def test_polish_r2_kit_default_recruiters_do_not_make_a_fair(fair, monkeypatch):
+    fair.stands = None                                  # no organiser list: a seeded event's default recruiters
+    fair.seeded = True
+    monkeypatch.setattr(events, "stand_ids", lambda rec: [KH])
+    assert intros._at_a_fair("me") is False
+
+
+def test_polish_r2_a_full_stand_is_a_409_not_a_500(fair, monkeypatch):
+    import app.people.meeting as M
+    def full(*a, **k):
+        raise ValueError("no free meeting slot")
+    monkeypatch.setattr(M, "suggest_meeting", full)
+    with pytest.raises(intros.IntroError) as e:
+        intros.book_stand(PH, "me")
+    assert (e.value.code, e.value.http_status) == ("no_slot", 409)
+
+
+def test_polish_r2_stand_number_is_literal(fair):
+    conv("c1", PH, "hi", "ok")
+    end_of_run([match(PH, "c1")])
+    [i] = store.intros.values()
+    assert i.meeting.place == "Stand 2"                # Karumi, Prosper AI, Nova: the order of the organiser's list

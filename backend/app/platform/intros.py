@@ -303,7 +303,10 @@ def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
         taken.extend((i.meeting.place, at) for at in _grid_near(i.meeting.at, BOOK_SLOT))
         if pair & {i.from_id, i.to_id}:
             taken.extend((p, at) for at in _grid_near(i.meeting.at, BOOK_SLOT * BOOK_GAP_SLOTS) for p in spots)
-    s = suggest_meeting(intro.id, now, taken, spots, slot_min=int(BOOK_SLOT.total_seconds() // 60))
+    try:
+        s = suggest_meeting(intro.id, now, taken, spots, slot_min=int(BOOK_SLOT.total_seconds() // 60))
+    except ValueError:                                   # every slot of the day taken (one place per stand)
+        raise IntroError("no_slot", "No free time left at this stand. Try another company.", 409) from None
     other = intro.to_id if by == intro.from_id else intro.from_id
     return Meeting(at=datetime.fromisoformat(s["at"]).astimezone(timezone.utc), place=s["place"], proposed_by=by,
                    status="confirmed" if _says_yes_alone(other) else "proposed", updated_at=now, by_agents=True)
@@ -410,9 +413,11 @@ def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro
 
 
 def _at_a_fair(pid: str) -> bool:
-    """The event has company stands: the agents book only meetings with companies there."""
+    """The organiser set company stands for this event: the agents book only meetings with companies there. The kit's
+    default recruiters of a seeded event (rec.stands None) do not make it a fair: people still meet people there."""
     try:
-        return bool(list(events.stand_ids(events.get(events.event_of(pid)))))
+        rec = events.get(events.event_of(pid))
+        return rec.stands is not None and bool(events.stand_ids(rec))
     except Exception:
         return False
 
