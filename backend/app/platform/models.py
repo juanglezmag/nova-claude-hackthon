@@ -70,6 +70,10 @@ class Intro(BaseModel):
     meeting: Meeting | None = None   # only after a double yes
     prep: list[PrepAnswer] = []      # K1: the stand agent's answers, after a double yes
     prep_status: Literal["none", "pending", "done", "failed"] = "none"
+    # Company route (#214): the candidate talked to a company's hiring agent (`routed_from`), which passed them to one
+    # of its team agents; this intro and its meeting are with that team agent (to_id). Empty: no routing.
+    routed_from: str = ""
+    route_reason: str = Field(default="", max_length=300)   # the hiring agent's own sentence naming the team
 
 
 class IntroError(Exception):
