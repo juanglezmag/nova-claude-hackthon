@@ -173,6 +173,7 @@ def test_inbox_has_both_stands_of_the_company_and_nobody_elses():
     a, b = ask("Lana", "LkH"), ask("Lbea", "LkE")
     other = ask("Lana", "LpH")
     match("Lbea", "LkH")                                                                 # a match who never asked
+    match("LpH", "LkE")                                                                  # a stand is not a candidate
     box = inbox(sign_in(code()))
     assert [r["id"] for r in box["requests"]] == [a, b]
     assert [s["id"] for s in box["stands"]] == ["LkH", "LkE"] and box["candidates_talked"] == 2

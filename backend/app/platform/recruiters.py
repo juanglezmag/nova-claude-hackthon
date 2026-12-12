@@ -219,8 +219,9 @@ def logout(r: Recruiter = Depends(current)):
 def inbox(r: Recruiter = Depends(current)):
     mine = [(i, sid) for i in store.intros.values() if (sid := _stand_in(i, r))]
     mine.sort(key=lambda x: x[0].created_at)
+    all_stands = set(events.stand_ids(events.get(r.slug)))        # another company's stand is not a candidate
     talked = {b if a in r.stands else a for a, b, _ in admin_mod._conversations(r.slug).values()
-              if (a in r.stands) != (b in r.stands)}
+              if (a in r.stands) != (b in r.stands) and not (a in all_stands and b in all_stands)}
     return {"company": r.company, "name": r.name, "event": {"id": r.slug, "name": events.get(r.slug).event.name},
             "stands": [{"id": s, "name": _stand_name(s)} for s in r.stands],
             "candidates_talked": len(talked), "requests": [_row(i, sid) for i, sid in mine]}

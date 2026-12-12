@@ -35,7 +35,7 @@ export function RecruiterView() {
         <RecruiterLogin message={ended ? "Your sign-in ended. The code may have changed: ask the organiser for the current one." : undefined} />
       </div>
     );
-  return <Inbox key={session.token} session={session} onEnded={() => setEnded(true)} />;
+  return <Inbox key={session.token} session={session} onLeave={setEnded} />;
 }
 
 /** "Karumi · Hiring" reads as "Hiring" where the company is already in the title. */
@@ -43,7 +43,8 @@ function team(name: string): string {
   return name.split(" · ").slice(1).join(" · ") || name;
 }
 
-function Inbox({ session, onEnded }: { session: RecruiterSession; onEnded: () => void }) {
+/** `onLeave(true)`: the server ended the sign-in; `onLeave(false)`: the person signed out. */
+function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ended: boolean) => void }) {
   const { token } = session;
   const [data, setData] = useState<RecruiterInbox | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +64,7 @@ function Inbox({ session, onEnded }: { session: RecruiterSession; onEnded: () =>
         (e) => {
           if (!live) return;
           if (isSignedOut(e)) {
-            onEnded();
+            onLeave(true);
             forgetRecruiter(token);
           } else setError(e instanceof Error ? e.message : "Could not load the requests.");
         },
@@ -74,8 +75,7 @@ function Inbox({ session, onEnded }: { session: RecruiterSession; onEnded: () =>
       live = false;
       clearInterval(id);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onEnded only sets state in the parent
-  }, [token, tick]);
+  }, [token, tick, onLeave]);
 
   if (!data && error) return <ErrorBox message={error} onRetry={refresh} />;
   if (!data) return <Loading label="Loading your stand…" shape="cards" />;
@@ -101,7 +101,10 @@ function Inbox({ session, onEnded }: { session: RecruiterSession; onEnded: () =>
         <p className="flex flex-wrap items-center gap-x-4 text-[15px] text-neutral-600">
           <span>Signed in as {data.name}</span>
           <button
-            onClick={() => recruiterSignOut(token)}
+            onClick={() => {
+              onLeave(false);
+              recruiterSignOut(token);
+            }}
             className="inline-flex min-h-11 items-center underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
             Sign out
