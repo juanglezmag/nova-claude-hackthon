@@ -63,7 +63,6 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
       (p) => {
         setLinkedIn(p);
         setName((n) => n || p.name);
-        setEmail((e) => e || p.email);
       },
       () => setError("Your LinkedIn sign-in expired. Continue with LinkedIn again, or fill in the form."),
     );
@@ -136,7 +135,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
             ) : null}
             <p className="min-w-0 text-[15px]">
               <span className="font-medium">Signed in with LinkedIn.</span>{" "}
-              <span className="text-neutral-600">Your name, email and photo are filled in. Add what you look for and offer.</span>
+              <span className="text-neutral-600">Your name and photo are filled in. Add your email and what you look for.</span>
             </p>
           </div>
         )}
@@ -152,7 +151,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
               Continue with LinkedIn
             </a>
             <p className="text-sm text-neutral-500">
-              {linkedInFailed ? "LinkedIn sign-in did not finish. Try again, or fill in the form." : "Fills in your name, email and photo. Nothing is posted."}
+              {linkedInFailed ? "LinkedIn sign-in did not finish. Try again, or fill in the form." : "Fills in your name and photo. Nothing is posted."}
             </p>
           </div>
         )}

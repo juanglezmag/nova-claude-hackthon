@@ -188,7 +188,7 @@ def create_event_profile(slug: str, response: Response, name: str = Form(...), i
                          offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None),
                          email: str = Form(""), li: str = Form("", max_length=64)):
     """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups.
-    `li`: a Join with LinkedIn ticket; its email (unless one was typed) and photo go on the person."""
+    `li`: a Join with LinkedIn ticket; its photo goes on the person. Never its email (#261): typed by the person."""
     return _create_profile(response, slug, name, interests, offers, cv_text, cv, email, li)
 
 
@@ -198,8 +198,6 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
     from_li = linkedin.take(li) if li else None
     if li and from_li is None:
         raise HTTPException(422, detail={"code": "linkedin_expired", "message": "Your LinkedIn sign-in expired. Try again."})
-    if from_li and not email.strip():
-        email = from_li["email"]
     if not rec.join_open:
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     if not name.strip():
@@ -262,7 +260,7 @@ def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_le
     rec = events.get(event)
     if not rec.join_open:
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
-    nonce = secrets.token_urlsafe(24)       # ties the callback to this browser: a ticket can't be handed to someone else
+    nonce = secrets.token_urlsafe(24)       # ties the callback to the browser that started the sign-in
     try:
         r = RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request), nonce), status_code=302)
     except linkedin.LinkedInError:
