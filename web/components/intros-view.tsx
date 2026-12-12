@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { askLabel, bareQuestion } from "@/lib/brief";
 import { acceptIntro, ApiError, declineIntro, getRevealOptions, revealToIntro, type Intro, type SharedItem } from "@/lib/api";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
@@ -64,8 +65,8 @@ export function IntrosView({ pid }: { pid: string }) {
                   </div>
                   {i.first_question && (
                     <div className="space-y-1">
-                      <p className="text-sm font-medium text-neutral-500">Ask {i.other_name} first</p>
-                      <p className="font-display text-lg font-medium leading-snug">“{i.first_question}”</p>
+                      <p className="text-sm font-medium text-neutral-500">{askLabel(i.other_name)}</p>
+                      <p className="font-display text-lg font-medium leading-snug">“{bareQuestion(i.first_question)}”</p>
                     </div>
                   )}
                   {i.prep_status && <PrepSection intro={i} />}
