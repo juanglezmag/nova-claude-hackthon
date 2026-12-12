@@ -79,6 +79,7 @@ function seed(pid: string): BeerCard[] {
       ],
       cheers: "none",
       meeting: null,
+      interests: ["Restaura Vespas antiguas", "Escalada en el rocódromo los martes"],
     },
     {
       conversation_id: "mock-c2",
@@ -92,8 +93,9 @@ function seed(pid: string): BeerCard[] {
         { kind: "curious", text: "He keeps a spreadsheet of every croqueta he has tried in Madrid." },
         { kind: "common", text: "Same favourite podcast about startups that failed." },
       ],
-      cheers: "received",
+      cheers: "none",
       meeting: null,
+      interests: ["Ha probado más de 40 croquetas distintas en Madrid", "Corre los domingos en Casa de Campo"],
     },
     {
       conversation_id: "mock-c3",
@@ -145,11 +147,12 @@ export const mockBeer = {
     await wait(250);
     return cardsOf(pid).map((c) => ({ ...c, highlights: [...c.highlights] }));
   },
-  async cheers(pid: string, cid: string): Promise<void> {
+  async cheers(pid: string, cid: string): Promise<{ status: string; meeting: Meeting | null }> {
     await wait(300);
-    update(pid, cid, { cheers: "sent" });
-    // Seeded people answer at once in the demo (#337): here a few seconds later, so "sent" can be seen.
-    setTimeout(() => update(pid, cid, { cheers: "accepted", meeting: nextSlot(pid) }), 4000);
+    // Seeded people answer at once in the demo (#337), so a right swipe is an instant "It's a Cheers!".
+    const meeting = nextSlot(pid);
+    update(pid, cid, { cheers: "accepted", meeting });
+    return { status: "accepted", meeting };
   },
   async answer(pid: string, cid: string, yes: boolean): Promise<void> {
     await wait(300);

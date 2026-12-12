@@ -20,6 +20,7 @@ export interface BeerCard {
   cheers: CheersState;
   meeting: Meeting | null; // at the bar, once both said yes
   intro_id?: string | null;
+  interests?: string[]; // BEER5 (#352): the other person's public hobbies, chips on the card
 }
 
 /** The bar is after the professional day: beers never share the agenda with company meetings (captain's rule). */
