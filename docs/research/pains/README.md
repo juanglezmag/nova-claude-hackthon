@@ -24,3 +24,7 @@ Outcome of round 4: the winning pain is people laid off in a collective dismissa
 - Where: talent zones of sector fairs (WORKinn at BIEMH, Talent Arena at MWC); 45+ public encounters only as the channel for the unemployed. Demo event with a fictional name.
 - Money (hypotheses): organiser fee per event first; per accepted meeting where stands already pay.
 - Mechanism: the agent-to-agent negotiation is central (ask tier with conditional reveal, sealed check fits / does not fit / no data, judge with an age guard, double yes that creates a meeting). The ablation measures how much the conversation adds; it does not decide whether to cut it.
+
+## Final review (supersedes parts of the final proposal)
+
+`revision_final.md`, from a code audit (`auditoria_encaje_codigo.md`) and a value critique (`critica_valor_final.md`). The 45+ persona is not in the product (the seed only takes Madrid attendees aged 25-44), and the demo pair R141 × R198 helped neither side. Revised: Madrid professionals who are employed and want to change jobs without their company finding out (16 of 30 seeded attendees), demo pair R153 × R151 (gold, mutual, strong). The ablation run in #154 went against the full conversation with scorer v2; v3 is pending and must be reported whatever it shows.
