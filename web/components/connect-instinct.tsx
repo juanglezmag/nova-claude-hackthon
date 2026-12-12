@@ -64,7 +64,7 @@ function writePending(pid: string | null) {
 export function InstinctMark({ icon }: { icon?: boolean }) {
   if (icon) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/brands/instinct.svg" alt="" aria-hidden className="h-5 w-5" />;
+    return <img src="/brands/instinct.png" alt="" aria-hidden className="h-5 w-5" />;
   }
   return (
     <span aria-hidden className="rounded border border-current px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
