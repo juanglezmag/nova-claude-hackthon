@@ -74,6 +74,11 @@ def _without_erased(ev: RunEvent) -> RunEvent:
     return ev
 
 
+def _on_screen(pid: str) -> bool:
+    from app.platform import events                    # late: events imports store, as this module does
+    return events.on_room_screen(pid)
+
+
 class RunState:
     def __init__(self, run_id: str, person_id: str, status: str = "running", events: list[RunEvent] | None = None,
                  db: DB | None = None) -> None:
@@ -103,7 +108,8 @@ class RunState:
                 log.exception("run %s: could not save event %s", self.id, seq)
             self.cond.notify_all()
         try:
-            livefeed.observe(self.id, ev.type, ev.data)      # counters only: the room screen never gets ids or text
+            if _on_screen(self.person_id):
+                livefeed.observe(self.id, ev.type, ev.data)      # counters only: the room screen never gets ids or text
         except Exception:
             log.exception("live feed failed")
 
@@ -155,9 +161,11 @@ class RunManager:
             return self._runs[rid]
         return None
 
-    def active_count(self) -> int:
+    def active_count(self, room_only: bool = False) -> int:
+        """Runs in flight. room_only: only those of the room screen's event (the default one)."""
         with self._lock:
-            return sum(1 for s in self._runs.values() if s.running)
+            running = [s for s in self._runs.values() if s.running]
+        return sum(1 for s in running if _on_screen(s.person_id)) if room_only else len(running)
 
     def _remember(self, state: RunState) -> None:
         """Keep the last MAX_REMEMBERED runs in memory; never drop one in flight. Caller holds the lock."""
@@ -192,7 +200,8 @@ class RunManager:
                 self._active.pop(person_id, None)
                 self._cancels.pop(state.id, None)
                 raise
-        livefeed.run_changed()                    # outside self._lock: the feed reads the registry under its own lock
+        if _on_screen(person_id):
+            livefeed.run_changed()                # outside self._lock: the feed reads the registry under its own lock
         self._maybe_prune()
         return state
 
