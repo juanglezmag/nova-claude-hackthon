@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-10 border-b border-line bg-white/85 backdrop-blur-md">
           <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
             <Link href="/" aria-label="Beforehand, event page" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[17px] font-semibold tracking-tight">
-              <Logo className="h-7 w-auto" />
+              <Logo className="h-8 w-auto" />
               <span className="hidden sm:inline">Beforehand</span>
             </Link>
             <Suspense fallback={null}>
