@@ -248,6 +248,7 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 
 - Why: in the #154 run (Sonnet 5.5, n = 30, positives chosen by us), `full` found 0 of 9 positives while `mediator_vault`, same scorer on an empty conversation, found 3. The agents never see private notes, so a polite "no" in the transcript outweighed what the notes reveal.
 - `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. Since #154 v3 is the default (`PART3_SCORE_PROMPT=v2` switches back) and also says the giving side of a one-sided pair scores 2 only when it explicitly offers that help, else 0 or 1.
+- `prompts/write.v2.md` (#203, default; `PART3_WRITE_PROMPT=v1` switches back): the writer gets each person's first name (`display_label`: the platform store's `display_name`, else the headline, else the id) and writes reasons and `first_question` in the third person with those names, so the brief reads right for either person. In code, `name_labels` replaces "Persona A", "Person B" and lone capital A/B labels with the names; a leading "A" is kept unless the text also uses B as a label or it stands alone, because it is usually the Spanish preposition or the English article. A "no" now also calls the writer, with `<outcome>no</outcome>` and public data only, for 1 or 2 public reasons; if there is none, or the writer fails, or the leak filter drops them all, the reason is the fixed line `NEUTRAL_NO_REASON` ("No hay un tema claro que os convenga tratar ahora"). A scorer failure also gets that line. Cost: one more Sonnet call per "no" pair. The eval never calls the writer.
 - Eval cache: v2 keeps its old file names, so existing caches still replay; v3 adds `__scorev3`, so it never replays a v2 verdict. The report names the prompt.
 - Run (needs a key, not run yet): with a new cache folder, `PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --cache eval/results/cache-v2-<date>`, then the same with `PART3_SCORE_PROMPT=v3`. #174 (Part 2 agent prompt v2) is still open: say in the table whether it was merged for the run.
 
@@ -275,6 +276,8 @@ n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no 
 - Result: not measured (no key). When shown, say that n is small (35), that the labels are one person's, and that the threshold was changed after measuring.
 
 ## Pending for Álvaro (needs keys or accounts)
+
+- #203: `python -m app.matching.cli judge R151 R153` and one pair that ends in "no", to check names, roles and the "no" reason on real output, then paste both into the PR.
 
 If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
 
