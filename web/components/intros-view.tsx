@@ -69,7 +69,10 @@ export function IntrosView({ pid }: { pid: string }) {
                     </div>
                   )}
                   {i.prep_status && <PrepSection intro={i} />}
-                  {SHOW_CONVERSATIONS && i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
+                  <div className="flex flex-wrap gap-x-6 gap-y-2">
+                    <TextLink href={`/meetings/${pid}`}>{i.meeting ? "See your meeting" : "Set a time to meet"}</TextLink>
+                    {SHOW_CONVERSATIONS && i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
+                  </div>
                   <RevealSection intro={i} pid={pid} options={options} />
                 </div>
               </li>

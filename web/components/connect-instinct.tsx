@@ -40,7 +40,7 @@ export function instinctMessage(url: string, terms: string = termsUrl()): string
     `Acepto compartir mi perfil con el evento según sus condiciones: ${terms}. ` +
     `Abre ${url}, crea mi perfil con lo que ya sabes de mí (nombre, email, a qué me dedico, a quién quiero conocer y qué puedo ofrecer), sin nada privado. ` +
     "Si te falta algo importante, pregúntamelo aquí antes de enviarlo. " +
-    "Cuando llegue mi brief a mi correo, resúmemelo por aquí."
+    "Después, cuéntame por aquí cómo va mientras mi agente habla con la gente, y resúmeme mi brief al final."
   );
 }
 

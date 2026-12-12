@@ -123,6 +123,14 @@ export type RunEvent =
 
 export type IntroStatus = "requested" | "accepted" | "declined";
 
+/** Where and when two people who both said yes will meet. One proposes, the other confirms. */
+export interface Meeting {
+  at: string; // ISO 8601, UTC
+  place: string;
+  status: "proposed" | "confirmed";
+  proposed_by_you: boolean;
+}
+
 /** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
 export interface Intro {
   id: string;
@@ -139,6 +147,7 @@ export interface Intro {
   can_reveal?: boolean; // accepted only: false when the other side is a seeded or simulated attendee
   revealed_by_you?: SharedItem[]; // accepted only: your secrets you chose to show them
   revealed_by_them?: SharedItem[]; // accepted only: what they chose to show you
+  meeting?: Meeting | null; // accepted only: null until someone proposes a time
   prep_status?: "pending" | "done" | "failed"; // accepted only, and only when the stand's own agent was asked (K1)
   prep?: PrepAnswer[]; // what the stand's own agent answered before the meeting: third-party text, show it quoted
 }
@@ -476,6 +485,24 @@ export function acceptIntro(introId: string, by: string): Promise<Intro> {
 
 export function declineIntro(introId: string, by: string): Promise<Intro> {
   return introCall(`/intros/${encodeURIComponent(introId)}/decline`, by);
+}
+
+/** Propose (or change) when and where. `at` is any ISO time with a timezone. */
+export function proposeMeeting(introId: string, by: string, at: string, place: string): Promise<Intro> {
+  return request<Intro>(`/intros/${encodeURIComponent(introId)}/meeting`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by, at, place }),
+  }));
+}
+
+/** `seenAt` is the time on screen: if the other side changed it meanwhile, 409 meeting_changed. */
+export function confirmMeeting(introId: string, by: string, seenAt?: string): Promise<Intro> {
+  return request<Intro>(`/intros/${encodeURIComponent(introId)}/meeting/confirm`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(seenAt ? { by, at: seenAt } : { by }),
+  }));
 }
 
 export function getIntros(profileId: string): Promise<Intro[]> {
