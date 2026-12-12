@@ -54,7 +54,7 @@ export function WhatsHappening() {
       <ol className="mt-2 max-w-2xl list-decimal space-y-1 rounded-xl bg-neutral-50 py-4 pl-10 pr-5 text-[15px] leading-snug text-neutral-700">
         <li>
           Everyone here sent an agent. <strong className="font-semibold text-ink">Yours speaks for you</strong>, using only what
-          you told it in the interview. Theirs speaks for them.
+          you told it. Theirs speaks for them.
         </li>
         <li>Your agent has a short chat with each person&apos;s agent, all at the same time, to see if meeting is worth it for both of you.</li>
         <li>
