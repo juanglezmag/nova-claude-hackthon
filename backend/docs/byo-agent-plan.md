@@ -48,7 +48,7 @@ Stretch, only if Mode A is done Saturday night: `answer_questions`. After a run,
 4. The room screen ticks as their agent's conversations run (#148). The assistant polls `get_run` and then shows the brief from `get_my_brief` in the chat. The web brief shows the same.
 5. "Request an intro with Ana" becomes `request_intro`, and the double yes works as today.
 
-No MCP in the user's assistant (Instinct, Muse, any chat app): **paste fallback**. `/join` shows a prompt to copy. The assistant answers with a JSON profile, and the user pastes it back. It goes through the same validation as `submit_profile`.
+No MCP in the user's assistant (ChatGPT Plus, Gemini app, Muse, Instinct): the **personal join page** `/a/<token>`. It is plain, semantic HTML that a browsing agent can read and fill in: one textarea per tier, a "what to write" list, and a submit button. A person can paste there the JSON their assistant wrote from our copy-prompt. Everything goes through the same validation as `submit_profile`.
 
 ## Authentication
 
@@ -68,15 +68,19 @@ Checked locally with `mcp==2.3.0` (already pinned):
 - `initialize`, `tools/list` and `tools/call` answer over plain HTTP POST.
 - The URL without a trailing slash answers 307. Some clients do not follow a redirect on POST, so serve both paths.
 
-Clients, **not verified here** (to check in E5 with real accounts):
+Clients (web research 12 Dec, sources 5 to 9; still to try for real in E5):
 
-| Client | How to add | Notes |
-|---|---|---|
-| claude.ai (web, desktop, mobile) | Settings → Connectors → Add custom connector → URL | Paid plans; authless connector |
-| Claude Code | `claude mcp add --transport http nova-event <url>` | Verified pattern: we already use it for Nova's MCP |
-| ChatGPT | Settings → Apps / Connectors → developer mode → add MCP server URL | Plan and region limits to check; write tools ask the user to confirm |
-| Gemini | Gemini CLI `settings.json` → `mcpServers.<name>.httpUrl` | Gemini app: unknown |
-| Instinct, Muse, others | paste fallback | No MCP client known |
+| Client | Can it add our URL? | Notes | Confidence |
+|---|---|---|---|
+| claude.ai (web, desktop; runs on mobile once added) | **Yes**: Settings → Connectors → Add custom connector → URL, sign-in "No sign-in" | Free plan allows one custom connector; Pro, Max, Team (owner adds), Enterprise. Public HTTPS on 443. No region limit stated | High |
+| Claude Code | **Yes**: `claude mcp add --transport http nova-event <url>` | We already use it for Nova's MCP | High |
+| Gemini CLI | **Yes**: `settings.json` → `mcpServers.nova-event.httpUrl` | Developers only | High |
+| ChatGPT | **Not for most people**: custom MCP servers are documented for Business, Enterprise and Edu, on the web only; OAuth documented, authless not stated | Do not rely on it for the demo; paste fallback for Plus | Low to medium |
+| Gemini app | **No** for consumers (developer console behind an interest form) | Paste fallback | Medium |
+| Meta Muse | **No MCP**; launched in the EU on 7 Dec; it browses and fills web forms, asking approval first | **Agent-readable join page**: tell Muse "open this link and fill it in for me" | Medium |
+| Instinct | **No MCP or API found**; invite-only, over messaging; uses its own computer | Same agent-readable page, else paste fallback | Low |
+
+So the order for tomorrow: **Claude first** (also on the Free plan), Claude Code and Gemini CLI for technical people, and for everyone else the **personal join page**. A browsing agent (Muse, Instinct) can fill it in, or a human pastes the JSON their chat assistant wrote.
 
 ## MCP tools
 
@@ -130,6 +134,19 @@ New or changed, by part:
 - **Delete:** `delete_my_profile` and the web delete do the same erase. The URL dies with the profile.
 - **Logs:** the token is in the URL path, so we filter `/mcp/a/*` from access logs and never log tool inputs.
 
+## Large events
+
+The CEO stressed fairs and big congresses. What changes there (sources 10 to 14):
+
+- **Who connects us is the event platform, not the attendee.** Brella, Swapcard and Grip sell APIs, webhooks and matchmaking to partners. Cvent, Swoogo, Eventtia and Goldcast now ship MCP servers, but all are **for organisers**. We found no platform offering a per-attendee "bring your own assistant" flow. That is the gap we fill.
+- **The plugin, realistically:**
+  1. A deep link from the event app with a signed attendee token. It opens our personal join page and connector URL with no new login. This is the same flow as ours, with the token minted by the platform.
+  2. A webhook back to the platform with the brief and the accepted intros.
+  3. Later, a REST API for the platform's own matchmaking screen.
+- **Scale.** Agent conversations for every pair are impossible at 10,000 attendees. The funnel is: structured filters (role, sector, intent), then embedding nearest neighbours (top 20 to 50), then a cheap rerank, then **5 agent conversations per attendee**. Our pipeline already does the last two steps (shortlist of 5, then conversations).
+- **Cost, our estimate, unverified:** 5 short conversations are about 40k input and 10k output tokens per attendee. That is about 0.09 USD with a Haiku-class model and 0.27 USD with Sonnet-class, before prompt caching. So about 900 to 2,700 USD for 10,000 attendees, against platform licences of 6 to 15 USD per attendee.
+- **For the pitch:** "Your event app adds one button, *Connect your agent*. Each attendee's own Claude briefs our negotiator; our agents hold 5 conversations per person and return the brief to the app." Not built for Sunday beyond the per-attendee URL; it is the business slide.
+
 ## Fit with the events plan (#156)
 
 The URL becomes `/mcp/e/<event>/a/<token>/` once events exist. Until then there is one event and the shorter path. The organiser report counts "joined with their own agent" separately. Nothing else collides.
@@ -143,7 +160,7 @@ The URL becomes `/mcp/e/<event>/a/<token>/` once events exist. Until then there 
 | 3 | Juan | **J1** `person_from_agent` + paste-fallback prompt (en/es) that turns any assistant's memory into the `submit_profile` JSON | none | 1.5 h |
 | 4 | Emilio | **E2** `submit_profile`, `start_matching`, `get_run`, `get_my_brief` wired to A1, J1 and the #106 confirm path; `POST /profiles/agent` | E1, A1, J1 | 2 h |
 | 5 | Zheng | **Z1** agent-supplied card text as data in `converse` and debrief, red-team cases (inbound injection), outbound labels for tool outputs | none | 2 h |
-| 6 | Emilio | **E3** front: `/join` choice, connector page with copy buttons per client, paste fallback, "via Claude" chip | E2 | 2 h |
+| 6 | Emilio | **E3** front: `/join` choice, connector page with copy buttons per client, **agent-readable join page `/a/<token>`** (Muse, Instinct, paste), "via Claude" chip | E2 | 2.5 h |
 | 7 | Juan | **J2** brief builder callable for MCP (no email), outside-the-room from Nova (#155) | J1 | 1.5 h |
 | 8 | Emilio | **E4** intros and delete over MCP (`request_intro`, `list_intros`, `respond_intro`, `delete_my_profile`) | E2 | 1.5 h |
 | 9 | Emilio | **E5** deploy, connect for real from claude.ai, Claude Code and ChatGPT; fill the client table; demo script step | E2 to E4 | 1 h |
@@ -165,7 +182,8 @@ Plan B: Claude Code on the presenter's laptop with the connector already added. 
 | Risk | Plan |
 |---|---|
 | A client refuses authless connectors or our URL shape | E5 tests each client Saturday night; the demo uses the one that works; the paste fallback works everywhere |
-| claude.ai connector needs a paid plan the volunteer lacks | We bring a prepared account |
+| The volunteer's Claude already uses its one free custom connector | We bring a prepared account; plan B Claude Code |
+| Muse or Instinct cannot fill the join page | The paste fallback; we test Muse in the EU on Saturday |
 | The assistant writes a thin profile | `get_event` returns a checklist; `submit_profile` answers what is missing; the assistant can resubmit |
 | Injection through profiles | Z1, caps, the judge sees only the conversation |
 | Token URL leaks (screen share) | It is shown once, the demo uses a throwaway profile, delete kills it |
@@ -178,3 +196,13 @@ Plan B: Claude Code on the presenter's laptop with the connector already added. 
 2. Built In, "Meta Muse: What Is the AI Agent and How Does It Work?", https://builtin.com/articles/meta-muse
 3. MCP Python SDK `mcp==2.3.0`, `mcp/server/mcpserver/server.py` (`streamable_http_app`, `stateless_http`, `json_response`), read in our pinned install; prototype run locally on 12 Dec.
 4. Transcript: conversation with Nova's CEO, 12 Dec morning (kept outside the repo).
+5. Anthropic, "Get started with custom connectors using remote MCP", https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp
+6. OpenAI, "Developer mode, apps and full MCP connectors in ChatGPT", https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt
+7. Google, "Connected apps MCP", https://developers.google.com/connected-apps/mcp ; Gemini CLI MCP servers, https://www.geminicli.com/docs/tools/mcp-server
+8. Meta, "Meet Muse, your personal AI agent, now in the EU", https://about.fb.com/news/2026/12/meet-muse-your-personal-ai-agent-now-in-the-eu/
+9. eesel, Instinct AI review, https://www.eesel.ai/blog/instinct-ai-review
+10. Cvent MCP, https://www.cvent.com/en/mcp
+11. Swoogo MCP server, https://swoogo.events/blog/swoogo-mcp-server/ ; Eventtia, https://www.eventtia.com/best-event-management-mcp-servers/
+12. Brella, https://brella.io/
+13. Grip matchmaking, https://grip.events/event-matchmaking/
+14. Swapcard AI, https://www.swapcard.com/platform/artificial-intelligence
