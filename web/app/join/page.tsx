@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ConnectAgent } from "@/components/connect-agent";
 import { ConnectInstinct, InstinctMark } from "@/components/connect-instinct";
-import { FairIntroFromParams } from "@/components/fair-intro";
+import { FairIntro } from "@/components/fair-intro";
 import { JoinBoxes } from "@/components/join-boxes";
 import { JoinForm } from "@/components/join-form";
 import { JoinFormForEvent } from "@/components/join-form-for-event";
@@ -10,12 +10,22 @@ import { hasInstinctIcon } from "@/lib/instinct-icon";
 
 const glyph = "h-5 w-5 fill-none stroke-current stroke-[1.75] [stroke-linecap:round] [stroke-linejoin:round]";
 
-export default function Page() {
+type Params = Promise<{ event?: string | string[] }>;
+const FAIR_SLUG = /^[a-z0-9-]{3,40}$/; // a client module's exports are references on the server, not values
+
+// Read on the server and streamed in the same response, so a QR link has the fair's hero skeleton before the page
+// hydrates: no jump when it loads (it was a client-only Suspense with an empty fallback).
+async function Fair({ searchParams, part }: { searchParams: Params; part: "top" | "companies" }) {
+  const raw = (await searchParams).event;
+  return typeof raw === "string" && FAIR_SLUG.test(raw) ? <FairIntro slug={raw} part={part} /> : null;
+}
+
+export default function Page({ searchParams }: { searchParams: Params }) {
   const icon = hasInstinctIcon();
   return (
     <div className="space-y-8">
       <Suspense fallback={null}>
-        <FairIntroFromParams />
+        <Fair searchParams={searchParams} part="top" />
       </Suspense>
       <PageTitle title="Join the event">
         <p>Pick one of three ways. Your agent then talks to every stand for you.</p>
@@ -76,7 +86,7 @@ export default function Page() {
       />
       {/* From the fair's QR: who is at the stands, after the ways to join, so the action is on the first screen. */}
       <Suspense fallback={null}>
-        <FairIntroFromParams part="companies" />
+        <Fair searchParams={searchParams} part="companies" />
       </Suspense>
     </div>
   );
