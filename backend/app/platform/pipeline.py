@@ -200,7 +200,7 @@ def _public_result(r) -> dict:
             "conversation_id": r.conversation_id, "verdict": _public_verdict(r.verdict)}
 
 
-MAX_STANDS = 4                                   # stands added to a candidate's shortlist, outside k (run time grows with each)
+MAX_STANDS = 6                                   # stand people added to a candidate's shortlist, outside k (run time grows with each)
 
 
 def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:
@@ -215,7 +215,22 @@ def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:
     if rec is None or rec.stands is None or person_id in rec.stands:
         return []
     in_pool = {c.person_id for c in pool}
-    return [s for s in rec.stands if s in in_pool][:MAX_STANDS]
+    return _spread([s for s in rec.stands if s in in_pool])[:MAX_STANDS]
+
+
+def _spread(stand_ids: list[str]) -> list[str]:
+    """One person per company first, then the second of each, and so on, so the cap reaches every company.
+    The company is Person.extra.company; a stand without one is its own company. Order within a company is kept."""
+    groups: dict[str, list[str]] = {}
+    for s in stand_ids:
+        p = store.people.get(s)
+        c = (p.extra or {}).get("company") if p else None
+        groups.setdefault(c.strip().lower() if isinstance(c, str) and c.strip() else s, []).append(s)
+    out, rank = [], 0
+    while len(out) < len(stand_ids):
+        out += [g[rank] for g in groups.values() if rank < len(g)]
+        rank += 1
+    return out
 
 
 def _add_stands(cands: list, stands: list[str], person_id: str) -> list:
