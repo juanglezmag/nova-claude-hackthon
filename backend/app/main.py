@@ -186,16 +186,16 @@ def create_profile(response: Response, name: str = Form(...), interests: str = F
 @app.post("/events/{slug}/profiles")
 def create_event_profile(slug: str, response: Response, name: str = Form(...), interests: str = Form(""),
                          offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None),
-                         email: str = Form(""), li: str = Form("", max_length=64)):
+                         email: str = Form(""), li: str = Form("", max_length=64), li_secret: str = Form("", max_length=128)):
     """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups.
     `li`: a Join with LinkedIn ticket; its photo goes on the person. Never its email (#261): typed by the person."""
-    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email, li)
+    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email, li, li_secret)
 
 
 def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
-                    cv: UploadFile | None, email: str = "", li: str = "") -> dict:
+                    cv: UploadFile | None, email: str = "", li: str = "", li_secret: str = "") -> dict:
     rec = events.get(slug)
-    from_li = linkedin.take(li) if li else None
+    from_li = linkedin.take(li, li_secret) if li else None     # only the browser that signed in (#261)
     if li and from_li is None:
         raise HTTPException(422, detail={"code": "linkedin_expired", "message": "Your LinkedIn sign-in expired. Try again."})
     if not rec.join_open:
@@ -253,16 +253,18 @@ def _linkedin_redirect(request: Request) -> str:
 
 
 @app.get("/auth/linkedin/start")
-def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_length=40)):
+def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_length=40), h: str = Query("", max_length=64)):
     """Join with LinkedIn: off (404) until the app keys are set. Sends the attendee to LinkedIn's consent page."""
     if not linkedin.enabled():
         raise HTTPException(404, "Join with LinkedIn is not set up")
+    if not linkedin.HASH_RE.match(h):
+        raise HTTPException(422, "h must be the sha256 of the browser's secret")
     rec = events.get(event)
     if not rec.join_open:
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     nonce = secrets.token_urlsafe(24)       # ties the callback to the browser that started the sign-in
     try:
-        r = RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request), nonce), status_code=302)
+        r = RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request), nonce, h), status_code=302)
     except linkedin.LinkedInError:
         raise HTTPException(503, "Too many sign-ins in progress, try again in a minute")
     r.set_cookie(linkedin.COOKIE, nonce, max_age=linkedin.TTL_S, path="/auth/linkedin", httponly=True,
@@ -275,12 +277,13 @@ def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_le
 def linkedin_callback(request: Request, code: str = Query("", max_length=2000), state: str = Query("", max_length=200),
                       error: str = Query("", max_length=200)):
     """LinkedIn sends the attendee back here. Never shows the code or the token; back to the web either way."""
-    slug = linkedin.take_state(state, request.cookies.get(linkedin.COOKIE, "")) if state else None
+    got = linkedin.take_state(state, request.cookies.get(linkedin.COOKIE, "")) if state else None
+    slug, owner = got if got else (None, "")
     back = f"{linkedin.web_url()}/join?" + urlencode({"event": slug or DEFAULT_EVENT.id})
     if slug is None or error or not code or not linkedin.enabled():
         return RedirectResponse(back + "&li_error=1#about", status_code=302)
     try:
-        ticket = linkedin.new_ticket(linkedin.exchange(code, _linkedin_redirect(request)))
+        ticket = linkedin.new_ticket(linkedin.exchange(code, _linkedin_redirect(request)), owner)
     except linkedin.LinkedInError as e:
         logger.warning("linkedin sign-in failed: %s", e)
         return RedirectResponse(back + "&li_error=1#about", status_code=302)
@@ -288,9 +291,10 @@ def linkedin_callback(request: Request, code: str = Query("", max_length=2000), 
 
 
 @app.get("/auth/linkedin/ticket/{ticket}")
-def linkedin_ticket(ticket: str, response: Response):
-    """The form prefill for a LinkedIn sign-in: name, email, photo. 404 when unknown or expired (10 minutes)."""
-    info = linkedin.peek(ticket[:64])
+def linkedin_ticket(ticket: str, response: Response, s: str = Query("", max_length=128)):
+    """The form prefill for a LinkedIn sign-in: name and photo. Only for the browser holding the secret `s` whose
+    hash started the sign-in (#261); 404 otherwise, or when expired (10 minutes)."""
+    info = linkedin.peek(ticket[:64], s)
     if info is None:
         raise HTTPException(404, "expired")
     response.headers["Cache-Control"] = "no-store"

@@ -51,7 +51,7 @@ export interface CreateProfileInput {
   email?: string;
   /** Slug of the event to join (POST /events/{slug}/profiles). Without it, the default event. */
   event?: string;
-  /** Join with LinkedIn ticket: the sign-up takes the LinkedIn email and photo. */
+  /** Join with LinkedIn ticket: the sign-up takes the LinkedIn photo (never an email). */
   li?: string;
 }
 
@@ -65,13 +65,28 @@ export function getLinkedInStatus(): Promise<{ enabled: boolean }> {
   return request<{ enabled: boolean }>("/auth/linkedin/status");
 }
 
-export function getLinkedInPrefill(ticket: string): Promise<LinkedInPrefill> {
-  return request<LinkedInPrefill>(`/auth/linkedin/ticket/${encodeURIComponent(ticket)}`);
+const LI_SECRET = "linkedin-secret";
+
+/** This browser's secret for a LinkedIn sign-in (#261): only its hash goes to LinkedIn's start, and only this tab can
+ * read or use the ticket that comes back. */
+function linkedInSecret(): string {
+  return sessionStorage.getItem(LI_SECRET) ?? "";
 }
 
-/** Full-page link to LinkedIn's consent screen, back to /join?event=…&li=… */
-export function linkedInStartUrl(event?: string): string {
-  return `${API_URL}/auth/linkedin/start${event ? `?event=${encodeURIComponent(event)}` : ""}`;
+export function getLinkedInPrefill(ticket: string): Promise<LinkedInPrefill> {
+  return request<LinkedInPrefill>(`/auth/linkedin/ticket/${encodeURIComponent(ticket)}?s=${encodeURIComponent(linkedInSecret())}`);
+}
+
+/** Makes a fresh secret, then sends this tab to LinkedIn's consent screen; back at /join?event=…&li=… */
+export async function startLinkedIn(event?: string): Promise<void> {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const secret = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  sessionStorage.setItem(LI_SECRET, secret);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  const h = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const q = new URLSearchParams({ h, ...(event ? { event } : {}) });
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the API's absolute URL, not a page
+  window.location.href = `${API_URL}/auth/linkedin/start?${q}`;
 }
 
 export interface CreatedProfile {
@@ -319,7 +334,10 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   form.append("interests", input.interests.join(", "));
   form.append("offers", input.offers.join(", "));
   if (input.email) form.append("email", input.email);
-  if (input.li) form.append("li", input.li);
+  if (input.li) {
+    form.append("li", input.li);
+    form.append("li_secret", linkedInSecret());
+  }
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
   const path = input.event ? `/events/${encodeURIComponent(input.event)}/profiles` : "/profiles";
