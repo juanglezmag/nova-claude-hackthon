@@ -1,5 +1,25 @@
+import Link from "next/link";
 import { JoinForm } from "@/components/join-form";
 
+const choice =
+  "block rounded-xl border border-ink/15 bg-white p-4 transition-colors hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
 export default function Page() {
-  return <JoinForm />;
+  return (
+    <div className="space-y-10">
+      <nav aria-label="How to join" className="grid gap-3 sm:grid-cols-2">
+        <a href="#join-form" className={`${choice} border-ink`} aria-current="true">
+          <p className="font-display text-lg font-bold">Tell us about you</p>
+          <p className="text-[15px] text-neutral-600">Your CV, a short form or an interview. We build your agent.</p>
+        </a>
+        <Link href="/join/agent" className={choice}>
+          <p className="font-display text-lg font-bold">Connect your own agent</p>
+          <p className="text-[15px] text-neutral-600">Claude, ChatGPT, Gemini or another assistant that already knows you.</p>
+        </Link>
+      </nav>
+      <div id="join-form" className="scroll-mt-24">
+        <JoinForm />
+      </div>
+    </div>
+  );
 }
