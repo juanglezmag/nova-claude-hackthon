@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
-from app.platform import auth, cache, intros, parts, pipeline
+from app.platform import auth, cache, erase, intros, parts, pipeline
 from app.platform import runs as runlog
 from app.platform.runs import RunBusy, runs
 from app.platform.store import store
@@ -128,6 +128,17 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
     return {"profile_id": pid, "edit_token": token, "card": card_}
+
+
+@app.delete("/profiles/{pid}", status_code=204)
+def delete_profile(pid: str, x_edit_token: str | None = Header(None)):
+    """Delete my profile: only its owner. Everything stored about it goes (see app.platform.erase)."""
+    auth.require_owner(pid, x_edit_token)
+    try:
+        erase.erase_profile(pid)
+    except erase.RunInFlight:
+        raise HTTPException(409, detail={"code": "run_in_flight", "message": "Your agent is still meeting people. Try again when it finishes."})
+    return Response(status_code=204)
 
 
 @app.post("/profiles/{pid}/intro")

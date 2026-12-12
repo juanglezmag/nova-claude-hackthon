@@ -219,6 +219,16 @@ class RunManager:
         rows = store.db.q("SELECT id FROM runs WHERE person_id=? ORDER BY rowid DESC LIMIT 1", (person_id,))
         return self.get(rows[0]["id"]) if rows else None
 
+    def forget(self, person_id: str) -> bool:
+        """Drop the profile's runs from memory. False, and nothing dropped, while one is in flight."""
+        with self._lock:
+            if self._in_flight(person_id):
+                return False
+            for rid in [r for r, s in self._runs.items() if s.person_id == person_id]:
+                del self._runs[rid]
+            self._active.pop(person_id, None)
+            return True
+
     def attach_or_start(self, person_id: str, k: int = 5) -> RunState:
         """In flight: join it. Otherwise start one."""
         return self.start(person_id, k=k)
