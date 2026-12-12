@@ -25,21 +25,21 @@ TOPICS_MAX = 3
 REASON_WORDS = 22
 QUESTION_WORDS = 22
 TOPIC_WORDS = 12
-NO_REASON = "Encaje bajo: la conversación no encontró un interés común claro."
+NO_REASON = "Weak fit: the conversation did not find a clear shared interest."
 
 
 class TalkItem(BriefItem):
     """A BriefItem plus what to talk about. Same contract fields; `topics` is only read by the email.
     Serialised as a plain BriefItem wherever a Brief goes through the API."""
     topics: list[str] = []
-    refer: str = ""         # job fair (C10): "Puede recomendarte internamente en {company}" when they can refer
+    refer: str = ""         # job fair (C10): "Can refer you internally at {company}" when they can refer
 
 
 def refer_line(other: Person) -> str:
     """The job fair line for someone whose Person.extra says they can refer (staff of a company), else ""."""
     extra = other.extra or {}
     company = _clean(extra.get("company_name"), 8)
-    return f"Puede recomendarte internamente en {company}" if extra.get("can_refer") is True and company else ""
+    return f"Can refer you internally at {company}" if extra.get("can_refer") is True and company else ""
 
 
 def _words(text: str, n: int) -> str:
@@ -67,10 +67,10 @@ def _topics(reasons: list[str], me: Person | None, other: Person) -> list[str]:
     the other way round. Falls back to what they offer."""
     out = [_clean(r, TOPIC_WORDS) for r in reasons[WHY_MAX:]]
     if me is not None:
-        out += [f"Lo que ofrece: {_clean(o, TOPIC_WORDS)}" for o in _overlap(other.offers, me.interests)]
-        out += [f"Lo que tú le puedes aportar: {_clean(o, TOPIC_WORDS)}" for o in _overlap(me.offers, other.interests)]
+        out += [f"What they offer: {_clean(o, TOPIC_WORDS)}" for o in _overlap(other.offers, me.interests)]
+        out += [f"What you can offer them: {_clean(o, TOPIC_WORDS)}" for o in _overlap(me.offers, other.interests)]
     if not any(out):
-        out += [f"Lo que ofrece: {_clean(o, TOPIC_WORDS)}" for o in other.offers[:2]]
+        out += [f"What they offer: {_clean(o, TOPIC_WORDS)}" for o in other.offers[:2]]
     seen: list[str] = []
     for t in out:
         if t and t not in seen:
@@ -86,7 +86,7 @@ def _item(r: MatchResult, me: Person | None, other: Person) -> TalkItem:
     reasons = [x for x in (_clean(s, REASON_WORDS) for s in r.verdict.reasons) if x]
     why = reasons[:WHY_MAX] or [NO_REASON]
     if r.score < LOW_SCORE and why[0] != NO_REASON:
-        why[0] = f"Encaje bajo. {why[0]}"
+        why[0] = f"Weak fit. {why[0]}"
     return TalkItem(person_id=other.id, display_name=_clean(other.display_name, 8) or other.id,
                     headline=_clean(other.headline, 16), source=other.source, score=r.score, why=why,
                     first_question=_clean(r.verdict.first_question, QUESTION_WORDS),
@@ -106,7 +106,7 @@ def _outside(o) -> OutsideItem | None:
     if not isinstance(o, dict) or not o.get("person_id"):
         return None
     why = [x for x in (_clean(w, REASON_WORDS) for w in (o.get("why") or []) if isinstance(w, str)) if x][:WHY_MAX]
-    return OutsideItem(person_id=str(o["person_id"]), display_name=_clean(o.get("display_name"), 8) or "Perfil de Nova",
+    return OutsideItem(person_id=str(o["person_id"]), display_name=_clean(o.get("display_name"), 8) or "Nova profile",
                        headline=_clean(o.get("headline"), 16), why=why)
 
 
