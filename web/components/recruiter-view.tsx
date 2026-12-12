@@ -153,7 +153,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
 
       {toConfirm.length > 0 && (
         <section className="space-y-4">
-          <SectionTitle aside={toConfirm.length}>Booked by the agents, for you to confirm</SectionTitle>
+          <SectionTitle aside={toConfirm.length}>To confirm</SectionTitle>
           <ul className="space-y-3">
             {toConfirm.map((r) => (
               <AcceptedCard key={r.id} r={r} token={token} stand={several ? team(r.stand_name) : ""} onDone={refresh} />
