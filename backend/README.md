@@ -9,6 +9,7 @@ pip install -r requirements-dev.txt                      # runtime + pytest and 
 cp .env.example .env                                     # fill in your own key; never commit it
 uvicorn app.main:app --reload --env-file .env            # http://localhost:8000/docs
 pytest -q && ruff check .                                # CI runs both on every pull request
+# Backend and front together, one command (from the repo root): scripts/dev.sh [--mock]
 ```
 
 - **Dataset:** read it through `app.platform.paths` (`CSV_DIR`, `JSON_DIR`), never with `../` paths, so the same code works in the Docker image.
