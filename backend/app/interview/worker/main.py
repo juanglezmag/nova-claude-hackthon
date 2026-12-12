@@ -277,13 +277,15 @@ async def run_session(ctx) -> None:
     await session.generate_reply(instructions=greeting_instructions(language))  # [UNVERIFIED]
 
 
+async def entrypoint(ctx) -> None:
+    """Module level on purpose: LiveKit starts each job in a subprocess and pickles this function (#173)."""
+    await ctx.connect()
+    await run_session(ctx)
+
+
 def main() -> None:
     require_worker_token()  # fail at start, not on the first turn
     from livekit.agents import WorkerOptions, cli  # [UNVERIFIED]
-
-    async def entrypoint(ctx) -> None:
-        await ctx.connect()
-        await run_session(ctx)
 
     cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint, agent_name=voice.AGENT_NAME))  # reads `dev` from argv
 
