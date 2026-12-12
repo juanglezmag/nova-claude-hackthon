@@ -134,6 +134,36 @@ def event_stats(slug: str):
     return counts(events.get(slug))
 
 
+def company_counts(rec: EventRecord) -> list[dict]:
+    """F3 (#285): per company with a stand, how many candidates its agents talked to, matches, double yes and meetings.
+    Numbers and the company name only (public on the fair page already): no candidate names, ids or texts."""
+    slug = rec.event.id
+    convs = _conversations(slug)
+    yes = _double_yes(slug)
+    groups: dict[str, list[str]] = {}
+    for sid in events.stand_ids(rec):
+        info = rec.stand_info.get(sid)
+        person = store.people.get(sid)
+        company = (info.company if info and info.company else "") or (person.display_name.split(" · ")[0] if person else "")
+        if company:
+            groups.setdefault(company, []).append(sid)
+    out = []
+    for company, sids in groups.items():
+        mine = [c for c in convs.values() if c[0] in sids or c[1] in sids]
+        others = {c[1] if c[0] in sids else c[0] for c in mine}
+        theirs = [i for i in yes if i.from_id in sids or i.to_id in sids]
+        out.append({"company": company, "agents": len(sids), "candidates": len(others - set(sids)),
+                    "matches": sum(1 for c in mine if c[2]), "double_yes": len(theirs),
+                    "meetings": sum(1 for i in theirs if i.meeting is not None)})
+    return out
+
+
+@router.get("/events/{slug}/companies")
+def event_companies(slug: str):
+    """Per company counts for the projected screen (F3)."""
+    return company_counts(events.get(slug))
+
+
 # ---- admin ----------------------------------------------------------------------------------------------------------
 
 class NewEvent(BaseModel):
