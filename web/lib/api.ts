@@ -431,6 +431,8 @@ export function streamRun(runId: string, after: number, handlers: RunHandlers): 
     const d = parse(e);
     if (d) handlers.onEvent({ type: "result", with: String(d.with ?? d.b_id), result: d as unknown as MatchResult });
   });
+  // A delete emptied an event in place. It still counts towards `after` (onReceived), and nothing else happens.
+  es.addEventListener("redacted", () => handlers.onReceived?.());
   es.addEventListener("done", (e) => {
     const d = parse(e) ?? {};
     close();

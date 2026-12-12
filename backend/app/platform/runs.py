@@ -48,6 +48,31 @@ def public_data(type_: str, data: dict) -> dict:
     return data
 
 
+REDACTED = "redacted"
+
+
+def redacted(at=None) -> RunEvent:
+    """An event emptied by a delete, kept in the same position so every `seq` and every reader's counter stays aligned.
+    The type is not in the contracts' Literal (Part 4 may not edit contracts.py), so it is built without validation.
+    The front counts it (it has a listener that ignores it); a SSE comment would not reach EventSource and would
+    desynchronise the `after` it sends on reconnect, and a real type (turn, error) would be drawn."""
+    return RunEvent.model_construct(type=REDACTED, data={}, at=at or now())
+
+
+def _event(type_: str, data: dict, at) -> RunEvent:
+    return redacted(at) if type_ == REDACTED else RunEvent(type=type_, data=data, at=at)
+
+
+def _without_erased(ev: RunEvent) -> RunEvent:
+    """A shortlist never carries a candidate that was deleted."""
+    cands = ev.data.get("candidates")
+    if ev.type == "shortlist" and isinstance(cands, list):
+        keep = [c for c in cands if not (isinstance(c, dict) and tombstone.is_erased(c.get("person_id")))]
+        if len(keep) != len(cands):
+            return RunEvent(type=ev.type, data={**ev.data, "candidates": keep}, at=ev.at)
+    return ev
+
+
 class RunState:
     def __init__(self, run_id: str, person_id: str, status: str = "running", events: list[RunEvent] | None = None,
                  db: DB | None = None) -> None:
@@ -67,6 +92,7 @@ class RunState:
                 return
             if tombstone.is_erased(self.person_id) or tombstone.is_erased(ev.data.get("with")):
                 return                                             # a deleted profile leaves nothing in any run log
+            ev = _without_erased(ev)
             self.events.append(ev)
             seq = len(self.events)
             try:
@@ -215,7 +241,7 @@ class RunManager:
         rows = store.db.q("SELECT person_id, status FROM runs WHERE id=?", (run_id,))
         if not rows:
             return None
-        evs = [RunEvent(type=r["type"], data=public_data(r["type"], json.loads(r["data"])), at=r["at"])
+        evs = [_event(r["type"], public_data(r["type"], json.loads(r["data"])), r["at"])
                for r in store.db.q("SELECT type, data, at FROM run_events WHERE run_id=? ORDER BY seq", (run_id,))]
         state = RunState(run_id, rows[0]["person_id"], status=rows[0]["status"], events=evs, db=store.db)
         with self._lock:
@@ -244,8 +270,8 @@ class RunManager:
             self._active.pop(person_id, None)
 
     def scrub(self, person_id: str) -> int:
-        """Other people's runs that name this profile (shortlist, turn, verdict, result, error): its events are removed
-        from the saved log and from memory, in place, so a run in flight keeps going without it. A shortlist loses only
+        """Other people's runs that name this profile (shortlist, turn, verdict, result, error): its events are emptied
+        in place (same position), so a run in flight and its readers keep going without it. A shortlist loses only
         that candidate. Returns the number of runs changed. Call it before the profile's run_stages rows go."""
         needle = '"' + person_id + '"'
         rids = [r["run_id"] for r in store.db.q(
@@ -257,12 +283,14 @@ class RunManager:
                 continue
             with state.cond:
                 kept: list[RunEvent] = []
-                for ev in state.events:
+                for ev in state.events:                  # same length, same positions: only the content goes
                     if needle not in json.dumps(ev.data, default=str):
                         kept.append(ev)
                     elif ev.type == "shortlist" and isinstance(ev.data.get("candidates"), list):
                         cands = [c for c in ev.data["candidates"] if needle not in json.dumps(c, default=str)]
                         kept.append(RunEvent(type=ev.type, data={**ev.data, "candidates": cands}, at=ev.at))
+                    else:
+                        kept.append(redacted(ev.at))
                 state.events[:] = kept
                 db = state._db or store.db
                 db.x("DELETE FROM run_events WHERE run_id=?", (rid,))

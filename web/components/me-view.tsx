@@ -87,9 +87,9 @@ function Profile({ pid }: { pid: string }) {
           <Button variant="secondary" onClick={() => setAsking(true)}>Delete my profile</Button>
         ) : (
           <div role="alertdialog" aria-label="Confirm deletion" className="space-y-3 rounded-lg border border-red-300 bg-red-50 p-4">
-            <p className="text-[15px] font-medium text-red-900">Delete your profile and everything stored about it?</p>
+            <p className="text-[15px] font-medium text-red-900">Delete your profile, conversations, results and introductions?</p>
             <div className="flex flex-wrap gap-3">
-              <Button onClick={erase} disabled={busy} className="bg-red-700 hover:bg-red-800">{busy ? "Deleting…" : "Yes, delete everything"}</Button>
+              <Button onClick={erase} disabled={busy} className="bg-red-700 hover:bg-red-800">{busy ? "Deleting…" : "Yes, delete"}</Button>
               <Button variant="secondary" onClick={() => setAsking(false)} disabled={busy}>Keep it</Button>
             </div>
           </div>

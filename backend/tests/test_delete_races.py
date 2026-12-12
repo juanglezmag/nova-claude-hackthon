@@ -37,6 +37,9 @@ def world(monkeypatch):
         h.set()
     for s in list(runs._runs.values()):
         _wait(s)
+    for t in threading.enumerate():              # a run that forget() dropped from the registry is not in _runs:
+        if t.name.startswith("run_"):            # wait for its thread, or it writes after the tombstones are reset
+            t.join(5)
     tombstone._reset()
 
 
@@ -92,12 +95,20 @@ def test_the_vault_entry_goes_with_the_profile(monkeypatch):
     vault._reset()
 
 
-def test_a_failing_vault_does_not_stop_the_delete(monkeypatch):
+def test_a_failing_vault_is_500_keeps_the_token_and_a_retry_finishes(monkeypatch):
     from app.matching import vault
     token = person("A")
-    monkeypatch.setattr(vault, "delete", lambda pid: 1 / 0)
+    calls = []
+    def boom(pid):
+        calls.append(pid)
+        raise RuntimeError("disk")
+    monkeypatch.setattr(vault, "delete", boom)
+    assert client.delete("/profiles/A", headers={"X-Edit-Token": token}).status_code == 500
+    assert "A" in store.edit_tokens                                   # kept: the owner can retry
+    assert not auth.is_owner("A", token)                              # but A is erased for everything else
+    monkeypatch.setattr(vault, "delete", lambda pid: calls.append("ok"))
     assert client.delete("/profiles/A", headers={"X-Edit-Token": token}).status_code == 204
-    assert "A" not in store.people and "A" not in store.edit_tokens
+    assert "A" not in store.people and "A" not in store.edit_tokens and calls[-1] == "ok"
 
 
 def test_erase_calls_the_interview_forget_when_part_3_has_it(monkeypatch):
@@ -250,3 +261,78 @@ def test_a_pair_is_not_cached_if_a_person_is_deleted_right_before(world, monkeyp
     state = runs.start("B", with_nova=False)
     _wait(state)
     assert store.db.q("SELECT 1 FROM pair_cache WHERE a_id='A' OR b_id='A'") == []
+
+
+# ---- round 3 -----------------------------------------------------------------------------------------------------------
+
+def test_scrub_keeps_every_position_and_a_connected_reader_gets_everything_else(world, monkeypatch):
+    tokenA = person("A")
+    person("B")
+    person("C")
+    state = runs.start("B", with_nova=False)
+    _wait(state)
+    before = [(e.type, "A" in str(e.data)) for e in state.events]
+    n = len(state.events)
+    got = []
+    gen = state.stream(after=0, heartbeat=0.05)
+    for chunk in gen:                                    # a reader already connected, half way through the log
+        if chunk.startswith(("retry", ":")):
+            continue
+        got.append(chunk)
+        if len(got) == 1:
+            break
+    assert client.delete("/profiles/A", headers={"X-Edit-Token": tokenA}).status_code == 204
+    got += [c for c in gen if not c.startswith((":", "retry"))]
+    assert len(got) == n and "event: done" in got[-1]                     # all events and the done
+    assert len(runs.get(state.id).events) == n
+    rows = store.db.q("SELECT seq, type FROM run_events WHERE run_id=? ORDER BY seq", (state.id,))
+    assert [r["seq"] for r in rows] == list(range(1, n + 1))
+    redacted_seqs = [r["seq"] for r in rows if r["type"] == "redacted"]
+    assert redacted_seqs and all(t not in ("done", "shortlist") for (t, _), r in zip(before, rows) if r["type"] == "redacted")
+    assert not has(table_text("SELECT data FROM run_events"), "A")
+    assert not has("".join(got), "A") or got[0].count('"A"')          # only what was read before the delete may name A
+    resumed = client.get(f"/runs/{state.id}/stream?after={n - 2}").text
+    assert f"id: {n - 1}\n" in resumed and f"id: {n}\n" in resumed and f"id: {n - 2}\n" not in resumed
+    assert "event: done" in resumed
+
+
+def test_emit_filters_a_deleted_candidate_out_of_a_shortlist():
+    from app.contracts import RunEvent
+    tombstone.mark("A")
+    st = runlog.RunState("r1", "B")
+    st.emit(RunEvent(type="shortlist", data={"candidates": [{"person_id": "A"}, {"person_id": "C"}]}))
+    assert st.events[0].data["candidates"] == [{"person_id": "C"}]
+
+
+def test_is_owner_is_false_for_a_deleted_profile_but_the_delete_still_accepts_the_token():
+    token = person("A")
+    assert auth.is_owner("A", token)
+    tombstone.mark("A")
+    assert not auth.is_owner("A", token)
+    auth.require_owner_to_erase("A", token)
+    with pytest.raises(Exception):
+        auth.require_owner("A", token)
+
+
+def test_delete_during_an_intro_in_flight_does_not_bring_the_person_back(monkeypatch):
+    from app import interview
+    from app.contracts import IntroResult
+    token = person("A")
+    store.people["A"] = store.people["A"].model_copy(update={"source": "live"})
+    entered, release = threading.Event(), threading.Event()
+    def slow(data, ctype):
+        entered.set()
+        release.wait(5)
+        return IntroResult(transcript="hello", style="warm")
+    monkeypatch.setattr(interview, "intro_from_media", slow)
+    monkeypatch.setattr(agents, "build_card", lambda p: AgentCard(person_id=p.id, summary="new", wants=[], offers=[], style=""))
+    out = {}
+    t = threading.Thread(target=lambda: out.setdefault("r", client.post(
+        "/profiles/A/intro", files={"media": ("a.webm", b"x" * 10, "audio/webm")}, headers={"X-Edit-Token": token})))
+    t.start()
+    assert entered.wait(5)
+    assert client.delete("/profiles/A", headers={"X-Edit-Token": token}).status_code == 204
+    release.set()
+    t.join(5)
+    assert out["r"].status_code == 404
+    assert "A" not in store.people and "A" not in store.cards

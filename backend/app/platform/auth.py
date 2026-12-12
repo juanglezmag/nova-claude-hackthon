@@ -7,6 +7,7 @@ import secrets
 
 from fastapi import HTTPException
 
+from app.platform import tombstone
 from app.platform.store import store
 
 
@@ -26,9 +27,22 @@ def has_owner(pid: str) -> bool:
     return pid in store.edit_tokens
 
 
-def is_owner(pid: str, token: str | None) -> bool:
+def _holds_token(pid: str, token: str | None) -> bool:
     saved = store.edit_tokens.get(pid)
     return bool(saved and token and secrets.compare_digest(saved, token_hash(token)))
+
+
+def is_owner(pid: str, token: str | None) -> bool:
+    """False for a deleted profile, even while its token is still being removed."""
+    return not tombstone.is_erased(pid) and _holds_token(pid, token)
+
+
+
+
+def require_owner_to_erase(pid: str, token: str | None) -> None:
+    """Like require_owner but ignores the tombstone, so a delete that failed half way can be retried with the same token."""
+    if not _holds_token(pid, token):
+        raise HTTPException(403, detail={"code": "not_owner", "message": "Edit token missing or wrong."})
 
 
 def require_owner(pid: str, token: str | None) -> None:
