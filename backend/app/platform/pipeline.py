@@ -11,7 +11,6 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.people import highlights
 from app.platform import auth, cache, company_route, events, intros, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
@@ -333,24 +332,6 @@ def _email_brief(person_id: str, results: list[MatchResult], outside: list[dict]
         return False
 
 
-def _prepare_highlights(person_id: str, results: list[MatchResult]) -> None:
-    """BEER4 (#337): after `done`, the highlights of this run's conversations with people are made in the background, so
-    the Beer tab opens with them. Only conversations the tab lists (intros.beer_results: no stands, no dealbreakers, a
-    live participant). Its own thread and never raises: the run does not wait for it."""
-    def target() -> None:
-        try:
-            listed = intros.beer_results(person_id)
-            highlights.prepare([r.conversation_id for r in results if r.conversation_id in listed])
-        except Exception:
-            logger.exception("preparing the highlights failed for %s", person_id)
-
-    try:
-        if results and not highlights.use_mock():
-            threading.Thread(target=target, daemon=True, name="highlights-run").start()
-    except Exception:
-        logger.exception("preparing the highlights failed for %s", person_id)
-
-
 def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool = True,
         cancel: threading.Event | None = None, *, run_id: str | None = None) -> list[MatchResult]:
     """Joins the parts. One deadline (RUN_TIMEOUT_S from the start) covers everything: the Nova search, the shortlist and
@@ -447,8 +428,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                     data["emailed"] = emailed
                 emit(RunEvent(type="done", data=data))
                 closed = True
-        _prepare_highlights(person_id, results)
-        return results
+            return results
 
     log(runlog.begin, person_id, k, with_nova)
     errors = 0

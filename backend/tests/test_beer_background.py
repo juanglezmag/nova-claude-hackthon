@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 from app.contracts import AgentCard, Conversation, MatchResult, Person, Verdict
 from app.main import app
 from app.people import highlights as hl
-from app.platform import auth, erase, events, pipeline, tombstone
+from app.platform import auth, erase, events, tombstone
+from app.platform import runs as runlog
 from app.platform.models import Highlight
 from app.platform.store import store
 
@@ -47,7 +48,7 @@ def idle():
     """Waits until the background queue is empty."""
     end = time.monotonic() + 5
     while time.monotonic() < end:
-        if not any(t.name.startswith("highlights") for t in threading.enumerate()):
+        if not any(t.name.startswith("highlights") or t.name.endswith("-beer") for t in threading.enumerate()):
             return
         time.sleep(0.005)
     raise AssertionError("the highlights queue did not end")
@@ -151,12 +152,12 @@ def test_a_worker_that_cannot_start_never_breaks_the_tab(model, monkeypatch):
     assert model.calls == ["c"] and "c" in store.highlights
 
 
-def test_the_mock_makes_no_background_work(model, monkeypatch):
+def test_the_mock_never_asks_the_model(model, monkeypatch):
     add("c")
     monkeypatch.setattr(hl, "use_mock", lambda: True)
     hl.prepare(["c"])
-    pipeline._prepare_highlights("A", store.results["A"])
-    assert model.calls == [] and store.highlights == {} and not hl._pending
+    assert hl.warm("A") == 1
+    assert model.calls == [] and not hl._pending and [h.text for h in store.highlights["c"]] == [h.text for h in hl.FIXED]
 
 
 # ---- the end of a run ----------------------------------------------------------------------------------------------
@@ -168,36 +169,52 @@ def test_only_listed_conversations_are_prepared(model, monkeypatch):
     add("person"), add("seeded", b="seeded"), add("stand", b="stand"), add("blocked", b="C", blocked=True)
     add("no_live", a="seeded", b="other")                     # scripts/warm.sh: nobody opens that tab
     for pid in ("A", "seeded", "stand"):
-        pipeline._prepare_highlights(pid, store.results.get(pid, []))
+        hl.warm(pid)
     idle()
     assert sorted(model.calls) == ["person", "seeded"]
+
+
+def finished(state):
+    end = time.monotonic() + 10
+    while state.running and time.monotonic() < end:
+        time.sleep(0.005)
+    assert not state.running
+    return [e.type for e in state.events]
 
 
 def test_a_run_prepares_them_after_done_without_waiting(model, monkeypatch):
     person("seeded", "dataset")
     monkeypatch.setattr(events, "stand_ids", lambda rec: [])
     model.release.clear()
-    got = []
-    results = pipeline.run("A", lambda e: got.append((e.type, list(model.calls))), k=5, with_nova=False)
-    assert got[-1] == ("done", []) and results                # the run is over while the model still hangs
-    assert model.entered.wait(5)
+    kinds = finished(runlog.RunManager().start("A", with_nova=False))
+    assert kinds[-1] == "done" and "error" not in kinds       # the run is over while the model still hangs
+    assert model.entered.wait(5) and store.highlights == {}
     model.release.set()
     idle()
-    assert sorted(model.calls) == sorted(r.conversation_id for r in results)
-    n = len(model.calls)
-    assert all(t == REAL for t in texts().values()) and len(model.calls) == n
+    made = sorted(model.calls)
+    assert made == sorted(r.conversation_id for r in store.results["A"])
+    assert all(t == REAL for t in texts().values()) and sorted(model.calls) == made
+
+
+def test_a_warm_up_and_the_tab_at_once_ask_once(model):
+    add("c")
+    model.release.clear()
+    hl.warm("A")
+    assert model.entered.wait(5)
+    texts(), hl.warm("A"), texts()
+    model.release.set()
+    idle()
+    assert model.calls == ["c"]
 
 
 def test_a_failure_there_never_reaches_the_run(model, monkeypatch):
     def boom(*a):
         raise RuntimeError("boom")
-    monkeypatch.setattr(pipeline.highlights, "prepare", boom)
-    got = []
-    results = pipeline.run("A", lambda e: got.append(e.type), k=5, with_nova=False)
+    monkeypatch.setattr(hl, "prepare", boom)
+    state = runlog.RunManager().start("A", with_nova=False)
+    kinds = finished(state)
     idle()
-    monkeypatch.setattr(pipeline.highlights, "use_mock", boom)
-    assert pipeline.run("A", lambda e: got.append(e.type), k=5, with_nova=False)
-    assert results and got.count("done") == 2 and got[-1] == "done" and "error" not in got
+    assert kinds[-1] == "done" and "error" not in kinds and state.status == "done"
 
 
 # ---- erase ---------------------------------------------------------------------------------------------------------

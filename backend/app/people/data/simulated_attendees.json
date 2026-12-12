@@ -21,7 +21,11 @@
    "derived_from": "nova",
    "seniority": "Senior",
    "sector": "Educación superior e investigación en IA",
-   "trayectoria": "De ingeniería de datos a docencia e investigación universitaria"
+   "trayectoria": "De ingeniería de datos a docencia e investigación universitaria",
+   "hobbies": [
+    "Cocina paella los domingos para doce",
+    "Hace yoga con su perro"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -50,7 +54,11 @@
    "derived_from": "nova",
    "seniority": "Senior",
    "sector": "Tecnología e innovación",
-   "trayectoria": "De investigación académica a gestión de innovación en empresa y fundación"
+   "trayectoria": "De investigación académica a gestión de innovación en empresa y fundación",
+   "hobbies": [
+    "Juega al mus en el bar del barrio",
+    "Pádel los domingos a las 9, llueva o no"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -79,7 +87,11 @@
    "derived_from": "nova",
    "seniority": "Direccion ejecutiva",
    "sector": "Tecnologia e IA empresarial",
-   "trayectoria": "De gran consultora tecnologica a fundadora de startup de IA"
+   "trayectoria": "De gran consultora tecnologica a fundadora de startup de IA",
+   "hobbies": [
+    "Cose su propia ropa",
+    "Escribe haikus en el metro"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -108,7 +120,11 @@
    "derived_from": "nova",
    "seniority": "Senior",
    "sector": "Tecnología e industria",
-   "trayectoria": "De consultoría a I+D industrial y después a docencia universitaria"
+   "trayectoria": "De consultoría a I+D industrial y después a docencia universitaria",
+   "hobbies": [
+    "Hace apnea en Cabo de Gata",
+    "Ve documentales de pulpos"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -137,7 +153,11 @@
    "derived_from": "nova",
    "seniority": "Director, senior (20+ años)",
    "sector": "Consultoría tecnológica",
-   "trayectoria": "De ingeniería técnica informática a dirección de IA en consultoría"
+   "trayectoria": "De ingeniería técnica informática a dirección de IA en consultoría",
+   "hobbies": [
+    "Toca la gaita en una banda",
+    "Colecciona vinilos de jazz"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -166,7 +186,11 @@
    "derived_from": "nova",
    "seniority": "Senior",
    "sector": "Tecnología y formación",
-   "trayectoria": "de consultoría de datos a formación en IA"
+   "trayectoria": "de consultoría de datos a formación en IA",
+   "hobbies": [
+    "Monta puzzles de 3.000 piezas",
+    "Tiene una gata llamada Kubernetes"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -194,7 +218,11 @@
    "derived_from": "nova",
    "seniority": "Junior",
    "sector": "Espacio y satelites",
-   "trayectoria": "De analisis de datos a ingenieria de ML en nuevo espacio"
+   "trayectoria": "De analisis de datos a ingenieria de ML en nuevo espacio",
+   "hobbies": [
+    "Ha recorrido el Camino de Santiago dos veces",
+    "Hace cerámica en un taller del barrio"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -223,7 +251,11 @@
    "derived_from": "nova",
    "seniority": "senior",
    "sector": "salud y farmacéutico",
-   "trayectoria": "de desarrollo backend a ML en sector sanitario"
+   "trayectoria": "de desarrollo backend a ML en sector sanitario",
+   "hobbies": [
+    "Hace escape rooms, lleva 52",
+    "Juega al mus en el bar del barrio"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -252,7 +284,11 @@
    "derived_from": "nova",
    "seniority": "Mid-level",
    "sector": "Salud y biotecnologia",
-   "trayectoria": "De investigacion academica a industria"
+   "trayectoria": "De investigacion academica a industria",
+   "hobbies": [
+    "Cocina ramen desde cero, caldo de 12 horas",
+    "Patina sobre ruedas por Madrid Río"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",
@@ -281,7 +317,11 @@
    "derived_from": "nova",
    "seniority": "Senior",
    "sector": "Logística y cadena de suministro",
-   "trayectoria": "de consultoría de datos a scale-up de logística"
+   "trayectoria": "de consultoría de datos a scale-up de logística",
+   "hobbies": [
+    "Hace escape rooms, lleva 52",
+    "Escalada en el rocódromo los martes"
+   ]
   },
   "intro_transcript": "",
   "intro_style": "",

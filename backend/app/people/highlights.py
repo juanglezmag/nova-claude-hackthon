@@ -3,9 +3,10 @@
     highlights(conversation, card_a, card_b, client=None) -> list[Highlight]    makes them now (waits for the model)
     ready(conversation, card_a, card_b) -> list[Highlight]                      for the tab: never waits for the model
     prepare(cids) -> None                                                       makes them in the background
+    warm(person_id) -> int                                                      the same, for a person whose run ended
 
-One Claude Haiku call per conversation, JSON out, saved in the store by conversation id and never asked twice. BEER4: the
-pipeline calls `prepare` when a run ends, so the tab finds them made. With MOCK_LLM=1 or no ANTHROPIC_API_KEY it
+One Claude Haiku call per conversation, JSON out, saved in the store by conversation id and never asked twice. BEER4: a
+run that ends calls `warm`, so the tab finds them made. With MOCK_LLM=1 or no ANTHROPIC_API_KEY it
 returns fixed highlights, with no network.
 English, like the app. Rows saved before that (Spanish, no `lang`) still show, and are made again once when the tab opens.
 
@@ -176,6 +177,26 @@ def _make(cid: str) -> None:
     if c is None or tombstone.is_erased(c.a_id) or tombstone.is_erased(c.b_id):
         return                                  # deleted while it waited in the queue: no call
     highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id))
+
+
+def warm(person_id: str) -> int:
+    """Make the highlights of this person's beer conversations before anyone opens the tab (platform/runs.py calls it
+    when a run ends). They go through the same queue as `ready`, so no conversation is asked twice. Never raises;
+    returns how many conversations it found to make."""
+    from app.platform import intros
+
+    try:
+        convs = [c for cid in intros.beer_results(person_id)
+                 if (c := store.conversations.get(cid)) is not None and _saved(cid) is None]
+        if use_mock():
+            for c in convs:
+                highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id))
+        else:
+            prepare([c.id for c in convs])
+        return len(convs)
+    except Exception:
+        log.warning("highlights warm-up of %s failed", person_id, exc_info=True)
+        return 0
 
 
 def _fixed(cards: list[AgentCard]) -> list[Highlight]:
