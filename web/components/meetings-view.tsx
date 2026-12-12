@@ -7,6 +7,10 @@ import { buildIcs, clashes as findClashes, dayLabel, isoToMadridWall, madridWall
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { RouteNote } from "@/components/meeting-booked";
+import { AgentFace } from "@/components/company-agent";
+import { StandPlace } from "@/components/stand-place";
+import { standLogo } from "@/lib/partners";
+import { standNumber } from "@/lib/stands";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 type Scheduled = Intro & { meeting: NonNullable<Intro["meeting"]> };
@@ -31,7 +35,9 @@ export function MeetingsView({ pid }: { pid: string }) {
   const scheduled = accepted
     .filter((i): i is Scheduled => !!i.meeting && i.meeting.status !== "cancelled")
     .sort((a, b) => new Date(a.meeting.at).getTime() - new Date(b.meeting.at).getTime());
-  const unscheduled = accepted.filter((i) => !i.meeting || i.meeting.status === "cancelled");
+  // Cancelling is final (#309): a cancelled meeting is shown as cancelled, never sent back to "Set a time".
+  const unscheduled = accepted.filter((i) => !i.meeting);
+  const cancelled = accepted.filter((i): i is Scheduled => i.meeting?.status === "cancelled");
   const clashes = findClashes(scheduled.map((i) => ({ id: i.id, at: i.meeting.at })));
   const days = new Map<string, Scheduled[]>();
   for (const i of scheduled) days.set(dayLabel(i.meeting.at), [...(days.get(dayLabel(i.meeting.at)) ?? []), i]);
@@ -78,10 +84,25 @@ export function MeetingsView({ pid }: { pid: string }) {
                     {i.headline && <p className="truncate text-sm text-neutral-500">{i.headline}</p>}
                   </div>
                 </div>
-                {i.meeting?.status === "cancelled" && (
-                  <p className="text-[15px] text-neutral-600">The meeting at {timeLabel(i.meeting.at)} was cancelled. Propose another time.</p>
-                )}
                 <ProposeForm id={i.id} meeting={i.meeting} propose={(at, place) => proposeMeeting(i.id, pid, at, place)} onDone={refresh} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {cancelled.length > 0 && (
+        <section className="space-y-2" aria-label="Cancelled">
+          <SectionTitle aside={cancelled.length}>Cancelled</SectionTitle>
+          <ul className="divide-y divide-line">
+            {cancelled.map((i) => (
+              <li key={i.id} className="flex min-w-0 items-start gap-4 py-4 text-neutral-500">
+                <p className="w-14 shrink-0 font-display text-xl font-bold tabular-nums leading-tight line-through">{timeLabel(i.meeting.at)}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium leading-tight">{i.other_name}</p>
+                  <p className="break-words text-[15px]">{i.meeting.place}</p>
+                </div>
+                <Chip tone="muted">Cancelled</Chip>
               </li>
             ))}
           </ul>
@@ -130,8 +151,14 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
       <div className="flex min-w-0 items-start gap-4">
         <p className="w-14 shrink-0 font-display text-xl font-bold tabular-nums leading-tight">{timeLabel(m.at)}</p>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium leading-tight">{i.other_name}</p>
-          <p className="break-words text-[15px] text-neutral-600">{m.place}</p>
+          <p className="flex min-w-0 items-center gap-2 font-medium leading-tight">
+            {/* a company: its logo by the agent's name (a routed one shows it in the route note below) */}
+            {standNumber(m.place) !== null && !i.routed_from && <AgentFace name={i.other_name} logo={standLogo({ name: i.other_name, is_stand: true })} small />}
+            <span className="truncate">{i.other_name}</span>
+          </p>
+          <p className="text-[15px] text-neutral-600">
+            <StandPlace place={m.place} />
+          </p>
           {bareQuestion(i.first_question) && <p className="mt-1 break-words text-[15px]">{askLabel(i.other_name)}: “{bareQuestion(i.first_question)}”</p>}
         </div>
         <Chip tone={m.status === "confirmed" ? "good" : "muted"}>
@@ -160,7 +187,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
           aria-expanded={editing}
           className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
         >
-          {editing ? "Cancel" : mustConfirm ? "Suggest another time" : "Change"}
+          {editing ? "Keep this time" : mustConfirm ? "Suggest another time" : "Change"}
         </button>
         {m.status === "confirmed" && (
           <button

@@ -17,6 +17,7 @@ Company route (#214): with a company's hiring agent, the meeting is booked with 
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -206,6 +207,8 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str 
         raise IntroError("bad_time", "Pick a time from now to 60 days ahead.", 422)
     with _lock:
         intro = _accepted_for(intro_id, by)
+        if intro.meeting is not None and intro.meeting.status == "cancelled":    # cancelling is final (#309, captain)
+            raise IntroError("cancelled", "This meeting was cancelled.", 409)
         other = intro.to_id if by == intro.from_id else intro.from_id
         auto = _says_yes_alone(other, by)
         meeting = Meeting(at=at.astimezone(timezone.utc), place=place, proposed_by=by,
@@ -241,8 +244,8 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None, name: st
 
 
 def cancel_meeting(intro_id: str, by: str) -> Intro:
-    """C10: either side says it cannot make it. The meeting is cancelled (its slot is free again); the intro stays, so
-    either side may propose another time. Cancelling twice is fine."""
+    """C10: either side says it cannot make it. The meeting is cancelled and its slot is free again. Cancelling is final:
+    nobody proposes another time on it and no booking reopens it (#309, captain). Cancelling twice is fine."""
     with _lock:
         intro = _accepted_for(intro_id, by)
         m = intro.meeting
@@ -296,19 +299,33 @@ def _grid_near(at: datetime, within: timedelta) -> list[datetime]:
 
 
 def stand_place(pid: str) -> str | None:
-    """"Stand N" for a company's agent: N is its company's place in the organiser's order, the number the fair page and
-    its floor plan show. None for anyone who is not a stand, or when the event cannot be read."""
+    """"Stand N · Company" for a company's agent: N is its company's place in the organiser's order, the number the fair
+    page and its floor plan show. Every agent of a company meets at the same stand. None for anyone who is not a stand,
+    or when the event cannot be read."""
     try:
+        from app.people.meeting import PLACE_MAX
         from app.platform import company_route
         rec = events.get(events.event_of(pid))
         ids = list(events.stand_ids(rec))
         if pid not in ids:
             return None
         keys = [c.key for c in company_route.companies(rec, ids)]
-        return f"Stand {keys.index(company_route.company_of(rec, pid)) + 1}"
+        place = f"Stand {keys.index(company_route.company_of(rec, pid)) + 1}"
+        p = store.people.get(pid)
+        company = company_route.company_name(rec, pid) or ((p.display_name if p else "") or "").split("·")[0].strip()
+        return " ".join(f"{place} · {company}".split())[:PLACE_MAX] if company else place
     except Exception:
         logging.getLogger(__name__).warning("no stand number for %s", pid, exc_info=True)
         return None
+
+
+_STAND_NO = re.compile(r"^Stand (\d+)(?!\d)")
+
+
+def _stand_no(place: str) -> str | None:
+    """"Stand 2" for "Stand 2 · Karumi" or a meeting booked as plain "Stand 2" before the company was in the place."""
+    m = _STAND_NO.match(" ".join((place or "").split()))
+    return m.group(0) if m else None
 
 
 def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
@@ -324,7 +341,9 @@ def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
     taken: list[tuple[str, datetime]] = []
     pair = {intro.from_id, intro.to_id}
     for i in live_:
-        taken.extend((i.meeting.place, at) for at in _grid_near(i.meeting.at, BOOK_SLOT))
+        # one meeting per stand and slot: the stand is the table, whatever its label said when it was booked
+        place = stand if stand and _stand_no(i.meeting.place) == _stand_no(stand) else i.meeting.place
+        taken.extend((place, at) for at in _grid_near(i.meeting.at, BOOK_SLOT))
         if pair & {i.from_id, i.to_id}:
             taken.extend((p, at) for at in _grid_near(i.meeting.at, BOOK_SLOT * BOOK_GAP_SLOTS) for p in spots)
     try:
@@ -503,10 +522,6 @@ def book_stand(stand_id: str, by: str) -> Intro:
                 raise IntroError("cap_reached", "This company has too many meetings to confirm. Try again later.", 409,
                                  limit=_cap(target, by))
             raise IntroError("not_found", "Stand not found.", 404)
-        if intro.meeting is not None and intro.meeting.status == "cancelled":      # the student asks again: book anew
-            intro = intro.model_copy(update={"meeting": _agents_meeting(intro, by, _now())})
-            store.intros[intro.id] = intro
-            confirmed_now = intro.meeting.status == "confirmed"
     _after_booking(by, intro, accepted_now, confirmed_now)
     return intro
 

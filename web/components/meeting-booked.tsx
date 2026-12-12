@@ -5,6 +5,7 @@ import { timeLabel } from "@/lib/meetings";
 import { standLogo } from "@/lib/partners";
 import { AgentFace } from "@/components/company-agent";
 import { TextLink } from "@/components/ui";
+import { StandPlace } from "@/components/stand-place";
 
 /** A live meeting on an intro: proposed or confirmed, not cancelled. */
 export function bookedMeeting(i: Intro | undefined) {
@@ -12,7 +13,8 @@ export function bookedMeeting(i: Intro | undefined) {
   return m && m.status !== "cancelled" ? m : null;
 }
 
-/** C10: the agents booked it. "Meeting booked · 18:30 · Mesa 1", then who still has to confirm, and the link. */
+/** C10: the agents booked it. "Meeting booked · 18:30 · Stand 2 · Prosper" (the stand opens the floor plan), then who
+ * still has to confirm, and the link. */
 export function MeetingBooked({ intro, pid, name }: { intro: Intro; pid: string; name: string }) {
   const m = bookedMeeting(intro);
   if (!m) return null;
@@ -26,7 +28,9 @@ export function MeetingBooked({ intro, pid, name }: { intro: Intro; pid: string;
           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-cobalt" />
           <span>Meeting booked</span>
           <span className="tabular-nums">· {timeLabel(m.at)}</span>
-          <span className="break-words">· {m.place}</span>
+          <span className="inline-flex min-w-0 items-center gap-1">
+            · <StandPlace place={m.place} />
+          </span>
         </p>
         {waiting && (
           <p className="text-[15px] text-neutral-600">
