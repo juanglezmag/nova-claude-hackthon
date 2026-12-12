@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
-from app.platform import auth, cache, erase, intros, mcp_server, parts, pipeline, tombstone
+from app.platform import auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -53,6 +53,7 @@ parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
 runlog.recover()         # close runs that were in flight when the process died
 runlog.prune_events()    # drop saved conversation text older than RUN_EVENTS_TTL_H
 cache.prune_pairs()      # and saved pairs older than PAIR_CACHE_TTL_H
+events.ensure()          # the default event and the EVENTS ones (backend/docs/events-admin-plan.md)
 
 
 def _seed_in_background() -> None:
@@ -90,10 +91,24 @@ def event():
     return DEFAULT_EVENT
 
 
+def _attendee_rows(people_: list) -> list[dict]:
+    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in people_]
+
+
 @app.get("/event/attendees")
 def attendees():
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in store.people.values()
-            if p.source != "nova"]                   # real Nova people are not at the event
+    """The default event's attendees. Real Nova people are never at an event."""
+    return _attendee_rows(events.members(DEFAULT_EVENT.id))
+
+
+@app.get("/events/{slug}")
+def event_by_slug(slug: str):
+    return events.public(events.get(slug))
+
+
+@app.get("/events/{slug}/attendees")
+def event_attendees(slug: str):
+    return _attendee_rows(events.members(slug))
 
 
 @app.get("/event/live")
@@ -135,6 +150,22 @@ def _read_upload(f: UploadFile) -> bytes:
 @app.post("/profiles")
 def create_profile(response: Response, name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
                    cv_text: str = Form(""), cv: UploadFile | None = File(None)):
+    """Join the default event."""
+    return _create_profile(response, DEFAULT_EVENT.id, name, interests, offers, cv_text, cv)
+
+
+@app.post("/events/{slug}/profiles")
+def create_event_profile(slug: str, response: Response, name: str = Form(...), interests: str = Form(""),
+                         offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None)):
+    """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups."""
+    return _create_profile(response, slug, name, interests, offers, cv_text, cv)
+
+
+def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
+                    cv: UploadFile | None) -> dict:
+    rec = events.get(slug)
+    if not rec.join_open:
+        raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     if not name.strip():
         raise HTTPException(422, "name is required")
     for k, v in (("name", name), ("interests", interests), ("offers", offers), ("cv_text", cv_text)):
@@ -158,6 +189,8 @@ def create_profile(response: Response, name: str = Form(...), interests: str = F
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not build the profile, try again")
     token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
+    if slug != DEFAULT_EVENT.id:
+        store.event_of[pid] = slug     # before the person: never briefly listed in the default event
     store.people[pid] = p
     store.cards[pid] = card_
     pipeline.warm_nova(card_)

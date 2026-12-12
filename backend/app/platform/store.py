@@ -12,7 +12,7 @@ from pydantic import TypeAdapter
 
 from app.contracts import AgentCard, Conversation, MatchResult, Person, now
 from app.platform.db import DB, db_path
-from app.platform.models import Intro
+from app.platform.models import EventRecord, Intro
 
 
 logger = logging.getLogger(__name__)
@@ -64,6 +64,8 @@ class Store:
         self.intros: MutableMapping[str, Intro] = Table(self.db, "intros", Intro)  # key: intro.id
         self.edit_tokens: MutableMapping[str, str] = Table(self.db, "edit_tokens", str)  # profile id to its owner's secret
         self.connector_tokens: MutableMapping[str, str] = Table(self.db, "connector_tokens", str)  # sha256 of a connector token to its profile id
+        self.events: MutableMapping[str, EventRecord] = Table(self.db, "events", EventRecord)  # slug to event
+        self.event_of: MutableMapping[str, str] = Table(self.db, "event_of", str)  # live profile id to the slug it joined
 
 
 store = Store()
