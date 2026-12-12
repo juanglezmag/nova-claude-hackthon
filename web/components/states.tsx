@@ -40,7 +40,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
 export function Empty({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-dashed border-ink/20 px-5 py-10 text-center">
-      {title && <p className="font-display text-lg font-bold">{title}</p>}
+      {title && <p className="font-display text-lg font-semibold">{title}</p>}
       <div className="mt-1 text-[15px] text-neutral-600">{children}</div>
     </div>
   );
@@ -50,7 +50,7 @@ type Tone = "neutral" | "good" | "busy" | "muted";
 
 const tones: Record<Tone, string> = {
   neutral: "border border-ink/15 text-ink",
-  good: "bg-mint text-ink",
+  good: "bg-cobalt text-white",
   busy: "border border-ink/15 text-ink",
   muted: "bg-neutral-100 text-neutral-600",
 };

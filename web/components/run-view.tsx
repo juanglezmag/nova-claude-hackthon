@@ -137,9 +137,9 @@ const SEGMENT: Record<Stage, string> = {
   waiting: "bg-neutral-100",
   talking: "bg-neutral-300 animate-pulse",
   judging: "bg-neutral-300 animate-pulse",
-  match: "bg-mint ring-1 ring-inset ring-ink",
+  match: "bg-cobalt",
   nomatch: "bg-ink",
-  failed: "bg-red-300",
+  failed: "bg-red-400",
 };
 
 export function RunView({ pid }: { pid: string }) {
@@ -283,7 +283,7 @@ export function RunView({ pid }: { pid: string }) {
         )}
       </div>
 
-      {/* One segment per conversation: grey while it runs, mint for a match, black for no match. */}
+      {/* One segment per conversation: grey while it runs, cobalt for a match, ink for no match. */}
       <div aria-hidden className="flex h-2.5 gap-1">
         {total === 0 ? (
           <span className="flex-1 animate-pulse rounded-full bg-neutral-100" />
@@ -377,7 +377,7 @@ function ConversationCard({
   return (
     <section
       aria-label={`Conversation with ${name}`}
-      className={`rise flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-ink" : "border-ink/15"}`}
+      className={`rise flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-cobalt" : "border-ink/15"}`}
     >
       <header className="flex items-center gap-3 px-4 pb-3 pt-4">
         <Avatar name={name} lit={st === "match"} />
@@ -439,7 +439,7 @@ function ConversationCard({
 
       {t.result && (
         <footer
-          className={`flex items-start gap-3 px-4 py-3 text-[15px] ${t.result.is_match ? "bg-mint" : "bg-neutral-50"}`}
+          className={`flex items-start gap-3 px-4 py-3 text-[15px] ${t.result.is_match ? "bg-wash" : "bg-neutral-50"}`}
         >
           <p className="min-w-0 flex-1 leading-snug">
             <span className="font-medium">

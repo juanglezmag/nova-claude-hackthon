@@ -62,7 +62,7 @@ export function CardReview({ pid, iid, card, onSaved }: { pid: string; iid: stri
         <p>This is what your agent understood. Remove anything that is wrong, or make an item more private. Nothing is saved until you confirm.</p>
       </PageTitle>
 
-      {card.headline && <p className="font-display text-xl font-bold leading-snug">{card.headline}</p>}
+      {card.headline && <p className="font-display text-xl font-semibold leading-snug">{card.headline}</p>}
 
       {rows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-ink/20 px-5 py-8 text-center text-neutral-600">The interview did not produce any items. Confirming will change nothing.</p>
@@ -180,7 +180,7 @@ function Items({ items, empty }: { items: SharedItem[]; empty: string }) {
 
 function AgentCardView({ card }: { card: AgentCard }) {
   return (
-    <article className="space-y-4 rounded-2xl border border-ink px-5 py-6">
+    <article className="space-y-4 rounded-2xl border border-line px-5 py-6">
       {card.summary && <p className="leading-relaxed">{card.summary}</p>}
       <Tags title="Looking for" items={card.wants} />
       <Tags title="Offers" items={card.offers} />

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { FairIntro } from "@/components/fair-intro";
 
-export const metadata = { title: "Job fair · Agent networking" };
+export const metadata = { title: "Job fair · Beforehand" };
 
 async function Loader({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

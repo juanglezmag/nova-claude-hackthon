@@ -29,10 +29,10 @@ function byCompany(stands: Attendee[]): [string, Attendee[]][] {
 /** The companies with a stand at this event, as monogram tiles. People are counted, never listed. */
 export function FairCompanies({ stands, people }: { stands: Attendee[]; people: number }) {
   return (
-    <section className="mx-[calc(50%-50vw)] border-t border-ink/10 pb-14 pt-10" aria-labelledby="companies-title">
+    <section className="mx-[calc(50%-50vw)] border-t border-line pb-14 pt-10" aria-labelledby="companies-title">
       <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="companies-title" className="font-display text-xl font-bold">
+        <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">
           Companies at this fair
         </h2>
         <p className="text-[15px] text-neutral-500 tabular-nums">
@@ -44,16 +44,16 @@ export function FairCompanies({ stands, people }: { stands: Attendee[]; people: 
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {byCompany(stands).map(([company, team], i) => (
-            <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-ink/15 bg-white p-5">
+            <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
               <div className="flex min-w-0 items-center gap-4">
                 <span
                   aria-hidden
-                  className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-ink font-display text-lg font-bold text-white"
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-ink font-display text-base font-semibold text-white"
                 >
                   {initials(company)}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-display text-lg font-bold leading-tight">{company}</p>
+                  <p className="truncate font-display text-lg font-semibold leading-tight tracking-tight">{company}</p>
                   <p className="mt-0.5 text-sm text-neutral-500 tabular-nums">Stand {i + 1}</p>
                 </div>
               </div>
@@ -68,9 +68,9 @@ export function FairCompanies({ stands, people }: { stands: Attendee[]; people: 
                   </li>
                 ))}
               </ul>
-              <p className="inline-flex items-center gap-2 text-sm font-medium">
-                <span aria-hidden className="h-2 w-2 rounded-full bg-ink" />
-                {team.length === 1 ? "Their agent is ready to talk to yours" : `${team.length} agents ready to talk to yours`}
+              <p className="inline-flex items-center gap-2 text-sm text-neutral-600">
+                <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
+                {team.length === 1 ? "1 agent ready to talk to yours" : `${team.length} agents ready to talk to yours`}
               </p>
             </li>
           ))}
