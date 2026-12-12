@@ -14,9 +14,9 @@ from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
-from app.platform import auth, cache, intros, parts, pipeline
+from app.platform import auth, cache, erase, intros, parts, pipeline, tombstone
 from app.platform import runs as runlog
-from app.platform.runs import RunBusy, runs
+from app.platform.runs import ProfileGone, RunBusy, runs
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
@@ -100,9 +100,13 @@ def _read_upload(f: UploadFile) -> bytes:
 
 @app.post("/profiles")
 def create_profile(name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
-                   cv_text: str = Form(""), cv: UploadFile | None = File(None)):
+                   cv_text: str = Form(""), cv: UploadFile | None = File(None), email: str = Form("")):
     if not name.strip():
         raise HTTPException(422, "name is required")
+    try:
+        email = people.clean_email(email)            # D9: private, only for the brief; never returned or logged
+    except ValueError:
+        raise HTTPException(422, "email is not valid")
     for k, v in (("name", name), ("interests", interests), ("offers", offers), ("cv_text", cv_text)):
         if len(v) > LIMITS[k]:
             raise HTTPException(422, f"{k} too long (max {LIMITS[k]} characters)")
@@ -118,6 +122,7 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     pid = "L" + uuid.uuid4().hex[:8]
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
     p = people.person_from_upload(pid, name.strip(), text, split(interests), split(offers))
+    p = p.model_copy(update={"email": email}) if email else p
     try:
         card_ = agents.build_card(p)
     except Exception:
@@ -128,6 +133,18 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
     return {"profile_id": pid, "edit_token": token, "card": card_}
+
+
+@app.delete("/profiles/{pid}", status_code=204)
+def delete_profile(pid: str, x_edit_token: str | None = Header(None)):
+    """Delete my profile: only its owner. Everything stored about it goes (see app.platform.erase)."""
+    auth.require_owner_to_erase(pid, x_edit_token)     # not is_owner: a retry after a half-finished delete still works
+    try:
+        erase.erase_profile(pid)
+    except Exception:
+        logger.exception("delete %s failed; the token is kept so the owner can retry", pid)
+        raise HTTPException(500, "could not delete everything, try again")
+    return Response(status_code=204)
 
 
 @app.post("/profiles/{pid}/intro")
@@ -150,8 +167,11 @@ def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None 
     except Exception:
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not update the profile, try again")
-    store.people[pid] = p
-    store.cards[pid] = card_
+    def write() -> None:
+        store.people[pid] = p
+        store.cards[pid] = card_
+    if not tombstone.write_unless_erased([pid], write):       # deleted while the recording was being read
+        raise HTTPException(404)
     pipeline.warm_nova(card_)
     return {"intro": r, "card": card_}
 
@@ -212,6 +232,8 @@ def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | N
         return _stream(runs.attach_or_start(pid), None, None)
     except RunBusy:
         raise HTTPException(429, "busy, try again")
+    except ProfileGone:
+        raise HTTPException(404)
 
 
 @app.post("/profiles/{pid}/runs")
@@ -222,6 +244,8 @@ def start_run(pid: str, with_nova: bool = Query(True)):
         state = runs.start(pid, with_nova=with_nova)
     except RunBusy:
         raise HTTPException(429, "busy, try again")
+    except ProfileGone:
+        raise HTTPException(404)
     return {"run_id": state.id, "status": "running" if state.running else state.status,
             "stream": f"/runs/{state.id}/stream"}
 

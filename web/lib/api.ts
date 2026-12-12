@@ -40,6 +40,7 @@ export interface CreateProfileInput {
   offers: string[];
   cvText?: string;
   cvFile?: File | null;
+  email?: string;
 }
 
 export interface CreatedProfile {
@@ -212,6 +213,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const msg = code && detail ? detail : res.status === 404 ? "Not found." : detail || `Request failed (${res.status}).`;
     throw new ApiError(msg, res.status, code);
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -238,6 +240,7 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   form.append("name", input.name);
   form.append("interests", input.interests.join(", "));
   form.append("offers", input.offers.join(", "));
+  if (input.email) form.append("email", input.email);
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
   const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>("/profiles", {
@@ -260,6 +263,11 @@ export async function addIntro(profileId: string, media: Blob, filename: string)
 /** The agent card of a profile. A 404 means the server does not know this profile (for example after a restart). */
 export function getCard(profileId: string): Promise<AgentCard> {
   return request<AgentCard>(`/profiles/${encodeURIComponent(profileId)}/card`, asOwner(profileId));
+}
+
+/** Deletes the profile and everything stored about it. Owner only: sends this device's edit token. */
+export function deleteProfile(profileId: string): Promise<void> {
+  return request<void>(`/profiles/${encodeURIComponent(profileId)}`, asOwner(profileId, { method: "DELETE" }));
 }
 
 export function getMatches(profileId: string): Promise<MatchResult[]> {
@@ -425,6 +433,8 @@ export function streamRun(runId: string, after: number, handlers: RunHandlers): 
     const d = parse(e);
     if (d) handlers.onEvent({ type: "result", with: String(d.with ?? d.b_id), result: d as unknown as MatchResult });
   });
+  // A delete emptied an event in place. It still counts towards `after` (onReceived), and nothing else happens.
+  es.addEventListener("redacted", () => handlers.onReceived?.());
   es.addEventListener("done", (e) => {
     const d = parse(e) ?? {};
     close();

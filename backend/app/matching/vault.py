@@ -29,6 +29,13 @@ _entries: "dict[str, VaultEntry]" = {}
 _ready = False
 
 
+class RevealedItem(BaseModel):
+    """What a person chose to reveal, frozen at reveal time: a later interview may reuse the id with new text."""
+    id: str
+    category: str
+    text: str
+
+
 class VaultEntry(BaseModel):
     person_id: str
     secrets: list[CardItem] = []
@@ -38,7 +45,8 @@ class VaultEntry(BaseModel):
     do_not_tell: list[str] = []
     do_not_tell_markers: list[str] = []  # markers of exclusion items ("acme"), matched on word boundaries
     is_recruiter: bool = False
-    revealed: dict[str, list[str]] = {}  # intro id -> revealed item ids
+    revealed: dict[str, list[str]] = {}  # intro id -> revealed item ids whose current text is still what was revealed
+    revealed_items: dict[str, list[RevealedItem]] = {}  # intro id -> the revealed items as they read at reveal time
 
 
 # ---- snapshot: one JSON object, one section per writer ----
@@ -244,11 +252,42 @@ def put_card(card: InterviewCard, public_text: str, employer_ids: list[str] | No
             do_not_tell=[i.text for i in exclusions],
             do_not_tell_markers=list(dict.fromkeys(m for i in exclusions for m in i.markers if m.strip())),
             is_recruiter=card.person_id in RECRUITERS,
-            revealed={k: list(v) for k, v in old.revealed.items()} if old else {},
+            **_carry_reveals(old, secret_items(card) + carried),
         )
         _entries[card.person_id] = entry
         save()
         return entry.model_copy(deep=True)
+
+
+def _snapshot(item: CardItem) -> RevealedItem:
+    return RevealedItem(id=item.id, category=item.category, text=item.text)
+
+
+def _carry_reveals(old: VaultEntry | None, secrets: list[CardItem]) -> dict:
+    """Keep every reveal snapshot. An id stays in `revealed` only while its current secret still reads as revealed,
+    so a reader that looks ids up in `secrets` never shows text the person did not choose."""
+    if old is None:
+        return {"revealed": {}, "revealed_items": {}}
+    old_own = {s.id: s for s in old.secrets}
+    now = {s.id: s.text for s in secrets}
+    items: dict[str, list[RevealedItem]] = {}
+    for intro_id, ids in old.revealed.items():  # entries saved before snapshots existed: freeze them from the old text
+        have = {r.id for r in old.revealed_items.get(intro_id, [])}
+        items[intro_id] = [r.model_copy() for r in old.revealed_items.get(intro_id, [])]
+        items[intro_id] += [_snapshot(old_own[k]) for k in ids if k not in have and k in old_own]
+    for intro_id, snaps in old.revealed_items.items():
+        items.setdefault(intro_id, [r.model_copy() for r in snaps])
+    text_at_reveal = {(i, r.id): r.text for i, snaps in items.items() for r in snaps}
+    revealed = {i: [k for k in ids if now.get(k) == text_at_reveal.get((i, k))] for i, ids in old.revealed.items()}
+    return {"revealed": revealed, "revealed_items": items}
+
+
+def revealed_items(person_id: str, intro_id: str) -> list[dict]:
+    """The items `person_id` revealed for this intro, with the text they had when revealed (never today's text)."""
+    entry = get(person_id)
+    if entry is None:
+        return []
+    return [r.model_dump() for r in entry.revealed_items.get(intro_id, [])]
 
 
 def reveal_options(person_id: str) -> list[CardItem]:
@@ -268,6 +307,7 @@ def record_reveal(person_id: str, intro_id: str, item_ids: list[str]) -> list[Ca
         if unknown:
             raise ValueError("item ids are not this person's secrets")
         entry.revealed[intro_id] = list(item_ids)
+        entry.revealed_items[intro_id] = [_snapshot(own[i]) for i in item_ids]
         save()
         return [own[i] for i in item_ids]
 

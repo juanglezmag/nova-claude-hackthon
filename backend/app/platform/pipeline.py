@@ -11,7 +11,7 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import cache, settings, usage
+from app.platform import cache, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
 
@@ -244,6 +244,23 @@ def _nova_outside(query: str) -> list[dict]:
     return items
 
 
+EMAIL_WAIT_S = 10
+
+
+def _email_brief(person_id: str, results: list[MatchResult], outside: list[dict]) -> bool | None:
+    """D9 (#55): Part 1 emails the brief to a live attendee who left an address: whether it went out, or None when there
+    is nobody to email. Waits EMAIL_WAIT_S at most; never raises."""
+    p = store.people.get(person_id)
+    if p is None or p.source != "live" or not p.email:
+        return None
+    try:
+        brief = people.build_brief(person_id, results, store.people, outside)
+        return bool(_call_part(people.send_brief, EMAIL_WAIT_S, p, brief)[0])
+    except Exception as e:
+        logger.warning("brief email failed for %s: %s", person_id, type(e).__name__)
+        return False
+
+
 def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool = True,
         cancel: threading.Event | None = None, *, run_id: str | None = None) -> list[MatchResult]:
     """Joins the parts. One deadline (RUN_TIMEOUT_S from the start) covers everything: the Nova search, the shortlist and
@@ -258,6 +275,7 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     got: dict[str, MatchResult] = {}
     stage_of: dict[str, str] = {}                # candidate id to the stage it is in, for the timeout error
     closed = False
+    outside: list[dict] = []                    # real Nova people: never an agent, a card or a conversation
 
     def remaining() -> float:
         return max(0.0, deadline - time.monotonic())
@@ -311,15 +329,24 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         with lock:
             results = sorted(got.values(), key=lambda r: (r.is_match, r.score), reverse=True)
             errors = errors_base + sum(1 for v in outcome.values() if v == "error")
-            if results or not errors:
-                store.results[person_id] = results
-            else:    # only errors: keep the last good results. Old results beat an empty demo screen; the stream
-                     # still says matches 0, and /matches returns the earlier list.
-                store.results.setdefault(person_id, [])
+
+            def save() -> None:
+                nonlocal results
+                results = [r for r in results if not (tombstone.is_erased(r.a_id) or tombstone.is_erased(r.b_id))]
+                if results or not errors:
+                    store.results[person_id] = results
+                else:    # only errors: keep the last good results. Old results beat an empty demo screen; the stream
+                         # still says matches 0, and /matches returns the earlier list.
+                    store.results.setdefault(person_id, [])
+
+            tombstone.write_unless_erased([person_id], save)      # a deleted profile gets no results back
             matches = sum(r.is_match for r in results)
             log(runlog.end, "done", conversations=len(results), errors=errors, matches=matches)
             if not closed:
-                emit(RunEvent(type="done", data={"matches": matches, "errors": errors}))
+                data = {"matches": matches, "errors": errors}
+                if (emailed := _email_brief(person_id, results, outside)) is not None:     # only with an address
+                    data["emailed"] = emailed
+                emit(RunEvent(type="done", data=data))
                 closed = True
             return results
 
@@ -330,7 +357,6 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     except Exception as e:
         error(None, "shortlist", e)
         return finish(1)
-    outside: list[dict] = []                    # real Nova people: never an agent, a card or a conversation
     if with_nova and " ".join(me.wants).strip():
         try:   # Nova never eats the whole budget; only a finished search is used
             outside, _ = _call_part(_nova_outside, min(part_t(), remaining() * settings.nova_share()), " ".join(me.wants))
@@ -349,6 +375,11 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     log(runlog.candidates, len(cands))
     safe_emit(RunEvent(type="shortlist", data={"candidates": [_public_candidate(c) for c in cands], "outside": outside}))
 
+    def save_conv(conv) -> bool:
+        """Store a conversation unless one of its two people was deleted meanwhile (checked atomically with the delete)."""
+        return tombstone.write_unless_erased([conv.a_id, conv.b_id, person_id],
+                                             lambda: store.conversations.__setitem__(conv.id, conv))
+
     def task(c) -> None:
         """Ends with one result or one error for the candidate, or with nothing if the run was cancelled or abandoned."""
         if cancelled() or abandoned.is_set():
@@ -358,14 +389,17 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         stale = threading.Event()                # this conversation timed out: its turns stop
         t0 = time.perf_counter()
 
+        def gone() -> bool:                      # either side was deleted while the conversation ran
+            return tombstone.is_erased(person_id) or tombstone.is_erased(cid)
+
         def stop() -> bool:
-            return cancelled() or abandoned.is_set() or stale.is_set() or cid in outcome
+            return cancelled() or abandoned.is_set() or stale.is_set() or cid in outcome or gone()
 
         try:
             other = store.cards[cid]
 
             def on_turn(t):
-                if abandoned.is_set() or stale.is_set() or cancelled():
+                if abandoned.is_set() or stale.is_set() or cancelled() or gone():
                     raise ConversationCancelled(cid)      # stop calling Claude, not only stop emitting (ask #109)
                 safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
 
@@ -388,7 +422,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                 if stop():
                     return
                 log(runlog.stage, "converse", _ms(t0), cid, model=runlog.CACHED)
-                store.conversations[conv.id] = conv
+                if not save_conv(conv):
+                    return
                 log(runlog.stage, "judge", 0, cid, model=runlog.CACHED)
             else:
                 try:
@@ -400,7 +435,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                     return
                 log(runlog.stage, "converse", _ms(t0), cid, model=conv.model or u.model,
                     input_tokens=u.input_tokens or conv.input_tokens, output_tokens=u.output_tokens or conv.output_tokens)
-                store.conversations[conv.id] = conv
+                if not save_conv(conv):
+                    return
                 stage = stage_of[cid] = "judge"
                 t0 = time.perf_counter()
                 try:
@@ -413,7 +449,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                 log(runlog.stage, "judge", _ms(t0), cid, model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
                 try:
                     if key is not None and not _is_live(me) and not _is_live(other) and not _fallback_verdict(conv, v):
-                        cache.put_pair(key, conv, v)     # only a conversation that finished and was judged in time
+                        tombstone.write_unless_erased(   # only a conversation that finished and was judged in time,
+                            [person_id, cid], lambda: cache.put_pair(key, conv, v))     # and of two people still here
                 except Exception:
                     logger.exception("pair cache write failed (run=%s)", run_id)
             safe_emit(RunEvent(type="verdict", data={**_public_verdict(v), "with": cid}))

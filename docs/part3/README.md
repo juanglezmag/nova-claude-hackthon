@@ -15,11 +15,11 @@ Built overnight by agents from `docs/superpowers/plans/2026-12-11-part3-mediator
 | 1-3 (A3) | Claude helper, tiered card, vault, leak filter | #79 | merged |
 | 4 (A4) | shortlist with hard exclusions and heuristic fallback | #86 | merged |
 | 5 (A3) | two-call mediator judge (secrets in, numbers out), debrief to the scorer only | #89 | merged |
-| 8 (A7) | `decide` on outcome, four-method eval, final-review fixes for matching | #101 | open, base `main` |
-| 6 (C4) | text interview API and card writer | #90 | open, base `main` |
-| 7 (C4) | live voice interview, LiveKit + Gemini Live worker, final-review fixes for the interview | #99 | open, base `c4-voice-intro` |
+| 8 (A7) | `decide` on outcome, four-method eval, final-review fixes for matching | #101 | merged |
+| 6 (C4) | text interview API and card writer | #90 | open, base `main`: review #115 asked for the hashed edit token (`app.platform.auth.is_owner`, fixed in 70b263a); waiting for re-review and merge |
+| 7 (C4) | live voice interview, LiveKit + Gemini Live worker, final-review fixes for the interview | #99 | open, stacked on #90 (base `c4-voice-intro`): merges after #90; voice never run against a real LiveKit room |
 
-Still to merge: #101 and #90 (base `main`), then #99 (stacked on #90; GitHub retargets it to `main` once #90 merges). Both chains already contain `origin/main` and pass on top of it. A trial merge of `main` plus both chains: 501 passed, ruff clean. The only conflict is this file, `docs/part3/README.md`, which both chains edit: keep both sides.
+Still to merge: #90 (base `main`), then #99 (stacked on #90; GitHub retargets it to `main` once #90 merges). #106 (Part 4: mounts the router, `/confirm` writes the card into the profile) goes after #90.
 
 **Decisions taken overnight that you should check**
 
@@ -85,6 +85,14 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: `livekit` is not installed, so it will be imported lazily inside functions and tests will inject fakes. Why: Dockerfile and requirements belong to Part 4.
 - 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
 - 2026-12-12: the people seed (Part 1) does not exist on `main` (`people/__init__.py` has 3 stub fixtures), so the vault's default seed ids are the demo cluster plus `R023`, a fallback. Revisit when Part 1 lands a seed list. Why: the brief says "every id in the people seed" and there is none to read.
+- 2026-12-12: the interview router refuses `simulated` and `nova` people with 422 and falls back to scripted questions when Haiku fails. Why: they never get a vault entry, and text mode must never break.
+- 2026-12-12: `confirm` always re-validates the owner's edited card against the stored user turns, so an owner cannot demote a sensitive item to `public`. Why: tier forcing lives in code, not in the UI.
+- 2026-12-12: the router code lives in `interview/routes.py`, not the plan's `router.py`, because re-exporting `router` in the package shadowed the submodule. Task 7 adds `/voice` there.
+- 2026-12-12: interview endpoints check the owner token (403) before the source rule (422), `/finish` returns 503 when the card writer fails (an empty card would let the owner confirm and wipe the vault), turns are capped at `MAX_USER_TURNS`, and the interview is purged after `/confirm`. Why: no oracle on who is refused, no secret wipe, bounded cost and storage, no secrets left in memory or the snapshot.
+- 2026-12-12: the worker does not call `/finish`; it sends the data message `{"type": "card_ready"}` and the web client calls `/finish` with the person's edit token. Why: `/finish` is owner-only, so the worker (which only has `WORKER_TOKEN`) would be refused, and letting it in would send the card, secrets included, to a second process and pay for a second card-writer call that nobody reads. Tradeoff: the brief said the worker calls `/finish`; alternative is accepting `X-Worker-Token` on `/finish` as well, a small change if Álvaro wants it.
+- 2026-12-12: the dispatch carries `interview_id` and `language`, never the room metadata (every participant can read it). Why: the brief; also the agent name `interviewer` is a constant in `voice.py` shared with the worker.
+- 2026-12-12: `end_interview` returns "Not yet, continue with the next topic" until `can_end`; the worker flushes the turn queue, waits for the closing line to play, publishes `card_ready` and leaves. Turns go through one ordered queue so `/transcript` receives them in speaking order. Why: the card writer reads the stored turns, and out-of-order posts would scramble evidence.
+- 2026-12-12: the worker runs a hard-cap timer (`HARD_CAP_SECONDS` from the moment the person joins): with a silent person the model may never call `end_interview`, so the worker speaks the closing line, sends `card_ready` and leaves. The web client keeps its own fallback to `/finish` after `HARD_CAP_SECONDS`.
 - 2026-12-12: if the scorer fails (`LLMError`) the verdict is the conservative one (zeros, outcome `no`). If only the writer fails after a positive score, the score is kept, `reasons` and `evidence` are empty and `first_question` is the default. Why: a real score is more useful to `decide` than a zeroed pair, and empty text cannot leak.
 - 2026-12-12: when `outcome == "no"` the writer is skipped and `first_question` is empty; when the outcome is positive but there is no public topic, `reasons` is empty and the default question is used.
 - 2026-12-12: the thresholds are named constants (`MATCH_THRESHOLD`, `MIN_SIDE_VALUE`) frozen before the eval scores anything. Why: tuning a threshold on the pairs it is scored on would inflate the result.
@@ -102,20 +110,27 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 | Part 4 | ~~Fake judge must set `outcome="yes"`~~ No longer needed: since C1 `decide` treats an omitted `outcome` as "no opinion", so the fake judge works as is | #40 |
 | Part 4 | Exclude `Conversation.debrief` from `GET /conversations/{cid}`, or serve it only to its owner: it is each agent's private opinion of the other side | [#88](https://github.com/juanglezmag/nova-claude-hackthon/issues/88) |
 | Part 4 | Reveal endpoint: body `revealed_item_ids`, calls `vault.record_reveal` (its `ValueError` becomes 422), plus a way to list one's own secrets via `vault.reveal_options`; owner only | Part 4 issue |
+| Part 4 | `main.py:_revealed` reads `vault.revealed_items(person_id, intro_id)` (same `{id, category, text}` shape) instead of looking ids up in today's secrets | #102, PR "A3: store revealed text at reveal time" |
 | Part 4 | Stream only an allowlist of `Verdict` fields to the front (not the whole model), so a future private field cannot leak by default | Part 4 issue |
 | Part 1 | Build `AgentCard.ask` by copying `Person.extra["ask"]` verbatim (no LLM rewrite), and keep `p10_objetivos` goal answers such as "Cambiar de trabajo" out of the public `wants` | Part 1 issue |
 | Part 4 | Expose the owner check (`_owner`) as an importable function | Part 4 issue |
 | Part 4 | Pin `livekit-agents`, `livekit-plugins-google`, `livekit-api` in requirements | Part 4 issue |
+| Part 4 | Run the worker as a second process (`python -m app.interview.worker.main dev`) with `API_BASE_URL`, `WORKER_TOKEN`, `GOOGLE_API_KEY` and the LiveKit variables; the API needs `WORKER_TOKEN` and the LiveKit variables too | Part 4 issue |
+| Web (B3/B4) | On data message `{type: card_ready}` (topic `interview`) call `POST /interviews/{iid}/finish` with `X-Edit-Token`; fallback after `HARD_CAP_SECONDS` | Task 7 |
 | Part 2 | Agents never verbalise `private_goal` or `dealbreakers` (the leak filter only covers vault markers) | Part 2 issue |
 | Front / Part 4 | Tolerate empty `Verdict.reasons` | Part 4 issue |
 | Part 4 | Point `PART3_STATE` at the Railway volume | persistence across redeploys |
+| Part 4 (#7) | `from app.interview.routes import router; app.include_router(router)` in `main.py` (the package no longer re-exports `router`) | Task 6 |
+| Part 4 (#7) | After `/confirm`: write the returned `public` items into `Person.interests/offers`, the `ask` items into `Person.extra["ask"]`, rebuild the agent card. Do not use `/profiles/{pid}/intro` for this flow (it would put the full transcript, secrets included, into `intro_transcript`) | Task 6 |
+| Emilio (B3 #25) | Interview screen: LiveKit JS with the token from `/voice`, mic, captions, a "switch to text" button using `/turns` | Task 6/7 |
+| Emilio (B4 #26) | Card review screen: three tiers, one toggle per item, then `/confirm`; retry `/finish` on 503 | Task 6 |
 
 ## Task 1: Claude helper
 
 `backend/app/matching/claude_client.py`.
 
 - `HAIKU = "claude-haiku-5-5"`, `SONNET = "claude-sonnet-5-5"`, `LLMError`.
-- `ask(model, system, user, schema, max_tokens=8000) -> schema instance`. Calls `client.messages.parse(..., output_format=schema, output_config={"effort": "low"})`. No `temperature`, no forced `tool_choice`, no `thinking` (all 400 on Sonnet 5.5).
+- `ask(model, system, user, schema, max_tokens=8000, timeout=None) -> schema instance`. `timeout` (seconds) is passed per call to `messages.parse` and overrides the client's 20 s default; `None` keeps the default. The card writer uses 60 s, which is [SPECULATION] until measured on a real long transcript. Calls `client.messages.parse(..., output_format=schema, output_config={"effort": "low"})`. No `temperature`, no forced `tool_choice`, no `thinking` (all 400 on Sonnet 5.5).
 - The client is created lazily (`anthropic.Anthropic(timeout=20.0, max_retries=1)`) inside the `try`, so a missing key raises `LLMError`, not a crash.
 - `LLMError` is raised on any SDK error, `stop_reason` of `refusal` or `max_tokens`, or a `None` `parsed_output`.
 - `PART3_MODEL` overrides the `model` argument.
@@ -136,7 +151,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 `backend/app/matching/vault.py` and `leak.py`.
 
-- `VaultEntry` per person: secrets, ask items, `public_text`, `employer_ids`, `do_not_tell`, `do_not_tell_markers` (markers of the card's exclusion items; empty for kit-seeded entries), `is_recruiter`, `revealed` (intro id to item ids). Recruiters: `R151`, `R170`, `R198`.
+- `VaultEntry` per person: secrets, ask items, `public_text`, `employer_ids`, `do_not_tell`, `do_not_tell_markers` (markers of the card's exclusion items; empty for kit-seeded entries), `is_recruiter`, `revealed` (intro id to item ids whose current text is still what was revealed) and `revealed_items` (intro id to `{id, category, text}` frozen at reveal time). `vault.revealed_items(pid, intro_id)` reads the frozen text: if a repeated interview reuses an id with new text, the other side still sees what was chosen, and the id leaves `revealed` so an id-based reader never shows the new text. Recruiters: `R151`, `R170`, `R198`.
 - Lazy seed on first `get` in a process, from `respuestas.json` and `historial_laboral.json` via `JSON_DIR`. Default ids: demo cluster `R151 R152 R153 R170 R171 R172 R198` plus `R023`. Anyone else (`L123`, QR sign-ups, Nova, simulated) gets `None`.
 - Employer ids are `empresa_id` of rows with `actual == "Sí"` and `empresa != "Por cuenta propia"`, so self-employed gives `[]` and several current jobs give several ids.
 - Seeded secrets: `job_change` (p01 "Empleado/a y buscando cambio", or "Cambiar de trabajo" in p10 and employed, meaning p01 starts with "Empleado/a" or "Funcionario/a") and `hiring` (p23 starts with "Sí"; tier `ask` for recruiters, `secret` for the rest). `p26_empresas_objetivo` is an `ask` item, "would like contacts at: <names>", ids removed.
@@ -175,11 +190,45 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 ## Task 6: Text interview
 
-Not built yet.
+`backend/app/interview/script.py`, `writer.py`, `routes.py`, `prompts/card_writer.v1.md`, `eval/persona_interview.py`.
+
+- How to run: the router is not in `main.py` yet (Part 4 imports it from `app.interview.routes`); tests mount it on a small app. With a key and Part 4 wiring: `POST /interviews`, then `/turns` per answer, `/finish`, `/confirm`. Persona regression (key needed, run by Álvaro): `PYTHONPATH=backend python eval/persona_interview.py R153`. Its output contains secrets derived from the kit row: never commit it.
+- Script: five topics (`goal_now`, `timing`, `who_must_not_know`, `what_you_offer`, `how_to_approach`), ES and EN, plus `OPENING` (says the person reviews the card before anything is saved) and `CLOSING`. Env: `INTERVIEW_SECONDS` (default 360, hard cap +60 s; invalid values fall back to 360 with a warning), `INTERVIEW_TOPICS` (comma list, default all five; unknown names are logged and ignored). Demo profile: `INTERVIEW_SECONDS=75 INTERVIEW_TOPICS=goal_now,who_must_not_know`. `can_end` is true after one non-blank answer per required topic or at the hard cap. `script_prompt(language, mode)`: `voice` tells the model to call `end_interview`, `text` to end with the closing line.
+- API (`router`, prefix `/interviews`, NOT included in `main.py`): `POST /interviews` (start; a new one replaces the person's open one; the replaced id then answers 404 on `/turns`, `/transcript` and `/voice`, and its voice-dispatch memory is dropped), `/{id}/turns` (text mode: blank text, after strip, is 422 before anything is stored or the model is called; Haiku asks the next question, falls back to the scripted question or the closing line on `LLMError`; past `MAX_USER_TURNS = 2 * required + 6` answers it returns the closing line with `can_end` true without calling the model), `/{id}/transcript` (voice worker, header `X-Worker-Token` equal to env `WORKER_TOKEN`, 401 otherwise, also when the env is unset), `/{id}/finish` (Sonnet writes the card, code validates it; 503 on `LLMError` so the UI can retry; no answers gives 200 with no items), `/{id}/confirm` (bounded body: at most 40 items, text 500 characters, 10 markers of 80; re-validates against the stored turns, `vault.put_card`, returns only `id`, `category`, `text` of non-secret items as `{"public": [...], "ask": [...]}`). After a successful confirm the interview is deleted from memory and the snapshot, because transcripts hold secrets.
+- Owner check on start, turns, finish and confirm: header `X-Edit-Token` against `store.edit_tokens` (403). Starting for a person whose source is `simulated` or `nova` returns 422 (they never get a vault entry); the owner check runs first, so an unknown person gets 403.
+- Limits: 4000 characters per turn or transcript text (422). Interviews live in a dict keyed by `uuid4().hex`, persisted to the `interviews` section of the `PART3_STATE` snapshot after every turn and loaded lazily; a failed snapshot write is logged (exception type only) and never fails the request.
+- `confirm` `public_text`: the existing vault entry's `public_text` if any, else only the validated public items' text, never the headline (the leak filter ignores markers found in public text, so a model-written headline could switch protection off). An empty card never overwrites an existing vault entry.
+- The card writer prompt requires literal evidence quotes and `markers` on secret items (the leak filter needs them).
+- Tests: `backend/tests/part3/test_script.py`, `test_interview_api.py`, `test_persona_eval.py` (the harness with `ask` faked).
 
 ## Task 7: Voice worker
 
-Not built yet.
+What exists:
+- `POST /interviews/{iid}/voice` (owner check, `X-Edit-Token`) returns `{url, token, room}`. First call: creates room `interview-<iid>` with no metadata, dispatches the agent `interviewer` with metadata `{"interview_id", "language"}` and mints a 15-minute join token. Later calls for the same interview (in-process memory) only mint a fresh token for the same room, so a reload never starts a second agent. 404 unknown interview, 403 wrong owner, 503 `voice unavailable, use text` (package missing, env unset or LiveKit failing; the reason is only in the logs).
+- `backend/app/interview/voice.py`: the LiveKit server calls, behind `create_voice_session(iid, language, identity, dispatch=True)`. Imported lazily.
+- `backend/app/interview/worker/main.py`: the worker. Pure logic (dispatch metadata, instructions, `end_interview` decision with `can_end`, `hard_cap_due`, posting turns to `/transcript` with `X-Worker-Token`, one retry on 5xx or transport errors, 401/404 fatal) is plain Python; the LiveKit glue is `run_session` and `main`. It refuses to start without `WORKER_TOKEN`.
+- Flow: wait for the person to join, bind the session to that participant, greet, post every committed turn in order, on `end_interview` (or the hard cap at `HARD_CAP_SECONDS` from session start, with the closing line spoken) flush, send the data message `{"type": "card_ready"}` (topic `interview`) once, and leave. If `/transcript` answers 401 or 404 the worker says something went wrong, asks the person to switch to text, and leaves without `card_ready`. If the interviewed participant disconnects, the worker leaves without a closing line and without `card_ready` (the event name `participant_disconnected` is [UNVERIFIED]; the decision is the pure `should_leave_on_disconnect`). The whole wind-down is capped at 15 s.
+- The greeting is a paraphrase of `OPENING`, not verbatim (a realtime model has no separate text to speech). It also says the interviewer is an AI assistant (AI Act art. 50 transparency; validate with a human expert).
+- `can_end` counts committed speech segments in voice, so "enough segments" is a proxy, not "all topics covered". The hard cap and the prompt cover the rest.
+- Prompt: `worker/prompts/voice.v1.md` holds only the voice-specific rules. `build_instructions(language)` is `script_prompt(language, "voice")` plus that file (its leading header comment stripped); instructions are set on the Agent only.
+- Env: the API and the worker need the same `WORKER_TOKEN`; the worker also takes `API_BASE_URL`, `GOOGLE_API_KEY`, the LiveKit variables, optional `GEMINI_VOICE` and `GEMINI_MODEL`.
+- Tests: `backend/tests/part3/test_voice_token.py` (fake `livekit` modules in `sys.modules`) and `test_voice_worker.py` (httpx mocked). No network, no LiveKit. The glue itself is not tested.
+
+Run (needs keys and the three packages, see Pending): `python -m app.interview.worker.main dev`.
+
+[UNVERIFIED: check against installed versions] Names written from memory, never run. All are in `voice.py` (`_create`) and `worker/main.py` (`run_session`, `main`, constants at the top):
+
+| Item | Assessment |
+|---|---|
+| `from livekit import api`; `LiveKitAPI(url, key, secret)`, `.room.create_room`, `.agent_dispatch.create_dispatch`, `.aclose()` | Plausible for livekit-api 1.x. `LiveKitAPI` may need an `https://` URL instead of `wss://`; convert if the first call fails. |
+| `AccessToken(key, secret).with_identity().with_ttl(timedelta).with_grants(VideoGrants(room_join=, room=)).to_jwt()` | Plausible; `with_ttl` is the least sure. |
+| `Agent`, `AgentSession`, `function_tool`, `WorkerOptions(entrypoint_fnc=, agent_name=)`, `cli.run_app` | Plausible for livekit-agents 1.x. |
+| `ctx.wait_for_participant()`, `RoomInputOptions(participant_identity=)`, `session.start(room=, agent=, room_input_options=)` | Plausible; the option name may differ by version. |
+| `session.generate_reply(instructions=)`, `session.current_speech.wait_for_playout()` | Plausible; `current_speech` may be unset or cut the goodbye short. |
+| `ctx.room.local_participant.publish_data(..., reliable=True, topic=)`, `ctx.shutdown()` | Plausible. |
+| `google.beta.realtime.RealtimeModel(voice=, model=, realtime_input_config=)`, `google.genai.types.RealtimeInputConfig / AutomaticActivityDetection / EndSensitivity` (about 2.25 s silence, low sensitivity) | Least sure. Input transcription relies on the plugin default, which may be off: check it, otherwise user turns never arrive. |
+| Event `conversation_item_added` with `ev.item.role` (`user` or `assistant`) and `ev.item.text_content` | Plausible; may fire once per item, not per transcript chunk. |
+| Voice name `Puck` | A Gemini prebuilt voice; confirm it exists. |
 
 ## Task 8: decide and eval
 
@@ -202,5 +251,6 @@ If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` fir
 - Task 5 step 4: `python -m app.matching.cli judge R151 R153`, plus per-pair cost and latency from `usage_log`, and `cli brief R153`.
 - Task 6 step 4: `PYTHONPATH=backend python eval/persona_interview.py R153`.
 - Task 7 steps 1, 2 and 5: create the LiveKit Cloud free project, get a Gemini key and the Live API price, take the spike measurements, do manual voice runs in ES and EN, record a backup. Ask Part 4 to pin `livekit-agents`, `livekit-plugins-google` and `livekit-api`.
+- Task 7 spike: measure whether the last answer's transcript arrives before `end_interview` is called (else `can_end` undercounts), and whether input transcription is on by default.
 - Task 8 step 4: `PYTHONPATH=backend python eval/run_eval.py --methods all`, then copy the table here.
 - A second teammate fills `label_blind` in `eval/pairs.json`.

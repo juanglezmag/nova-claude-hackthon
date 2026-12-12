@@ -224,3 +224,50 @@ def test_p10_job_change_needs_employment(tmp_path, monkeypatch):
     vault.seed_from_kit(["P1", "P2"])
     assert [s.id for s in vault.get("P1").secrets] == ["job_change"]
     assert vault.get("P2").secrets == []
+
+
+def _secret_card(text, pid="R153"):
+    return InterviewCard(person_id=pid, items=[
+        CardItem(id="a", tier="secret", category="goal", text=text, markers=["m"], evidence=[Evidence(quote="q")])])
+
+
+def test_reveal_keeps_the_text_chosen_at_reveal_time():
+    vault.put_card(_secret_card("Looking for a new job"), "pub")
+    vault.record_reveal("R153", "i1", ["a"])
+    vault.put_card(_secret_card("Planning to raise a seed round"), "pub")  # a repeated interview reuses the id
+    assert vault.revealed_items("R153", "i1") == [{"id": "a", "category": "goal", "text": "Looking for a new job"}]
+    assert vault.get("R153").revealed == {"i1": []}  # an id reader never shows the new, unchosen text
+    assert vault.revealed_items("R153", "other") == [] and vault.revealed_items("nobody", "i1") == []
+
+
+def test_reveal_kept_when_the_text_does_not_change():
+    vault.put_card(_secret_card("Looking for a new job"), "pub")
+    vault.record_reveal("R153", "i1", ["a"])
+    vault.put_card(_secret_card("Looking for a new job"), "pub2")
+    assert vault.get("R153").revealed == {"i1": ["a"]}
+    assert [r["text"] for r in vault.revealed_items("R153", "i1")] == ["Looking for a new job"]
+
+
+def test_reveal_snapshot_survives_a_restart(tmp_path, monkeypatch):
+    monkeypatch.setenv("PART3_STATE", str(tmp_path / "state.json"))
+    vault.put_card(_secret_card("Looking for a new job"), "pub")
+    vault.record_reveal("R153", "i1", ["a"])
+    vault._reset()
+    assert [r["text"] for r in vault.revealed_items("R153", "i1")] == ["Looking for a new job"]
+
+
+def test_reveal_saved_before_snapshots_is_frozen_from_the_old_text():
+    vault.put_card(_secret_card("Looking for a new job"), "pub")
+    with vault._lock:
+        vault._entries["R153"].revealed = {"i1": ["a"]}  # an entry written before revealed_items existed
+    vault.put_card(_secret_card("Planning to raise a seed round"), "pub")
+    assert [r["text"] for r in vault.revealed_items("R153", "i1")] == ["Looking for a new job"]
+    assert vault.get("R153").revealed == {"i1": []}
+
+
+def test_main_reveal_reader_never_shows_unchosen_text():
+    from app.main import _revealed  # Part 4's reader, still id-based until it switches to vault.revealed_items
+    vault.put_card(_secret_card("Looking for a new job"), "pub")
+    vault.record_reveal("R153", "i1", ["a"])
+    vault.put_card(_secret_card("Planning to raise a seed round"), "pub")
+    assert all(r["text"] != "Planning to raise a seed round" for r in _revealed("R153", "i1"))
