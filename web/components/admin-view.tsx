@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { getAttendees } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
@@ -16,9 +17,14 @@ export function AdminView() {
         <PageTitle title="Organiser view">
           <p>Who is in the room. Matches are private to each attendee.</p>
         </PageTitle>
-        <Button variant="secondary" onClick={retry} disabled={loading}>
-          {loading ? "Refreshing…" : "Refresh"}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/room" className="rounded-lg border border-ink px-4 py-2 text-[15px] font-medium hover:bg-ink hover:text-white">
+            Room QR
+          </Link>
+          <Button variant="secondary" onClick={retry} disabled={loading}>
+            {loading ? "Refreshing…" : "Refresh"}
+          </Button>
+        </div>
       </div>
       <p className="rounded-lg border border-ink/15 px-4 py-3 text-[15px] text-neutral-600">
         Organiser sign-in is not built yet: for now anyone with this link can open this page. Do not share it outside the organising team.
