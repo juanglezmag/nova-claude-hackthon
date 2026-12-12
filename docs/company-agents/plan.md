@@ -23,10 +23,13 @@ Not used: the LinkedIn job pulled for "Nova" (Senior Electrical Engineer, Fremon
   one person").
 - `backend/scripts/company_agents.py` puts them on the event's stand profiles through
   `POST /profiles/{pid}/agent-profile` (owner token), the same path as a connected agent. Part 2 builds the card.
-- Company route (#214, decided by the captain): at the fair a candidate talks only to each company's hiring agent. Its
-  `offers` name its team agents ("Teams we pass you to: Karumi · Engineering") and its `style` says it names one when it
-  closes; those team stands leave the candidates' conversations. The meeting (C10) is booked with the team the hiring
-  agent named in its turns, or with the only team (`backend/app/platform/company_route.py`).
+- Company route (#214, decided by the captain): at the fair a candidate talks only to each company's hiring agent (one
+  per company, at most 4). Who is hiring and who is a team, and the company, come only from the organiser's StandInfo
+  (`role`, `company`); `scripts/company_agents.py --event SLUG` sets them from this JSON. The hiring agent's `style` says
+  it names one team when it closes. The meeting (C10) goes to the single team named in its closing turn, or to the
+  company's only team; the reason shown to the candidate is the judge's public reason (<=120 characters). A company
+  whose hiring agent has no card is fronted by its team agent; one with no agent card is skipped with a log. One meeting
+  per person and company, direct or routed. Only a run by a person someone owns books (not seeded warm-up runs).
 - Applied to production at 18:50: the stands now read "Karumi · Hiring", "Prosper AI · Engineering", etc.
 
 ## Checked on production (two candidates through the real UI, deleted after; run on the first version of the data, before the review corrections)
