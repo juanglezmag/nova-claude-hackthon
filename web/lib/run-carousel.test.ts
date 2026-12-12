@@ -60,6 +60,7 @@ test("steps follow the run: picking, talking, results", () => {
   assert.deepEqual(done.map((s) => s.state), ["done", "done", "active"]);
   assert.equal(done[2].sub, "3 worth meeting. You decide whether to meet.");
   assert.equal(done[0].title, "Picked 6 for you");
+  assert.equal(steps({ total: 0, finished: 0, live: 0, matches: 0, done: false })[0].title, "Picking who to meet");
 });
 
 test("narratorCopy tells the story of the one in focus in one plain sentence", () => {

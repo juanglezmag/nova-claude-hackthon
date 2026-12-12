@@ -8,11 +8,11 @@ import { PageTitle } from "@/components/ui";
 const POLL_MS = 3000;
 
 // The four states, in order, with their English labels (the API sends Spanish ones, Part 1).
-const STEPS: { state: ProgressStateName; pending: string }[] = [
-  { state: "profile_received", pending: "Profile received" },
-  { state: "searching", pending: "Looking for matches" },
-  { state: "suggestions_ready", pending: "Suggestions ready" },
-  { state: "brief_sent", pending: "Brief ready" },
+const STEPS: { state: ProgressStateName; label: string }[] = [
+  { state: "profile_received", label: "Profile received" },
+  { state: "searching", label: "Looking for matches" },
+  { state: "suggestions_ready", label: "Suggestions ready" },
+  { state: "brief_sent", label: "Brief ready" },
 ];
 
 function subscribeHash(l: () => void) {
@@ -111,14 +111,14 @@ function Following({ token }: { token: string }) {
       {progress.status === "failed" && <ErrorBox message="Your agent could not finish. Send your profile again in a few minutes." />}
 
       <ol aria-label="Steps" className="space-y-0 border-t border-ink" data-testid="progress-states">
-        {STEPS.map(({ state, pending }) => {
+        {STEPS.map(({ state, label }) => {
           const s = reached.get(state);
           return (
             <li key={state} data-state={state} data-reached={s ? "yes" : "no"} className="flex items-center gap-3 border-b border-line py-3.5">
               <span aria-hidden className={`h-3.5 w-3.5 shrink-0 rounded-full border-2 border-ink ${s ? "bg-mint" : "bg-white"}`} />
               <span className={`min-w-0 flex-1 text-[17px] leading-snug ${s ? "font-medium" : "text-neutral-400"}`}>
-                {pending /* English in the page: the server labels are Spanish (Part 1) */}
-                {!s && <span className="sr-only"> (pending)</span>}
+                {state === "suggestions_ready" && s?.count ? `${s.count} ${s.count === 1 ? "suggestion" : "suggestions"} ready` : label /* English here: the API labels are Spanish (Part 1) */}
+                {!s && <span className="sr-only"> (not yet)</span>}
               </span>
               {s?.simulated && <Chip tone="muted">simulated data</Chip>}
               {s && <time dateTime={s.at ?? undefined} className="shrink-0 text-[15px] tabular-nums text-neutral-500">{time(s.at)}</time>}
