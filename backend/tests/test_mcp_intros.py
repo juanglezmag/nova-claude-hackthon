@@ -203,10 +203,11 @@ def test_tool_metadata(client):
     d = tools["delete_my_profile"]
     assert d["annotations"]["destructiveHint"] is True and "stops working" in " ".join(d["description"].split())
     assert tools["respond_intro"]["annotations"]["destructiveHint"] is True
-    for n in ("request_intro", "respond_intro"):
+    for n in ("request_intro", "respond_intro", "answer_meeting"):
         assert "user_confirmed" in tools[n]["inputSchema"]["required"]
+    assert tools["answer_meeting"]["annotations"]["destructiveHint"] is True
     assert tools["list_intros"]["annotations"]["readOnlyHint"] is True
-    for step in ("request_intro", "list_intros", "respond_intro"):
+    for step in ("request_intro", "list_intros", "respond_intro", "answer_meeting"):
         assert step in mcp_server.HOW_TO_PROFILE
     assert "explicit say in this conversation" in mcp_server.HOW_TO_PROFILE
 
@@ -290,8 +291,35 @@ def test_answer_meeting_confirms_an_agent_booked_meeting_only_with_user_confirme
     assert i is not None and i.meeting.status == "proposed"
     err, out = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=False)
     assert err and store.intros[i.id].meeting.status == "proposed"
-    err, out = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=True)
+    err, out = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=True,
+                    at=i.meeting.at.isoformat())
     assert not err, out
     assert store.intros[i.id].meeting.status == "confirmed"
     err, out = tool(client, pa, "answer_meeting", intro_id=i.id, attend=False, user_confirmed=True)
     assert not err and store.intros[i.id].meeting.status == "cancelled"
+
+
+def test_answer_meeting_needs_the_time_the_user_saw(client):
+    from datetime import timedelta
+    from app.platform import intros as I
+    a, _, pa = person(client, "Ana A")
+    b, _, pb = person(client, "Ben B")
+    i = I.book(match("m-ab", a, b), a)
+    err, _ = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=True)
+    assert err and store.intros[i.id].meeting.status == "proposed"
+    old = (i.meeting.at - timedelta(minutes=15)).isoformat()
+    err, out = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=True, at=old)
+    assert err and store.intros[i.id].meeting.status == "proposed"
+    err, out = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=True,
+                    at=i.meeting.at.isoformat())
+    assert not err, out
+
+
+def test_live_seed_and_admin_agree_on_unconfirmed_agent_meetings(client):
+    from app.platform import admin, intros as I, live as live_mod
+    a, _, _ = person(client, "Ana A")
+    b, _, _ = person(client, "Ben B")
+    i = I.book(match("m-ab", a, b), a)
+    _, _, yes = live_mod._stored_totals()
+    assert i.id not in yes
+    assert i.id not in {x.id for x in admin._double_yes(admin._intro_event(i))}

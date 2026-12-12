@@ -49,6 +49,17 @@ def _double_yes(pid: str, intro_id: str | None = None) -> None:
             logging.getLogger(__name__).warning("karumi prep did not start", exc_info=True)
 
 
+def _signal_yes(by: str, intro_id: str) -> None:
+    """Announce a double yes once per intro, whichever path made it one (accept, a confirmed meeting, a crossed run)."""
+    from app.platform.models import is_double_yes
+    with _lock:
+        i = store.intros.get(intro_id)
+        if i is None or i.yes_signalled or not is_double_yes(i):
+            return
+        store.intros[intro_id] = i.model_copy(update={"yes_signalled": True})
+    _double_yes(by, intro_id)
+
+
 def _notify_match(intro_id: str) -> None:
     """D10 + C10: every meeting that becomes confirmed passes here (web, MCP, a run's booking), so the match email goes
     out from here, once both sides have a time and a place.
@@ -97,7 +108,7 @@ def request(match_id: str, by: str) -> Intro:
             if i.status == "requested" and i.from_id == to_id and i.to_id == by:
                 done = i.model_copy(update={"status": "accepted", "decided_at": _now()})
                 store.intros[i.id] = done
-                _double_yes(by, done.id)
+                _signal_yes(by, done.id)
                 return done
         for i in existing:
             if i.status == "accepted":                 # C10: the run already booked it; asking again is not an error
@@ -112,7 +123,7 @@ def request(match_id: str, by: str) -> Intro:
                           first_question=m.verdict.first_question, from_id=by, to_id=to_id,
                           status="accepted", created_at=now, decided_at=now)
             store.intros[intro.id] = intro
-            _double_yes(by, intro.id)
+            _signal_yes(by, intro.id)
             return intro
         if _pending_received(to_id) >= MAX_PENDING:
             p = store.people.get(to_id)
@@ -137,7 +148,7 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"]) -> 
         intro = intro.model_copy(update={"status": status, "decided_at": _now()})
         store.intros[intro_id] = intro
         if status == "accepted":
-            _double_yes(by, intro.id)
+            _signal_yes(by, intro.id)
         return intro
 
 
@@ -183,6 +194,7 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str) -> Intro:
         intro = intro.model_copy(update={"meeting": meeting})
         store.intros[intro_id] = intro
     if auto:
+        _signal_yes(by, intro_id)
         _notify_match(intro_id)
     return intro
 
@@ -203,8 +215,7 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro
             return intro
         intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()})})
         store.intros[intro_id] = intro
-    if m.by_agents:                                    # the agents booked it: this confirm is the person's yes
-        _double_yes(by, intro_id)
+    _signal_yes(by, intro_id)                          # a meeting the agents booked: this confirm is the person's yes
     _notify_match(intro_id)
     return intro
 
@@ -306,8 +317,8 @@ def _book_pair(by: str, to_id: str, new_intro) -> tuple[Intro | None, bool, bool
 def _after_booking(by: str, intro: Intro | None, accepted_now: bool, confirmed_now: bool) -> None:
     if intro is None:
         return
-    if accepted_now and confirmed_now:                 # both sides' yes: the other needs no confirm (a stand, an agent)
-        _double_yes(by, intro.id)
+    if accepted_now or confirmed_now:                  # announced only once it is a double yes (see _signal_yes)
+        _signal_yes(by, intro.id)
     if confirmed_now:
         _notify_match(intro.id)
 
@@ -393,7 +404,9 @@ def book_stand(stand_id: str, by: str) -> Intro:
     with _lock:
         intro, accepted_now, confirmed_now = _book_pair(by, stand_id, new)
         if intro is None:
-            raise IntroError("declined", "This meeting was declined.", 409)
+            if any({i.from_id, i.to_id} == {by, stand_id} and i.status == "declined" for i in store.intros.values()):
+                raise IntroError("declined", "This meeting was declined.", 409)
+            raise IntroError("not_found", "Stand not found.", 404)
         if intro.meeting is not None and intro.meeting.status == "cancelled":      # the student asks again: book anew
             intro = intro.model_copy(update={"meeting": _agents_meeting(intro, by, _now())})
             store.intros[intro.id] = intro

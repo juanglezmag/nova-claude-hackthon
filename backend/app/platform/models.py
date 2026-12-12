@@ -75,6 +75,7 @@ class Intro(BaseModel):
     routed_from: str = ""
     route_reason: str = Field(default="", max_length=300)   # the hiring agent's own sentence naming the team
     match_email_sent: bool = False   # #309 review: the match email goes out once per intro, whatever re-books it
+    yes_signalled: bool = False      # the double yes was announced (room screen, Karumi prep) once for this intro
 
 
 class IntroError(Exception):
@@ -83,3 +84,10 @@ class IntroError(Exception):
         self.code = code
         self.message = message
         self.http_status = http_status
+
+
+def is_double_yes(i: "Intro") -> bool:
+    """Both people said yes. A meeting the agents booked counts once a person confirmed it (C10): until then only the
+    agents agreed. Shared by the admin counts and the room screen, so the two never disagree."""
+    m = i.meeting
+    return i.status == "accepted" and not (m is not None and m.by_agents and m.status != "confirmed")

@@ -81,8 +81,8 @@ def _intro_event(i) -> str:
 def _double_yes(slug: str) -> list:
     """Intros both people said yes to. A meeting the agents booked counts once the person confirmed it (C10, #309 review):
     until then only the agents agreed."""
-    return [i for i in list(store.intros.values()) if i.status == "accepted" and _intro_event(i) == slug
-            and not (i.meeting is not None and i.meeting.by_agents and i.meeting.status != "confirmed")]
+    from app.platform.models import is_double_yes
+    return [i for i in list(store.intros.values()) if is_double_yes(i) and _intro_event(i) == slug]
 
 
 def counts(rec: EventRecord) -> dict:

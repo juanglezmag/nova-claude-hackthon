@@ -248,3 +248,31 @@ def test_review_route_reason_is_shown_only_to_the_candidate(sent):
     intros.book(run_[0], "A", route=("S2", "Prosper sends you to Engineering because you said X in private"))
     assert "route_reason" in rows("A")["S2"]
     assert "route_reason" not in rows("S2")["A"]
+
+
+def test_review_double_yes_is_announced_once_on_any_path(sent, monkeypatch):
+    from datetime import timedelta
+    signals = []
+    monkeypatch.setattr(intros, "_double_yes", lambda by, iid=None: signals.append(iid))
+    person("A"), person("B")
+    run("A", [match("A", "B")])
+    i = next(iter(store.intros.values()))
+    assert signals == []                                             # only the agents agreed so far
+    intros.propose_meeting(i.id, "B", i.meeting.at + timedelta(hours=1), "Stand 2")   # B moves the time
+    intros.confirm_meeting(i.id, "A")
+    intros.confirm_meeting(i.id, "A")
+    assert signals == [i.id]
+
+
+def test_review_a_stand_is_never_capped(sent):
+    person("S1")
+    for k in range(intros.MAX_PENDING + 2):
+        person(f"A{k}")
+        assert run(f"A{k}", [match(f"A{k}", "S1")]) == 1
+
+
+def test_review_book_stand_for_a_gone_person_is_not_called_declined(sent):
+    person("S1")
+    with pytest.raises(intros.IntroError) as e:
+        intros.book_stand("S1", "ghost")
+    assert e.value.code != "declined"
