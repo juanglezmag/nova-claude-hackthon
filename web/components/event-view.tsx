@@ -112,7 +112,7 @@ export function EventView() {
 }
 
 /** Two agents meeting: the logo's circles at poster size, with the overlap where a match happens. */
-function Meeting() {
+export function Meeting() {
   return (
     <svg
       viewBox="0 0 280 220"

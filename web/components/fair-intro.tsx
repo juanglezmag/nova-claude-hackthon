@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { ErrorBox, Loading } from "@/components/states";
 import { ButtonLink } from "@/components/ui";
 import { FairCompanies, useFair } from "@/components/fair-companies";
+import { Meeting } from "@/components/event-view";
 
 const SLUG = /^[a-z0-9-]{3,40}$/;
 
@@ -16,7 +17,8 @@ export function FairIntro({ slug, join = false }: { slug: string; join?: boolean
   return (
     <div className="space-y-8">
       <section className="-mt-8 mx-[calc(50%-50vw)] bg-mint sm:-mt-10">
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div>
           <p className="text-[15px] font-medium">
             {event.name}
             {event.city ? `, ${event.city}` : ""}
@@ -36,6 +38,8 @@ export function FairIntro({ slug, join = false }: { slug: string; join?: boolean
               )}
             </div>
           )}
+          </div>
+          <Meeting />
         </div>
       </section>
       <FairCompanies stands={stands} people={people} />
