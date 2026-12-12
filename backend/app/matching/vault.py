@@ -26,6 +26,7 @@ SELF_EMPLOYED = "Por cuenta propia"
 log = logging.getLogger(__name__)
 _lock = threading.RLock()
 _entries: "dict[str, VaultEntry]" = {}
+_deleted: set[str] = set()  # deleted ids: the kit top-up must never bring them back
 _ready = False
 
 
@@ -109,6 +110,7 @@ def save() -> None:
     with _lock:
         try:
             save_section("vault", {pid: e.model_dump() for pid, e in _entries.items()})
+            save_section("vault_deleted", sorted(_deleted))
         except OSError as exc:
             log.error("vault snapshot write failed (%s): %s", type(exc).__name__, _state_path())
 
@@ -124,8 +126,11 @@ def load() -> bool:
     except ValueError as exc:
         log.warning("vault section invalid (%s), ignoring it", type(exc).__name__)
         return False
+    deleted = load_section("vault_deleted")
     with _lock:
         _entries = loaded
+        _deleted.clear()
+        _deleted.update(d for d in (deleted if isinstance(deleted, list) else []) if isinstance(d, str))
     return True
 
 
@@ -226,6 +231,12 @@ def _ensure() -> None:
                 log.warning("vault snapshot unusable, falling back to the kit seed")
             if seed_from_kit() == 0:
                 return  # seed failed: stay not ready so the next call retries
+        else:
+            # A snapshot written before the seed grew lacks the new attendees: add the missing ones from the kit,
+            # never touching an entry the snapshot has (interview cards, reveals).
+            missing = [pid for pid in default_seed_ids() if pid not in _entries and pid not in _deleted]
+            if missing:
+                seed_from_kit(missing)
         _ready = True
 
 
@@ -234,6 +245,7 @@ def _reset() -> None:
     global _entries, _ready
     with _lock:
         _entries = {}
+        _deleted.clear()
         _ready = False
 
 
@@ -251,6 +263,7 @@ def put_card(card: InterviewCard, public_text: str, employer_ids: list[str] | No
     `job_change`, `hiring`) are kept with their markers. An empty card never wipes an existing entry."""
     _ensure()
     with _lock:
+        _deleted.discard(card.person_id)  # stored again on purpose: no longer a deletion
         old = _entries.get(card.person_id)
         if old is not None and not card.items:
             kept = old.model_copy(deep=True, update={
@@ -336,4 +349,5 @@ def delete(person_id: str) -> None:
     _ensure()
     with _lock:
         _entries.pop(person_id, None)
+        _deleted.add(person_id)
         save()

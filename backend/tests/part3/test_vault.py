@@ -320,3 +320,23 @@ def test_attendee_list_failure_falls_back_to_demo_ids(monkeypatch):
 
     monkeypatch.setattr(people, "load_event_attendees", boom)
     assert vault.default_seed_ids() == vault.DEMO_IDS
+
+
+def test_old_snapshot_gets_missing_attendees_without_losing_its_entries(real_attendees, monkeypatch, tmp_path):
+    """A snapshot from before this change has the demo cluster only: the new attendees are added, its own entries win."""
+    monkeypatch.setenv("PART3_STATE", str(tmp_path / "s.json"))
+    vault.seed_from_kit(vault.DEMO_IDS)
+    vault.put_card(_card("R153"), "interview text")
+    vault.save()
+    vault._reset()
+    assert vault.get("R153").public_text == "interview text"  # snapshot entry kept, not reseeded
+    assert vault.get("R004") is not None  # attendee missing from the old snapshot, seeded from the kit
+
+
+def test_deleted_attendee_is_not_reseeded_after_restart(real_attendees, monkeypatch, tmp_path):
+    monkeypatch.setenv("PART3_STATE", str(tmp_path / "s.json"))
+    assert vault.get("R004") is not None
+    vault.delete("R004")
+    vault._reset()
+    assert vault.get("R004") is None  # the kit top-up skips deleted ids
+    assert vault.get("R005") is not None
