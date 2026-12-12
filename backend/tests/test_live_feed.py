@@ -86,32 +86,99 @@ def test_a_real_run_object_feeds_the_global_hub_without_leaking(monkeypatch):
     live.unsubscribe(q)
 
 
-def test_totals_come_from_the_store_and_survive_a_restart(hub, monkeypatch):
-    """Conversations, no's and double yeses are the saved totals of the event, not memory: a new hub (a deploy) shows the same."""
+def _fill(st):
+    """A room: four dataset people, one Nova member, one person of another event; 3 no's, 1 match, an old conversation."""
     from datetime import datetime, timezone
     from app.contracts import Conversation
     from app.platform.models import Intro
-    for name in ("people", "results", "conversations", "intros"):
-        monkeypatch.setattr(store, name, {})
-    ids = ("zz_a", "zz_b", "zz_c", "zz_d", "zz_e")
-    for pid in ids:
-        store.people[pid] = Person(id=pid, source="dataset", display_name=pid)
+    for pid, src in (("zz_a", "dataset"), ("zz_b", "dataset"), ("zz_c", "dataset"), ("zz_d", "dataset"), ("zz_e", "dataset"),
+                     ("zz_nova", "nova"), ("zz_far", "live")):
+        st.people[pid] = Person(id=pid, source=src, display_name=NAME + pid)
+    st.event_of["zz_far"] = "ev-test"
     v = Verdict(a_id="zz_a", b_id="zz_b", value_for_a=1, value_for_b=1, dealbreaker_hit=False, evidence=[], first_question="q", reasons=[])
-    store.results["zz_a"] = [MatchResult(a_id="zz_a", b_id=o, is_match=o == "zz_e", score=50, verdict=v, conversation_id="c_" + o)
-                             for o in ids[1:]]                       # three no's, one match
-    for o in ids[1:]:
-        store.conversations["c_" + o] = Conversation(id="c_" + o, a_id="zz_a", b_id=o, turns=[])
-    store.conversations["c_old"] = Conversation(id="c_old", a_id="zz_a", b_id="zz_b", turns=[])   # an older run, results since replaced
-    store.intros["i1"] = Intro(id="i1", match_id="c_zz_e", a_id="zz_a", b_id="zz_e", score=50, first_question="q", from_id="zz_a",
-                               to_id="zz_e", status="accepted", created_at=datetime.now(timezone.utc))
-    store.intros["i2"] = store.intros["i1"].model_copy(update={"id": "i2", "status": "requested"})
-    turn(hub, "run_1", "zz_x")                                       # one still going
-    for h in (hub, LiveHub()):
+    others = ("zz_b", "zz_c", "zz_d", "zz_e", "zz_nova", "zz_far")
+    st.results["zz_a"] = [MatchResult(a_id="zz_a", b_id=o, is_match=o == "zz_e", score=50, verdict=v, conversation_id="c_" + o)
+                          for o in others]                           # three room no's, one match, two outside the room
+    for o in others:
+        st.conversations["c_" + o] = Conversation(id="c_" + o, a_id="zz_a", b_id=o, turns=[])
+    st.conversations["c_old"] = Conversation(id="c_old", a_id="zz_a", b_id="zz_b", turns=[])   # its results were replaced since
+    iv = Intro(id="i1", match_id="c_zz_e", a_id="zz_a", b_id="zz_e", score=50, first_question="q", from_id="zz_a", to_id="zz_e",
+               status="accepted", created_at=datetime.now(timezone.utc))
+    st.intros["i1"] = iv
+    st.intros["i2"] = iv.model_copy(update={"id": "i2", "status": "requested"})
+    st.intros["i3"] = iv.model_copy(update={"id": "i3", "b_id": "zz_far", "to_id": "zz_far"})     # accepted, outside the room
+
+
+@pytest.fixture
+def reopened(tmp_path, monkeypatch):
+    """A Store written to a SQLite file, closed, and opened again: what a redeploy sees. It stands in for the global one."""
+    from app.platform.store import Store
+    path = str(tmp_path / "room.db")
+    first = Store(path)
+    _fill(first)
+    del first
+    gc.collect()
+    again = Store(path)
+    monkeypatch.setenv("EVENTS", "ev-test:test:Test room")
+    for name in ("people", "cards", "conversations", "results", "intros", "events", "event_of"):
+        monkeypatch.setattr(store, name, getattr(again, name))
+    from app.platform import events
+    events.ensure()
+    return again
+
+
+def test_totals_come_from_the_store_and_survive_a_restart(reopened):
+    for h in (LiveHub(), LiveHub()):                                 # two boots read the same file
         snap = h.snapshot()
-        assert (snap["conversations_done"], snap["said_no"], snap["double_yes"]) == (5, 3, 1)
-    assert hub.snapshot()["talking"] == 1
-    kinds = [t["kind"] for t in hub.snapshot()["ticker"]]
-    assert kinds == ["talk"] and len(hub.snapshot()["ticker"]) <= live_mod.TICKER_KEEP
+        assert (snap["conversations_done"], snap["said_no"], snap["double_yes"], snap["talking"]) == (5, 3, 1, 0)
+        assert snap["people"] == 5                                    # not the Nova member, not the other event
+        assert snap["conversations_done"] == 5                       # c_zz_nova and c_zz_far are left out
+        wire = json.dumps(snap) + "".join(live_mod._sse(e, d) for e, d in [("snapshot", snap)])
+        for leak in ("zz_", "c_", NAME):
+            assert leak not in wire
+
+
+def test_a_saved_conversation_still_in_progress_counts_once(reopened):
+    h = LiveHub()
+    base = h.snapshot()["conversations_done"]
+    turn(h, "run_n", "zz_c")                                          # talking ...
+    from app.contracts import Conversation
+    store.conversations["c_new"] = Conversation(id="c_new", a_id="zz_a", b_id="zz_c", turns=[])   # ... saved, not judged yet
+    snap = h.snapshot()
+    assert snap["talking"] == 1 and snap["conversations_done"] == base
+    assert snap["conversations_done"] + snap["talking"] == base + 1  # what the screen shows: one new conversation
+    h.observe("run_n", "result", {"with": "zz_c", "is_match": False, "conversation_id": "c_new"})
+    h.observe("run_n", "result", {"with": "zz_c", "is_match": False, "conversation_id": "c_new"})   # a replayed result
+    snap = h.snapshot()
+    assert (snap["talking"], snap["conversations_done"], snap["said_no"]) == (0, base + 1, 4)
+
+
+def test_counters_never_go_down(reopened):
+    h = LiveHub()
+    before = h.snapshot()
+    store.results["zz_a"] = []                                        # a new run rewrote the results
+    del store.intros["i1"]
+    del store.conversations["c_old"]
+    for n in (1, 2):                                                  # the same pair again, twice: new conversations each time
+        h.observe("run_2", "result", {"with": "zz_d", "is_match": False, "conversation_id": f"c_again{n}"})
+    after = h.snapshot()
+    for k in ("conversations_done", "said_no", "double_yes"):
+        assert after[k] >= before[k], k
+    assert after["conversations_done"] == before["conversations_done"] + 2 and after["said_no"] == before["said_no"] + 2
+
+
+def test_events_carry_the_no_tick_and_no_ids(reopened):
+    h = LiveHub()
+    q = h.subscribe()
+    chat(h, "run_3", "zz_d", match=False)
+    h.double_yes()
+    msgs = drain(q)
+    assert "no" in [t["kind"] for t in h.snapshot()["ticker"]]
+    assert h.snapshot()["ticker"][-1]["kind"] == "double_yes"
+    assert len(h.snapshot()["ticker"]) <= live_mod.TICKER_KEEP
+    wire = json.dumps(h.snapshot()) + "".join(live_mod._sse(e, d) for e, d in msgs)
+    for leak in ("zz_", "c_", "conv_", "run_3", NAME):
+        assert leak not in wire
 
 
 def test_people_counts_come_from_the_store(hub, monkeypatch):

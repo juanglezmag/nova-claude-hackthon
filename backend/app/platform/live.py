@@ -30,7 +30,44 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
+def _in_room(pid: str) -> bool:
+    """On the room screen: a person of the default event. Nova members and people of other events are not."""
+    from app.contracts import DEFAULT_EVENT
+    from app.platform import events
+    from app.platform.store import store
+    p = store.people.get(pid)
+    if p is None:
+        return events.on_room_screen(pid)
+    return events.in_event(p, events.get(DEFAULT_EVENT.id))
+
+
+def _stored_totals() -> tuple[set[str], set[str], int]:
+    """(conversation ids, ids with a no, accepted intros) of the room, read from the store once. The ids stay in here."""
+    from app.platform.store import store
+    memo: dict[str, bool] = {}
+
+    def room(pid: str) -> bool:
+        if pid not in memo:
+            memo[pid] = _in_room(pid)
+        return memo[pid]
+
+    convs = {c.id for c in store.conversations.values() if room(c.a_id) and room(c.b_id)}
+    noes: set[str] = set()
+    for results in store.results.values():
+        for m in results:
+            if room(m.a_id) and room(m.b_id):
+                convs.add(m.conversation_id)
+                if not m.is_match:
+                    noes.add(m.conversation_id)
+    yes = sum(1 for i in store.intros.values() if i.status == "accepted" and room(i.a_id) and room(i.b_id))
+    return convs, noes, yes
+
+
 class LiveHub:
+    """The totals are monotonic counters: seeded once from the store the first time the hub is touched (before any run of
+    this process can have saved a conversation), then moved only by events. They never go down: a re-written result list
+    or an erased profile does not take a number back, and no event walks the store."""
+
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._subs: set[queue.Queue] = set()
@@ -38,51 +75,68 @@ class LiveHub:
 
     def _reset(self) -> None:
         self._talking: dict[tuple[str, str], int] = {}      # (run, other side) -> turns so far; ids never leave this dict
+        self._seeded = False
+        self._counted: set[str] = set()                     # conversation ids already in _done: a repeated result is not a new one
+        self._done = 0
+        self._said_no = 0
+        self._double_yes = 0
         self._ticker: deque[dict] = deque(maxlen=TICKER_KEEP)
         self._last_tick: dict[str, float] = {}
 
     def reset(self) -> None:
-        """For tests: forget the counters, the ticker and every subscriber."""
+        """For tests: forget the counters (they are seeded again from the store), the ticker and every subscriber."""
         with self._lock:
             self._reset()
             self._subs.clear()
 
+    def _seed(self) -> None:
+        """Outside the lock: reading the store can be slow. A race seeds twice with the same numbers; the first one wins."""
+        if self._seeded:
+            return
+        convs, noes, yes = _stored_totals()
+        with self._lock:
+            if self._seeded:
+                return
+            self._counted, self._done, self._said_no, self._double_yes = convs, len(convs), len(noes), yes
+            self._seeded = True
+
     # ---- numbers ----------------------------------------------------------------------------------------------------
 
-    def _stats(self) -> dict:
+    def _room_numbers(self) -> dict:
+        """People and active runs: the registry and the people table, read with no hub lock held."""
         from app.platform.runs import runs                     # late: runs imports this module
         from app.contracts import DEFAULT_EVENT
         from app.platform import events
-        from app.platform.store import store
         people = events.members(DEFAULT_EVENT.id)              # the room screen shows the default event only
-        # The totals come from the persistent store (conversations, saved verdicts, accepted intros), not from memory:
-        # a deploy or restart must not zero them, and they are the whole event, not a window of the feed.
-        room = events.on_room_screen
-        convs = {c.id for c in store.conversations.values() if room(c.a_id) and room(c.b_id)}
-        noes: set[str] = set()
-        for results in store.results.values():
-            for m in results:
-                if room(m.a_id) and room(m.b_id):
-                    convs.add(m.conversation_id)
-                    if not m.is_match:
-                        noes.add(m.conversation_id)
-        yes = sum(1 for i in store.intros.values() if i.status == "accepted" and room(i.a_id) and room(i.b_id))
         return {"people": len(people), "people_live": sum(1 for p in people if p.source == "live"),
-                "runs_active": runs.active_count(room_only=True), "talking": len(self._talking), "conversations_done": len(convs),
-                "said_no": len(noes), "double_yes": yes}
+                "runs_active": runs.active_count(room_only=True)}
+
+    def _counters(self) -> dict:
+        """Caller holds the lock. `conversations_done` and `talking` never overlap: a conversation is in _done only
+        once its result came, and a repeated result for the same one is ignored."""
+        return {"talking": len(self._talking), "conversations_done": self._done, "said_no": self._said_no,
+                "double_yes": self._double_yes}
+
+    def _stats(self) -> dict:
+        self._seed()
+        room = self._room_numbers()
+        with self._lock:
+            return {**room, **self._counters()}
 
     def snapshot(self) -> dict:
+        s = self._stats()
         with self._lock:
-            return {**self._stats(), "ticker": list(self._ticker)}
+            return {**s, "ticker": list(self._ticker)}
 
     # ---- subscribers ------------------------------------------------------------------------------------------------
 
     def subscribe(self) -> queue.Queue:
+        first = self._stats()                                  # outside the lock
         with self._lock:
             if len(self._subs) >= MAX_SUBSCRIBERS:
                 raise Busy()
             q: queue.Queue = queue.Queue(maxsize=QUEUE_MAX)
-            q.put_nowait(("snapshot", {**self._stats(), "ticker": list(self._ticker)}))
+            q.put_nowait(("snapshot", {**first, **self._counters(), "ticker": list(self._ticker)}))
             self._subs.add(q)
             return q
 
@@ -113,7 +167,10 @@ class LiveHub:
         self._publish("tick", item)
 
     def _changed(self) -> None:
-        self._publish("stats", self._stats())
+        """Call with no lock held: the numbers are read outside it, then published under it."""
+        stats = self._stats()
+        with self._lock:
+            self._publish("stats", stats)
 
     # ---- hooks (called by the platform) -----------------------------------------------------------------------------
 
@@ -121,6 +178,7 @@ class LiveHub:
         """A run event, as emitted. Only its type and the fact that a conversation exists are used."""
         if type_ not in ("turn", "result", "error"):
             return
+        self._seed()                                           # before the first turn: nothing of this process is in the store yet
         with self._lock:
             key = (run_id, str(data.get("with") or ""))
             if not key[1]:
@@ -130,16 +188,26 @@ class LiveHub:
                 self._talking[key] = self._talking.get(key, 0) + 1
                 if new:
                     self._tick("talk", "Two agents are talking now")
-                    self._changed()
-                return
-            turns = self._talking.pop(key, None)
-            if type_ == "error" and turns is None:
-                return
-            if type_ == "result" and data.get("is_match") is False:
-                self._tick("no", "An agent said no for someone")
+                changed = new
             else:
-                n = turns or 0
-                self._tick("done", f"Two agents finished talking · {n} turn{'s' if n != 1 else ''}" if n else "Two agents finished talking")
+                turns = self._talking.pop(key, None)
+                if type_ == "error" and turns is None:
+                    return
+                conv = str(data.get("conversation_id") or "")
+                if conv and conv in self._counted:             # already counted (seeded from the store or a repeated result)
+                    changed = turns is not None
+                else:
+                    if conv:
+                        self._counted.add(conv)
+                    self._done += 1
+                    if type_ == "result" and data.get("is_match") is False:
+                        self._said_no += 1
+                        self._tick("no", "An agent said no for someone")
+                    else:
+                        n = turns or 0
+                        self._tick("done", f"Two agents finished talking · {n} turn{'s' if n != 1 else ''}" if n else "Two agents finished talking")
+                    changed = True
+        if changed:
             self._changed()
 
     def run_ended(self, run_id: str) -> None:
@@ -147,21 +215,22 @@ class LiveHub:
             gone = [k for k in self._talking if k[0] == run_id]
             for k in gone:
                 del self._talking[k]
-            self._changed()
+        self._changed()
 
     def run_changed(self) -> None:
-        with self._lock:
-            self._changed()
+        self._changed()
 
     def joined(self) -> None:
         with self._lock:
             self._tick("join", "Someone just joined the room")
-            self._changed()
+        self._changed()
 
     def double_yes(self) -> None:
+        self._seed()
         with self._lock:
+            self._double_yes += 1
             self._tick("double_yes", "A double yes just happened")
-            self._changed()
+        self._changed()
 
     # ---- stream -----------------------------------------------------------------------------------------------------
 

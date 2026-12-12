@@ -110,7 +110,7 @@ export function LiveRoom() {
           </p>
         </div>
         <div className="shrink-0 space-y-[1.5vh]">
-          <div style={{ width: "min(30vh, 20vw)", aspectRatio: "1" }}>
+          <div style={{ width: "min(36vh, 22vw)", aspectRatio: "1" }}>
             {url ? <Qr value={url} className="block h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-lg bg-neutral-100" />}
           </div>
           {url && (
