@@ -185,7 +185,18 @@ def patch_event(slug: str, body: EventPatch):
         listed = set(upd.get("stands", rec.stands) or ())
         if any(pid not in listed for pid in body.stand_info):
             raise HTTPException(422, detail={"code": "not_a_stand", "message": "Stand info is only for people marked as stands."})
-        upd["stand_info"] = {pid: StandInfo(company=i.company.strip(), in_nova=i.in_nova) for pid, i in body.stand_info.items()}
+        merged = {}
+        for pid, i in body.stand_info.items():        # field by field: what the body leaves out keeps its saved value
+            old = rec.stand_info.get(pid) or StandInfo()
+            sent = i.model_fields_set
+            merged[pid] = StandInfo(company=(i.company if "company" in sent else old.company).strip(),
+                                    in_nova=i.in_nova if "in_nova" in sent else old.in_nova,
+                                    photo=i.photo if "photo" in sent else old.photo,
+                                    title=" ".join((i.title if "title" in sent else old.title).split()))
+        upd["stand_info"] = merged
+    if "stands" in upd or "stand_info" in upd:            # no stale photo or title for someone who is no longer a stand
+        keep = set(upd.get("stands", rec.stands) or ())
+        upd["stand_info"] = {k: v for k, v in upd.get("stand_info", rec.stand_info).items() if k in keep}
     rec = rec.model_copy(update=upd)
     store.events[slug] = rec
     return _admin_view(rec)
