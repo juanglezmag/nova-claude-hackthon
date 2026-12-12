@@ -98,6 +98,11 @@ def _field(obj, key: str):
 def confirmed_meetings(person_id: str, intros) -> dict[str, str]:
     """{other person id: "Os vemos en {place}, {when}"} for the double yes of `person_id` whose meeting (Part 4,
     #179: Intro.meeting) is confirmed. Proposed meetings, open requests and intros without a meeting give nothing."""
+    return {pid: f"Os vemos en {where}" for pid, where in confirmed_spots(person_id, intros).items()}
+
+
+def confirmed_spots(person_id: str, intros) -> dict[str, str]:
+    """{other person id: "{place}, {when}"}: the confirmed meetings of `person_id` (see confirmed_meetings)."""
     out: dict[str, str] = {}
     for i in intros or ():
         m = _field(i, "meeting")
@@ -106,7 +111,7 @@ def confirmed_meetings(person_id: str, intros) -> dict[str, str]:
             continue
         place, when = " ".join(str(_field(m, "place") or "").split()), _when(_field(m, "at"))
         if _field(m, "status") == "confirmed" and place and when:
-            out[sides[1] if sides[0] == person_id else sides[0]] = f"Os vemos en {place}, {when}"
+            out[sides[1] if sides[0] == person_id else sides[0]] = f"{place}, {when}"
     return out
 
 
@@ -117,6 +122,18 @@ def _store_intros() -> list:
         return list(store.intros.values())
     except Exception:
         return []
+
+
+def meeting_line(item: BriefItem, where: str) -> str:
+    """The meeting line of an item: at a job fair stand (someone who can refer) or a plain meeting. "" if none."""
+    if not where:
+        return ""
+    return f"Reunión en su stand: {where}" if getattr(item, "refer", "") else f"Os vemos en {where}"
+
+
+def _refer_html(item: BriefItem) -> str:
+    refer = getattr(item, "refer", "")
+    return f'<p style="margin:8px 0 0;font-weight:600;color:#1d4d2b;">{_e(refer)}</p>' if refer else ""
 
 
 def _meeting_html(line: str) -> str:
@@ -139,7 +156,7 @@ def _item_html(i: int, item: BriefItem, meeting: str = "", link: str = "") -> st
     return (f'<tr><td style="padding:0 0 12px;"><div style="background:#fff;border-radius:12px;padding:16px;font-size:15px;line-height:1.5;">'
             f'<p style="margin:0;font-size:13px;color:#6b6b6b;">{i}. Encaje {item.score}/100</p>'
             f'<h2 style="margin:2px 0 0;font-size:18px;line-height:1.3;">{_e(item.display_name)}{badge}</h2>{headline}'
-            f'{_meeting_html(meeting)}'
+            f'{_refer_html(item)}{_meeting_html(meeting)}'
             f'<ul style="margin:10px 0 0;padding-left:18px;">{why}</ul>{talk_block}{question}'
             f'{button_html(MEET_LABEL, link) if link else ""}</div></td></tr>')
 
@@ -166,6 +183,8 @@ def _item_text(i: int, item: BriefItem, meeting: str = "", link: str = "") -> st
     lines = [f"{i}. {item.display_name}{label} · encaje {item.score}/100"]
     if item.headline:
         lines.append(f"   {item.headline}")
+    if getattr(item, "refer", ""):
+        lines.append(f"   {item.refer}")
     if meeting:
         lines.append(f"   {meeting}")
     lines += [f"   - {w}" for w in item.why]
@@ -184,7 +203,8 @@ def render(brief: Brief, person: Person, intros=None) -> tuple[str, str, str]:
     """(subject, html, text) of the brief email for `person`. Everything in it comes from the brief (public
     fields), the person's own name and, for a double yes with a confirmed meeting, where and when (C9, #170).
     `intros` defaults to the platform store's."""
-    meet = confirmed_meetings(person.id, _store_intros() if intros is None else intros)
+    spots = confirmed_spots(person.id, _store_intros() if intros is None else intros)
+    meet = {it.person_id: meeting_line(it, spots.get(it.person_id, "")) for it in brief.items}
     n = len(brief.items)
     subject = (f"Tu brief: {n} persona{'s' if n != 1 else ''} con las que hablar" if n
                else "Tu brief del evento")
