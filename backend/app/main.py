@@ -106,7 +106,9 @@ def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
     return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
              "is_stand": p.id in stands, "kind": roles.kind(p.headline, p.extra),
              **({"company": c} if p.id in stands and (c := _company(p, rec)) else {}),
-             **({"in_nova": True} if p.id in stands and _in_nova(p, rec) else {})}
+             **({"in_nova": True} if p.id in stands and _in_nova(p, rec) else {}),
+             **({"photo": i.photo} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.photo else {}),
+             **({"headline": i.title} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.title else {})}
             for p in people_]
 
 
