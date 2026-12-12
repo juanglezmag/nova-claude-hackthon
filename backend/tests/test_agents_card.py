@@ -299,21 +299,103 @@ def test_guard_logs_counts_never_text(real_parts, monkeypatch, no_vault, caplog)
     assert "wants=1" in caplog.text and "ronda" not in caplog.text.lower()
 
 
-# ---- vault ask items ---------------------------------------------------------------------------------------------
+# ---- fix 4: a goal 5-gram across two public fields; fix 5: neutral summary language -------------------------------
 
-def test_vault_ask_used_when_extra_has_none(real_parts, no_part1, with_ask, monkeypatch):
+def _public_grams(card) -> set:
+    from app.agents.conversation import _ngrams, _public_text
+    return _ngrams(_public_text(card).split())
+
+
+def _goal_grams(goal: str) -> set:
+    from app.agents.card_guard import _grams
+    return _grams(goal)
+
+
+def test_goal_split_across_two_wants_is_dropped(real_parts, monkeypatch):
+    # "levantar una ronda" + "seed para mi startup": each item has under 5 goal words, joined they share a 5-gram.
+    _part1_card(monkeypatch, wants=["Meet fintech founders", "levantar una ronda", "seed para mi startup", "Coffee"])
+    card = agents.build_card(person())
+    assert card.wants == ["Meet fintech founders", "levantar una ronda", "Coffee"]
+    assert not _goal_grams(GOAL) & _public_grams(card)
+
+
+def test_goal_split_across_style_and_wants_is_dropped(real_parts, monkeypatch):
+    # _public_text order: summary, style, wants, offers, ask. style ends the gram's first half, wants[0] the rest.
+    _part1_card(monkeypatch, style="calm, wants to levantar una", wants=["ronda seed para mi", "Coffee"])
+    card = agents.build_card(person())
+    assert card.style == "calm, wants to levantar una" and card.wants == ["Coffee"]
+    assert not _goal_grams(GOAL) & _public_grams(card)
+
+
+def test_goal_split_across_offers_and_ask_drops_the_ask_item(real_parts, monkeypatch, with_ask):
+    _part1_card(monkeypatch, offers=["Product mentoring", "una ronda seed"], **{"ask": ["para mi startup ya", "Remote"]})
+    card = agents.build_card(person())
+    assert card.offers == ["Product mentoring", "una ronda seed"] and card.ask == ["Remote"]
+    assert not _goal_grams(GOAL) & _public_grams(card)
+
+
+def test_goal_split_across_summary_and_style_blanks_style(real_parts, monkeypatch):
+    _part1_card(monkeypatch, summary="Ana quiere levantar una ronda", style="seed para mi startup")
+    card = agents.build_card(person())
+    assert card.summary == "Ana quiere levantar una ronda" and card.style == ""
+
+
+def test_neighbouring_items_without_a_shared_gram_are_kept(real_parts, monkeypatch):
+    wants = ["una ronda", "Coffee chats", "seed para mi startup"]
+    _part1_card(monkeypatch, wants=wants)
+    assert agents.build_card(person()).wants == wants
+
+
+def test_neutral_summary_in_spanish_for_a_spanish_card(real_parts, monkeypatch):
+    _part1_card(monkeypatch, summary="Busca levantar una ronda seed para mi startup de fintech.",
+                wants=["Conocer a inversores de la zona", "Socios para el proyecto"], offers=["Mentoría en producto"])
+    card = agents.build_card(person(headline="Directora de producto en una fintech"))
+    assert card.summary == ("Ana, Directora de producto en una fintech. Busca: Conocer a inversores de la zona; "
+                            "Socios para el proyecto. Ofrece: Mentoría en producto.")
+
+
+def test_neutral_summary_language_detection():
+    from app.agents.card_guard import language, neutral_summary
+    assert language(["Busca socios para el proyecto"]) == "es"
+    assert language(["Looking for a cofounder with the right skills"]) == "en"
+    assert language(["", "fintech"]) == "en"                      # tie: English
+    assert neutral_summary("Ana", "", ["socios"], ["mentoría"], "", lang="es") == "Ana. Busca: socios. Ofrece: mentoría."
+    assert neutral_summary("Ana", "", ["x"], [], "") == "Ana. Looking for: x."
+
+
+# ---- the stored card carries no vault data (#125 reverted for build_card) ------------------------------------
+
+def test_build_card_never_reads_the_vault(real_parts, no_part1, with_ask, monkeypatch):
     from app.agents import card_guard
-    seen = []
-    monkeypatch.setattr(card_guard, "vault_ask", lambda pid: seen.append(pid) or ["Hiring now", "Contacts at Acme"])
-    card = agents.build_card(person(id="R151"))
-    assert seen == ["R151"] and card.ask == ["Hiring now", "Contacts at Acme"]
+
+    def boom(pid):
+        raise AssertionError("build_card must not read the vault")
+
+    monkeypatch.setattr(card_guard, "vault_ask", boom)
+    monkeypatch.setattr(card_guard, "_vault_get", lambda: boom)
+    assert agents.build_card(person(id="R151")).ask == []
+    assert agents.build_card(person(id="R151", extra={"ask": ["Remote only"]})).ask == ["Remote only"]
 
 
-def test_extra_ask_wins_over_vault(real_parts, no_part1, with_ask, monkeypatch):
-    from app.agents import card_guard
-    monkeypatch.setattr(card_guard, "vault_ask", lambda pid: ["Hiring now"])
-    assert agents.build_card(person(extra={"ask": ["Remote only"]})).ask == ["Remote only"]
+def test_real_seed_cards_carry_no_vault_ask(real_parts, no_part1, with_ask, monkeypatch):
+    """Offline: real seed R151 and R153 with the real kit-seeded vault. The stored card's ask stays empty, so Part 3's
+    mediator (use_vault=False) and Part 4's card cache see no vault data."""
+    from app.contracts import DEFAULT_EVENT
+    from app.matching import vault
+    from app.people import load_event_attendees
 
+    monkeypatch.delenv("PART3_STATE", raising=False)
+    vault._reset()
+    try:
+        people = {p.id: p for p in load_event_attendees(DEFAULT_EVENT.id) if p.id in ("R151", "R153")}
+        cards = {pid: agents.build_card(p) for pid, p in people.items()}
+    finally:
+        vault._reset()
+    assert set(cards) == {"R151", "R153"}
+    assert all(c.ask == [] for c in cards.values())
+
+
+# ---- vault_ask: reading the vault ------------------------------------------------------------------------------
 
 def test_vault_ask_reads_item_text(monkeypatch):
     from app.agents import card_guard
@@ -328,14 +410,14 @@ def test_vault_missing_entry_gives_empty(monkeypatch):
     assert card_guard.vault_ask("R999") == []
 
 
-def test_vault_read_failure_gives_empty_card_ask(real_parts, no_part1, with_ask, monkeypatch):
+def test_vault_read_failure_gives_empty(monkeypatch):
     from app.agents import card_guard
 
     def boom(pid):
         raise RuntimeError("vault down")
 
     monkeypatch.setattr(card_guard, "_vault_get", lambda: boom)
-    assert agents.build_card(person(id="R151")).ask == []
+    assert card_guard.vault_ask("R151") == []
 
 
 def test_vault_import_failure_gives_empty(monkeypatch):
@@ -346,32 +428,3 @@ def test_vault_import_failure_gives_empty(monkeypatch):
         assert card_guard.vault_ask("R151") == []
     finally:
         card_guard._vault_get.cache_clear()
-
-
-def test_private_goal_never_ends_in_ask_from_the_vault(real_parts, monkeypatch, with_ask):
-    from app.agents import card_guard
-    monkeypatch.setattr(card_guard, "vault_ask", lambda pid: [GOAL, "Mi meta: levantar una ronda seed para mi startup",
-                                                              "Hiring now"])
-    _part1_card(monkeypatch, **{"ask": []})
-    card = agents.build_card(person(id="R151"))
-    assert card.ask == ["Hiring now"]
-    assert all(normalize(GOAL) not in normalize(x) for x in card.ask)
-
-
-def test_real_seed_r151_gets_vault_ask(real_parts, no_part1, with_ask, monkeypatch):
-    """Offline: the real seed person R151 (a demo recruiter) and the real kit-seeded vault, in-code card."""
-    from app.contracts import DEFAULT_EVENT
-    from app.matching import vault
-    from app.people import load_event_attendees
-
-    monkeypatch.delenv("PART3_STATE", raising=False)
-    vault._reset()
-    try:
-        r151 = next(p for p in load_event_attendees(DEFAULT_EVENT.id) if p.id == "R151")
-        assert not (r151.extra or {}).get("ask")
-        expected = [i.text for i in vault.get("R151").ask]
-        card = agents.build_card(r151)
-    finally:
-        vault._reset()
-    assert "Hiring now" in expected
-    assert card.ask == clean_items(expected) and "Hiring now" in card.ask

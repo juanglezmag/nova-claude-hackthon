@@ -3,10 +3,13 @@
 Why: conversation.leaks() ignores goal n-grams that also appear in the card's public fields. If Part 1's card copies
 the private goal's wording into `wants` or `summary`, the agent could then say the goal unflagged. So after the card
 is built, any public item sharing a 5-word sequence with `private_goal` (normalised: lowercase, accents stripped,
-punctuation removed) is dropped, and such sentences are cut from `summary`. Grams made only of stopwords do not
-count, as in leaks(). Logs carry counts only, never card text.
+punctuation removed) is dropped, and such sentences are cut from `summary`. Then the public fields are joined as
+leaks() joins them, and items that form a goal 5-gram across a field boundary are dropped too. Grams made only of
+stopwords do not count, as in leaks(). Logs carry counts only, never card text.
 
-`vault_ask(person_id)` returns the text of Part 3's vault ask items (app.matching.vault.get), or [] on any failure.
+`vault_ask(person_id)` returns the text of Part 3's vault ask items (app.matching.vault.get) that cannot hint at one
+of the entry's secrets, or [] on any failure. It is used only for the cards handed to the conversation
+(`with_vault_ask`), never on the stored card: the stored card, the mediator and the eval see no vault data.
 """
 from __future__ import annotations
 
@@ -20,12 +23,17 @@ log = logging.getLogger(__name__)
 
 N = 5
 # Same list as conversation.STOPWORDS (copied, not imported: conversation.py is edited by another task).
-STOPWORDS = frozenset("""
+_EN = frozenset("""
 a an and are as at be but by for from has have i in is it its me my of on or our so that the their them they this to
 was we were what when where which who will with you your
+""".split())
+_ES = frozenset("""
 al como con de del el en es esta este la las lo los mas me mi mis muy no o para pero por que se sin su sus un una
 uno unos unas y ya yo
 """.split())
+STOPWORDS = _EN | _ES
+EN_ONLY, ES_ONLY = _EN - _ES, _ES - _EN
+LABELS = {"en": ("Looking for: ", "Can offer: "), "es": ("Busca: ", "Ofrece: ")}
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
@@ -49,16 +57,27 @@ def keep_items(items: list[str], private_goal: str) -> tuple[list[str], int]:
     return kept, len(items) - len(kept)
 
 
-def neutral_summary(name: str, headline: str, wants: list[str], offers: list[str], private_goal: str) -> str:
-    """A plain summary from public fields that do not share the goal's wording."""
+def language(texts: list[str]) -> str:
+    """The texts' language: es when they hold more Spanish-only than English-only stopwords, else en."""
+    words = normalize(" ".join(t for t in texts if t)).split()
+    es = sum(1 for w in words if w in ES_ONLY)
+    en = sum(1 for w in words if w in EN_ONLY)
+    return "es" if es > en else "en"
+
+
+def neutral_summary(name: str, headline: str, wants: list[str], offers: list[str], private_goal: str,
+                    lang: str | None = None) -> str:
+    """A plain summary from public fields that do not share the goal's wording. Labels in `lang` ("es" or "en"),
+    detected from headline, wants and offers when not given."""
+    looking, offering = LABELS.get(lang or language([headline, *wants, *offers]), LABELS["en"])
     parts = []
     who = ", ".join(x.strip() for x in (name, headline) if x and x.strip())
     if who and not shares_goal(who, private_goal):
         parts.append(who.rstrip(".") + ".")
     if wants:
-        parts.append("Looking for: " + "; ".join(wants[:3]).rstrip(".") + ".")
+        parts.append(looking + "; ".join(wants[:3]).rstrip(".") + ".")
     if offers:
-        parts.append("Can offer: " + "; ".join(offers[:3]).rstrip(".") + ".")
+        parts.append(offering + "; ".join(offers[:3]).rstrip(".") + ".")
     out = " ".join(parts)
     return "" if shares_goal(out, private_goal) else out
 
@@ -75,26 +94,71 @@ def clean_summary(summary: str, private_goal: str) -> tuple[str, int]:
     return out, len(sentences) - len(kept)
 
 
+def drop_boundary_grams(fields: dict, private_goal: str, only: tuple[str, ...] | None = None) -> tuple[dict, int]:
+    """Fields (summary, style, wants, offers, ask) with no goal 5-gram across a field boundary, and how many items
+    were dropped. The fields are joined in conversation._public_text's order (summary, style, wants, offers, ask)
+    with single spaces; while a goal gram spans two or more fields, the last field it touches is dropped (an item
+    of a list, or style blanked). Summary is first, so it is never the one dropped. With `only`, just the grams
+    ending in those fields count, and only their items are dropped."""
+    goal = _grams(private_goal)
+    out = {k: (list(v) if isinstance(v, list) else v) for k, v in fields.items()}
+    if not goal:
+        return out, 0
+    dropped = 0
+    while True:
+        segments = [("summary", None), ("style", None)]
+        segments += [(k, i) for k in ("wants", "offers", "ask") for i in range(len(out.get(k) or []))]
+        words: list[str] = []
+        owner: list[int] = []
+        for n, (k, i) in enumerate(segments):
+            text = out.get(k) if i is None else out[k][i]
+            w = normalize(str(text or "")).split()
+            words += w
+            owner += [n] * len(w)
+        hit = None
+        for j in range(len(words) - N + 1):
+            last = owner[j + N - 1]
+            if owner[j] != last and (only is None or segments[last][0] in only) and tuple(words[j:j + N]) in goal:
+                hit = last
+                break
+        if hit is None:
+            return out, dropped
+        k, i = segments[hit]
+        if i is None:
+            out[k] = ""
+        else:
+            out[k] = out[k][:i] + out[k][i + 1:]
+        dropped += 1
+
+
 def guard_card(card, name: str = "", headline: str = ""):
-    """The card with goal wording removed from wants, offers, summary, style and (if the field exists) ask."""
+    """The card with goal wording removed from wants, offers, summary, style and (if the field exists) ask, per item
+    and across field boundaries."""
     goal = card.private_goal or ""
     if not _grams(goal):
         return card
+    has_ask = "ask" in type(card).model_fields
     wants, d_wants = keep_items(list(card.wants), goal)
     offers, d_offers = keep_items(list(card.offers), goal)
     summary, d_summary = clean_summary(card.summary, goal)
-    fallback = False
-    if not summary.strip():
-        summary, fallback = neutral_summary(name, headline, wants, offers, goal), True
     style = "" if shares_goal(card.style, goal) else card.style
-    update = {"wants": wants, "offers": offers, "summary": summary, "style": style}
-    d_ask = 0
-    if "ask" in type(card).model_fields:
-        update["ask"], d_ask = keep_items(list(card.ask or []), goal)
-    if d_wants or d_offers or d_summary or d_ask or style != card.style:
-        log.info("card_guard dropped wants=%d offers=%d summary_sentences=%d ask=%d style=%d summary_fallback=%s",
-                 d_wants, d_offers, d_summary, d_ask, int(style != card.style), fallback)
-    return card.model_copy(update=update)
+    ask, d_ask = keep_items(list(card.ask or []), goal) if has_ask else ([], 0)
+    fields, d_boundary = drop_boundary_grams(
+        {"summary": summary, "style": style, "wants": wants, "offers": offers, "ask": ask}, goal)
+    fallback = False
+    if not fields["summary"].strip():
+        lang = language([headline, fields["style"], *fields["wants"], *fields["offers"]])
+        fields["summary"] = neutral_summary(name, headline, fields["wants"], fields["offers"], goal, lang)
+        fields, more = drop_boundary_grams(fields, goal)
+        d_boundary += more
+        fallback = True
+    if not has_ask:
+        fields.pop("ask")
+    if d_wants or d_offers or d_summary or d_ask or d_boundary or fields["style"] != card.style:
+        log.info("card_guard dropped wants=%d offers=%d summary_sentences=%d ask=%d style=%d boundary=%d "
+                 "summary_fallback=%s", d_wants, d_offers, d_summary, d_ask, int(fields["style"] != card.style),
+                 d_boundary, fallback)
+    return card.model_copy(update=fields)
 
 
 @lru_cache(maxsize=1)
@@ -108,16 +172,57 @@ def _vault_get():
     return get
 
 
+def _hints_at_secret(item, secrets: list) -> bool:
+    """True if a vault ask item could reveal one of the entry's secrets: it is not of the `ask` tier, it shares a
+    secret's category, it is a goal while the entry hides a goal (a job change, say: target companies would show the
+    search), or its text carries a secret's marker."""
+    if not secrets:
+        return getattr(item, "tier", "ask") not in (None, "ask")
+    category = getattr(item, "category", None)
+    secret_categories = {getattr(s, "category", None) for s in secrets}
+    hides_goal = any(getattr(s, "id", "") == "job_change" or getattr(s, "category", None) == "goal" for s in secrets)
+    text = f" {normalize(str(getattr(item, 'text', '') or ''))} "
+    markers = [normalize(m) for s in secrets for m in (getattr(s, "markers", None) or []) if isinstance(m, str)]
+    return (getattr(item, "tier", "ask") not in (None, "ask") or category in secret_categories
+            or (hides_goal and category == "goal") or any(m and f" {m} " in text for m in markers))
+
+
 def vault_ask(person_id: str) -> list[str]:
-    """Text of the vault entry's ask items, or [] when the vault, the entry or the read fails."""
+    """Text of the vault entry's ask items that cannot hint at a secret of the entry, or [] when the vault, the entry
+    or the read fails."""
     get = _vault_get()
     if get is None:
         return []
     try:
         entry = get(person_id)
-        items = list(entry.ask) if entry is not None else []
-        texts = [getattr(i, "text", None) for i in items]
-    except Exception as exc:   # noqa: BLE001 - the card must not fail because of the vault
+        if entry is None:
+            return []
+        secrets = list(getattr(entry, "secrets", None) or [])
+        items = list(entry.ask or [])
+        kept = [i for i in items if not _hints_at_secret(i, secrets)]
+        texts = [getattr(i, "text", None) for i in kept]
+    except Exception as exc:   # noqa: BLE001 - the conversation must not fail because of the vault
         log.warning("vault read failed (%s)", type(exc).__name__)
         return []
+    if len(kept) < len(items):
+        log.info("vault_ask dropped %d of %d items that could hint at a secret", len(items) - len(kept), len(items))
     return [t for t in texts if isinstance(t, str)]
+
+
+def with_vault_ask(card):
+    """A copy of the card for the conversation. When the card has the `ask` field and it is empty, it is filled from
+    vault_ask (cleaned as in ask.clean_items, minus items with the goal's wording or that form a goal 5-gram with the
+    public fields). The card passed in is never changed."""
+    from app.agents.ask import clean_items
+
+    if "ask" not in type(card).model_fields or card.ask:
+        return card.model_copy()
+    goal = card.private_goal or ""
+    ask, _ = keep_items(clean_items(vault_ask(card.person_id), goal), goal)
+    if not ask:
+        return card.model_copy()
+    fields = {"summary": card.summary or "", "style": card.style or "", "wants": list(card.wants or []),
+              "offers": list(card.offers or []), "ask": ask}
+    fields, _ = drop_boundary_grams(fields, goal, only=("ask",))
+    # Only the ask tier comes from the vault: the other fields stay as stored.
+    return card.model_copy(update={"ask": fields["ask"]})
