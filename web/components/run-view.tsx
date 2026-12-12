@@ -17,6 +17,8 @@ import {
 import { isAgentProfile, markAgentCardSeen } from "@/lib/agent-profile";
 import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
+import { useIntros } from "@/lib/use-intros";
+import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { Empty, ErrorBox } from "@/components/states";
 import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
@@ -358,16 +360,42 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
       )}
 
       {state.phase === "done" && total > 0 && (
-        <div className="flex flex-col items-start gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[15px] text-neutral-700">You decide who to meet. Nobody is introduced until you both say yes.</p>
-          <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
-            See who to meet →
-          </ButtonLink>
+        <div className="space-y-4 border-t border-line pt-6">
+          <BookedByAgents pid={pid} ids={state.order} byId={byId} />
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[15px] text-neutral-700">Your agents book the meeting with every match. You confirm it or say you can&apos;t make it.</p>
+            <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
+              See who to meet →
+            </ButtonLink>
+          </div>
         </div>
       )}
 
       {state.outside.length > 0 && <OutsideRoom items={state.outside} />}
     </div>
+  );
+}
+
+/** C10: the meetings this run's agents booked, shown as soon as the run is done. Nothing to press. */
+function BookedByAgents({ pid, ids, byId }: { pid: string; ids: string[]; byId: ReturnType<typeof useAttendees>["byId"] }) {
+  const { intros } = useIntros(pid);
+  const booked = (intros ?? []).filter((i) => ids.includes(i.other_id) && bookedMeeting(i));
+  if (!booked.length) return null;
+  return (
+    <section aria-label="Meetings booked" className="space-y-2">
+      <SectionTitle aside={booked.length}>Meetings booked</SectionTitle>
+      <ul className="divide-y divide-line">
+        {booked.map((i) => (
+          <li key={i.id} className="flex min-w-0 items-start gap-3 py-3.5">
+            <Avatar name={nameOf(byId, i.other_id)} />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="truncate font-medium leading-tight">{nameOf(byId, i.other_id)}</p>
+              <MeetingBooked intro={i} pid={pid} name={nameOf(byId, i.other_id)} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

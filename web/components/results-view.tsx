@@ -13,6 +13,7 @@ import { useLoad } from "@/lib/use-load";
 import { useIntros } from "@/lib/use-intros";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import {
   Avatar,
   Button,
@@ -275,6 +276,7 @@ function IntroAction({
     }
   }
 
+  if (existing && bookedMeeting(existing)) return <MeetingBooked intro={existing} pid={ctx.pid} name={name} />;
   if (existing?.status === "accepted")
     return (
       <div className="enter flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-3">
