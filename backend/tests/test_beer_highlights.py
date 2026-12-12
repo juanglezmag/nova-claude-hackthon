@@ -111,3 +111,19 @@ def test_a_failed_call_is_not_cached():
     a, b = cards()
     out = hl.highlights(conv("c3"), a, b, client=stub)
     assert out and "c3" not in store.highlights
+
+
+class CutOff:
+    """A client whose reply is cut off mid-JSON: messages.parse raises pydantic's ValidationError (seen in production)."""
+
+    def __init__(self):
+        self.messages = self
+
+    def parse(self, **kw):
+        hl._Draft.model_validate_json('{"highlights":[{"kind":"funny","text":"Los dos')
+
+
+def test_a_reply_cut_off_mid_json_gives_fixed_highlights_not_an_error():
+    a, b = cards()
+    out = hl.highlights(conv("c4"), a, b, client=CutOff())
+    assert len(out) >= 3 and "c4" not in store.highlights   # the fixed lines, not cached: the next open tries again
