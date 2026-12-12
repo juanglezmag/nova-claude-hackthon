@@ -32,3 +32,19 @@ Gratis para el candidato; paga el lado que contrata o el organizador; la convers
 
 - Que R151 x R153 salga de verdad en una ejecución en vivo: no se ha ejecutado ningún modelo en esta revisión.
 - Las horas son estimaciones de la auditoría.
+
+## Añadido: la voz del dolor y la demo en dos tiempos
+
+Entre los 16 asistentes sembrados que buscan cambio, el que dice el dolor con sus palabras es R031 (abogado senior associate de litigación, Madrid, 35-44):
+- P12: "La discreción. No puedo ir diciendo por ahí que busco cambio porque mi despacho se entera en dos días, Madrid es muy pequeño para esto."
+- P17: "Algo confidencial, que me conecte con personas que ya han hecho el cambio sin que mi nombre circule. Pagaría por eso."
+- P09: "no quiero que el cliente piense que me voy."
+Voces más débiles en la misma línea: R029 ("sin que parezca que huyo del despacho"), R026 y R038 ("sin que suene a pedir trabajo").
+
+R031 no tiene pareja en el kit: busca abogados in-house de fondos o servicers (P11) y no hay ninguno entre los 200 (búsqueda por rol y trayectoria). Confirma la crítica G1: quien cambia busca a alguien de dentro, no a un recruiter.
+
+Demo propuesta:
+1. R031: su agente excluye a sus colegas del despacho ("quién no debe enterarse"), no encuentra a nadie útil en la sala y lo dice con su motivo, y busca en Nova (solo lectura) abogados in-house de fondos y servicers sin que su nombre salga.
+2. R153 x R151: el caso en que sí hay pareja; conversación, doble sí y reunión.
+
+Riesgo: la búsqueda de Nova en staging es lenta (falló por pasar de 30 s en pruebas anteriores). Precalentarla y tenerla en el vídeo de respaldo. Sin comprobar: que devuelva perfiles útiles para esta consulta.
