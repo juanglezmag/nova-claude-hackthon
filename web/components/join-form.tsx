@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { createProfile, splitList, type CreatedProfile } from "@/lib/api";
+import { ApiError, createProfile, splitList, type CreatedProfile } from "@/lib/api";
 import { saveProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
 
@@ -30,8 +30,9 @@ export function JoinForm() {
       if (cvFile.type && cvFile.type !== "application/pdf") return setError("The CV must be a PDF.");
       if (cvFile.size > MAX_PDF_BYTES) return setError("The PDF is larger than 10 MB.");
     }
-    if (cvMode === "pdf" && !cvFile && !interests.trim() && !offers.trim())
-      return setError("Add a CV, or at least your interests and what you offer.");
+    const hasCv = cvMode === "pdf" ? !!cvFile : !!cvText.trim();
+    if (!hasCv && !splitList(interests).length && !splitList(offers).length)
+      return setError("Add a CV, or at least what you are looking for and what you offer.");
     setSubmitting(true);
     try {
       const res = await createProfile({
@@ -44,7 +45,9 @@ export function JoinForm() {
       saveProfileId(res.profileId);
       setCreated(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create your profile.");
+      if (err instanceof ApiError && err.status >= 500 && cvMode === "pdf" && cvFile)
+        setError("We could not read that PDF. Try another file, or paste the text instead.");
+      else setError(err instanceof Error ? err.message : "Could not create your profile.");
     } finally {
       setSubmitting(false);
     }
