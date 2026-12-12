@@ -9,7 +9,7 @@ Applies to every coding agent working on this repo without a human watching: the
 | Role | Who | Writes code? | Merges? |
 |---|---|---|---|
 | Builder, Part 1 to 4 | one agent per part, run by that part's owner (table in `CLAUDE.md` section 1) | only in its part's folder (plus its own tests and `docs/`) | never |
-| Reviewer and orchestrator | one agent (Gemini), one machine | never feature code | yes, under the rules in section 4 |
+| Reviewers, lane A and lane B | two Gemini agents on one machine, one per lane (section 4.1) | never feature code | yes, under the rules in section 4, one merge at a time |
 
 GitHub is the shared state. Agents do not message each other; they read and write issues, PRs and labels.
 
@@ -57,6 +57,13 @@ Work down this list, in order, inside your own folder (plus your tests and `docs
 Only when all six are exhausted: post `[blocked]` once with the reasons, wait 30 minutes, and start a new round (new PRs, asks or reviews may have arrived). Do not post the same `[blocked]` twice in a row.
 
 ## 4. Reviewer loop (one round about every 30 minutes, all night)
+
+### 4.1 Two lanes and the merge lock
+
+- **Lane A:** PRs that touch `web/`, `backend/app/main.py`, `backend/app/platform/`, `.github/`, `backend/Dockerfile`, `backend/requirements*.txt`, `railway.toml` or `.dockerignore`.
+- **Lane B:** every other PR (`backend/app/people/`, `agents/`, `matching/`, `interview/`, `contracts.py`, `eval/`, `backend/tests/`, `docs/`). A PR that touches both lanes is lane A's, so each PR has exactly one reviewer.
+- **Merge lock:** a folder both reviewers can see, created with `mkdir` (fails if it exists). Review without it; hold it only for the final step: fresh `main`, trial merge, tests, `gh pr checks`, merge. Remove it right after, merged or not. A lock older than 15 minutes is stale and may be removed. This keeps every merge tested against the `main` it lands on.
+- Each reviewer has its own worktree and its own notes folder.
 
 1. `git fetch origin --prune`, pull `main`, re-read `CLAUDE.md` and this file.
 2. **Open PRs into `main`**, oldest first. Stacked PRs (base is another PR's branch) wait until their base merges; then retarget them with `gh pr edit <N> --base main`.
@@ -117,7 +124,7 @@ You are the reviewer and orchestrator for this repo, running unattended all nigh
 - **No prompt that waits for a click:** an agent stopped on a permission prompt sits there until morning. Use a permission mode that lets it run `git`, `gh`, `pytest`, `ruff`, `npm` and edit its folder without asking (Claude Code: auto mode, or an allowlist via `/fewer-permission-prompts`), while branch protection still blocks pushes to `main`.
 - **Logged in and working before you sleep:** `gh auth status` ok, `.env` filled, `pytest -q` green locally, and watch one full round end to end.
 - **Headless runs (`agy -p`, `claude -p`):** a command that needs a permission prompt is refused, and in `agy` a refusal ends the run. Give an allowlist (`agy --settings <file>` with `permissions.allow`: `command(git)`, `command(gh)`, `command(npm)`, the venv's `pytest` and `ruff`, `write_file(<a scratch folder>)`), and tell the agent: one plain command per call (no `&&`, pipes, `$(...)` or heredocs) and multi-line text through files (`--body-file`).
-- **Limits:** a usage or rate limit pauses the agent until it resets; it picks up again at the next round. Watch spend: about EUR 100 of API credit per person. Manual runs on the cheapest model (`claude-haiku-5-5`); tests never call a model.
+- **Limits:** a usage or rate limit stops or pauses the agent. Whoever runs it (a human or an orchestrating agent) restarts it once the limit resets, with the same kickoff prompt: `agy usage` shows the reset times for Gemini, and Claude Code resumes on its own at the next round. Do not switch an agent to another model to get around a limit. Watch spend: about EUR 100 of API credit per person. Manual runs on the cheapest model (`claude-haiku-5-5`); tests never call a model.
 
 ## 9. State at the first reviewer round (Sat 12 Dec, about 00:00)
 
