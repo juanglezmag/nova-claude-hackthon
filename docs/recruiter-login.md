@@ -47,7 +47,7 @@ The code cannot edit or delete the stand: that still needs the stand's own key, 
 - Cancel and the waitlist: either side cancels a meeting (`cancelled_by` says who). Only a **candidate** cancelling a
   **confirmed** meeting with a company stand frees a place: the next real match of that company (live, with an email, not
   covered by the one-meeting-per-company rule) gets a 15-minute offer, one chain per cancelled meeting, at most 5
-  candidates, at a place from `spots_for()`. Claiming is checked under the intros lock (erase state, slot free, one meeting
+  candidates, at the company's stand ("Stand N · Company", one meeting per stand and slot). Claiming is checked under the intros lock (erase state, slot free, one meeting
   per company); a company with a live code gets a **proposed** meeting its team confirms in the inbox.
 - Clock: reminders 24 h and 1 h before a confirmed meeting, and the contacts email between 15 minutes and 3 hours after it
   starts, each once; a loop in the app's lifespan ticks every minute, `MEETING_CLOCK=0` turns it off.

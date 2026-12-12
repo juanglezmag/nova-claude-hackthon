@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ApiError, claimOffer, declineOffer, getOffer, type SpotOffer, type SpotSlot } from "@/lib/api";
 import { getEditToken } from "@/lib/edit-token";
 import { useMyProfileId } from "@/lib/my-profile";
-import { countdownText, slotLabel } from "@/lib/spot";
+import { countdownText, offerChoice, slotLabel } from "@/lib/spot";
 import { ErrorBox, Loading } from "@/components/states";
 import { StandPlace } from "@/components/stand-place";
 import { Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
@@ -96,10 +96,12 @@ function Offer({ offerId, pid }: { offerId: string; pid: string }) {
   if (done === "declined" || offer.status === "declined" || expired)
     return <Notice title="This spot went to the next person">{done === "declined" ? "Thanks for letting us know." : "The 15 minutes ran out, or it was passed on."}</Notice>;
 
-  const slots = offer.slots.length ? offer.slots : [{ at: offer.at, place: offer.place }];
-  const chosen: SpotSlot = slots[Math.min(pick, slots.length - 1)];
+  const choice = offerChoice(offer.slots);
+  const slots: SpotSlot[] = choice.kind === "pick" ? choice.slots : [];
+  const chosen: SpotSlot | undefined = slots[Math.min(pick, slots.length - 1)];
 
   async function claim() {
+    if (!chosen) return;
     setBusy("claim");
     setActionError(null);
     try {
@@ -134,6 +136,9 @@ function Offer({ offerId, pid }: { offerId: string; pid: string }) {
         </p>
       </PageTitle>
 
+      {!chosen ? (
+        <p className="text-[15px] text-neutral-600">No time is free at this stand any more.</p>
+      ) : (
       <section className="space-y-3">
         <SectionTitle>{slots.length > 1 ? "Pick a time" : "The time"}</SectionTitle>
         <div role="radiogroup" aria-label="Time" className="space-y-2">
@@ -155,12 +160,15 @@ function Offer({ offerId, pid }: { offerId: string; pid: string }) {
           Where: <StandPlace place={chosen.place} />
         </p>
       </section>
+      )}
 
       {actionError && <ErrorBox message={actionError} />}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button onClick={claim} disabled={busy !== null} className="w-full sm:w-auto">
-          {busy === "claim" ? "Booking…" : "Book this time"}
-        </Button>
+        {chosen && (
+          <Button onClick={claim} disabled={busy !== null} className="w-full sm:w-auto">
+            {busy === "claim" ? "Booking…" : "Book this time"}
+          </Button>
+        )}
         <Button variant="secondary" onClick={decline} disabled={busy !== null} className="w-full sm:w-auto">
           {busy === "decline" ? "Passing on…" : "No thanks"}
         </Button>

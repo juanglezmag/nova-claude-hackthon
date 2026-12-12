@@ -5,7 +5,7 @@ import re
 from datetime import timedelta
 
 import pytest
-from test_mv2r_support import (REC_EMAIL, cand_cancel, claim, client, code, fair, hdr, login, match, offers,  # noqa: F401
+from test_mv2r_support import (REC_EMAIL, cand_cancel, claim, client, code, fair, hdr, login, match, meet, offers,  # noqa: F401
                                rec_post, waiting)
 
 from app import people
@@ -107,4 +107,20 @@ def test_without_a_verified_email_the_candidate_gets_no_company_contact():
     SENT.clear()
     meeting_clock.tick(at + timedelta(minutes=20))
     assert all(REC_EMAIL not in m["text"] for m in to("rc1@mail.example", "contacts"))
+    assert to(REC_EMAIL) == []
+
+
+def test_claimed_intro_without_a_live_code_keeps_no_old_recruiter_email():
+    i = meet("Rc1", "RkH")                                              # confirmed, handled earlier by a recruiter
+    store.intros[i.id] = i.model_copy(update={"answered_by": "Rita", "recruiter_email": REC_EMAIL})
+    waiting(("Rc2", 90, True))
+    assert cand_cancel(i.id, "Rc1").status_code == 200                  # the company has no live code now
+    offer, = offers(i.id)
+    r = claim(offer, "Rc2")
+    assert r.status_code == 200 and r.json()["meeting"]["status"] == "confirmed"
+    booked = next(x for x in store.intros.values() if {x.from_id, x.to_id} == {"Rc2", "RkH"})
+    assert booked.recruiter_email == "" and booked.answered_by == ""
+    SENT.clear()
+    meeting_clock.tick(booked.meeting.at + timedelta(minutes=20))
+    assert all(REC_EMAIL not in m["text"] and REC_EMAIL not in m["html"] for m in SENT)
     assert to(REC_EMAIL) == []

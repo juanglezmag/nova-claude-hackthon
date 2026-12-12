@@ -22,3 +22,8 @@ export function slotLabel(iso: string, now = Date.now()): string {
   const when = day(new Date(iso).getTime()) === day(now) ? "Today" : dayLabel(iso);
   return `${when}, ${timeLabel(iso)}`;
 }
+
+/** What an open offer page shows: the free slots to pick from, or "none" when no time is free (then there is nothing to book). */
+export function offerChoice<T>(slots: T[]): { kind: "pick"; slots: T[] } | { kind: "none" } {
+  return slots.length ? { kind: "pick", slots } : { kind: "none" };
+}
