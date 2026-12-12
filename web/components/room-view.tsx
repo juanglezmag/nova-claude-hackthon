@@ -32,10 +32,12 @@ export function isPrivateHost(base: string): boolean {
   return a === 10 || a === 127 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
 }
 
-export function useJoinUrl(): string | null {
+/** The address phones open to join. With an event slug, the join form of that event. */
+export function useJoinUrl(event?: string): string | null {
   const origin = useSyncExternalStore(noop, () => window.location.origin, () => null);
   const base = PUBLIC_URL || origin;
-  return base ? `${base}/join` : null;
+  if (!base) return null;
+  return event ? `${base}/join?event=${encodeURIComponent(event)}` : `${base}/join`;
 }
 
 /** The QR as an SVG with a quiet zone of 4 modules, as the spec asks. No innerHTML. */

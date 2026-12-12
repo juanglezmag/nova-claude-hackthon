@@ -13,7 +13,7 @@ const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const field =
   "w-full rounded-lg border border-ink/20 bg-white px-3.5 py-2.5 text-base outline-hidden transition-colors placeholder:text-neutral-500 focus:border-ink focus:ring-1 focus:ring-ink";
 
-export function JoinForm() {
+export function JoinForm({ event }: { event?: string }) {
   const [name, setName] = useState("");
   const [interests, setInterests] = useState("");
   const [offers, setOffers] = useState("");
@@ -68,6 +68,7 @@ export function JoinForm() {
         email: email.trim(),
         cvText: cvMode === "text" ? cvText : "",
         cvFile: cvMode === "pdf" ? cvFile : null,
+        event,
       });
       saveProfileId(res.profileId, res.editToken);
       setShownName(shown);

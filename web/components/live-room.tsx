@@ -15,7 +15,7 @@ interface Line extends LiveTick {
 }
 
 /** A number that eases to its new value instead of jumping. */
-function Count({ value }: { value: number }) {
+export function Count({ value }: { value: number }) {
   const [shown, setShown] = useState(value);
   const from = useRef(value);
   useEffect(() => {
@@ -38,7 +38,8 @@ function Count({ value }: { value: number }) {
   return <>{shown}</>;
 }
 
-function Figure({ value, label, note, accent }: { value: number; label: string; note?: string; accent?: boolean }) {
+/** Type scales with the screen height (vh), so it fits any projector. */
+export function Figure({ value, label, note, accent }: { value: number; label: string; note?: string; accent?: boolean }) {
   return (
     <div className="flex min-h-0 flex-col justify-between border-t-2 border-ink pt-[1.5vh]">
       <div className="flex items-baseline gap-4">

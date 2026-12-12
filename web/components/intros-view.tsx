@@ -68,6 +68,7 @@ export function IntrosView({ pid }: { pid: string }) {
                       <p className="font-display text-lg font-medium leading-snug">“{i.first_question}”</p>
                     </div>
                   )}
+                  {i.prep_status && <PrepSection intro={i} />}
                   {SHOW_CONVERSATIONS && i.match_id && <TextLink href={`/conversations/${i.match_id}`}>Read the conversation</TextLink>}
                   <RevealSection intro={i} pid={pid} options={options} />
                 </div>
@@ -246,6 +247,32 @@ function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; opt
           </ul>
         </div>
       )}
+    </div>
+  );
+}
+
+/** K1: before the meeting, the stand's own agent (Karumi's) already answered a few questions. Third-party text,
+ * shown quoted and attributed, never as our own words. */
+function PrepSection({ intro }: { intro: Intro }) {
+  const answers = intro.prep ?? [];
+  return (
+    <div className="space-y-3 rounded-lg border border-line bg-neutral-50 px-4 py-4" data-testid="prep">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium">Their agent already answered you</p>
+        {intro.prep_status === "pending" && <Chip tone="busy">Asking their agent…</Chip>}
+        {intro.prep_status === "failed" && answers.length === 0 && <Chip tone="muted">Not available</Chip>}
+      </div>
+      {answers.length > 0 && (
+        <ul className="space-y-3">
+          {answers.map((a, n) => (
+            <li key={n} className="space-y-1">
+              <p className="text-sm text-neutral-500">{a.question}</p>
+              <blockquote className="border-l-2 border-ink pl-3 text-[15px] leading-snug">“{a.answer}”</blockquote>
+            </li>
+          ))}
+        </ul>
+      )}
+      {answers.length > 0 && <p className="text-xs text-neutral-500">From {answers[0].source}, before your meeting. Their words, not ours.</p>}
     </div>
   );
 }

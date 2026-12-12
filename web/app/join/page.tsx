@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { JoinForm } from "@/components/join-form";
-import { InstinctMark } from "@/components/connect-instinct";
+import { InstinctOneTap } from "@/components/connect-instinct";
 import { hasInstinctIcon } from "@/lib/instinct-icon";
+import { JoinFormForEvent } from "@/components/join-form-for-event";
 
 const choice =
   "block rounded-xl border bg-white p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -20,16 +22,12 @@ export default function Page() {
           <p className="font-display text-lg font-bold">Connect your own agent</p>
           <p className="text-[15px] text-neutral-600">Claude, ChatGPT, Gemini or another assistant that already knows you.</p>
         </Link>
-        <Link href="/join/instinct" className={other}>
-          <p className="flex items-center gap-2 font-display text-lg font-bold">
-            <InstinctMark icon={hasInstinctIcon()} />
-            Connect with Instinct
-          </p>
-          <p className="text-[15px] text-neutral-600">One tap in WhatsApp: Instinct fills in your profile for you.</p>
-        </Link>
+        <InstinctOneTap icon={hasInstinctIcon()} className={other} />
       </nav>
       <div id="join-form" className="scroll-mt-24">
-        <JoinForm />
+        <Suspense fallback={<JoinForm />}>
+          <JoinFormForEvent />
+        </Suspense>
       </div>
     </div>
   );
