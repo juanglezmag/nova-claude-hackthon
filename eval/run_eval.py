@@ -24,12 +24,14 @@ from app import agents, matching  # noqa: E402
 from app.contracts import AgentCard, Conversation, Person  # noqa: E402
 from app.matching import MATCH_THRESHOLD, MIN_SIDE_VALUE, build_verdict, mediator, score_fields  # noqa: E402
 from eval_metrics import score  # noqa: E402
+import gold  # noqa: E402
 from eval_rules import attribute_match  # noqa: E402
 from make_pairs import load_profiles  # noqa: E402
 
 log = logging.getLogger("eval")
 HERE = Path(__file__).resolve().parent
 METHODS = ("attribute", "mediator_no_vault", "mediator_vault", "full")
+VAULTS = ("eval", "live")  # eval: seeded from the kit for everyone in the pairs; live: the platform's default seed
 CACHE_SCHEMA = 2  # 2: dropped the pre-#48 has_outcome field
 
 
@@ -59,18 +61,19 @@ def _read_cache(path: Path) -> dict | None:
     return data
 
 
-def predict(method: str, a: AgentCard, b: AgentCard, profiles: tuple[dict, dict], cache: Path) -> bool:
-    """One yes/no. Any exception from the model calls propagates (the caller counts it as an error and caches nothing).
+def _entry_path(cache: Path, method: str, a: str, b: str, vault_mode: str) -> Path:
+    """The live-vault variant gets its own files: its scorer saw less private data than the eval variant."""
+    path = _cache_path(cache, method, a, b)
+    return path if vault_mode == "eval" else path.with_name(path.stem + f"__vault{vault_mode}.json")
 
-    The three LLM methods all score with `mediator.score_pair`, the scorer `judge` uses, and then go through `decide`:
-    `full` scores the Part 2 conversation, the mediator methods an empty one. The writer call is skipped (it never
-    changes the decision).
-    """
-    if method == "attribute":
-        return attribute_match(*profiles)
-    path = _cache_path(cache, method, a.person_id, b.person_id)
+
+def scored_entry(method: str, a: AgentCard, b: AgentCard, cache: Path, replay: bool = False,
+                 vault_mode: str = "eval") -> dict | None:
+    """The scorer result for one pair, from the cache or (unless replay) from the model, then cached.
+    Replay never calls a model: an uncached pair returns None. Model exceptions propagate."""
+    path = _entry_path(cache, method, a.person_id, b.person_id, vault_mode)
     entry = _read_cache(path)
-    if entry is None:
+    if entry is None and not replay:
         if method == "full":
             conv = agents.converse(a, b)
         else:
@@ -79,13 +82,37 @@ def predict(method: str, a: AgentCard, b: AgentCard, profiles: tuple[dict, dict]
         entry = {"schema": CACHE_SCHEMA, "fields": score_fields(sc), "rejected": sc.outcome == "no"}
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(entry), encoding="utf-8")
+    return entry
+
+
+def predict(method: str, a: AgentCard, b: AgentCard, profiles: tuple[dict, dict], cache: Path,
+            replay: bool = False, vault_mode: str = "eval", entries: dict | None = None) -> bool:
+    """One yes/no. Any exception from the model calls propagates (the caller counts it as an error and caches nothing).
+
+    The three LLM methods all score with `mediator.score_pair`, the scorer `judge` uses, and then go through `decide`:
+    `full` scores the Part 2 conversation, the mediator methods an empty one. The writer call is skipped (it never
+    changes the decision). `entries`, if given, collects the scorer result per pair for the gold report.
+    """
+    if method == "attribute":
+        return attribute_match(*profiles)
+    entry = scored_entry(method, a, b, cache, replay, vault_mode)
+    if entries is not None:
+        entries[(a.person_id, b.person_id)] = entry
+    if entry is None:
+        return False
     v = build_verdict(a.person_id, b.person_id, entry["fields"], rejected=entry["rejected"])
     return matching.decide(v, conversation_id="eval").is_match
 
 
-def run(pairs: list[dict], methods: list[str], cache: Path) -> dict[str, dict]:
+def run(pairs: list[dict], methods: list[str], cache: Path, replay: bool = False, vault_mode: str = "eval",
+        entries_by_method: dict | None = None) -> dict[str, dict]:
     ids = sorted({p[k] for p in pairs for k in ("a", "b")})
     profiles = load_profiles(ids)  # also seeds the vault from the kit for every person in the pairs
+    if vault_mode == "live":  # drop that seed: keep only what the platform seeds by default
+        from app.matching import vault
+
+        vault._reset()
+        vault.get("")
     cards: dict[str, AgentCard] = {}
 
     def card(pid: str) -> AgentCard:
@@ -98,7 +125,9 @@ def run(pairs: list[dict], methods: list[str], cache: Path) -> dict[str, dict]:
         predicted, errors = {}, 0
         for p in pairs:
             try:
-                predicted[(p["a"], p["b"])] = predict(m, card(p["a"]), card(p["b"]), (profiles[p["a"]], profiles[p["b"]]), cache)
+                entries = None if entries_by_method is None or m == "attribute" else entries_by_method.setdefault(m, {})
+                predicted[(p["a"], p["b"])] = predict(m, card(p["a"]), card(p["b"]), (profiles[p["a"]], profiles[p["b"]]),
+                                                      cache, replay, vault_mode, entries)
             except Exception as exc:  # one bad pair must not abort the run; it counts as "no" and as an error
                 log.warning("%s %s x %s failed: %s", m, p["a"], p["b"], type(exc).__name__)
                 predicted[(p["a"], p["b"])] = False
@@ -136,16 +165,26 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=HERE / "results")
     ap.add_argument("--cache", type=Path, default=HERE / "results" / "cache", help="verdict cache (gitignored by default)")
     ap.add_argument("--date", default=date.today().isoformat())
+    ap.add_argument("--replay", action="store_true", help="cache only: never call a model; uncached pairs count as missing")
+    ap.add_argument("--vault", choices=VAULTS, default="eval", help="eval: kit seed for everyone in the pairs; live: the platform's default seed")
     args = ap.parse_args(argv)
     methods = list(METHODS) if args.methods == "all" else [m.strip() for m in args.methods.split(",")]
     unknown = [m for m in methods if m not in METHODS]
     if unknown:
         ap.error(f"unknown method(s): {', '.join(unknown)}")
     pairs = json.loads(args.pairs.read_text(encoding="utf-8"))
-    results = run(pairs, methods, args.cache)
+    entries: dict = {}
+    results = run(pairs, methods, args.cache, args.replay, args.vault, entries)
     args.out.mkdir(parents=True, exist_ok=True)
     text = report(results, len(pairs), args.date)
-    (args.out / f"{args.date}.md").write_text(text, encoding="utf-8")
+    if any("shape" in p or "trap" in p for p in pairs):  # the hand-labelled gold set
+        header = [f"## Gold set ({args.vault} vault{', replayed from cache' if args.replay else ''})", "",
+                  f"Scorer prompt: score.{mediator.score_prompt_version()}. n = {len(pairs)} "
+                  f"({sum(p['label'] for p in pairs)} positives, {sum(not p['label'] for p in pairs)} hard negatives). "
+                  "Labels by one person; the decision rule was changed after measuring. Counts, not rates."]
+        text += "\n" + gold.report(pairs, entries, header)
+    name = f"{args.date}{'-' + args.pairs.stem if args.pairs.name != 'pairs.json' else ''}{'-live' if args.vault == 'live' else ''}"
+    (args.out / f"{name}.md").write_text(text, encoding="utf-8")
     print(text)
     return 0
 
