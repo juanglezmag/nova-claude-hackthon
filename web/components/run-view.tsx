@@ -16,7 +16,11 @@ import {
 import { isAgentProfile, markAgentCardSeen } from "@/lib/agent-profile";
 import { forgetProfileId } from "@/lib/my-profile";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
-import { Chip, Empty, ErrorBox } from "@/components/states";
+import { Empty, ErrorBox } from "@/components/states";
+import { ConversationSheet } from "@/components/conversation-sheet";
+import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
+import { RunSteps, WhatsHappening } from "@/components/run-steps";
+import { isLive, narratorVisible, stageOf } from "@/lib/run-carousel";
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 
 interface Thread {
@@ -110,37 +114,6 @@ function reducer(s: State, a: Action): State {
       };
   }
 }
-
-type Stage = "waiting" | "talking" | "judging" | "match" | "nomatch" | "failed";
-
-function stageOf(t: Thread): Stage {
-  if (t.error) return "failed";
-  if (t.result) return t.result.is_match ? "match" : "nomatch";
-  if (t.judging) return "judging";
-  if (t.turns.length) return "talking";
-  return "waiting";
-}
-
-const STAGE_CHIP: Record<
-  Stage,
-  { label: string; tone: "neutral" | "good" | "busy" | "muted" }
-> = {
-  waiting: { label: "Waiting", tone: "muted" },
-  talking: { label: "Talking", tone: "busy" },
-  judging: { label: "Deciding", tone: "busy" },
-  match: { label: "Worth meeting", tone: "good" },
-  nomatch: { label: "Said no for you", tone: "muted" },
-  failed: { label: "Failed", tone: "muted" },
-};
-
-const SEGMENT: Record<Stage, string> = {
-  waiting: "bg-neutral-100",
-  talking: "bg-neutral-300 animate-pulse",
-  judging: "bg-neutral-300 animate-pulse",
-  match: "bg-cobalt",
-  nomatch: "bg-ink",
-  failed: "bg-red-400",
-};
 
 export function RunView({ pid }: { pid: string }) {
   const [state, dispatch] = useReducer(reducer, initial);
@@ -283,18 +256,15 @@ export function RunView({ pid }: { pid: string }) {
         )}
       </div>
 
-      {/* One segment per conversation: grey while it runs, cobalt for a match, ink for no match. */}
-      <div aria-hidden className="flex h-2.5 gap-1">
-        {total === 0 ? (
-          <span className="flex-1 animate-pulse rounded-full bg-neutral-100" />
-        ) : (
-          stages.map((st, i) => (
-            <span
-              key={state.order[i]}
-              className={`flex-1 rounded-full transition-colors ${SEGMENT[st]}`}
-            />
-          ))
-        )}
+      <div className="space-y-3">
+        <WhatsHappening />
+        <RunSteps
+          total={total}
+          finished={finished}
+          live={stages.filter(isLive).length}
+          matches={matches}
+          done={state.phase === "done"}
+        />
       </div>
 
       {state.phase === "lost" && (
@@ -318,17 +288,15 @@ export function RunView({ pid }: { pid: string }) {
         </Empty>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {state.order.map((id) => (
-          <ConversationCard
-            key={id}
-            pid={pid}
-            t={state.threads[id]}
-            name={nameOf(byId, id)}
-            headline={byId[id]?.headline}
-          />
-        ))}
-      </div>
+      {total > 0 && (
+        <RunLive
+          pid={pid}
+          threads={state.order.map((id) => ({ id, name: nameOf(byId, id), headline: byId[id]?.headline, t: state.threads[id] }))}
+          showNarrator={narratorVisible(state.phase, stages)}
+          connected={state.phase !== "lost"}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
+      )}
 
       {state.outside.length > 0 && <OutsideRoom items={state.outside} />}
     </div>
@@ -360,100 +328,47 @@ function OutsideRoom({ items }: { items: OutsideItem[] }) {
   );
 }
 
-function ConversationCard({
+/** The carousel and the full-conversation sheet, with the conversation in focus and the one open shared between them. */
+function RunLive({
   pid,
-  t,
-  name,
-  headline,
+  threads,
+  showNarrator,
+  connected,
+  onRetry,
 }: {
   pid: string;
-  t: Thread;
-  name: string;
-  headline?: string;
+  threads: CarouselThread[];
+  showNarrator: boolean;
+  connected: boolean;
+  onRetry: () => void;
 }) {
-  const st = stageOf(t);
-  const chip = STAGE_CHIP[st];
-  const reason = t.result?.verdict.reasons[0];
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <section
-      aria-label={`Conversation with ${name}`}
-      className={`rise flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white ${st === "match" ? "border-cobalt" : "border-ink/15"}`}
-    >
-      <header className="flex items-center gap-3 px-4 pb-3 pt-4">
-        <Avatar name={name} lit={st === "match"} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-medium leading-tight">{name}</p>
-          <p className="truncate text-sm text-neutral-500">
-            {headline ||
-              (t.candidate.why ? `Shortlisted: ${t.candidate.why}` : " ")}
-          </p>
-        </div>
-        <Chip tone={chip.tone}>{chip.label}</Chip>
-      </header>
-
-      <ol className="flex-1 space-y-3 border-t border-line px-4 py-4 text-[15px] leading-relaxed">
-        {t.turns.length === 0 && !t.error && (
-          <li className="text-neutral-500">Waiting for the first message…</li>
-        )}
-        {t.turns.map((turn, i) => {
-          // A negotiation between two agents: yours on the right, theirs on the left.
-          const mine = turn.speaker === pid;
-          return (
-            <li
-              key={i}
-              className={`rise flex min-w-0 flex-col ${mine ? "items-end" : "items-start"}`}
-            >
-              <p className="mb-1 text-[13px] font-medium text-neutral-500">
-                {mine ? "Your agent" : `${name}'s agent`}
-              </p>
-              <p
-                className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 ${
-                  mine
-                    ? "rounded-br-md bg-ink text-white"
-                    : "rounded-bl-md bg-neutral-100"
-                }`}
-              >
-                {turn.text}
-              </p>
-            </li>
-          );
-        })}
-        {st === "talking" && (
-          <li aria-label="Typing" className="typing flex gap-1 pt-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-ink" />
-            <span className="h-1.5 w-1.5 rounded-full bg-ink" />
-            <span className="h-1.5 w-1.5 rounded-full bg-ink" />
-          </li>
-        )}
-        {st === "judging" && (
-          <li className="text-neutral-500">
-            Reading the conversation to decide…
-          </li>
-        )}
-        {t.error && (
-          <li className="text-red-800">
-            This conversation could not finish ({t.error}).
-          </li>
-        )}
-      </ol>
-
-      {t.result && (
-        <footer
-          className={`flex items-start gap-3 px-4 py-3 text-[15px] ${t.result.is_match ? "bg-wash" : "bg-neutral-50"}`}
-        >
-          <p className="min-w-0 flex-1 leading-snug">
-            <span className="font-medium">
-              {t.result.is_match ? "Worth meeting" : "Your agent said no"}
-            </span>
-            {reason && <span className="text-ink/70">. {reason}</span>}
-          </p>
-          <span className="shrink-0 text-sm tabular-nums text-ink/60">
-            {t.result.score}
-            <span className="sr-only"> out of 100</span>
-          </span>
-        </footer>
-      )}
-    </section>
+    <>
+      <RunCarousel
+        pid={pid}
+        threads={threads}
+        focusId={focusId}
+        onFocus={setFocusId}
+        showNarrator={showNarrator}
+        onOpen={setOpenId}
+        keysEnabled={openId === null}
+        connected={connected}
+      />
+      <ConversationSheet
+        pid={pid}
+        threads={threads}
+        openId={openId}
+        onClose={() => setOpenId(null)}
+        connected={connected}
+        onRetry={onRetry}
+        onMove={(id) => {
+          setOpenId(id);
+          setFocusId(id);
+        }}
+      />
+    </>
   );
 }
 
