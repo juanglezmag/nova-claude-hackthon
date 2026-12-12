@@ -7,6 +7,7 @@
 One Claude Haiku call per conversation, JSON out, saved in the store by conversation id and never asked twice. BEER4: the
 pipeline calls `prepare` when a run ends, so the tab finds them made. With MOCK_LLM=1 or no ANTHROPIC_API_KEY it
 returns fixed highlights, with no network.
+English, like the app. Rows saved before that (Spanish, no `lang`) still show, and are made again once when the tab opens.
 
 Privacy: the model only sees the conversation turns and the public card fields (summary, wants, offers, interests) and
 the people's display names. Every line it writes is scrubbed of contact details (people/scrub) and dropped when it
@@ -38,6 +39,7 @@ from app.platform.store import store
 log = logging.getLogger(__name__)
 
 MODEL = "claude-haiku-5-5"
+LANG = "en"
 PROMPT_PATH = Path(__file__).parent / "prompts" / "highlights.md"
 TEXT_MAX = 120
 MIN_ITEMS, MAX_ITEMS = 3, 5
@@ -45,9 +47,9 @@ TURNS_MAX = 40                       # a long conversation: its first turns are 
 TURN_CHARS = 600
 
 FIXED: list[Highlight] = [
-    Highlight(kind="funny", text="Los dos agentes se cayeron bien desde el primer mensaje: buena señal para una caña."),
-    Highlight(kind="common", text="Os interesa conocer gente nueva en el evento a los dos."),
-    Highlight(kind="curious", text="La conversación tomó un giro que ninguno de los dos esperaba."),
+    Highlight(kind="funny", text="The two agents got along from the first message: a good sign for a beer."),
+    Highlight(kind="common", text="You both came to the event to meet new people."),
+    Highlight(kind="curious", text="The conversation took a turn neither of them expected."),
 ]
 
 _locks: dict[str, threading.Lock] = {}
@@ -81,15 +83,21 @@ def _lock_for(cid: str) -> threading.Lock:
         return _locks.setdefault(cid, threading.Lock())
 
 
+def _saved(cid: str) -> list[Highlight] | None:
+    """The saved highlights, or None when there are none in LANG."""
+    hit = store.highlights.get(cid)
+    return hit if hit is not None and all(h.lang == LANG for h in hit) else None
+
+
 def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: AgentCard | None,
                client=None) -> list[Highlight]:
     """The conversation's highlights, from the cache or made once. `client`: an Anthropic client (tests pass a stub;
     passing one always uses it instead of the fixed highlights)."""
     cid = conversation.id
-    if (hit := store.highlights.get(cid)) is not None:
+    if (hit := _saved(cid)) is not None:
         return list(hit)
     with _lock_for(cid):                               # two first opens at once: one model call
-        if (hit := store.highlights.get(cid)) is not None:
+        if (hit := _saved(cid)) is not None:
             return list(hit)
         cards = [c for c in (card_a, card_b) if c is not None]
         if client is None and use_mock():
@@ -99,6 +107,7 @@ def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: Age
             if drafted is None:
                 return _fixed(cards)                   # not cached: the next open tries the model again
             out = _pad(clean(drafted, cards, _emails(conversation)), cards)
+        out = [h.model_copy(update={"lang": LANG}) for h in out]
         # Atomic with the erase's tombstone: after it nothing is written; before it, the erase deletes what we wrote.
         if not tombstone.write_unless_erased((conversation.a_id, conversation.b_id),
                                              lambda: store.highlights.__setitem__(cid, out)):
@@ -109,11 +118,13 @@ def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: Age
 def ready(conversation: Conversation, card_a: AgentCard | None, card_b: AgentCard | None) -> list[Highlight]:
     """What the tab shows right now. Not made yet: the fixed highlights, and the real ones are made in the background
     for a later open (the web asks again every 5 seconds)."""
-    if (hit := store.highlights.get(conversation.id)) is not None:
+    if (hit := _saved(conversation.id)) is not None:
         return list(hit)
     if use_mock():
         return highlights(conversation, card_a, card_b)          # no network: nothing to wait for
     prepare([conversation.id])
+    if (old := store.highlights.get(conversation.id)) is not None:
+        return list(old)                                         # real lines in Spanish beat the fixed ones
     return _fixed([c for c in (card_a, card_b) if c is not None])
 
 
@@ -127,7 +138,7 @@ def prepare(cids: Iterable[str]) -> None:
         return
     with _queue_guard:
         for cid in cids:
-            if cid in _pending or cid in store.highlights or time.monotonic() < _retry_at.get(cid, 0):
+            if cid in _pending or _saved(cid) is not None or time.monotonic() < _retry_at.get(cid, 0):
                 continue
             _pending.add(cid)
             _queue.append(cid)
@@ -153,7 +164,7 @@ def _work() -> None:
         except Exception as exc:                # the type only: the message can quote the conversation
             log.warning("highlights of %s failed (%s)", cid, type(exc).__name__)
         with _queue_guard:
-            if cid in store.highlights or cid not in store.conversations:
+            if _saved(cid) is not None or cid not in store.conversations:
                 _retry_at.pop(cid, None)
             else:
                 _retry_at[cid] = time.monotonic() + RETRY_S
@@ -173,7 +184,7 @@ def _fixed(cards: list[AgentCard]) -> list[Highlight]:
         mine = {i.casefold(): i for i in cards[0].interests}
         shared = [mine[i.casefold()] for i in cards[1].interests if i.casefold() in mine]
         if shared:
-            text = _cut(scrub_contact(f"Os gusta a los dos: {shared[0]}."))
+            text = _cut(scrub_contact(f"You both like {shared[0]}."))
             if text and not _private_hit(text, cards):
                 return [FIXED[0], Highlight(kind="common", text=text), FIXED[2]]
     return list(FIXED)
@@ -246,7 +257,7 @@ def clean(items: list[_Item], cards: list[AgentCard], emails: list[str] = ()) ->
 
 def _name(pid: str) -> str:
     p = store.people.get(pid)
-    name = scrub_contact(p.display_name if p else "") or "Asistente"
+    name = scrub_contact(p.display_name if p else "") or "Attendee"
     return name.split("·")[0].strip()[:60]
 
 

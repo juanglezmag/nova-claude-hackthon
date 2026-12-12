@@ -604,7 +604,7 @@ def update_prep(intro_id: str, **fields) -> None:
             store.intros[intro_id] = cur.model_copy(update=fields)
 
 
-BAR = "Bar tras el evento"
+BAR = "Bar after the event"
 
 
 def _bar(intro: Intro, now: datetime) -> Meeting:

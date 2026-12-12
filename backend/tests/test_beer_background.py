@@ -9,6 +9,7 @@ from app.contracts import AgentCard, Conversation, MatchResult, Person, Verdict
 from app.main import app
 from app.people import highlights as hl
 from app.platform import auth, erase, events, pipeline, tombstone
+from app.platform.models import Highlight
 from app.platform.store import store
 
 client = TestClient(app)
@@ -103,6 +104,21 @@ def test_first_open_does_not_wait_for_the_model_and_a_later_open_shows_the_real_
     assert texts() == {f"c{n}": REAL for n in range(12)}
     assert sorted(model.calls) == sorted(f"c{n}" for n in range(12))
     assert 1 < model.peak <= hl.WORKERS
+
+
+def test_old_spanish_highlights_show_until_the_english_ones_are_made(model):
+    add("c")
+    old = [Highlight(kind=k, text=t) for k, t in (("funny", "Uno."), ("common", "Dos."), ("curious", "Tres."))]
+    store.highlights["c"] = old
+    model.fail = True
+    assert texts() == {"c": ["Uno.", "Dos.", "Tres."]}
+    idle()
+    assert texts() == {"c": ["Uno.", "Dos.", "Tres."]} and model.calls == ["c"]
+    model.fail = False
+    hl._retry_at.clear()
+    texts()
+    idle()
+    assert texts() == {"c": REAL} and texts() == {"c": REAL} and model.calls == ["c", "c"]
 
 
 def test_a_failed_call_is_not_repeated_on_every_poll(model, monkeypatch):

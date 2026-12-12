@@ -52,6 +52,12 @@ class Meeting(BaseModel):
     reminders_sent: list[str] = []   # meetings v2: "24h" and "1h", each sent at most once
     contacts_sent: bool = False  # meetings v2: the after-meeting contact email went out
 
+    @field_validator("place")
+    @classmethod
+    def _english_bar(cls, v: str) -> str:
+        """BEER4 (#337): beers saved while the bar's name was in Spanish read like the new ones (intros.BAR)."""
+        return "Bar after the event" if v == "Bar tras el evento" else v
+
 
 class PrepAnswer(BaseModel):
     """K1: what the stand's own agent (Karumi) answered before the meeting. Third-party text, shown quoted."""
@@ -145,6 +151,7 @@ class Highlight(BaseModel):
     card fields, scrubbed; never private_goal, ask, dealbreakers or contact details."""
     kind: Literal["funny", "common", "curious"]
     text: str = Field(max_length=120)
+    lang: str = ""                # what it was written in; "": saved when they were in Spanish, made again on open
 
 
 class BeerCard(BaseModel):

@@ -23,7 +23,7 @@ export interface BeerCard {
 }
 
 /** The bar is after the professional day: beers never share the agenda with company meetings (captain's rule). */
-export const BAR_PLACE = "Bar tras el evento";
+export const BAR_PLACE = "Bar after the event";
 
 /** Demo only. BEER2 checks both participants' live calendars in production. */
 export function freeBarSlot(candidates: string[], busy: string[]): string | null {
@@ -57,7 +57,7 @@ export function splitBeers<T extends Pick<Intro, "kind">>(list: T[]): { work: T[
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
 
-/** "Bar tras el evento · 20:30": where and when the beer is, Madrid time. */
+/** "Bar after the event · 20:30": where and when the beer is, Madrid time. */
 export function barLine(m: Pick<Meeting, "at" | "place">): string {
   return `${m.place || BAR_PLACE} · ${timeOf(m.at)}`;
 }
