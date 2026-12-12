@@ -52,3 +52,18 @@ def test_patch_saves_photo_and_title_and_keeps_them_on_partial_edits(admin):  # 
     client.patch("/admin/events/ad-two", headers=AUTH, json={"stands": [a]})
     row = next(x for x in client.get("/events/ad-two/attendees").json() if x["id"] == a)
     assert "photo" not in row
+
+
+def test_patching_one_stand_keeps_the_others(admin):  # noqa: F811
+    a, b = join("ad-two", "Stand A"), join("ad-two", "Stand B")
+    client.patch("/admin/events/ad-two", headers=AUTH, json={"stands": [a, b]})
+    client.patch("/admin/events/ad-two", headers=AUTH, json={"stand_info": {a: {"photo": PIC, "title": "CEO"}}})
+    client.patch("/admin/events/ad-two", headers=AUTH, json={"stand_info": {b: {"company": "Nova"}}})
+    rows = {x["id"]: x for x in client.get("/events/ad-two/attendees").json()}
+    assert rows[a]["photo"] == PIC and rows[a]["headline"] == "CEO" and rows[b]["company"] == "Nova"
+    client.patch("/admin/events/ad-two", headers=AUTH, json={"stands": [a, b]})        # stands only: info stays
+    assert next(x for x in client.get("/events/ad-two/attendees").json() if x["id"] == a)["photo"] == PIC
+    bad = client.patch("/admin/events/ad-two", headers=AUTH, json={"stands": [b], "stand_info": {a: {"title": "x"}}})
+    assert bad.status_code == 422                                                       # new list applies first
+    client.patch("/admin/events/ad-two", headers=AUTH, json={"stand_info": {a: {"photo": ""}}})
+    assert "photo" not in next(x for x in client.get("/events/ad-two/attendees").json() if x["id"] == a)   # explicit clear
