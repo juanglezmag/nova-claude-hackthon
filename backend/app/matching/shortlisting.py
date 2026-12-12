@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from app.contracts import AgentCard, Candidate
 from app.interview.card import normalize
-from app.matching import claude_client, leak, vault
+from app.matching import claude_client, kit, leak, vault
 
 log = logging.getLogger(__name__)
 
@@ -56,14 +56,34 @@ def _names_in_do_not_tell(do_not_tell: list[str], other_id: str) -> bool:
     return any(_contains(t, ident) for t in do_not_tell)
 
 
-def hard_excluded(me_id: str, other_id: str) -> bool:
-    """True if the two share an employer, or one side's do_not_tell names or appears in the other's public data.
+def employer_ids(person_id: str) -> set[str]:
+    """Current employers from every source that knows them: the kit (current jobs) for kit people,
+    Person.extra["employer_ids"] in the store, and the vault entry. Does not need a vault entry."""
+    from app.platform.store import store
 
-    Uses vault data plus the store's display name and headline. A side with no vault entry contributes nothing."""
+    out: set[str] = set()
+    f = kit.facts(person_id)
+    if f:
+        out |= f.employer_ids
+    p = store.people.get(person_id)
+    extra = (p.extra or {}).get("employer_ids") if p else None
+    if isinstance(extra, list):
+        out |= {e for e in extra if isinstance(e, str) and e}
+    e = vault.get(person_id)
+    if e:
+        out |= set(e.employer_ids)
+    return out
+
+
+def hard_excluded(me_id: str, other_id: str) -> bool:
+    """True if the two share a current employer, or one side's do_not_tell names or appears in the other's public data.
+
+    Employers come from `employer_ids` (kit, store, vault), so two colleagues are excluded even when one of them has
+    no vault entry. The do_not_tell checks use vault data plus the store's display name and headline."""
+    if employer_ids(me_id) & employer_ids(other_id):
+        return True
     me, other = vault.get(me_id), vault.get(other_id)
     if me and other:
-        if set(me.employer_ids) & set(other.employer_ids):
-            return True
         if _contains(other.public_text, me.do_not_tell) or _contains(me.public_text, other.do_not_tell):
             return True
     if me and _names_in_do_not_tell(me.do_not_tell, other_id):
