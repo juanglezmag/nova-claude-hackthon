@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import {
   ApiError,
   getCard,
+  getProfileStatus,
   getRun,
   startRun,
   streamRun,
@@ -142,12 +143,32 @@ const SEGMENT: Record<Stage, string> = {
   failed: "bg-red-400",
 };
 
-export function RunView({ pid }: { pid: string }) {
+/**
+ * The run this visit follows: the profile's latest run (in flight or finished, replayed from its first event), or a new
+ * one when it has none. `fresh` always starts a new one. Without the owner's key the status is not readable: start or
+ * join one, as before.
+ */
+async function pickRun(pid: string, fresh: boolean): Promise<string> {
+  if (!fresh) {
+    const latest = await getProfileStatus(pid).then((s) => s.runId, () => null);
+    if (latest) return latest;
+  }
+  return startRun(pid);
+}
+
+/**
+ * Follows a profile's run live. It never starts a second run behind the user's back: a run the server started by itself
+ * (an assistant sent the profile) is shown from its first event. `fresh` (or "Start again") starts a new one.
+ * `embedded` renders it inside another page (a section heading instead of the page title).
+ */
+export function RunView({ pid, fresh = false, embedded = false }: { pid: string; fresh?: boolean; embedded?: boolean }) {
   const [state, dispatch] = useReducer(reducer, initial);
   const [attempt, setAttempt] = useState(0);
   const { byId, refresh } = useAttendees();
   // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
   const run = useRef<{ pid: string; id: string; received: number; autoRetries: number } | null>(null);
+  // Start a new run on the next begin(): the page asked for it (?new=1) or the user pressed "Start again".
+  const wantNew = useRef(fresh);
 
   useEffect(() => {
     let live = true;
@@ -186,11 +207,20 @@ export function RunView({ pid }: { pid: string }) {
       getCard(pid)
         .then(() => {
           markAgentCardSeen(pid);
-          return live ? startRun(pid) : null;
+          return live ? pickRun(pid, wantNew.current) : null;
         })
         .then(
           (id) => {
             if (!live || !id) return;
+            if (wantNew.current) {
+              wantNew.current = false;
+              // A reload follows this run, it does not start yet another one.
+              const url = new URL(window.location.href);
+              if (url.searchParams.has("new")) {
+                url.searchParams.delete("new");
+                window.history.replaceState(window.history.state, "", url);
+              }
+            }
             run.current = { pid, id, received: 0, autoRetries: 0 };
             follow(run.current);
           },
@@ -216,7 +246,10 @@ export function RunView({ pid }: { pid: string }) {
         () => live && follow(r),
         (e) => {
           if (!live) return;
-          if (e instanceof ApiError && e.status === 404) begin();
+          if (e instanceof ApiError && e.status === 404) {
+            wantNew.current = true; // that run is gone: following the latest again could point at it
+            begin();
+          }
           else follow(r); // unreachable server: the stream fails and the retry logic takes over
         },
       );
@@ -236,6 +269,12 @@ export function RunView({ pid }: { pid: string }) {
       close();
     };
   }, [pid, attempt, refresh]);
+
+  const startAgain = () => {
+    run.current = null;
+    wantNew.current = true;
+    setAttempt((n) => n + 1);
+  };
 
   if (state.phase === "missing") return <MissingProfile />;
   if (state.phase === "shell") return <AgentNotSentYet onCheck={() => setAttempt((a) => a + 1)} />;
@@ -264,7 +303,7 @@ export function RunView({ pid }: { pid: string }) {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <PageTitle title={title}>
+        <Heading title={title} embedded={embedded}>
           <p aria-live="polite">
             {state.phase === "connecting" &&
               "Searching the attendees and Nova members for the people most worth your time."}
@@ -275,11 +314,16 @@ export function RunView({ pid }: { pid: string }) {
             {state.phase === "lost" &&
               (state.busy ? "Nothing has started yet." : "Results so far may be incomplete.")}
           </p>
-        </PageTitle>
+        </Heading>
         {state.phase === "done" && (
-          <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
-            See who to meet
-          </ButtonLink>
+          <div className="flex w-full flex-wrap gap-3 sm:w-auto">
+            <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
+              See who to meet
+            </ButtonLink>
+            <Button variant="secondary" onClick={startAgain} className="w-full sm:w-auto">
+              Start again
+            </Button>
+          </div>
         )}
       </div>
 
@@ -331,6 +375,16 @@ export function RunView({ pid }: { pid: string }) {
       </div>
 
       {state.outside.length > 0 && <OutsideRoom items={state.outside} />}
+    </div>
+  );
+}
+
+function Heading({ title, embedded, children }: { title: string; embedded: boolean; children: React.ReactNode }) {
+  if (!embedded) return <PageTitle title={title}>{children}</PageTitle>;
+  return (
+    <div className="space-y-2">
+      <h3 className="font-display text-2xl font-bold leading-[1.05] tracking-tight">{title}</h3>
+      <div className="max-w-[60ch] text-neutral-600">{children}</div>
     </div>
   );
 }
