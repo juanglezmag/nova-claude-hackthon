@@ -30,6 +30,13 @@ if os.getenv("ADMIN_TOKEN") and len(os.getenv("ADMIN_TOKEN", "")) < 32:
     logger.warning("ADMIN_TOKEN is shorter than 32 characters: use a long random one")
 
 
+def is_admin(authorization: str | None) -> bool:
+    """True when the header is `Bearer <ADMIN_TOKEN>` and an admin token is set."""
+    expected = os.getenv("ADMIN_TOKEN", "")
+    scheme, _, token = (authorization or "").partition(" ")
+    return bool(expected) and scheme.lower() == "bearer" and secrets.compare_digest(token.strip().encode(), expected.encode())
+
+
 def require_admin(authorization: str | None = Header(None)) -> None:
     expected = os.getenv("ADMIN_TOKEN", "")
     if not expected:
