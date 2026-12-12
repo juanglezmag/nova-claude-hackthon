@@ -172,7 +172,7 @@ function RevealSection({ intro, pid, options }: { intro: Intro; pid: string; opt
   const [error, setError] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
 
-  if (hidden || options === null) return null;
+  if (hidden || intro.can_reveal === false || options === null) return null;
   const theirs = intro.revealed_by_them ?? [];
   const current = picked ?? (intro.revealed_by_you ?? []).map((s) => s.id);
 
