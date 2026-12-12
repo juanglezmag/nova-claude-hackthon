@@ -277,6 +277,27 @@ export async function sendAgentProfile(profileId: string, profile: Record<string
   }));
 }
 
+/** J1: the prompt to paste into an assistant without MCP (Instinct, any chat app). Plain text. */
+export async function getPastePrompt(lang: "es" | "en"): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/agent/paste-prompt?lang=${lang}`, { cache: "no-store" });
+  } catch {
+    throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);
+  }
+  if (!res.ok) throw new ApiError(`Request failed (${res.status}).`, res.status);
+  return res.text();
+}
+
+/** J1: the assistant's whole answer, as pasted; the server finds the profile in it. Owner only. Returns the new card. */
+export async function pasteAgentAnswer(profileId: string, text: string): Promise<AgentCard> {
+  const b = await request<{ public_summary: string; wants: string[]; offers: string[] }>(
+    `/profiles/${encodeURIComponent(profileId)}/paste`,
+    asOwner(profileId, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }),
+  );
+  return { person_id: profileId, summary: b.public_summary, wants: b.wants, offers: b.offers, style: "" };
+}
+
 /** A new connector URL; the old one stops working. Owner only. */
 export async function rotateConnector(profileId: string): Promise<string> {
   const body = await request<{ connector_url: string }>(`/profiles/${encodeURIComponent(profileId)}/connector`, asOwner(profileId, { method: "POST" }));
