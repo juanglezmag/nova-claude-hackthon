@@ -28,3 +28,16 @@ def test_a_run_books_every_match_before_done_and_a_rerun_adds_nothing():
     parse_sse(client.get(f"/profiles/{pid}/run?new=1").text)
     again = client.get(f"/profiles/{pid}/intros", headers=token_header(tok)).json()
     assert len(store.intros) == count and {r["id"] for r in again} == {r["id"] for r in mine}
+
+
+def test_a_seeded_runner_books_nobody():
+    """#309 review (Zheng): scripts/warm.sh runs the seeded attendees before the doors open. Nobody owns them, so their
+    runs match but never book a table or a stand's slot."""
+    from app.platform import pipeline
+    seeded = next(pid for pid, p in store.people.items() if p.source != "live" and not auth.has_owner(pid)
+                  and pid in store.cards)
+    before = {i.id for i in store.intros.values() if seeded in (i.from_id, i.to_id)}
+    got = []
+    pipeline.run(seeded, got.append, k=3, with_nova=False)
+    assert any(e.type == "result" and e.data["is_match"] for e in got)
+    assert {i.id for i in store.intros.values() if seeded in (i.from_id, i.to_id)} == before

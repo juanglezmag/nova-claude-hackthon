@@ -153,6 +153,7 @@ def test_full_run_talks_to_hiring_and_books_the_team(fair):
     """pipeline.run with the offline fakes (conftest): the fake hiring agent repeats its offers, which name its team."""
     for pid in [*NAMES, "me"]:
         store.cards[pid] = card(pid)
+    auth.new_token("me")                                          # a person someone owns: their run books (C10)
     try:
         got = []
         pipeline.run("me", got.append, k=5, with_nova=False)

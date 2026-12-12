@@ -11,7 +11,7 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import cache, company_route, events, intros, settings, tombstone, usage
+from app.platform import auth, cache, company_route, events, intros, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
 
@@ -401,7 +401,9 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                     store.results.setdefault(person_id, [])
 
             tombstone.write_unless_erased([person_id], save)      # a deleted profile gets no results back
-            if not tombstone.is_erased(person_id):
+            # C10 books only for a person someone owns: a seeded or simulated runner (scripts/warm.sh before the doors
+            # open) books nobody, so it never fills the tables or the stands' timetable (#309 review, Zheng).
+            if not tombstone.is_erased(person_id) and auth.has_owner(person_id):
                 try:      # C10: the agents book every match's meeting before done, so the screen shows it at once
                     matched = [r for r in results if r.is_match]      # a company's hiring agent books its team (#214)
                     intros.book_matches(person_id, matched, _routes(person_id, matched))
