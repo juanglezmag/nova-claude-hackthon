@@ -1,11 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, deleteProfile, getCard, type AgentCard } from "@/lib/api";
-import { forgetAgentProfile, isAgentProfile } from "@/lib/agent-profile";
-import { forgetEditToken } from "@/lib/edit-token";
-import { forgetProfileId, useMyProfileId } from "@/lib/my-profile";
+import { isAgentProfile, markAgentCardSeen, serverLostProfile } from "@/lib/agent-profile";
+import { removeProfileFromDevice, useMyProfileId } from "@/lib/my-profile";
 import { useLoad } from "@/lib/use-load";
 import { Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 import { Empty, ErrorBox, Loading } from "@/components/states";
@@ -31,7 +30,10 @@ function Profile({ pid }: { pid: string }) {
   // A profile made with "Connect your own agent" has no card until the assistant sends it: its 404 is "waiting", not "gone".
   const fetchCard = useCallback(
     (): Promise<AgentCard | "waiting"> =>
-      getCard(pid).catch((e) => {
+      getCard(pid).then((c) => {
+        if (agent) markAgentCardSeen(pid);
+        return c;
+      }, (e) => {
         if (agent && e instanceof ApiError && e.status === 404) return "waiting" as const;
         throw e;
       }),
@@ -39,6 +41,17 @@ function Profile({ pid }: { pid: string }) {
   );
   const { data: loaded, error, retry } = useLoad(fetchCard, "Could not load your profile.");
   const card = loaded === "waiting" ? undefined : loaded;
+  const [lost, setLost] = useState(false);
+  // A card-less agent shell is "waiting" unless the server forgot the profile (it then answers 403 on the matches).
+  useEffect(() => {
+    if (loaded !== "waiting") return;
+    let live = true;
+    serverLostProfile(pid).then((l) => live && setLost(l));
+    return () => {
+      live = false;
+    };
+  }, [loaded, pid]);
+  const rotatedNote = useRef<HTMLDivElement>(null);
   const [newUrl, setNewUrl] = useState<string | null>(null);
   const [urlCopied, setUrlCopied] = useState(false);
   useLeaveWarning(newUrl !== null && !urlCopied);
@@ -55,12 +68,20 @@ function Profile({ pid }: { pid: string }) {
       if (e instanceof ApiError && e.status === 403) {
         // 403 is also what the server says for a profile it no longer has: ask the card before blaming the token.
         // A card-less agent shell also answers 404, so there it proves nothing.
-        try {
-          await getCard(pid);
-        } catch (e2) {
-          if (e2 instanceof ApiError && e2.status === 404 && !agent) {
-            gone();
+        if (agent) {
+          if (await serverLostProfile(pid)) {
+            setBusy(false);
+            setLost(true);
             return;
+          }
+        } else {
+          try {
+            await getCard(pid);
+          } catch (e2) {
+            if (e2 instanceof ApiError && e2.status === 404) {
+              gone();
+              return;
+            }
           }
         }
       }
@@ -73,9 +94,7 @@ function Profile({ pid }: { pid: string }) {
   }
 
   function gone() {
-    forgetEditToken(pid); // always: the token is worthless once the profile is gone
-    forgetProfileId(pid); // drops the saved id
-    forgetAgentProfile(pid);
+    removeProfileFromDevice(pid);
     router.replace("/");
   }
 
@@ -85,7 +104,17 @@ function Profile({ pid }: { pid: string }) {
         <p>What your agent says about you when it meets the others.</p>
       </PageTitle>
 
-      {error ? <ErrorBox message={error} /> : loaded === "waiting" ? (
+      {error ? <ErrorBox message={error} /> : loaded === "waiting" && lost ? (
+        <section className="space-y-3" aria-labelledby="lost-h">
+          <SectionTitle>
+            <span id="lost-h">The server no longer has this profile</span>
+          </SectionTitle>
+          <p className="max-w-[60ch] text-[15px] text-neutral-600">
+            It was deleted or the server was reset. You can remove it from this device and start again.
+          </p>
+          <Button variant="secondary" onClick={gone}>Remove from this device</Button>
+        </section>
+      ) : loaded === "waiting" ? (
         <section className="space-y-3" aria-labelledby="waiting-h">
           <SectionTitle>
             <span id="waiting-h">Waiting for your assistant</span>
@@ -117,10 +146,11 @@ function Profile({ pid }: { pid: string }) {
             onRotated={(u) => {
               setNewUrl(u);
               setUrlCopied(false);
+              requestAnimationFrame(() => rotatedNote.current?.focus());
             }}
           />
           {newUrl && (
-            <div className="space-y-3">
+            <div ref={rotatedNote} tabIndex={-1} role="status" className="space-y-3 outline-none">
               <p className="text-[15px] font-medium">This is your new URL. The old one no longer works.</p>
               <UrlBlock url={newUrl} onCopied={() => setUrlCopied(true)} />
             </div>
@@ -134,6 +164,12 @@ function Profile({ pid }: { pid: string }) {
           Removes your profile, your agent&apos;s conversations, your results and your introductions from the server. The organisers can read conversations while they exist, so delete yours whenever you like. This cannot be undone.
         </p>
         {failed && <ErrorBox message={failed} />}
+        {lost && (
+          <div className="space-y-3 rounded-lg border border-ink/20 bg-neutral-50 p-4">
+            <p className="text-[15px]">The server no longer has this profile, so there is nothing left to delete there.</p>
+            <Button variant="secondary" onClick={gone}>Remove from this device</Button>
+          </div>
+        )}
         {!asking ? (
           <Button variant="secondary" onClick={() => setAsking(true)}>Delete my profile</Button>
         ) : (

@@ -10,8 +10,8 @@ import {
   type AgentCard,
   type AgentProfile,
 } from "@/lib/api";
-import { markAgentProfile } from "@/lib/agent-profile";
-import { saveProfileId, useMyProfileId } from "@/lib/my-profile";
+import { markAgentCardSeen, markAgentProfile, serverLostProfile } from "@/lib/agent-profile";
+import { removeProfileFromDevice, saveProfileId, useMyProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
 import { Button, ButtonLink, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
@@ -320,7 +320,7 @@ function Connected({ created }: { created: AgentProfile }) {
           )}
           {client === "code" && (
             <>
-              <p>Run this in your terminal, then ask Claude Code to join the event for you. Claude Code stores the URL in your local Claude config, so keep that file private.</p>
+              <p>Run this in your terminal, then ask Claude Code to join the event for you. The command stays in your shell history, and Claude Code stores the URL in your local Claude config, so keep that file private.</p>
               <Code>{command}</Code>
               <CopyButton key={command} text={command} label="Copy command" onCopied={() => setCopied(true)} />
             </>
@@ -328,7 +328,7 @@ function Connected({ created }: { created: AgentProfile }) {
           {client === "gemini" && (
             <>
               <p>
-                Merge this into <code className="text-sm">~/.gemini/settings.json</code> under <code className="text-sm">mcpServers</code>, keeping any servers already there, then restart Gemini CLI.
+                Merge this into <code className="text-sm">~/.gemini/settings.json</code> under <code className="text-sm">mcpServers</code>, keeping any servers already there, then restart Gemini CLI. The URL is a secret, so keep settings.json private.
               </p>
               <Code>{geminiSnippet}</Code>
               <CopyButton key={geminiSnippet} text={geminiSnippet} label="Copy snippet" onCopied={() => setCopied(true)} />
@@ -336,13 +336,13 @@ function Connected({ created }: { created: AgentProfile }) {
           )}
           {client === "chatgpt" && (
             <p>
-              In ChatGPT, workspace admins add custom MCP servers (Business and Enterprise plans). If that is you, add one with your URL, then ask ChatGPT to join the event for you. On other plans, see Other assistants.
+              Custom MCP servers may not be available on your ChatGPT plan (they are documented for Business and Enterprise workspaces). If you can add one, use your URL, then ask ChatGPT to join the event for you. Otherwise, see Other assistants.
             </p>
           )}
           {client === "other" && (
             <>
               <p>
-                ChatGPT Plus, the Gemini app, Meta Muse, Instinct and any assistant without custom connectors cannot join the event yet. This prompt only has your assistant draft your profile for you to review. Sending it back to us from there is not available yet.
+                Assistants without custom connectors cannot join the event yet (e.g. the Gemini app, Meta Muse, Instinct, or ChatGPT on a plan without custom MCP servers). This prompt only has your assistant draft your profile for you to review. Sending it back to us from there is not available yet.
               </p>
               <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{PROFILE_PROMPT}</pre>
               <CopyButton text={PROFILE_PROMPT} label="Copy prompt" className="w-full sm:w-auto" />
@@ -366,6 +366,7 @@ type Status = { phase: "waiting" } | { phase: "sent"; card: AgentCard; hasRun: b
 function StatusBox({ profileId }: { profileId: string }) {
   const [status, setStatus] = useState<Status>({ phase: "waiting" });
   const [unreachable, setUnreachable] = useState(false);
+  const [lost, setLost] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -386,6 +387,7 @@ function StatusBox({ profileId }: { profileId: string }) {
       let done = false;
       try {
         const card = await getCard(profileId);
+        markAgentCardSeen(profileId);
         let hasRun = false;
         try {
           hasRun = (await getMatches(profileId)).length > 0;
@@ -402,6 +404,12 @@ function StatusBox({ profileId }: { profileId: string }) {
         if (e instanceof ApiError && e.status === 404) {
           fails = 0;
           if (live) setUnreachable(false);
+          // Still no card: either waiting, or the server lost the profile (it answers 403 on the matches then).
+          if (await serverLostProfile(profileId)) {
+            if (live) setLost(true);
+            inflight = false;
+            return;
+          }
         } else if (++fails >= FAILS_BEFORE_WARNING && live) {
           setUnreachable(true);
         }
@@ -429,6 +437,18 @@ function StatusBox({ profileId }: { profileId: string }) {
   }, [profileId]);
 
   const sent = status.phase === "sent";
+  if (lost)
+    return (
+      <section aria-labelledby="status-h" className="space-y-3 rounded-xl border border-ink p-4">
+        <h2 id="status-h" aria-live="polite" className="font-display text-lg font-bold">
+          The server no longer has this profile
+        </h2>
+        <p className="text-[15px] text-neutral-600">It was deleted or the server was reset. Remove it from this device to start again.</p>
+        <Button type="button" variant="secondary" onClick={() => removeProfileFromDevice(profileId)}>
+          Remove from this device
+        </Button>
+      </section>
+    );
   return (
     <section aria-labelledby="status-h" className="space-y-3 rounded-xl border border-ink p-4">
       <h2 id="status-h" aria-live="polite" className="flex items-center gap-2.5 font-display text-lg font-bold">
