@@ -11,18 +11,18 @@
 | `GET /profiles/{pid}/matches` | owner (verdicts, reasons, conversation ids) |
 | `GET /profiles/{pid}/intros` | owner (who asked whom) |
 | `POST /matches/{mid}/request`, `POST /intros/{iid}/accept\|decline` | the owner of `by` |
-| `GET /profiles/{pid}/run`, `POST /profiles/{pid}/runs` | anyone who knows the profile id. `EventSource` cannot send headers; `MAX_RUNS` and one run per profile cap the cost |
-| `GET /runs/{rid}`, `/runs/{rid}/stream`, `GET /conversations/{cid}` | anyone holding the random id (48 bits for runs, uuid for conversations): ids only reach the owner's run |
+| `GET /profiles/{pid}/run`, `POST /profiles/{pid}/runs` | owner (#267), or the organiser's admin bearer (`scripts/warm.sh` on seeded attendees). A 403 starts nothing |
+| `GET /conversations/{cid}` | one of its two people (their edit token); 403 for anyone else and for an unknown id |
+| `GET /runs/{rid}`, `/runs/{rid}/stream` | anyone holding the random run id (48 bits): only the owner's POST returns it (`EventSource` cannot send headers) |
 
 Attendees nobody signs in for (seeded, simulated) have no token. Their agent answers an intro request at once with yes (a request is only possible on a match). With `UNOWNED_ANSWER=none` the request stays pending, nobody can answer it, and after 4 such requests that attendee is capped.
 
 Deploying this over an existing database: live profiles created before it have no token and would behave as unowned. Wipe the database (or recreate those profiles) when it goes out.
 
-Open for the team: whether `/run` should also need the token (it would need a fetch-based stream in the front instead of `EventSource`).
 
 ## Delete my profile and the tombstone
 
-`DELETE /profiles/{pid}` sets a tombstone for the id first (memory plus the `erased_ids` table, so it survives a restart), cancels that profile's run in flight, and then deletes: person, card, results, conversations, intros, runs, run events, stage rows, `pair_cache`, Part 3's vault entry (`app.matching.vault.delete`) and, when Part 3 adds it, its interviews (`app.interview.routes.forget(pid)`, ask #143). Other people's runs that name the profile lose its events and its shortlist entry. From the tombstone on, run events, conversations, results, pair cache rows, run rows and stage rows about that id are refused, so a run that was already going cannot write it back; `POST /profiles/{pid}/runs` and `GET /profiles/{pid}/run` answer 404. The front clears the saved id and token after any 204, and after a 403 whose card then answers 404.
+`DELETE /profiles/{pid}` sets a tombstone for the id first (memory plus the `erased_ids` table, so it survives a restart), cancels that profile's run in flight, and then deletes: person, card, results, conversations, intros, runs, run events, stage rows, `pair_cache`, Part 3's vault entry (`app.matching.vault.delete`) and, when Part 3 adds it, its interviews (`app.interview.routes.forget(pid)`, ask #143). Other people's runs that name the profile lose its events and its shortlist entry. From the tombstone on, run events, conversations, results, pair cache rows, run rows and stage rows about that id are refused, so a run that was already going cannot write it back; `POST /profiles/{pid}/runs` and `GET /profiles/{pid}/run` answer 403 (the token of an erased profile is no longer valid). The front clears the saved id and token after any 204, and after a 403 whose card then answers 404.
 
 ## Front setting: `NEXT_PUBLIC_SITE_URL`
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.contracts import Event
 
@@ -14,8 +14,15 @@ class StandInfo(BaseModel):
     company: str = Field(default="", max_length=80)
     in_nova: bool = False
     # Public photo of a stand person, set by the organiser with the company's permission. LinkedIn's CDN only.
-    photo: str = Field(default="", max_length=2000, pattern=r"^(https://media\.licdn\.com/.*)?$")
+    photo: str = Field(default="", max_length=2000, pattern=r"^((https://media\.licdn\.com/|/partners/people/)[A-Za-z0-9._~/?&=+-]*)?$")
     title: str = Field(default="", max_length=160)   # their job title as shown at the stand
+
+    @field_validator("photo")
+    @classmethod
+    def _no_dot_dot(cls, v: str) -> str:
+        if ".." in v:                     # the browser would resolve it out of the allowed prefix
+            raise ValueError("photo path may not contain ..")
+        return v
 
 
 class EventRecord(BaseModel):

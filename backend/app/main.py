@@ -741,17 +741,18 @@ def _stream(state: runlog.RunState, last_event_id: str | None, after: int | None
                              headers={**SSE_HEADERS, "X-Run-Id": state.id})
 
 
-def run_owner(pid: str, x_edit_token: str | None = Header(None)) -> None:
-    """#267: starting or following a profile's run is for its owner: a run costs money and its verdicts are private."""
+def run_owner(pid: str, x_edit_token: str | None = Header(None), authorization: str | None = Header(None)) -> None:
+    """#267: starting or following a profile's run is for its owner: a run costs money and its verdicts are private.
+    The organiser's admin bearer also passes (scripts/warm.sh warms the pair cache on seeded attendees, who have no token)."""
+    if authorization and admin.is_admin(authorization):
+        return
     auth.require_owner(pid, x_edit_token)
 
 
 def conversation_reader(cid: str, x_edit_token: str | None = Header(None)) -> None:
     """#267: a conversation is for the two people in it (the turns hold what each agent shared)."""
     c = store.conversations.get(cid)
-    if c is None:
-        raise HTTPException(404)
-    if auth.pid_for_token(x_edit_token) not in (c.a_id, c.b_id):
+    if c is None or auth.pid_for_token(x_edit_token) not in (c.a_id, c.b_id):   # 403 either way: no existence oracle
         raise HTTPException(403, detail={"code": "not_owner", "message": "Only the two people in this conversation can read it."})
 
 

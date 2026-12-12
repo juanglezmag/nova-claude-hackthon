@@ -208,6 +208,8 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
               }
             } else if (e instanceof ApiError && e.status === 429) {
               dispatch({ type: "busy" });
+            } else if (e instanceof ApiError && e.status === 403) {
+              dispatch({ type: "missing" }); // not this device's profile: no run to show here, and retrying won't help
             } else dispatch({ type: "lost" });
           },
         );
