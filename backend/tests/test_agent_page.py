@@ -178,3 +178,12 @@ def test_agent_page_path_never_reaches_the_access_log():
 def test_form_lists_split_by_line_and_drop_bullets():
     f = agent_page.profile_from_form({**FORM, "wants": "1. uno\n\n* dos\n• tres", "offers": "a"})
     assert f["wants"] == ["uno", "dos", "tres"] and f["offers"] == ["a"]
+
+
+def test_page_no_longer_asks_the_assistant_to_poll_or_relay(client):
+    """J6 rework: Instinct refused orders to poll a feed and pass each line on. The page explains the form only."""
+    _, _, token = shell(client)
+    html = client.get(f"/a/{token}").text.lower()
+    for order in ("cada 20", "vuelve a abrir", "[fin]", "mándale", "cuéntale cómo va", "resúmele", "?after="):
+        assert order not in html
+    assert "progress_url" in html and "solo lectura" in html
