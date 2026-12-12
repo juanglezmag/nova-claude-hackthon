@@ -10,6 +10,7 @@ its stands without a role, as before routing existed. Team names are matched in 
 """
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 
@@ -17,6 +18,7 @@ from app.contracts import Conversation
 from app.platform.models import EventRecord
 from app.platform.store import store
 
+logger = logging.getLogger(__name__)
 REASON_MAX = 300
 _SEP = r"\s*[·•|:\-–—]?\s*"
 
@@ -73,6 +75,25 @@ def companies(rec: EventRecord | None, stand_ids: list[str]) -> list[Company]:
         hiring = [s for s in group if role_of(rec, s) == "hiring"]
         fronts = hiring or [s for s in group if role_of(rec, s) == ""]
         out.append(Company(key, fronts=fronts, teams=[s for s in group if role_of(rec, s) == "team"]))
+    return out
+
+
+def fronts_with_card(rec: EventRecord | None, has_card: set[str]) -> list[str]:
+    """Who the candidate talks to, one per company in the organiser's order: its first hiring agent with a card; if none
+    has one, its first team agent with a card fronts the company (it talks and gets the meeting, no routing); if no
+    agent of the company has a card, the company is skipped with a log. A company never vanishes in silence."""
+    if rec is None or not rec.stands:
+        return []
+    out = []
+    for c in companies(rec, rec.stands):
+        front = next((s for s in c.fronts if s in has_card), None)
+        if front is None and (front := next((t for t in c.teams if t in has_card), None)) is not None:
+            logger.warning("fair %s: company %r has no hiring agent with a card; its team agent %s fronts it",
+                           rec.event.id, c.key, front)
+        if front is None:
+            logger.warning("fair %s: company %r skipped, none of its agents has a card", rec.event.id, c.key)
+            continue
+        out.append(front)
     return out
 
 

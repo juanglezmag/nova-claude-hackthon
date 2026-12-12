@@ -228,3 +228,34 @@ def test_the_company_agents_file_gives_each_company_its_hiring_front_and_teams(f
     assert len(comps) == len(data)
     for c in comps:
         assert [roles[p] for p in c.fronts] == ["hiring"] and c.teams and all(roles[t] == "team" for t in c.teams)
+
+
+def test_hiring_agent_without_card_the_team_fronts_and_gets_the_meeting(fair):
+    """#309 review (Emilio 8): Karumi's hiring agent has no card, so Karumi · Engineering talks and gets the meeting."""
+    pool = [card(p) for p in NAMES if p != KH]
+    assert pipeline._event_stands("me", pool) == [KE, PH, NH]
+    conv("c1", KE, "Hi", "We like what you built.")
+    end_of_run([match(KE, "c1")])
+    [i] = store.intros.values()
+    assert (i.to_id, i.routed_from) == (KE, "")
+
+
+def test_company_with_no_agent_card_is_skipped_with_a_log(fair, caplog):
+    pool = [card(p) for p in NAMES if p not in (KH, KE)]
+    with caplog.at_level("WARNING"):
+        assert pipeline._event_stands("me", pool) == [PH, NH]
+    assert "'karumi' skipped" in caplog.text
+
+
+def test_full_run_with_a_team_fronting_keeps_it_in_the_pool(fair):
+    for pid in [*NAMES, "me"]:
+        if pid != KH:
+            store.cards[pid] = card(pid)
+    auth.new_token("me")
+    try:
+        got = []
+        pipeline.run("me", got.append, k=5, with_nova=False)
+        assert {e.data["with"] for e in got if e.type == "result"} == {KE, PH, NH}
+    finally:
+        for pid in [*NAMES, "me"]:
+            store.cards.pop(pid, None)

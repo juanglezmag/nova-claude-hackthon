@@ -217,15 +217,13 @@ def _fair_record(person_id: str):
 
 
 def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:
-    """Job fair, company route (#214): one stand per company, its hiring agent (company_route), for the stands with an
-    agent in the pool, at most MAX_STANDS companies. Team agents are not talked to: the hiring agent routes to them.
-    The default list of seeded recruiters is not used here. A stand gets no stands."""
+    """Job fair, company route (#214): one stand per company (company_route.fronts_with_card): its hiring agent, or its
+    team agent when the hiring agent has no card, at most MAX_STANDS companies. Other team agents are not talked to: the
+    hiring agent routes to them. The default list of seeded recruiters is not used here. A stand gets no stands."""
     rec = _fair_record(person_id)
     if rec is None:
         return []
-    in_pool = {c.person_id for c in pool}
-    comps = company_route.companies(rec, [s for s in rec.stands if s in in_pool])
-    return [c.fronts[0] for c in comps if c.fronts][:MAX_STANDS]
+    return company_route.fronts_with_card(rec, {c.person_id for c in pool})[:MAX_STANDS]
 
 
 def _team_agents(person_id: str) -> set[str]:
@@ -436,9 +434,9 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     try:
         pool = [c for pid, c in list(store.cards.items())          # only people from the runner's own event
                 if pid != person_id and _has_agent(pid) and events.same_event(person_id, pid)]
-        teams = _team_agents(person_id)
-        pool = [c for c in pool if c.person_id not in teams]      # company route: the hiring agent routes to them
         stands = _event_stands(person_id, pool)
+        teams = _team_agents(person_id) - set(stands)              # a team fronting its company stays (no hiring card)
+        pool = [c for c in pool if c.person_id not in teams]      # company route: the hiring agent routes to them
         if stands and "shortlist" not in settings.mock_parts():
             cands, u = _call_part(matching.shortlist_with_stands, part_t(), me, pool, k=k, stands=stands)
         else:
