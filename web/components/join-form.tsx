@@ -2,7 +2,18 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError, createProfile, getPastePrompt, pasteAgentAnswer, splitList, type CreatedProfile } from "@/lib/api";
+import {
+  ApiError,
+  createProfile,
+  getLinkedInPrefill,
+  getLinkedInStatus,
+  getPastePrompt,
+  linkedInStartUrl,
+  pasteAgentAnswer,
+  splitList,
+  type CreatedProfile,
+  type LinkedInPrefill,
+} from "@/lib/api";
 import { saveProfileId } from "@/lib/my-profile";
 import { ErrorBox, Loading } from "@/components/states";
 import { Button } from "@/components/ui";
@@ -34,6 +45,29 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedProfile | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Read from the URL directly (not useSearchParams): this form is also a Suspense fallback. Both values only show
+  // after a fetch resolves, so the server render and the first client render agree.
+  const [li] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("li") ?? ""));
+  const [linkedInFailed] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("li_error") === "1");
+  const [linkedIn, setLinkedIn] = useState<LinkedInPrefill | null>(null);
+  const [linkedInOn, setLinkedInOn] = useState(false);
+
+  // Join with LinkedIn: the button only when the API has the app keys; back from LinkedIn, prefill name and email.
+  useEffect(() => {
+    if (pasteOnly) return;
+    getLinkedInStatus().then((s) => setLinkedInOn(s.enabled), () => setLinkedInOn(false));
+  }, [pasteOnly]);
+  useEffect(() => {
+    if (!li || pasteOnly) return;
+    getLinkedInPrefill(li).then(
+      (p) => {
+        setLinkedIn(p);
+        setName((n) => n || p.name);
+        setEmail((e) => e || p.email);
+      },
+      () => setError("Your LinkedIn sign-in expired. Continue with LinkedIn again, or fill in the form."),
+    );
+  }, [li, pasteOnly]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -74,6 +108,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
         cvText: cvMode === "text" ? cvText : "",
         cvFile: cvMode === "pdf" ? cvFile : null,
         event,
+        li: linkedIn ? li : undefined,
       });
       saveProfileId(res.profileId, res.editToken);
       setShownName(shown);
@@ -93,13 +128,42 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
     <div className={pasteOnly ? "" : "grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-16"}>
       <form onSubmit={onSubmit} className="max-w-xl space-y-7" noValidate>
 
+        {!pasteOnly && linkedIn && (
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-wash px-4 py-3">
+            {linkedIn.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={linkedIn.photo} alt="" referrerPolicy="no-referrer" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+            ) : null}
+            <p className="min-w-0 text-[15px]">
+              <span className="font-medium">Signed in with LinkedIn.</span>{" "}
+              <span className="text-neutral-600">Your name, email and photo are filled in. Add what you look for and offer.</span>
+            </p>
+          </div>
+        )}
+        {!pasteOnly && !linkedIn && linkedInOn && (
+          <div className="space-y-2">
+            <a
+              href={linkedInStartUrl(event)}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#0a66c2] px-5 text-[15px] font-medium text-white transition-[background-color,transform] duration-150 ease-[var(--ease-out)] hover:bg-[#004182] active:scale-[0.97] motion-reduce:active:scale-100 sm:w-auto"
+            >
+              <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 fill-current">
+                <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" />
+              </svg>
+              Continue with LinkedIn
+            </a>
+            <p className="text-sm text-neutral-500">
+              {linkedInFailed ? "LinkedIn sign-in did not finish. Try again, or fill in the form." : "Fills in your name, email and photo. Nothing is posted."}
+            </p>
+          </div>
+        )}
+
         <label className="block space-y-1.5">
           <span className="text-[15px] font-medium">Your name</span>
           <input id={`${uid}-name`} className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-[15px] font-medium">Email (te enviamos tu brief)</span>
+          <span className="text-[15px] font-medium">Email (we send your brief here)</span>
           <input id={`${uid}-email`} type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" />
         </label>
 
