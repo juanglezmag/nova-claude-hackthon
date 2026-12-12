@@ -72,7 +72,6 @@ export function clashes(list: { id: string; at: string }[]): Set<string> {
 /** One calendar event (RFC 5545). Text from other people is flattened: no line breaks or control characters. */
 export function buildIcs(m: { id: string; at: string; name: string; place: string; question?: string }): string {
   const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  // eslint-disable-next-line no-control-regex
   const esc = (s: string) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/[\\,;]/g, (c) => `\\${c}`).slice(0, 200);
   const start = new Date(m.at);
   const end = new Date(start.getTime() + MEETING_MIN * 60 * 1000);
