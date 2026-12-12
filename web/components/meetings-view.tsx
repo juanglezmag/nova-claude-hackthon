@@ -11,6 +11,8 @@ import { AgentFace } from "@/components/company-agent";
 import { StandPlace } from "@/components/stand-place";
 import { standLogo } from "@/lib/partners";
 import { standNumber } from "@/lib/stands";
+import { BAR_PLACE, byTime, splitBeers } from "@/lib/beer-shape";
+import { BeerIcon } from "@/components/beer-icons";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 type Scheduled = Intro & { meeting: NonNullable<Intro["meeting"]> };
@@ -70,7 +72,10 @@ export function MeetingsView({ pid }: { pid: string }) {
   if (error && !intros) return <ErrorBox message={error} onRetry={refresh} />;
   if (!intros) return <Loading label="Loading your meetings…" />;
 
-  const accepted = intros.filter((i) => i.status === "accepted");
+  const all = intros.filter((i) => i.status === "accepted");
+  // Captain's rule (#337): beers are after the professional day and never part of the agenda. They get their own
+  // section, "After the event", and stay out of the agenda's clash check and its "Set a time" (the agents book the bar).
+  const { work: accepted, beers } = splitBeers(all);
   const scheduled = accepted
     .filter((i): i is Scheduled => !!i.meeting && i.meeting.status !== "cancelled")
     .sort((a, b) => new Date(a.meeting.at).getTime() - new Date(b.meeting.at).getTime());
@@ -88,7 +93,7 @@ export function MeetingsView({ pid }: { pid: string }) {
       </PageTitle>
       {error && <ErrorBox message={error} onRetry={refresh} />}
 
-      {accepted.length === 0 && (
+      {all.length === 0 && (
         <Empty title="No meetings yet">
           When you and someone both say yes, set a time here. Start from <TextLink href={`/results/${pid}`}>who to meet</TextLink>.
         </Empty>
@@ -130,6 +135,23 @@ export function MeetingsView({ pid }: { pid: string }) {
         </section>
       )}
 
+      {beers.length > 0 && (
+        <section className="space-y-2" aria-label="After the event">
+          <SectionTitle aside={beers.length}>
+            <span className="inline-flex items-center gap-2">
+              <BeerIcon className="h-5 w-5" />
+              After the event
+            </span>
+          </SectionTitle>
+          <p className="text-[15px] text-neutral-600">Beers at the bar, once the fair is over. Not part of your agenda.</p>
+          <ul className="divide-y divide-line">
+            {byTime(beers).map((i) => (
+              <BeerRow key={i.id} i={i} pid={pid} onDone={refresh} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       {cancelled.length > 0 && (
         <section className="space-y-2" aria-label="Cancelled">
           <SectionTitle aside={cancelled.length}>Cancelled</SectionTitle>
@@ -149,6 +171,47 @@ export function MeetingsView({ pid }: { pid: string }) {
         </section>
       )}
     </div>
+  );
+}
+
+/** A beer at the bar (#337): marked as a beer, with no stand, prep or route. Either side may still cancel it. */
+function BeerRow({ i, pid, onDone }: { i: Intro; pid: string; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const m = i.meeting;
+  const off = m?.status === "cancelled";
+
+  async function cancel() {
+    setBusy(true);
+    setError(null);
+    try {
+      await cancelMeeting(i.id, pid);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not cancel.");
+    } finally {
+      setBusy(false);
+      onDone();
+    }
+  }
+
+  return (
+    <li className={`min-w-0 space-y-3 py-4 ${off ? "text-neutral-500" : ""}`}>
+      <div className="flex min-w-0 items-start gap-4">
+        <p className={`w-14 shrink-0 font-display text-xl font-bold tabular-nums leading-tight ${off ? "line-through" : ""}`}>{m ? timeLabel(m.at) : "—"}</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium leading-tight">{i.other_name}</p>
+          <p className="break-words text-[15px] text-neutral-600">{m?.place || BAR_PLACE}</p>
+        </div>
+        <Chip tone="muted">
+          <BeerIcon className="h-3.5 w-3.5" />
+          {off ? "Cancelled" : "Beer"}
+        </Chip>
+      </div>
+      {!m && <p className="text-[15px] text-neutral-600">Finding a time at the bar…</p>}
+      {m && off && <CancelledNote name={i.other_name} meeting={m} />}
+      {m && !off && <CancelMeeting name={i.other_name} cancel={cancel} busy={busy} />}
+      {error && <ErrorBox message={error} />}
+    </li>
   );
 }
 
