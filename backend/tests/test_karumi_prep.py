@@ -194,3 +194,39 @@ def test_old_rows_without_prep_fields_load():
            "to_id": "b", "status": "accepted", "created_at": "2026-12-12T10:00:00Z"}
     i = Intro.model_validate(raw)
     assert i.prep == [] and i.prep_status == "none"
+
+
+class _Resp:
+    def __init__(self, chunks, ctype="application/json", status=200):
+        self.chunks, self.headers, self.status = chunks, {"content-type": ctype}, status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def raise_for_status(self):
+        if self.status >= 400:
+            raise RuntimeError(f"http {self.status}")
+
+    def iter_bytes(self):
+        yield from self.chunks
+
+
+def test_post_reads_json_and_sse(monkeypatch):
+    body = json.dumps(_reply("hi")).encode()
+    monkeypatch.setattr(karumi.httpx, "stream", lambda *a, **k: _Resp([body[:10], body[10:]]))
+    assert karumi._post({}, 5)["result"]["content"][0]["text"] == "hi"
+    sse = b"event: message\ndata: " + body + b"\n\n"
+    monkeypatch.setattr(karumi.httpx, "stream", lambda *a, **k: _Resp([sse], "text/event-stream"))
+    assert karumi._post({}, 5)["result"]["content"][0]["text"] == "hi"
+
+
+def test_post_refuses_large_answers_and_http_errors(monkeypatch):
+    monkeypatch.setattr(karumi.httpx, "stream", lambda *a, **k: _Resp([b"x" * (karumi.MAX_BYTES + 1)]))
+    with pytest.raises(RuntimeError):
+        karumi._post({}, 5)
+    monkeypatch.setattr(karumi.httpx, "stream", lambda *a, **k: _Resp([b"{}"], status=503))
+    with pytest.raises(RuntimeError):
+        karumi._post({}, 5)
