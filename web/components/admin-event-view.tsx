@@ -42,6 +42,20 @@ function Stands({ token, ev, onChanged }: { token: string; ev: AdminEvent; onCha
   const [pick, setPick] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  async function saveInfo(id: string, change: Partial<{ company: string; in_nova: boolean }>) {
+    setError(null);
+    const info = Object.fromEntries(
+      (stands.data ?? []).map((s) => [s.person_id, { company: s.company, in_nova: s.in_nova }]),
+    );
+    info[id] = { ...info[id], ...change };
+    try {
+      await patchAdminEvent(token, slug, { stand_info: info });
+      stands.retry();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the stand.");
+    }
+  }
+
   async function save(ids: string[]) {
     setError(null);
     try {
@@ -66,6 +80,8 @@ function Stands({ token, ev, onChanged }: { token: string; ev: AdminEvent; onCha
           <thead className="text-sm text-neutral-500">
             <tr>
               <th className="py-2 pr-4 font-medium">Stand</th>
+              <th className="py-2 pr-4 font-medium">Company</th>
+              <th className="py-2 pr-4 font-medium">Nova network</th>
               <th className="py-2 pr-4 text-right font-medium">Conversations</th>
               <th className="py-2 pr-4 text-right font-medium">Matches</th>
               <th className="py-2 pr-4 text-right font-medium">Double yes</th>
@@ -76,6 +92,26 @@ function Stands({ token, ev, onChanged }: { token: string; ev: AdminEvent; onCha
             {stands.data.map((s) => (
               <tr key={s.person_id}>
                 <td className="py-3 pr-4 font-medium">{s.name}</td>
+                <td className="py-3 pr-4">
+                  <input
+                    aria-label={`Company of ${s.name}`}
+                    className={`${field} w-40`}
+                    defaultValue={s.company}
+                    placeholder="Company"
+                    maxLength={80}
+                    onBlur={(e) => e.target.value.trim() !== s.company && saveInfo(s.person_id, { company: e.target.value.trim() })}
+                  />
+                </td>
+                <td className="py-3 pr-4">
+                  <input
+                    type="checkbox"
+                    aria-label={`${s.name} is in Nova's network`}
+                    className="h-4 w-4 accent-[var(--color-cobalt)]"
+                    key={`${s.person_id}-${s.in_nova}`}
+                    defaultChecked={s.in_nova}
+                    onChange={(e) => saveInfo(s.person_id, { in_nova: e.target.checked })}
+                  />
+                </td>
                 <td className="py-3 pr-4 text-right">{s.conversations}</td>
                 <td className="py-3 pr-4 text-right">{s.matches}</td>
                 <td className="py-3 pr-4 text-right">{s.double_yes}</td>

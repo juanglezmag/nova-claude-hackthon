@@ -25,8 +25,7 @@ const FAILS_BEFORE_WARNING = 3;
 // The profile this device is waiting on (survives the trip to WhatsApp and back, even if the tab reloads).
 const PENDING_KEY = "agent-networking.instinct-pending";
 
-const field =
-  "w-full rounded-lg border border-ink/30 bg-white px-3.5 py-2.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const field = "field"; // globals.css
 
 /** The terms Instinct's message links to (this site's /terms). */
 function termsUrl(): string {
@@ -149,8 +148,8 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
 
   return (
     <div className="max-w-xl space-y-7">
-      <p className="max-w-[60ch] text-[15px] text-neutral-600">
-        Instinct already knows you. One tap opens WhatsApp with a message for it: press Send and Instinct fills in your profile for this event. Nothing to type here. Nothing private is shared.{" "}
+      <p className="max-w-[60ch] text-base leading-snug text-neutral-600">
+        One tap opens WhatsApp with a message for Instinct. Press Send and it fills in your profile for this event. Nothing to type here, and nothing private is shared.{" "}
         <TextLink href="/terms">Terms</TextLink>
       </p>
       {existing && (

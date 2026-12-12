@@ -69,6 +69,13 @@ export interface StandRow {
   conversations: number;
   matches: number;
   double_yes: number;
+  company: string;
+  in_nova: boolean;
+}
+
+export interface StandInfo {
+  company: string;
+  in_nova: boolean;
 }
 
 export const listAdminEvents = (t: string) => request<AdminEvent[]>("/admin/events", auth(t));
@@ -76,7 +83,7 @@ export const listAdminEvents = (t: string) => request<AdminEvent[]>("/admin/even
 export const createAdminEvent = (t: string, body: NewEvent) =>
   request<AdminEvent>("/admin/events", auth(t, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
 
-export const patchAdminEvent = (t: string, slug: string, body: { join_open?: boolean; name?: string; stands?: string[] }) =>
+export const patchAdminEvent = (t: string, slug: string, body: { join_open?: boolean; name?: string; stands?: string[]; stand_info?: Record<string, StandInfo> }) =>
   request<AdminEvent>(
     `/admin/events/${encodeURIComponent(slug)}`,
     auth(t, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
