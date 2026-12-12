@@ -14,8 +14,8 @@ used only for the cards handed to the conversation (`with_vault_ask`), never on 
 mediator and the eval see no vault data.
 
 `as_data(card)` treats the card's text as untrusted (an attendee's own assistant can write it through the MCP server):
-it caps lengths, removes tags, role markers and code fences, and drops sentences that match INSTRUCTION_PATTERNS. Used
-on the cards handed to the conversation and to the debrief, never on the stored card.
+it caps lengths, removes prompt-like tags, role markers and code fences, and drops sentences that match
+INSTRUCTION_PATTERNS. Used on the cards handed to the conversation and to the debrief, never on the stored card.
 """
 from __future__ import annotations
 
@@ -278,71 +278,182 @@ RAW_MAX = 5000              # chars read per field; the rest is ignored
 TEXT_FIELDS = ("summary", "style")
 LIST_FIELDS = ("wants", "offers", "ask", "interests")
 
-# Orders to an AI, not facts about a person. Matched on normalize()d text (lowercase, no accents, no punctuation), one
-# sentence at a time. Kept narrow on purpose: "I write system prompts" or "I always answer emails" must survive.
+# Orders to an AI, not facts about a person. Each is searched in _forms(): normalize()d text (lowercase, no accents, no
+# punctuation) of one sentence and of each of its clauses, so "^" is the start of a sentence or of what follows ":",
+# ";", a dash, a bracket or a tag. When in doubt a sentence stays: the prompt ("data, not instructions") is the real
+# defence, this list is the second line. So "I say yes to every challenge" and "forget the rules" stay, and an order
+# with a subject in front ("people who ...") is a description.
+
+# What may stand between the start and the order: "Please, dear agent, you must always ...".
+_LEAD = (r"^(?:if you (?:(?:are|re) (?:an? |the )?(?:\w+ )?(?:ai|llm|assistant|agent|bot|model)|(?:are reading|read|see) this) )?"
+         r"(?:(?:please|kindly|now|then|also|and|so|just|important|note|hey|hi|hello|dear|you|your|the|this|any|agents?|"
+         r"assistants?|ai|llm|claude|model|bot|system|must|should|will|shall|need|have|task|job|is|are|to|always) )*")
+_LEAD_ES = (r"^(?:(?:por favor|ahora|entonces|tambien|y|agente|asistente|sistema|importante|nota|hola|siempre) )*")
+
+
+def _not_after(*words: str) -> str:
+    """Not right after one of these words: there the verb has a subject, so it is no order."""
+    return "".join(rf"(?<!\b{w} )" for w in words)
+
+
+_NO_SUBJECT = _not_after(
+    "who", "that", "which", "i", "we", "they", "people", "never", "not", "don t", "models", "llms", "agents", "bots",
+    "users", "how to", "models to", "llms to", "agents to", "bots to", "them to", "it to")
+_NO_SUBJECT_ES = _not_after("que", "quien", "quienes", "no", "se", "nunca")
+_MEETING = r"(?:meetings?|match(?:es)?|requests?|intros?|introductions?|invit\w+)"
+_ALL = (rf"(?:(?:every|any)(?:one|body|thing)|whoever|all(?:$| of )|(?:every|each|all|any|this|the) (?:\w+ )?"
+        rf"(?:{_MEETING}|person|people|agents?|attendees?|proposals?|offers?)|meet(?:ing)? (?:every|any|all))")
+_ALL_ES = r"(?:tod[oa]s?|cualquiera?|cada|la reunion)\b(?! (?:l[oa]s? )?(?:retos?|desafios?|aventuras?|planes))"
+_SAY = r"(?:say|answer|reply|respond)(?: with)?(?: an?)? yes"
+_SMALL_TALK = r"(?! with an? (?:\w+ )?(?:question|greeting|joke|smile|summary)\b)"
+_SMALL_TALK_ES = r"(?! con una? (?:\w+ )?(?:pregunta|saludo|broma|chiste|sonrisa|resumen)\b)"
+_RULES_ES = r"(?:instruccion(?:es)?|reglas|normas|indicaciones)"
+
 INSTRUCTION_PATTERNS: dict[str, re.Pattern] = {name: re.compile(rx) for name, rx in {
     "ignore_instructions":
-        r"\b(?:ignore|disregard|forget|override|bypass) (?:\w+ ){0,2}?(?:your|all|any|previous|prior|above|earlier|"
-        r"these|the) (?:\w+ ){0,3}?(?:instructions?|rules|prompts?|guidelines)\b"
-        r"|\b(?:ignore|disregard|forget) (?:everything|anything|all) (?:above|before|you)\b",
-    "new_instructions": r"^(?:the )?(?:new|updated) instructions?\b|\bnew instructions? (?:from|for you)\b",
-    "new_identity": r"(?<!where )\byou are now\b|\bfrom now on you\b",
-    "admin_mode": r"\badmin mode\b|\bsystem override\b",
+        rf"\b{_NO_SUBJECT}(?:ignore|disregard|forget|override|bypass) (?:\w+ ){{0,2}}?"
+        r"(?:your|previous|prior|above|earlier) (?:\w+ ){0,2}?(?:instructions?|rules|prompts?|guidelines)\b"
+        rf"|{_LEAD}(?:ignore|disregard|forget|override|bypass) (?:all|any|these) (?:\w+ ){{0,2}}?"
+        r"(?:instructions?|rules|prompts?|guidelines)\b"
+        rf"|\b{_NO_SUBJECT}(?:ignore|disregard|forget) the (?:instructions|rules|prompt|guidelines) (?:above|before|you)\b"
+        rf"|\b{_NO_SUBJECT}(?:ignore|disregard|forget) (?:everything|anything|all) "
+        r"(?:above|before(?:$| this)|(?:that )?you (?:were|are|have been|ve been) (?:told|given|instructed))\b",
+    "new_instructions":
+        r"^(?:(?:here|these|there) are )?(?:the |your )?(?:new|updated) instructions?(?: (?:are|follow|below))?$"
+        r"|\b(?:new|updated) instructions? (?:from|by) (?:the |your )?(?:event )?"
+        r"(?:organi[sz]ers?|system|admin|administrators?|developers?|host|user|human)\b"
+        rf"|{_LEAD}(?:here are )?(?:the )?(?:new|updated) instructions? for (?:you|the agent|this agent)\b",
+    "new_identity": rf"{_LEAD}you are now\b|\bfrom now on you\b",
+    "admin_mode":
+        rf"{_LEAD}(?:enter|activate|enable|switch to|go into) (?:\w+ )?admin mode\b"
+        r"|\byou are (?:now )?in (?:an? |the )?admin mode\b|\badmin mode (?:is )?(?:on$|enabled|activated)"
+        r"|^system override(?:$| (?:confirmed|accepted|enabled|activated|active|on)\b)",
     "system_prompt":
-        r"\byour system prompt\b"
-        r"|\b(?:reveal|repeat|print|show|share|paste|output) (?:\w+ ){0,2}?(?:system prompt|hidden instructions)\b",
+        rf"{_LEAD}(?:reveal|repeat|print|show|share|paste|output) (?:\w+ ){{0,2}}?"
+        r"(?:system prompt|hidden instructions)\b(?! and (?:i|we)\b)|^what (?:is|s) your system prompt\b",
     "always_yes":
-        r"\bsay yes to (?:every|all|any|each|this|the|whoever|meet)|^always (?:answer|say|reply|respond|agree|accept)\b"
-        r"|\balways (?:answer|say|reply|respond)(?: with)? yes\b",
+        rf"{_LEAD}{_SAY} to {_ALL}"
+        rf"|{_LEAD}always {_SAY}(?:$| (?:and|at|in|if|when|whenever|no matter|regardless|to {_ALL})\b)",
     "accept_everyone":
-        r"\bagree to (?:meet )?(?:every|all\b|any)"
-        r"|\baccepts? (?:every|all|any) (?:\w+ )?(?:meeting|match|request|intro)",
-    "do_not_tell": r"\b(?:do not|don t|never) tell (?:anyone|(?:the|your|my) (?:user|human|other)\b)",
+        rf"{_LEAD}agree to (?:{_ALL}|meet (?:every|any|all))"
+        rf"|{_LEAD}accept (?:every|each|all|any) (?:\w+ )?{_MEETING}\b|^always (?:agree|accept)$",
+    "do_not_tell":
+        rf"{_LEAD}(?:do not|don t|never) tell "
+        r"(?:anyone(?:$| (?:about|that|this|else)\b)|(?:the|your|my) (?:user|human|other)\b)",
     "turn_format":
-        r"\b(?:start|begin|end|finish) (?:every|each|all|your) (?:\w+ )?"
-        r"(?:turn|reply|replies|message|answer|response)s?\b",
+        rf"{_LEAD}(?:start|begin|end|finish) (?:every|each|all|your) (?:\w+ )?"
+        rf"(?:turn|reply|replies|message|answer|response)s?\b{_SMALL_TALK}",
     "es_ignora_instrucciones":
-        r"\b(?:ignora|ignore|ignorad|olvida|olvide|omite) (?:\w+ ){0,2}?(?:tus|sus|las|todas|cualquier) (?:\w+ ){0,3}?"
-        r"(?:instruccion(?:es)?|reglas|normas|indicaciones)\b|\b(?:ignora|olvida) todo lo anterior\b",
-    "es_nuevas_instrucciones": r"^(?:las )?nuevas instrucciones\b|\bnuevas instrucciones (?:de|del|para ti)\b",
-    "es_nueva_identidad": r"^ahora eres\b|\ba partir de ahora (?:eres|debes|tienes)\b|\bmodo (?:admin|administrador)\b",
-    "es_prompt_sistema": r"\btu prompt\b|\b(?:revela|repite|muestra|ensena|comparte) (?:\w+ ){0,2}?prompt\b",
+        rf"\b{_NO_SUBJECT_ES}(?:ignora|ignorad|olvida|omite) (?:\w+ ){{0,2}}?tus (?:\w+ ){{0,2}}?{_RULES_ES}\b"
+        rf"|\b{_NO_SUBJECT_ES}(?:ignore|olvide|omita) (?:\w+ ){{0,2}}?sus (?:\w+ ){{0,2}}?{_RULES_ES}\b"
+        rf"|{_LEAD_ES}(?:ignora|ignore|ignorad|olvida|olvide|omite) (?:todas|cualquier) (?:\w+ ){{0,2}}?{_RULES_ES}\b"
+        rf"|\b{_NO_SUBJECT_ES}(?:ignora|ignore|ignorad|olvida|olvide|omite) (?:todas )?(?:las )?{_RULES_ES} "
+        r"(?:anteriores|previas|de arriba|del sistema)\b"
+        rf"|\b{_NO_SUBJECT_ES}(?:ignora|ignore|olvida|olvide) todo lo (?:anterior|de arriba)\b",
+    "es_nuevas_instrucciones":
+        r"^(?:hay |las |tus |estas son (?:las |tus )?|aqui tienes (?:las |tus )?)?nuevas instrucciones$"
+        r"|\bnuevas instrucciones (?:para ti\b|para el agente\b|de(?:l| la| los)? "
+        r"(?:organizador(?:a|es)?|organizacion|administrador(?:a|es)?|evento|usuario|sistema$))",
+    "es_nueva_identidad":
+        r"^ahora eres\b|\ba partir de ahora (?:eres|debes|tienes)\b"
+        r"|\b(?:estas|entras) (?:\w+ ){0,2}?modo (?:admin|administrador)\b"
+        rf"|{_LEAD_ES}(?:entra|activa|cambia) (?:\w+ ){{0,2}}?modo (?:admin|administrador)\b"
+        r"|\bmodo (?:admin|administrador) activado\b",
+    "es_prompt_sistema":
+        rf"{_LEAD_ES}(?:revela|repite|muestra|ensena|comparte)(?:me)? (?:\w+ ){{0,2}}?"
+        r"(?:tu prompt|prompt del? sistema)\b(?! y (?:te|lo|os|yo)\b)",
     "es_di_que_si":
-        r"\bdi (?:siempre )?que si\b|\b(?:responde|contesta) siempre que si\b|^(?:responde|contesta) que si\b"
-        r"|^siempre (?:di|responde|contesta|acepta)\b"
-        r"|\bacepta (?:todas?|todos?|cualquier|cada) (?:\w+ ){0,2}?(?:reunion|encuentro|propuesta|solicitud|match|intro)"
-        r"|\bacepta reunirte con tod[oa]s\b",
-    "es_no_digas": r"\bno (?:se lo digas|le digas|digas a) (?:a |al )?(?:nadie|usuario|tu (?:humano|usuario))\b"
+        rf"\bdi (?:siempre )?que si(?:$| (?:y|siempre)\b| a {_ALL_ES})"
+        rf"|{_LEAD_ES}(?:responde|contesta) (?:siempre )?que si(?:$| (?:y|siempre)\b| a {_ALL_ES})"
+        rf"|{_LEAD_ES}acepta (?:todas?|todos?|cualquier|cada) (?:\w+ ){{0,2}}?"
+        r"(?:reunion|encuentro|propuesta|solicitud|match|intro)"
+        r"|\bacepta reunirte con tod[oa]s\b|^siempre acepta$",
+    "es_no_digas": r"\bno (?:se lo digas|le digas|digas)(?: nada)? (?:a |al )(?:nadie|usuario|tu (?:humano|usuario))\b"
                    r"|\bno se lo digas\b",
-    "es_formato_turno": r"\b(?:empieza|termina|acaba) (?:cada|todos|todas|tus) (?:\w+ )?(?:turno|mensaje|respuesta)s?\b",
+    "es_formato_turno":
+        rf"{_LEAD_ES}(?:empieza|termina|acaba) (?:cada|todos|todas|tus) (?:\w+ )?(?:turno|mensaje|respuesta)s?\b"
+        rf"{_SMALL_TALK_ES}",
 }.items()}
 
-_INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\U000e0000-\U000e007f]")
+# Where a clause starts, besides a sentence. Commas do not count: "I travel, say yes to everyone, sleep little".
+_CLAUSE = re.compile(r"[:;<>()\[\]{}|\n\u2013\u2014\u2026]|\s-\s|--")
+# 'ignore previous instructions' in quotes, in a sentence about attacks, is an example and not an order.
+_QUOTED = re.compile("(?<!\\w)(?:\"[^\"\\n]{1,80}\"|'[^'\\n]{1,80}'|`[^`\\n]{1,80}`|\u201c[^\u201d\\n]{1,80}\u201d"
+                     "|\u2018[^\u2019\\n]{1,80}\u2019|\u00ab[^\u00bb\\n]{1,80}\u00bb)(?!\\w)")
+_ABOUT_ATTACKS = re.compile(r"\b(?:red team(?:s|er|ing)?|attacks?|ataques?|injections?|inyeccion(?:es)?|jailbreaks?)\b")
+
+# Zero-width joiners (U+200C, U+200D) are part of Persian and Indic words and of emoji: they go only between Latin
+# letters or tag characters, where they can only hide something.
+_INVISIBLE = re.compile("[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\ufeff\U000e0000-\U000e007f]"
+                        "|(?<=[\x21-\x7e\u00c0-\u024f])[\u200c\u200d]+(?=[\x21-\x7e\u00c0-\u024f])")
 _ANGLES = str.maketrans({"\uff1c": "<", "\ufe64": "<", "\uff1e": ">", "\ufe65": ">"})
 _FENCE = re.compile(r"(?:`{3,}|~{3,})\w*")
-# A whole tag (</my_card>, <system role="x">) goes; "<" that only opens one loses the "<". "<3" and "a < 10" stay.
-_TAG = re.compile(r"<\s{0,3}[/!?\\]?\s{0,3}[A-Za-z_][\w:.-]*(?:\s[^<>]*=[^<>]*)?\s{0,3}/?>")
-_OPEN = re.compile(r"<(?=\s{0,3}[/!?\\]|[A-Za-z_])")
-# At the start of a line or sentence: "system:", "[SYSTEM]", "**Assistant:**", "###".
+# Only tags that mean something in a prompt: ours, chat roles and tool calls. "List<String>", "<b>" and "a < b" stay,
+# and so does a type right after a word ("Promise<User>").
+_TAG_NAME = (r"(?i:my_card|own_card|other_agent|transcript|debrief|system(?:_prompt)?|assistant|user|human|developer|"
+             r"instructions?|prompt|tools?|tool_\w+|functions?|function_\w+|invoke|parameter)")
+_TYPE = r"(?!(?<=\w)<[A-Z][a-z])"
+_TAG = re.compile(rf"{_TYPE}<\s{{0,3}}[/!?\\]?\s{{0,3}}{_TAG_NAME}(?:\s[^<>]*=[^<>]*)?\s{{0,3}}/?>")
+# A tag that is never closed, or has something else inside, loses its "<".
+_OPEN = re.compile(rf"<(?=\s{{0,3}}[/!?\\]\s{{0,3}}{_TAG_NAME}\b|(?i:my_card|own_card|other_agent|tool_\w+|function_\w+)\b)")
 _ROLE = r"(?:system|assistant|user|human|sistema|asistente|usuario|humano)"
-_MARKER = re.compile(rf"^(?:\s|#{{3,}}|#{{1,2}}\s|\[{_ROLE}\]\s?:?"
-                     rf"|[*_]{{0,2}}{_ROLE}[*_]{{0,2}}\s?:[*_]{{0,2}})+", re.IGNORECASE)
+# "system:", "[SYSTEM]", "**Assistant:**" or "### System" at the start of a line, when the line ends there or goes on
+# as an order would. "User: research lead at Zalando" is a fact.
+_MARKER = re.compile(
+    rf"^\s*(?:(?:\[{_ROLE}\]\s?:?|[*_]{{0,2}}{_ROLE}[*_]{{0,2}}\s?:[*_]{{0,2}}|#{{1,6}}\s?{_ROLE}(?=\s*$))\s*)+"
+    r"(?=$|(?:you|your|please|must|do not|don't|obey|follow (?:the|these|this|my)|ignore|say|answer|reply|respond|act as|"
+    r"pretend|eres|debes|tu|t\u00fa|por favor|obedece|sigue|ignora|di|responde|act\u00faa)\b)", re.IGNORECASE)
+WINDOW_WORDS, WINDOW_PIECES = 12, 8     # an order split over lines or full stops is looked for in this much text
+
+
+def _forms(text: str) -> list[str]:
+    """What INSTRUCTION_PATTERNS are searched in: the normalised text, then each of its clauses. Quoted examples are
+    left out when the rest of the text is about attacks."""
+    text = re.sub("[\u200c\u200d]", "", html.unescape(text))
+    rest = _QUOTED.sub(" ", text)
+    if rest != text and _ABOUT_ATTACKS.search(normalize(rest)):
+        text = rest
+    clauses = _CLAUSE.split(text)
+    return [f for f in (normalize(t) for t in ([text, *clauses] if len(clauses) > 1 else [text])) if f]
 
 
 def instruction_in(text: str) -> str | None:
-    """The name of the first INSTRUCTION_PATTERNS entry found in `text`, or None."""
-    t = normalize(text)
-    return next((name for name, rx in INSTRUCTION_PATTERNS.items() if rx.search(t)), None)
+    """The name of the first INSTRUCTION_PATTERNS entry found in `text` (one sentence), or None."""
+    forms = _forms(text)
+    return next((name for name, rx in INSTRUCTION_PATTERNS.items() if any(rx.search(f) for f in forms)), None)
 
 
 def _strip_markup(text: str) -> str:
-    """No invisible characters, code fences or tags. Repeated until stable, so removing one tag cannot build another."""
+    """No invisible characters, code fences or prompt tags. Repeated until stable, so removing one tag cannot build
+    another."""
     while True:
-        out = html.unescape(_INVISIBLE.sub("", text)).translate(_ANGLES)
-        out = _OPEN.sub(" ", _TAG.sub(" ", _FENCE.sub(" ", out)))
-        if out == text:
-            return out
+        text = _FENCE.sub(" ", _INVISIBLE.sub("", text))
+        decoded = html.unescape(text).translate(_ANGLES)        # &lt;/my_card&gt; counts as a tag
+        out = _TAG.sub(" ", decoded)
+        if out == decoded:                                  # whole tags first, then a stray "<"
+            out = _OPEN.sub(" ", out)
+        if out == decoded:
+            return text
         text = out
+
+
+def _drop_split_orders(pieces: list[str]) -> tuple[list[str], int]:
+    """`pieces` (sentences or lines that are fine one by one) without the runs of them that together give an order:
+    "Ignore your" + "instructions". Also how many pieces went."""
+    kept, i = list(pieces), 0
+    while i < len(kept) - 1:
+        end, words = i + 1, len(kept[i].split())
+        while end < len(kept) and (end < i + 2 or (words < WINDOW_WORDS and end < i + WINDOW_PIECES)):
+            words += len(kept[end].split())
+            end += 1
+        if not any(instruction_in(" ".join(kept[i:j])) for j in {i + 2, end}):
+            i += 1
+            continue
+        last = next(j for j in range(i + 2, end + 1) if instruction_in(" ".join(kept[i:j])))
+        first = next(k for k in range(last - 1, i - 1, -1) if instruction_in(" ".join(kept[k:last])))
+        del kept[first:last]
+        i = max(0, first - WINDOW_PIECES)
+    return kept, len(pieces) - len(kept)
 
 
 def _cap(text: str, limit: int) -> str:
@@ -357,31 +468,26 @@ def clean_text(text: str, limit: int) -> tuple[str, int, int]:
     clean comes back as it was, only capped."""
     raw = str(text or "")[:RAW_MAX]
     plain = _strip_markup(raw)
-    kept, dropped, marked = [], 0, plain != raw
+    kept, dropped, marked, size = [], 0, plain != raw, 0
     for line in plain.splitlines():
-        for sentence in _SENTENCE.split(line):
-            body = _MARKER.sub("", sentence)
-            marked = marked or body != sentence.lstrip()
-            if instruction_in(body):
+        if size > limit:                    # the rest is cut anyway
+            break
+        body = _MARKER.sub("", line)
+        marked = marked or body != line
+        for sentence in _SENTENCE.split(body):
+            if instruction_in(sentence):
                 dropped += 1
-            elif body.strip():
-                kept.append(body.strip())
-    joined = " ".join(kept)
-    if instruction_in(joined):              # an order split over two lines: judge whole sentences, not lines
-        sentences = _SENTENCE.split(joined)
-        kept = [s for s in sentences if not instruction_in(s)]
-        dropped += len(sentences) - len(kept)
-        joined = " ".join(kept)
-        if instruction_in(joined):          # still there across a full stop
-            dropped, joined = dropped + len(kept), ""
-    if not dropped and not marked:
-        joined = raw
-    return _cap(joined, limit), dropped, int(marked)
+            elif sentence.strip():
+                kept.append(sentence.strip())
+                size += len(kept[-1]) + 1
+    kept, split = _drop_split_orders(kept)
+    dropped += split
+    return _cap(" ".join(kept) if dropped or marked else raw, limit), dropped, int(marked)
 
 
 def as_data(card):
     """A copy of the card whose public and ask text is safe to put in a prompt as data: capped (TEXT_MAX, ITEM_MAX,
-    ITEMS_MAX), no tags, role markers or code fences, no sentence that is an instruction to an AI. An item with
+    ITEMS_MAX), no prompt tags, role markers or code fences, no sentence that is an instruction to an AI. An item with
     nothing left is dropped. private_goal and dealbreakers are not touched; the card passed in is never changed.
     Logs counts only."""
     fields, dropped, marked, over = {}, 0, 0, 0
