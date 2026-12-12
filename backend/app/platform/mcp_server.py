@@ -219,7 +219,9 @@ def _submit(pid, client_name, display_name, headline, summary, wants, offers, as
     name = one_line(display_name, MAX_NAME) or "Attendee"
     head = one_line(headline, MAX_TEXT)
     p = _person(pid, name, head, multi_line(summary, MAX_SUMMARY), _clean(wants), _clean(offers))
+    prev = store.people.get(pid)                                  # a profile made by the sign-up form keeps its email
     p = p.model_copy(update={"display_name": name, "headline": head, "intro_style": one_line(style, MAX_TEXT),
+                             "email": p.email or (prev.email if prev else ""),
                              "extra": {**(p.extra or {}), "via": "agent", "agent_client": client_name[:MAX_CLIENT], "ask": _clean(ask)}})
     try:
         card = agents.build_card(p)
