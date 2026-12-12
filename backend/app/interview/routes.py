@@ -17,6 +17,7 @@ from app.interview.card import InterviewCard, agent_view, validate_card
 from app.interview.writer import Interview, render, user_turns, write_card
 from app.matching import vault
 from app.matching.claude_client import HAIKU, LLMError, ask
+from app.platform import auth
 from app.platform.store import store
 
 log = logging.getLogger(__name__)
@@ -87,25 +88,20 @@ def _persist() -> None:
             log.warning("interviews snapshot not written (%s)", type(exc).__name__)
 
 
-def _owner(pid: str, token: str | None) -> bool:
-    saved = store.edit_tokens.get(pid)
-    return bool(saved and token and secrets.compare_digest(saved.encode(), token.encode()))
-
-
 def _get(iid: str, token: str | None) -> Interview:
     _ensure()
     with _lock:
         iv = _interviews.get(iid)
     if iv is None:
         raise HTTPException(404, "unknown interview")
-    if not _owner(iv.person_id, token):
+    if not auth.is_owner(iv.person_id, token):
         raise HTTPException(403, "edit token missing or wrong")
     return iv
 
 
 @router.post("")
 def start(body: Start, x_edit_token: str | None = Header(None)):
-    if not _owner(body.person_id, x_edit_token):
+    if not auth.is_owner(body.person_id, x_edit_token):
         raise HTTPException(403, "edit token missing or wrong")
     person = store.people.get(body.person_id)
     if person is None or person.source in NO_VAULT_SOURCES:

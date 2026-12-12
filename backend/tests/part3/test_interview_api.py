@@ -10,6 +10,7 @@ from app.interview import routes as router_mod
 from app.matching import vault
 from app.matching.leak import find_leaks
 from app.matching.claude_client import LLMError
+from app.platform.auth import token_hash
 from app.platform.store import store
 
 OWNER = {"X-Edit-Token": "tok"}
@@ -18,7 +19,7 @@ OWNER = {"X-Edit-Token": "tok"}
 @pytest.fixture
 def client(monkeypatch):
     store.people["P1"] = Person(id="P1", source="live", display_name="Ana")
-    store.edit_tokens["P1"] = "tok"
+    store.edit_tokens["P1"] = token_hash("tok")
     app = FastAPI()
     app.include_router(router_mod.router)
     yield TestClient(app)
@@ -152,7 +153,7 @@ def test_interview_requires_owner_token(client, monkeypatch):
 def test_refuses_simulated_and_nova(client):
     for src in ("nova", "simulated"):
         store.people["S1"] = Person.model_construct(id="S1", source=src, display_name="S")
-        store.edit_tokens["S1"] = "tok"
+        store.edit_tokens["S1"] = token_hash("tok")
         r = client.post("/interviews", json={"person_id": "S1", "language": "es"}, headers=OWNER)
         assert r.status_code == 422
 
@@ -234,7 +235,7 @@ def test_confirm_returns_only_brief_items(client, monkeypatch):
 def test_empty_card_keeps_existing_vault_entry(client, monkeypatch):
     fake_ask(monkeypatch)
     store.people["R153"] = Person(id="R153", source="dataset", display_name="R")
-    store.edit_tokens["R153"] = "tok"
+    store.edit_tokens["R153"] = token_hash("tok")
     try:
         before = vault.get("R153")
         assert before is not None and before.secrets
@@ -311,3 +312,46 @@ def test_oversized_transcript_422(client, monkeypatch):
     monkeypatch.setenv("WORKER_TOKEN", "w")
     r = client.post(f"/interviews/{iid}/transcript", json={"role": "user", "text": "x" * 4001}, headers={"X-Worker-Token": "w"})
     assert r.status_code == 422
+
+
+def test_real_edit_token_from_post_profiles(monkeypatch):
+    """End to end with Part 4's real token: POST /profiles hands out the token and stores only its sha256."""
+    from app.main import app as main_app
+
+    created = TestClient(main_app).post("/profiles", data={"name": "Eva", "cv_text": "designer"})
+    assert created.status_code == 200, created.text
+    pid, token = created.json()["profile_id"], created.json()["edit_token"]
+    assert store.edit_tokens[pid] != token  # stored hashed
+
+    def _ask(model, system, user, schema, max_tokens=8000):
+        if schema is InterviewCard:
+            return InterviewCard(person_id=pid, language="en", headline="Eva", items=[
+                item("p", "public", "goal", "Meet product people", "meet product people")])
+        return schema(question="And what else?")
+
+    monkeypatch.setattr(router_mod, "ask", _ask)
+    from app.interview import writer
+    monkeypatch.setattr(writer, "ask", _ask)
+    app = FastAPI()
+    app.include_router(router_mod.router)
+    c = TestClient(app)
+    good, wrong = {"X-Edit-Token": token}, {"X-Edit-Token": "not-the-token"}
+    try:
+        for headers in ({}, wrong):
+            assert c.post("/interviews", json={"person_id": pid, "language": "en"}, headers=headers).status_code == 403
+        r = c.post("/interviews", json={"person_id": pid, "language": "en"}, headers=good)
+        assert r.status_code == 200, r.text
+        iid = r.json()["interview_id"]
+        assert c.post(f"/interviews/{iid}/turns", json={"text": "I want to meet product people"}, headers=good).status_code == 200
+        for headers in ({}, wrong):
+            assert c.post(f"/interviews/{iid}/finish", headers=headers).status_code == 403
+        card = c.post(f"/interviews/{iid}/finish", headers=good)
+        assert card.status_code == 200, card.text
+        for headers in ({}, wrong):
+            assert c.post(f"/interviews/{iid}/confirm", json=card.json(), headers=headers).status_code == 403
+        assert c.post(f"/interviews/{iid}/confirm", json=card.json(), headers=good).status_code == 200
+    finally:
+        store.people.pop(pid, None)
+        store.cards.pop(pid, None)
+        store.edit_tokens.pop(pid, None)
+        vault.delete(pid)
