@@ -1,14 +1,18 @@
 """Part 1. BEER1 (#337): the fun highlights of a conversation between two people, for the 🍺 tab.
 
-    highlights(conversation, card_a, card_b, client=None) -> list[Highlight]
+    highlights(conversation, card_a, card_b, client=None) -> list[Highlight]    makes them now (waits for the model)
+    ready(conversation, card_a, card_b) -> list[Highlight]                      for the tab: never waits for the model
+    prepare(cids) -> None                                                       makes them in the background
 
-One Claude Haiku call per conversation, JSON out, saved in the store by conversation id: generated lazily on first open
-and never asked twice. With MOCK_LLM=1 or no ANTHROPIC_API_KEY it returns fixed highlights, with no network.
+One Claude Haiku call per conversation, JSON out, saved in the store by conversation id and never asked twice. BEER4: the
+pipeline calls `prepare` when a run ends, so the tab finds them made. With MOCK_LLM=1 or no ANTHROPIC_API_KEY it
+returns fixed highlights, with no network.
 
 Privacy: the model only sees the conversation turns and the public card fields (summary, wants, offers, interests) and
 the people's display names. Every line it writes is scrubbed of contact details (people/scrub) and dropped when it
 carries a private card field (private_goal, ask, dealbreakers) or a person's email. A failed call returns the fixed
-highlights without caching them, so the next open tries again.
+highlights without caching them, so a later open tries again. Nothing is asked or saved about a person who was erased,
+also when the erase lands while the model is writing (platform/tombstone).
 """
 from __future__ import annotations
 
@@ -18,6 +22,8 @@ import os
 import re
 import threading
 import time
+from collections import deque
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
 
@@ -25,6 +31,7 @@ from pydantic import BaseModel
 
 from app.contracts import AgentCard, Conversation
 from app.people.scrub import scrub_contact
+from app.platform import tombstone
 from app.platform.models import Highlight
 from app.platform.store import store
 
@@ -45,6 +52,15 @@ FIXED: list[Highlight] = [
 
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
+
+# The background queue. Daemon threads, not a ThreadPoolExecutor: its exit hook would hold a deploy until the queue ends.
+WORKERS = 4                          # model calls at once for the whole server; the runs need the API too
+RETRY_S = 60.0                       # after a failed call: the tab asks again every few seconds, the model must not
+_queue: deque[str] = deque()
+_pending: set[str] = set()           # queued or being made
+_retry_at: dict[str, float] = {}
+_workers = 0
+_queue_guard = threading.Lock()      # the four above
 
 
 class _Item(BaseModel):
@@ -83,8 +99,72 @@ def highlights(conversation: Conversation, card_a: AgentCard | None, card_b: Age
             if drafted is None:
                 return _fixed(cards)                   # not cached: the next open tries the model again
             out = _pad(clean(drafted, cards, _emails(conversation)), cards)
-        store.highlights[cid] = out
+        # Atomic with the erase's tombstone: after it nothing is written; before it, the erase deletes what we wrote.
+        if not tombstone.write_unless_erased((conversation.a_id, conversation.b_id),
+                                             lambda: store.highlights.__setitem__(cid, out)):
+            return list(FIXED)
         return list(out)
+
+
+def ready(conversation: Conversation, card_a: AgentCard | None, card_b: AgentCard | None) -> list[Highlight]:
+    """What the tab shows right now. Not made yet: the fixed highlights, and the real ones are made in the background
+    for a later open (the web asks again every 5 seconds)."""
+    if (hit := store.highlights.get(conversation.id)) is not None:
+        return list(hit)
+    if use_mock():
+        return highlights(conversation, card_a, card_b)          # no network: nothing to wait for
+    prepare([conversation.id])
+    return _fixed([c for c in (card_a, card_b) if c is not None])
+
+
+# ---- in the background ---------------------------------------------------------------------------------------------
+
+def prepare(cids: Iterable[str]) -> None:
+    """Make the highlights of these stored conversations in the background. Returns at once and skips the ones already
+    made, queued or just failed. The caller passes only conversations the tab lists (intros.beer_results)."""
+    global _workers
+    if use_mock():
+        return
+    with _queue_guard:
+        for cid in cids:
+            if cid in _pending or cid in store.highlights or time.monotonic() < _retry_at.get(cid, 0):
+                continue
+            _pending.add(cid)
+            _queue.append(cid)
+        for _ in range(min(WORKERS - _workers, len(_queue))):     # a worker ends when the queue is empty: none is idle
+            try:
+                threading.Thread(target=_work, daemon=True, name="highlights").start()
+            except RuntimeError:                                  # no thread left: the next call tries again
+                log.warning("highlights: could not start a worker; %d waiting", len(_queue))
+                break
+            _workers += 1
+
+
+def _work() -> None:
+    global _workers
+    while True:
+        with _queue_guard:
+            if not _queue:
+                _workers -= 1
+                return
+            cid = _queue.popleft()
+        try:
+            _make(cid)
+        except Exception as exc:                # the type only: the message can quote the conversation
+            log.warning("highlights of %s failed (%s)", cid, type(exc).__name__)
+        with _queue_guard:
+            if cid in store.highlights or cid not in store.conversations:
+                _retry_at.pop(cid, None)
+            else:
+                _retry_at[cid] = time.monotonic() + RETRY_S
+            _pending.discard(cid)
+
+
+def _make(cid: str) -> None:
+    c = store.conversations.get(cid)
+    if c is None or tombstone.is_erased(c.a_id) or tombstone.is_erased(c.b_id):
+        return                                  # deleted while it waited in the queue: no call
+    highlights(c, store.cards.get(c.a_id), store.cards.get(c.b_id))
 
 
 def _fixed(cards: list[AgentCard]) -> list[Highlight]:
