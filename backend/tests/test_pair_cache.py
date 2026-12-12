@@ -367,3 +367,31 @@ def test_hourly_prune_also_drops_old_pairs(monkeypatch):
     monkeypatch.setattr(runlog.RunManager, "_pruned_at", -1e9)
     runlog.runs._maybe_prune()
     assert not store.db.q("SELECT 1 FROM pair_cache WHERE key='old-88'")
+
+
+def test_pair_key_follows_the_vault_of_both_sides(monkeypatch):
+    """Ask #130: vault ask items reach converse outside the stored card, and the judge reads the vault; both count."""
+    from app.interview.card import CardItem, InterviewCard
+    from app.matching import vault
+    monkeypatch.delenv("PART3_STATE", raising=False)
+    vault._reset()
+    a = AgentCard(person_id="va", summary="a", wants=["x"], offers=["y"])
+    b = AgentCard(person_id="vb", summary="b", wants=["x"], offers=["y"])
+    k0 = cache.pair_key(a, b, 8)
+    vault.put_card(InterviewCard(person_id="vb", items=[CardItem(id="k", tier="ask", category="offer", text="Intro to a CTO")]), "", None)
+    k1 = cache.pair_key(a, b, 8)
+    vault.put_card(InterviewCard(person_id="va", items=[CardItem(id="s", tier="secret", category="goal", text="Selling my company")]), "", None)
+    k2 = cache.pair_key(a, b, 8)
+    assert len({k0, k1, k2}) == 3 and cache.pair_key(a, b, 8) == k2
+    vault._reset()
+
+
+def test_an_unreadable_vault_never_replays(monkeypatch):
+    from app.matching import vault
+
+    def boom(pid):
+        raise RuntimeError("vault down")
+    monkeypatch.setattr(vault, "get", boom)
+    a = AgentCard(person_id="va", summary="a", wants=["x"], offers=["y"])
+    b = AgentCard(person_id="vb", summary="b", wants=["x"], offers=["y"])
+    assert cache.pair_key(a, b, 8) != cache.pair_key(a, b, 8)
