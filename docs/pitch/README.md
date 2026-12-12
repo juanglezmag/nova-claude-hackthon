@@ -10,6 +10,7 @@ The five slides for the Sunday demo: queue, problem, product, business, closing.
 To rebuild the PDF after editing the HTML: Chrome, Print, Save as PDF, with no margins and background graphics on.
 
 - The QR code on slide 1 opens `/join?event=pitch-demo`. If the demo event changes, redraw it.
+- The 194 on slide 2 is the average at the UPV job fair, Valencia, 2025: 41,700 CVs ÷ 215 companies.
 - The market figures on slide 4 are our own high-case estimates: up to €770M is what companies spend (stands plus staff time), up to €113M is 2,400 fairs × 100 companies × €470.
 - The three files are separate copies: a text change has to be made in each one.
 - Fonts inside the animated file: Space Grotesk and Inter, both under the SIL Open Font License 1.1.
