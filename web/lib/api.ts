@@ -26,6 +26,8 @@ export interface Attendee {
   source: Source;
   /** Only on the event lists: a company that recruits at this event. */
   is_stand?: boolean;
+  /** Stands only, when known: the company they recruit for. People of one company share a stand. */
+  company?: string;
 }
 
 export interface AgentCard {
