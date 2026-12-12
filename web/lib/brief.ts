@@ -28,3 +28,15 @@ export function topMatches<T extends { is_match: boolean; score: number }>(list:
   const yes = list.filter((m) => m.is_match).sort((a, b) => b.score - a.score);
   return { shown: all ? yes : yes.slice(0, top), total: yes.length };
 }
+
+/** The one match worth a "Best fit" badge: the first of a score-sorted list, only when it beats the next one outright
+ * (a tie crowns nobody, and one match alone needs no badge). */
+export function bestFitId<T extends { conversation_id: string; score: number }>(sorted: readonly T[]): string | null {
+  if (sorted.length < 2 || sorted[0].score <= sorted[1].score) return null;
+  return sorted[0].conversation_id;
+}
+
+/** A 0..5 value from the judge, clamped and rounded for a five-dot meter. */
+export function valueDots(v: number | undefined): number {
+  return Number.isFinite(v) ? Math.max(0, Math.min(5, Math.round(v as number))) : 0;
+}

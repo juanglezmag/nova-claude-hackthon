@@ -34,3 +34,21 @@ test("topMatches sorts by score, keeps the input, cuts to top unless all", () =>
   assert.equal(JSON.stringify(list), before);
   assert.equal(topMatches(list.slice(0, 2), 3, false).total, 1);
 });
+
+test("best fit: the first only when it beats the second outright", async () => {
+  const { bestFitId } = await import("./brief.ts");
+  const m = (id: string, score: number) => ({ conversation_id: id, score });
+  assert.equal(bestFitId([m("a", 90), m("b", 80)]), "a");
+  assert.equal(bestFitId([m("a", 80), m("b", 80)]), null);
+  assert.equal(bestFitId([m("a", 90)]), null);
+  assert.equal(bestFitId([]), null);
+});
+
+test("value dots are clamped to 0..5", async () => {
+  const { valueDots } = await import("./brief.ts");
+  assert.equal(valueDots(4), 4);
+  assert.equal(valueDots(7), 5);
+  assert.equal(valueDots(-1), 0);
+  assert.equal(valueDots(undefined), 0);
+  assert.equal(valueDots(Number.NaN), 0);
+});
