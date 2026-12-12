@@ -24,7 +24,7 @@ from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
 from app.people import agent_page, agent_updates
-from app.platform import admin, auth, cache, erase, events, intros, linkedin, mcp_server, parts, pipeline, recruiters, roles, tombstone
+from app.platform import admin, auth, cache, erase, events, intros, linkedin, mcp_server, meeting_clock, parts, pipeline, recruiters, roles, tombstone, waitlist
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -50,8 +50,13 @@ agent_page.hide_agent_page_paths()     # same for the agent page /a/<token> (J3)
 @contextlib.asynccontextmanager
 async def lifespan(_app):
     await asyncio.to_thread(livefeed.live.seed)     # the room totals, read from the store at start (a failure is logged and retried)
-    async with mcp_server.running():          # builds the MCP app fresh per startup; a failure there never stops the API
-        yield
+    clock = meeting_clock.start()             # reminders, contacts and waitlist offers every minute; MEETING_CLOCK=0 turns it off
+    try:
+        async with mcp_server.running():      # builds the MCP app fresh per startup; a failure there never stops the API
+            yield
+    finally:
+        if clock is not None:
+            clock[1].set()
 
 
 app = FastAPI(title="Agent networking API", lifespan=lifespan)
@@ -869,7 +874,8 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row["revealed_by_them"] = _revealed(other, i.id)
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
-                                                 "proposed_by_you": m.proposed_by == pid}
+                                                 "proposed_by_you": m.proposed_by == pid,
+                                                 "cancelled_by_you": m.cancelled_by == pid}
         if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
             from app.platform import karumi
             row["prep_status"] = karumi.status_of(i)
@@ -933,6 +939,48 @@ def confirm_meeting(iid: str, body: ConfirmMeetingBody, x_edit_token: str | None
         return _row(intros.confirm_meeting(iid, body.by, body.at), body.by)
     except intros.IntroError as e:
         raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
+
+
+@app.post("/intros/{iid}/meeting/cancel")
+def cancel_meeting(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    """Either side cancels a meeting; cancelling twice is fine. A candidate cancelling a company stand's meeting offers the
+    freed spot to the stand's waitlist (platform/waitlist.py)."""
+    return _intro_call(intros.cancel_meeting, iid, body, x_edit_token)
+
+
+class OfferClaimBody(BaseModel):
+    by: str
+    at: datetime
+    place: str = Field(max_length=500)
+
+
+def _offer_call(fn, *args):
+    try:
+        return fn(*args)
+    except intros.IntroError as e:
+        raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
+
+
+@app.get("/offers/{oid}")
+def get_offer(oid: str, by: str = Query(max_length=100), x_edit_token: str | None = Header(None)):
+    """A freed spot offered to `by`. Anyone else, with any token, gets the same 404 as for an offer that does not exist."""
+    if not auth.is_owner(by, x_edit_token):
+        raise HTTPException(404, detail={"code": "not_found", "message": "Offer not found."})
+    return _offer_call(waitlist.view, oid, by)
+
+
+@app.post("/offers/{oid}/claim")
+def claim_offer(oid: str, body: OfferClaimBody, x_edit_token: str | None = Header(None)):
+    if not auth.is_owner(body.by, x_edit_token):
+        raise HTTPException(404, detail={"code": "not_found", "message": "Offer not found."})
+    return _row(_offer_call(waitlist.claim, oid, body.by, body.at, body.place), body.by)
+
+
+@app.post("/offers/{oid}/decline", status_code=204)
+def decline_offer(oid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    if not auth.is_owner(body.by, x_edit_token):
+        raise HTTPException(404, detail={"code": "not_found", "message": "Offer not found."})
+    _offer_call(waitlist.decline, oid, body.by)
 
 
 reveal_log = logging.getLogger("app.reveal")      # spec point 10: every reveal is logged (ids only, never the text)
