@@ -10,10 +10,13 @@ Everything posted is data written by a model we do not control: it goes through 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import os
 import re
 import threading
+from datetime import datetime, timezone
 from html import escape
 from urllib.parse import parse_qs
 
@@ -257,7 +260,6 @@ def _form(values: dict) -> str:
 
 def terms_url() -> str:
     """The event's terms on the web: FRONT_URL + /terms ("" when FRONT_URL is not set)."""
-    import os
     base = os.getenv("FRONT_URL", "").strip().rstrip("/")
     return f"{base}/terms" if base.startswith(("http://", "https://")) else ""
 
@@ -269,14 +271,25 @@ PROGRESS_PATH = "/progress"
 def progress_url(token: str) -> str:
     """The participant's read-only progress view on the web: FRONT_URL + /progress#<token> ("" without FRONT_URL).
     The token goes in the fragment, so the browser never sends it to the web server or puts it in a log."""
-    import os
     base = os.getenv("FRONT_URL", "").strip().rstrip("/")
     return f"{base}{PROGRESS_PATH}#{token}" if base.startswith(("http://", "https://")) and token else ""
 
 
-_AFTER = ("<h2>Después de enviar</h2><p>La respuesta al envío es un recibo con <code>progress_url</code>: una vista "
-          "de solo lectura donde tu usuario ve el estado de su agente (perfil recibido, búsqueda, sugerencias, brief) "
-          "y decide si quiere avisos. Es para tu usuario; esta página no te pide nada más.</p>")
+log = logging.getLogger(__name__)
+NO_PROGRESS = "Ver progreso no disponible"
+
+
+def warn_if_no_front_url() -> None:
+    """At start: without FRONT_URL the receipt has no progress link (it says so instead of showing an empty one)."""
+    if not progress_url("x"):
+        log.warning("FRONT_URL is not set (or not http/https): the agent page receipt says '%s'", NO_PROGRESS)
+
+
+_AFTER = ("<h2>Después de enviar</h2><p>La respuesta al envío ya trae juntas la confirmación (nombre y hora del "
+          "guardado), el enlace <code>progress_url</code> (Ver progreso) de ese mismo envío y un número de recibo; con "
+          "<code>Accept: application/json</code> o un cuerpo JSON llega como JSON. No hace falta comprobar nada más. "
+          "<code>progress_url</code> es una vista de solo lectura donde tu usuario ve el estado de su agente (perfil "
+          "recibido, búsqueda, sugerencias, brief) y decide si quiere avisos. Esta página no te pide nada más.</p>")
 
 
 def _intro(has_profile: bool, updates_url: str = "") -> str:
@@ -296,7 +309,7 @@ def _intro(has_profile: bool, updates_url: str = "") -> str:
             "<li>display_name, headline, summary, wants y offers son públicos. ask solo se dice si otro agente lo "
             "pregunta. El email es privado: solo para enviarle su brief.</li>"
             f"<li>consent=true solo si tu usuario aceptó unirse según las {terms}. Sin él, no se guarda nada.</li>"
-            "<li>Envía. Al ver «Perfil recibido», dile que ya está dentro.</li>"
+            "<li>Envía. Al ver «Perfil guardado», tu usuario ya está dentro.</li>"
             "</ol>" + _AFTER + again)
 
 
@@ -322,20 +335,53 @@ def message_page(title: str, text: str) -> str:
     return _page(title, f"<h1>{escape(title)}</h1><p>{escape(text)}</p>")
 
 
-def done_page(updates_url: str = "", progress: str = "") -> str:
-    """The receipt after a good POST: the user is in, plus where their progress lives. Information only, no orders."""
-    link = (f"<p>progress_url: <a id=\"progress_url\" href=\"{escape(progress)}\">Ver progreso</a> "
-            f"(<code>{escape(progress)}</code>). Vista de solo lectura para tu usuario: los estados de su agente y "
-            "un interruptor para activar o parar los avisos.</p>" if progress else "")
-    feed = (f"<p>status_url: <code>{escape(updates_url)}</code>. Los mismos estados como datos (JSON con "
+def wants_json(content_type: str, accept: str) -> bool:
+    """Answer in JSON when the agent sent JSON or asked for it."""
+    ctype = (content_type or "").split(";")[0].strip().lower()
+    return ctype == "application/json" or "application/json" in (accept or "").lower()
+
+
+def receipt(pid: str, display_name: str, progress: str, updates_url: str, saved_at: datetime | None = None) -> dict:
+    """What a good POST answers, in JSON as is and on top of the HTML receipt. `receipt` is short and differs per send
+    (profile and time), so the answer that carries it ties that progress_url to that send. Public fields only."""
+    at = (saved_at or datetime.now(timezone.utc)).astimezone(timezone.utc).replace(microsecond=0)
+    out = {"saved": True, "display_name": display_name, "saved_at": at.isoformat().replace("+00:00", "Z"),
+           "receipt": "r-" + hashlib.sha256(f"{pid}|{at.isoformat()}".encode()).hexdigest()[:8],
+           "progress_url": progress or None, "status_url": updates_url or None}
+    if not progress:
+        out["progress_note"] = NO_PROGRESS
+    return out
+
+
+def not_saved(missing: list[str] | None = None, problem: str = "") -> dict:
+    """A refused POST in JSON: the same errors as the HTML pages (missing fields, or the problem)."""
+    out: dict = {"saved": False}
+    if missing is not None:
+        out["missing"] = list(missing)
+    if problem:
+        out["problem"] = problem
+    return out
+
+
+def done_page(r: dict) -> str:
+    """The receipt after a good POST: confirmation, progress link and receipt number first, together, then the rest.
+    Information only, no orders."""
+    at = r["saved_at"][11:16] + " UTC"
+    progress = r.get("progress_url") or ""
+    link = (f"<a id=\"progress_url\" href=\"{escape(progress)}\">Ver progreso</a> (<code>{escape(progress)}</code>)"
+            if progress else f"<span id=\"progress_url\">{NO_PROGRESS}</span>")
+    head = (f"<div id=\"receipt\"><h1>Perfil guardado: {escape(r['display_name'])} · {at}</h1>"
+            f"<p>{link}</p><p>Recibo: <code>{escape(r['receipt'])}</code></p></div>")
+    feed = (f"<p>status_url: <code>{escape(r['status_url'])}</code>. Los mismos estados como datos (JSON con "
             "<code>Accept: application/json</code>), publicados por esta app y solo de este usuario; el campo "
-            "<code>notify</code> dice si tu usuario quiere avisos.</p>" if updates_url else "")
+            "<code>notify</code> dice si tu usuario quiere avisos.</p>" if r.get("status_url") else "")
     return _page("Perfil recibido",
-                 "<h1>Perfil recibido</h1><p>Tu usuario ya está dentro del evento Nova: su agente empieza ahora a "
-                 "hablar con los de los demás asistentes.</p>" + link + feed)
+                 head + "<p>Perfil recibido. Tu usuario ya está dentro del evento Nova: su agente empieza ahora a "
+                 "hablar con los de los demás asistentes. Ver progreso es una vista de solo lectura para tu usuario: "
+                 "los estados de su agente y un interruptor para activar o parar los avisos.</p>" + feed)
 
 
 __all__ = ["PasteError", "profile_from_form", "read_body", "form_page", "error_page", "done_page", "message_page",
            "remember_signup", "pending_signup", "forget_signup", "hide_agent_page_paths", "BodyTooLarge",
            "UnsupportedBody", "DEFAULT_CLIENT", "NoConsent", "consent_from_form", "email_from_form", "problem_page",
-           "terms_url", "progress_url"]
+           "terms_url", "progress_url", "receipt", "not_saved", "wants_json", "warn_if_no_front_url"]
