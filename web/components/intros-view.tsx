@@ -24,7 +24,7 @@ export function IntrosView({ pid }: { pid: string }) {
   return (
     <div className="mx-auto max-w-2xl space-y-12">
       <PageTitle title="Requests">
-        <p>An introduction only happens when both of you say yes. Nobody gets more than four requests waiting at once.</p>
+        <p>An introduction only happens when both of you say yes. A person gets at most four requests waiting at once; a company team answering at its stand can have more.</p>
       </PageTitle>
       {error && <ErrorBox message={`Could not refresh: ${error}`} />}
 
@@ -52,7 +52,7 @@ export function IntrosView({ pid }: { pid: string }) {
             {accepted.map((i) => (
               <li key={i.id} className="overflow-hidden rounded-xl border border-cobalt">
                 <div className="flex items-center justify-between gap-3 bg-cobalt px-5 py-3 text-white">
-                  <span className="font-medium">You both said yes</span>
+                  <span className="min-w-0 break-words font-medium">{i.answered_by ? `${i.answered_by} said yes` : "You both said yes"}</span>
                   {typeof i.score === "number" && <span className="font-display text-lg font-semibold tabular-nums">{i.score}</span>}
                 </div>
                 <div className="space-y-4 px-5 py-5">

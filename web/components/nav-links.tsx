@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAwaitingCard } from "@/lib/agent-profile";
 import { useMyProfileId } from "@/lib/my-profile";
+import { useRecruiterSession } from "@/lib/recruiter";
 
 export function NavLinks() {
   const myId = useMyProfileId();
   const awaiting = useAwaitingCard(myId);
+  const recruiter = useRecruiterSession();
   const path = usePathname();
   const links = myId
     ? [
@@ -25,6 +27,7 @@ export function NavLinks() {
         { href: "/", label: "Event" },
         { href: "/join", label: "Join" },
       ];
+  if (recruiter) links.push({ href: "/recruiter", label: "Your stand" });
   return (
     <div className="-mr-2 flex h-full min-w-0 items-stretch gap-0.5 overflow-x-auto text-[15px] [scrollbar-width:none] sm:mr-0 sm:gap-2">
       {links.map((l) => {
