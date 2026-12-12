@@ -26,6 +26,8 @@ MAX_STANDS = 30
 CACHE_TTL = 3.0                     # seconds a counters answer is reused: the projected screen polls every 5 s
 _cache: dict[str, tuple[float, dict]] = {}
 _cache_lock = threading.Lock()
+_company_cache: dict[str, tuple[float, list[dict]]] = {}
+MAX_COMPANIES = 6                    # rows the projector board fits
 if os.getenv("ADMIN_TOKEN") and len(os.getenv("ADMIN_TOKEN", "")) < 32:
     logger.warning("ADMIN_TOKEN is shorter than 32 characters: use a long random one")
 
@@ -135,27 +137,39 @@ def event_stats(slug: str):
 
 
 def company_counts(rec: EventRecord) -> list[dict]:
-    """F3 (#285): per company with a stand, how many candidates its agents talked to, matches, double yes and meetings.
-    Numbers and the company name only (public on the fair page already): no candidate names, ids or texts."""
+    """F3 (#285): per company with a stand, how many candidates its agents talked to, matches (pairs with one of its
+    agents), double yes and meetings. Numbers and the organiser's company names only: a stand without a company set
+    is left out, so no person's name can show here. Other stands never count as candidates. At most MAX_COMPANIES,
+    the busiest first, so the projector never cuts a row."""
     slug = rec.event.id
+    t = time.monotonic()
+    with _cache_lock:
+        hit = _company_cache.get(slug)
+        if hit and t - hit[0] < CACHE_TTL:
+            return [dict(r) for r in hit[1]]
     convs = _conversations(slug)
     yes = _double_yes(slug)
-    groups: dict[str, list[str]] = {}
-    for sid in events.stand_ids(rec):
+    all_stands = set(events.stand_ids(rec))
+    groups: dict[str, set[str]] = {}
+    for sid in all_stands:
         info = rec.stand_info.get(sid)
-        person = store.people.get(sid)
-        company = (info.company if info and info.company else "") or (person.display_name.split(" · ")[0] if person else "")
+        company = (info.company or "").strip() if info else ""
         if company:
-            groups.setdefault(company, []).append(sid)
+            groups.setdefault(company, set()).add(sid)
     out = []
     for company, sids in groups.items():
-        mine = [c for c in convs.values() if c[0] in sids or c[1] in sids]
-        others = {c[1] if c[0] in sids else c[0] for c in mine}
-        theirs = [i for i in yes if i.from_id in sids or i.to_id in sids]
-        out.append({"company": company, "agents": len(sids), "candidates": len(others - set(sids)),
+        mine = [c for c in convs.values() if (c[0] in sids or c[1] in sids) and not (c[0] in all_stands and c[1] in all_stands)]
+        candidates = {c[1] if c[0] in sids else c[0] for c in mine}
+        theirs = [i for i in yes if (i.from_id in sids or i.to_id in sids)
+                  and not (i.from_id in all_stands and i.to_id in all_stands)]
+        out.append({"company": company, "agents": len(sids), "candidates": len(candidates),
                     "matches": sum(1 for c in mine if c[2]), "double_yes": len(theirs),
                     "meetings": sum(1 for i in theirs if i.meeting is not None)})
-    return out
+    out.sort(key=lambda r: (-r["candidates"], r["company"]))
+    out = out[:MAX_COMPANIES]
+    with _cache_lock:
+        _company_cache[slug] = (t, out)
+    return [dict(r) for r in out]
 
 
 @router.get("/events/{slug}/companies")
