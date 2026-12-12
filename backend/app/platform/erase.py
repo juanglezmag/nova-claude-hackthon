@@ -24,12 +24,8 @@ log = logging.getLogger("platform.erase")
 
 
 def _part3(pid: str) -> None:
-    """Calls into Part 3, each one guarded: a failure there is logged and never leaves the platform data half deleted."""
-    try:
-        from app.matching import vault
-        vault.delete(pid)
-    except Exception:
-        log.exception("erase %s: vault.delete failed", pid)
+    """Calls into Part 3. If the vault cannot delete, raise: the token stays (erase_profile does not reach it) and the
+    owner can retry. The interview forget is best effort."""
     try:
         forget = getattr(importlib.import_module("app.interview.routes"), "forget", None)
         if forget:
@@ -38,6 +34,12 @@ def _part3(pid: str) -> None:
         pass                                                   # the interview router is not in this build
     except Exception:
         log.exception("erase %s: interview forget failed", pid)
+    try:
+        from app.matching import vault
+        vault.delete(pid)
+    except Exception:
+        log.exception("erase %s: vault.delete failed", pid)
+        raise
 
 
 def erase_profile(pid: str) -> dict:

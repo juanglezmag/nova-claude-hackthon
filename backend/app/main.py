@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
-from app.platform import auth, cache, erase, intros, parts, pipeline
+from app.platform import auth, cache, erase, intros, parts, pipeline, tombstone
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
 from app.platform.store import store
@@ -133,8 +133,12 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
 @app.delete("/profiles/{pid}", status_code=204)
 def delete_profile(pid: str, x_edit_token: str | None = Header(None)):
     """Delete my profile: only its owner. Everything stored about it goes (see app.platform.erase)."""
-    auth.require_owner(pid, x_edit_token)
-    erase.erase_profile(pid)
+    auth.require_owner_to_erase(pid, x_edit_token)     # not is_owner: a retry after a half-finished delete still works
+    try:
+        erase.erase_profile(pid)
+    except Exception:
+        logger.exception("delete %s failed; the token is kept so the owner can retry", pid)
+        raise HTTPException(500, "could not delete everything, try again")
     return Response(status_code=204)
 
 
@@ -158,8 +162,11 @@ def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None 
     except Exception:
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not update the profile, try again")
-    store.people[pid] = p
-    store.cards[pid] = card_
+    def write() -> None:
+        store.people[pid] = p
+        store.cards[pid] = card_
+    if not tombstone.write_unless_erased([pid], write):       # deleted while the recording was being read
+        raise HTTPException(404)
     pipeline.warm_nova(card_)
     return {"intro": r, "card": card_}
 
