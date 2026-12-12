@@ -17,6 +17,7 @@ Company route (#214): with a company's hiring agent, the meeting is booked with 
 from __future__ import annotations
 
 import logging
+import os
 import re
 import threading
 import uuid
@@ -155,7 +156,33 @@ def request(match_id: str, by: str) -> Intro:
         return intro
 
 
-def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], name: str = "") -> Intro:
+def send_later(name: str, *args) -> None:
+    """Meetings v2: calls people.<name>(*args) without making the caller wait for Resend: in a daemon thread when a Resend
+    key is set (a real send can take seconds), inline otherwise (nothing goes out, and tests stay deterministic). The
+    function is looked up on `people` at call time, so a part that is not built yet is simply skipped. Never raises."""
+    def go() -> None:
+        try:
+            from app import people
+            fn = getattr(people, name, None)
+            if callable(fn):
+                fn(*args)
+        except Exception:
+            logging.getLogger(__name__).warning("%s not sent", name, exc_info=True)
+    if os.getenv("RESEND_API_KEY", "").strip():
+        try:
+            threading.Thread(target=go, name=name, daemon=True).start()
+            return
+        except Exception:
+            logging.getLogger(__name__).warning("%s thread did not start", name, exc_info=True)
+    go()
+
+
+def _with_email(email: str) -> dict:
+    """The update that copies a recruiter's VERIFIED work email onto an intro (callers pass "" for anyone else)."""
+    return {"recruiter_email": email} if email else {}
+
+
+def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], name: str = "", email: str = "") -> Intro:
     with _lock:
         intro = store.intros.get(intro_id)
         if intro is None:
@@ -164,16 +191,18 @@ def _decide(intro_id: str, by: str, status: Literal["accepted", "declined"], nam
             raise IntroError("wrong_side", "Only the person who received the request can answer it.", 403)
         if intro.status != "requested":
             raise IntroError("not_pending", f"This request is already {intro.status}.", 409)
-        intro = intro.model_copy(update={"status": status, "decided_at": _now(), "answered_by": name})
+        intro = intro.model_copy(update={"status": status, "decided_at": _now(), "answered_by": name,
+                                         **(_with_email(email) if status == "accepted" else {})})
         store.intros[intro_id] = intro
         if status == "accepted":
             _signal_yes(by, intro.id)
         return intro
 
 
-def accept(intro_id: str, by: str, name: str = "") -> Intro:
-    """`name`: the recruiter who answers for a stand (shown to the candidate). Empty for a person answering themselves."""
-    return _decide(intro_id, by, "accepted", name)
+def accept(intro_id: str, by: str, name: str = "", email: str = "") -> Intro:
+    """`name`: the recruiter who answers for a stand (shown to the candidate). Empty for a person answering themselves.
+    `email`: that recruiter's VERIFIED work email, kept private on the intro for the meeting emails; never `name`."""
+    return _decide(intro_id, by, "accepted", name, email)
 
 
 def decline(intro_id: str, by: str, name: str = "") -> Intro:
@@ -194,8 +223,9 @@ def _accepted_for(intro_id: str, by: str) -> Intro:
     return intro
 
 
-def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str = "") -> Intro:
-    """`name`: the recruiter doing it for a stand, kept as who answered (also in confirm_meeting). Either side proposes (or changes) when and where. A change goes back to `proposed` for the other side.
+def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str = "", email: str = "") -> Intro:
+    """`name`: the recruiter doing it for a stand, kept as who answered (also in confirm_meeting); `email`: their verified
+    work email, kept private (also in confirm_meeting and cancel_meeting). Pass both by keyword. Either side proposes (or changes) when and where. A change goes back to `proposed` for the other side.
     The agent of a seeded or simulated attendee confirms at once, as it accepts intros (UNOWNED_ANSWER)."""
     place = " ".join((place or "").split())
     if not place or len(place) > MEETING_PLACE_MAX:
@@ -213,7 +243,8 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str 
         auto = _says_yes_alone(other, by)
         meeting = Meeting(at=at.astimezone(timezone.utc), place=place, proposed_by=by,
                           status="confirmed" if auto else "proposed", updated_at=now)
-        intro = intro.model_copy(update={"meeting": meeting, "answered_by": intro.answered_by or name})
+        intro = intro.model_copy(update={"meeting": meeting, "answered_by": intro.answered_by or name,
+                                         **_with_email(email)})
         store.intros[intro_id] = intro
     if auto:
         _signal_yes(by, intro_id)
@@ -221,7 +252,7 @@ def propose_meeting(intro_id: str, by: str, at: datetime, place: str, name: str 
     return intro
 
 
-def confirm_meeting(intro_id: str, by: str, at: datetime | None = None, name: str = "") -> Intro:
+def confirm_meeting(intro_id: str, by: str, at: datetime | None = None, name: str = "", email: str = "") -> Intro:
     """The side that did not propose confirms. Confirming twice is fine; the proposer cannot confirm their own.
     `at` is the time the person saw: if the other side changed it meanwhile, 409 meeting_changed (nothing confirmed)."""
     with _lock:
@@ -236,16 +267,20 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None, name: st
         if m.status == "confirmed":
             return intro
         intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()}),
-                                         "answered_by": intro.answered_by or name})
+                                         "answered_by": intro.answered_by or name, **_with_email(email)})
         store.intros[intro_id] = intro
     _signal_yes(by, intro_id)                          # a meeting the agents booked: this confirm is the person's yes
     _notify_match(intro_id)
     return intro
 
 
-def cancel_meeting(intro_id: str, by: str) -> Intro:
+def cancel_meeting(intro_id: str, by: str, email: str = "") -> Intro:
     """C10: either side says it cannot make it. The meeting is cancelled and its slot is free again. Cancelling is final:
-    nobody proposes another time on it and no booking reopens it (#309, captain). Cancelling twice is fine."""
+    nobody proposes another time on it and no booking reopens it (#309, captain). Cancelling twice is fine.
+    The other side is told by email (meetings v2).
+    Only a CANDIDATE cancelling a CONFIRMED meeting with a company stand frees a place for the waitlist
+    (platform/waitlist.py): a proposed meeting, a recruiter, or two attendees start nothing, and one cancelled meeting
+    starts at most one chain."""
     with _lock:
         intro = _accepted_for(intro_id, by)
         m = intro.meeting
@@ -253,9 +288,19 @@ def cancel_meeting(intro_id: str, by: str) -> Intro:
             raise IntroError("no_meeting", "There is no meeting to cancel.", 409)
         if m.status == "cancelled":
             return intro
-        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "cancelled", "updated_at": _now()})})
+        was_confirmed = m.status == "confirmed"
+        when = _now()
+        intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "cancelled", "cancelled_by": by,
+                                                                        "updated_at": when}), **_with_email(email)})
         store.intros[intro_id] = intro
-        return intro
+    send_later("send_cancelled", intro, by)
+    if was_confirmed:
+        try:
+            from app.platform import waitlist         # here: waitlist imports this module
+            waitlist.on_cancel(intro, by, m, when)
+        except Exception:
+            logging.getLogger(__name__).warning("waitlist did not start for intro %s", intro_id, exc_info=True)
+    return intro
 
 
 # ---- C10: the agents book the meeting ------------------------------------------------------------------------------

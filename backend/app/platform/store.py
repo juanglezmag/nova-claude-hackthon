@@ -12,7 +12,7 @@ from pydantic import TypeAdapter
 
 from app.contracts import AgentCard, Conversation, MatchResult, Person, now
 from app.platform.db import DB, db_path
-from app.platform.models import EventRecord, Intro, RecruiterCode, RecruiterSession
+from app.platform.models import EventRecord, Intro, RecruiterCode, RecruiterSession, SlotOffer
 
 
 logger = logging.getLogger(__name__)
@@ -68,6 +68,7 @@ class Store:
         self.event_of: MutableMapping[str, str] = Table(self.db, "event_of", str)  # live profile id to the slug it joined
         self.recruiter_codes: MutableMapping[str, RecruiterCode] = Table(self.db, "recruiter_codes", RecruiterCode)  # sha256 of a company code
         self.recruiter_sessions: MutableMapping[str, RecruiterSession] = Table(self.db, "recruiter_sessions", RecruiterSession)  # sha256 of a sign-in token
+        self.slot_offers: MutableMapping[str, SlotOffer] = Table(self.db, "slot_offers", SlotOffer)  # freed meeting spots offered to a waitlist
 
 
 store = Store()
