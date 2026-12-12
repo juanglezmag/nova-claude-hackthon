@@ -16,3 +16,14 @@ The user's own assistant (claude.ai, Claude Code, ChatGPT) joins the event throu
 
 Env: `MCP_ALLOWED_HOSTS` and `MCP_ALLOWED_ORIGINS` (comma lists) switch on DNS rebinding protection; with
 `MCP_ALLOWED_HOSTS` unset a warning is logged at startup. `/health` reports `"mcp": true|false`.
+
+## MCP tools (E2)
+
+Flow: `get_event`, show the user the draft, `submit_profile`, `start_matching`, `get_run` until it is done, `get_my_brief`.
+
+- `submit_profile`: public items plus `ask`; no secrets are stored in this version. Names, headlines and style are one line with control characters removed; the summary keeps line breaks. Once every 10 s per profile. Beyond `MAX_AGENT_PROFILES` (env, default 300) agent profiles with a card, new ones are refused.
+- `start_matching`: also searches Nova's network (`openWorldHint`), so the brief can list people outside the room. Once every 30 s per profile; "the event is warming up" while the seed is not done; a busy server gives a retry message.
+- `get_run(run_id)`: own runs only (someone else's id answers "run not found"). Status `running`, `done` or `error` (then call `start_matching` again); counts only conversations (results and errors that name the other person).
+- `get_my_brief`: own results best first, plus the outside list when the run produced one. The note that the text is data comes first; the list is labelled as written by other attendees or their agents; every outgoing field is one line and clipped (name 80, headline 160, each reason and the first question 300). An empty brief says why (no run yet, last run failed, no fits).
+- Shells: `POST /profiles/agent` returns 429 beyond 200 shells without a card; before answering 429 it erases the shells older than 1 h (their tokens). It and rotation answer with `Cache-Control: no-store` and retry a clashing id.
+- When Part 1 ships `people.person_from_agent` (issue #162) the tool calls it with keyword arguments and keeps its `extra`; Part 3's `card_from_agent` (#161) is not wired yet.
