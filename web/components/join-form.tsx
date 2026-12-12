@@ -241,9 +241,23 @@ function AgentBadge({ created, name }: { created: CreatedProfile; name: string }
   const [introBusy, setIntroBusy] = useState(false);
   return (
     <div className="mx-auto max-w-lg space-y-8">
-      <PageTitle title="Your agent is ready">
-        <p>This is how it will introduce you to the people it meets.</p>
+      <PageTitle title="One step left">
+        <p>A two-minute interview tells your agent what your CV can&rsquo;t.</p>
       </PageTitle>
+      {!introBusy && (
+        <section className="space-y-4 rounded-2xl border border-ink bg-white p-5" aria-labelledby="interview-title">
+          <div className="space-y-1">
+            <h2 id="interview-title" className="font-display text-xl font-bold">Start with a short interview</h2>
+            <p className="text-[15px] text-neutral-600">
+              A few questions by text or voice: what you want, what you&rsquo;re good at, what you&rsquo;d say no to. Then your agent goes out.
+            </p>
+          </div>
+          <ButtonLink href={`/interview/${profileId}`} className="w-full">
+            Start the interview
+          </ButtonLink>
+        </section>
+      )}
+      <p className="text-sm font-medium text-neutral-500">Your agent so far</p>
       {/* Shaped like an event badge: a slot at the top, a colour band, the person below. */}
       <article className="overflow-hidden rounded-2xl border border-ink">
         <div className="flex items-center justify-center bg-mint py-4">
@@ -274,14 +288,9 @@ function AgentBadge({ created, name }: { created: CreatedProfile; name: string }
           Finish your intro first
         </Button>
       ) : (
-        <div className="space-y-3">
-          <ButtonLink href={`/run/${profileId}`} className="w-full">
-            Send my agent to meet people
-          </ButtonLink>
-          <ButtonLink href={`/interview/${profileId}`} variant="secondary" className="w-full">
-            Sharpen it with a short interview
-          </ButtonLink>
-        </div>
+        <ButtonLink href={`/run/${profileId}`} variant="secondary" className="w-full">
+          Skip the interview and send my agent now
+        </ButtonLink>
       )}
     </div>
   );
