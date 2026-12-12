@@ -16,6 +16,7 @@ import {
 } from "@/lib/api";
 import { isAgentProfile, markAgentCardSeen } from "@/lib/agent-profile";
 import { forgetProfileId } from "@/lib/my-profile";
+import { standLogo } from "@/lib/partners";
 import { nameOf, useAttendees } from "@/lib/use-attendees";
 import { Empty, ErrorBox } from "@/components/states";
 import { ConversationSheet } from "@/components/conversation-sheet";
@@ -356,7 +357,13 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
       {total > 0 && (
         <RunLive
           pid={pid}
-          threads={state.order.map((id) => ({ id, name: nameOf(byId, id), headline: byId[id]?.headline, t: state.threads[id] }))}
+          threads={state.order.map((id) => ({
+            id,
+            name: nameOf(byId, id),
+            headline: byId[id]?.headline,
+            logo: standLogo(byId[id]),
+            t: state.threads[id],
+          }))}
           showNarrator={narratorVisible(state.phase, stages)}
           connected={state.phase !== "lost"}
           onRetry={() => setAttempt((n) => n + 1)}
