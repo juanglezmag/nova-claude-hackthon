@@ -141,3 +141,20 @@ def test_reveals_survive_a_restart(tmp_path, monkeypatch):
     client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A"))
     vault._reset()
     assert [x["id"] for x in _row("B", iid)["revealed_by_them"]] == ["a1"]
+
+
+def test_part3_state_defaults_next_to_a_file_db(tmp_path):
+    from app.main import part3_state_path
+    db = str(tmp_path / "nova.db")
+    assert part3_state_path({"DB_PATH": db}) == str(tmp_path / "part3.json")
+    assert part3_state_path({"DB_PATH": ":memory:"}) is None
+    assert part3_state_path({"DB_PATH": ""}) is None and part3_state_path({}) is None
+    assert part3_state_path({"DB_PATH": db, "PART3_STATE": "/x/p.json"}) is None
+    assert part3_state_path({"DB_PATH": db, "PART3_STATE": "  "}) == str(tmp_path / "part3.json")
+
+
+def test_a_refused_reveal_is_logged(caplog):
+    iid = _intro()
+    with caplog.at_level("INFO", logger="app.reveal"):
+        client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["b1"]}, headers=h("A"))
+    assert any("refused" in r.getMessage() and "b1" in r.getMessage() for r in caplog.records if r.name == "app.reveal")

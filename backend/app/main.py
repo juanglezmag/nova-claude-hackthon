@@ -21,8 +21,16 @@ from app.platform.store import store
 
 logger = logging.getLogger(__name__)
 # Part 3's vault and interviews snapshot (PART3_STATE) lives next to the SQLite file unless set: one volume keeps both.
-if not os.getenv("PART3_STATE") and os.getenv("DB_PATH", "").strip() not in ("", ":memory:"):
-    os.environ["PART3_STATE"] = os.path.join(os.path.dirname(os.path.abspath(os.environ["DB_PATH"])), "part3.json")
+def part3_state_path(env) -> str | None:
+    """Where Part 3's snapshot goes when PART3_STATE is unset: part3.json next to a file DB_PATH; None in memory."""
+    db = (env.get("DB_PATH") or "").strip()
+    if (env.get("PART3_STATE") or "").strip() or db in ("", ":memory:"):
+        return None
+    return os.path.join(os.path.dirname(os.path.abspath(db)), "part3.json")
+
+
+if (_p3 := part3_state_path(os.environ)):
+    os.environ["PART3_STATE"] = _p3
 
 app = FastAPI(title="Agent networking API")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
@@ -343,10 +351,12 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
     from app.matching import vault
     ids = list(dict.fromkeys(body.revealed_item_ids))
     if not ids and vault.get(body.by) is None:
+        reveal_log.info("reveal intro=%s by=%s to=%s items=- (no vault entry)", iid, body.by, other)
         return _row(i, body.by)                       # nothing to reveal and no vault entry: nothing to store
     try:
         vault.record_reveal(body.by, iid, ids)
     except ValueError as e:
+        reveal_log.warning("reveal refused intro=%s by=%s items=%s (%s)", iid, body.by, ",".join(ids), e)
         raise HTTPException(422, detail={"code": "not_your_item", "message": str(e)})
     reveal_log.info("reveal intro=%s by=%s to=%s items=%s", iid, body.by, other, ",".join(ids) or "-")
     return _row(i, body.by)
