@@ -91,7 +91,8 @@ export const PARTNERS: Partner[] = [
   },
 ];
 
+/** The partner whose name appears in the company as a whole word: "Karumi AI Madrid" is Karumi, "Novatech" is nobody. */
 export function partnerFor(company: string): Partner | undefined {
-  const key = company.trim().toLowerCase();
-  return PARTNERS.find((p) => p.match.includes(key));
+  const text = ` ${company.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  return PARTNERS.find((p) => p.match.some((m) => text.includes(` ${m.replace(/[^a-z0-9]+/g, " ").trim()} `)));
 }

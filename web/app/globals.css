@@ -22,6 +22,7 @@
 html {
   /* Anchors and focused fields land below the sticky header. */
   scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 9rem; /* the sticky Create my agent bar on phones */
   -webkit-text-size-adjust: 100%;
 }
 
@@ -75,7 +76,7 @@ dd {
     box-shadow 150ms ease;
 }
 .field::placeholder {
-  color: #8a8f98;
+  color: #6b7280;
 }
 @media (hover: hover) and (pointer: fine) {
   .field:hover {
