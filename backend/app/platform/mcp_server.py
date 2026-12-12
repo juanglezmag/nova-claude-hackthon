@@ -183,22 +183,28 @@ def submit_profile(ctx: Context, display_name: str, headline: str, summary: str,
     """Send who your user is, in the three tiers from get_event: `summary`, `wants`, `offers` and `headline` are public;
     `ask` holds things their agent may say only if asked. This version stores no secrets: do not send any. Show the
     user what you will send and let them correct it first. Calling it again replaces the profile (at most once every 10 seconds)."""
-    from app import agents
     pid = profile_id(ctx)
+    return save_profile(pid, _client_name(ctx), display_name, headline, summary, wants, offers, ask, style)
+
+
+def save_profile(pid: str, client_name: str, display_name, headline, summary, wants, offers, ask=None, style: str = "") -> dict:
+    """Validate, clip and store an agent profile: the one path for the MCP tool submit_profile and for the paste fallback
+    (POST /profiles/{pid}/agent-profile). Raises ToolError (same texts for both); the cooldown applies to both."""
+    from app import agents
     _claim(pid, "submit_profile", SUBMIT_COOLDOWN_S)
     try:
-        return _submit(pid, ctx, display_name, headline, summary, wants, offers, ask, style, agents)
+        return _submit(pid, client_name, display_name, headline, summary, wants, offers, ask, style, agents)
     except ToolError:
         _release(pid, "submit_profile")
         raise
 
 
-def _submit(pid, ctx, display_name, headline, summary, wants, offers, ask, style, agents) -> dict:
+def _submit(pid, client_name, display_name, headline, summary, wants, offers, ask, style, agents) -> dict:
     name = one_line(display_name, MAX_NAME) or "Attendee"
     head = one_line(headline, MAX_TEXT)
     p = _person(pid, name, head, multi_line(summary, MAX_SUMMARY), _clean(wants), _clean(offers))
     p = p.model_copy(update={"display_name": name, "headline": head, "intro_style": one_line(style, MAX_TEXT),
-                             "extra": {**(p.extra or {}), "via": "agent", "agent_client": _client_name(ctx), "ask": _clean(ask)}})
+                             "extra": {**(p.extra or {}), "via": "agent", "agent_client": client_name[:MAX_CLIENT], "ask": _clean(ask)}})
     try:
         card = agents.build_card(p)
     except Exception:
