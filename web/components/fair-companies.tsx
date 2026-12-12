@@ -42,10 +42,10 @@ function byCompany(stands: Attendee[]): [string, Attendee[]][] {
   const groups = new Map<string, Attendee[]>();
   const ordered = [...stands].sort((a, b) => (a.stand_order ?? 1e9) - (b.stand_order ?? 1e9));
   for (const s of ordered) {
-    const key = s.company?.trim() || s.name;
+    const key = (s.company?.trim() || s.name).toLowerCase(); // the server groups case-blind too (company_route)
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
-  return [...groups.entries()];
+  return [...groups.values()].map((team) => [team[0].company?.trim() || team[0].name, team]);
 }
 
 function NovaSeal({ compact = false }: { compact?: boolean }) {
