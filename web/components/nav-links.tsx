@@ -26,7 +26,7 @@ export function NavLinks() {
         { href: "/join", label: "Join" },
       ];
   return (
-    <div className="-mr-2 flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm [scrollbar-width:none] sm:mr-0 sm:gap-1">
+    <div className="-mr-2 flex h-full min-w-0 items-stretch gap-0.5 overflow-x-auto text-[15px] [scrollbar-width:none] sm:mr-0 sm:gap-2">
       {links.map((l) => {
         const active = l.href === "/" ? path === "/" : path === l.href || path.startsWith(`${l.href}/`);
         return (
@@ -34,7 +34,7 @@ export function NavLinks() {
             key={l.href}
             href={l.href}
             aria-current={active ? "page" : undefined}
-            className={`${"wide" in l && l.wide ? "hidden sm:inline-flex" : "inline-flex"} min-h-11 shrink-0 items-center rounded-md px-2 sm:px-2.5 ${active ? "font-medium text-ink" : "text-neutral-500 hover:text-ink"}`}
+            className={`${"wide" in l && l.wide ? "hidden sm:inline-flex" : "inline-flex"} relative min-w-11 shrink-0 items-center justify-center px-2 transition-colors duration-150 after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:bg-ink after:transition-opacity after:duration-150 sm:px-2.5 sm:after:inset-x-2.5 ${active ? "font-medium text-ink after:opacity-100" : "text-neutral-500 after:opacity-0 hover:text-ink"}`}
           >
             {l.label}
           </Link>

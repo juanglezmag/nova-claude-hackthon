@@ -10,21 +10,11 @@ import {
 } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { Avatar, initials } from "@/components/ui";
+import { partnerFor } from "@/lib/partners";
 
 /** First clause of the headline: "Hiring data engineers, Madrid" gives "Hiring data engineers". */
 function short(headline: string) {
   return headline.split(/[,.;]/)[0].trim();
-}
-
-/** Hackathon partners get their own logo; any other company a monogram. */
-const PARTNERS: { match: RegExp; logo: string; name: string }[] = [
-  { match: /\bnova\b/i, logo: "/partners/nova.svg", name: "Nova" },
-  { match: /\bkarumi\b/i, logo: "/partners/karumi.png", name: "Karumi" },
-  { match: /\bprosper\b/i, logo: "/partners/prosper.png", name: "Prosper" },
-  { match: /\b(claude|anthropic)\b/i, logo: "/partners/claude.svg", name: "Claude Community" },
-];
-function partner(company: string) {
-  return PARTNERS.find((p) => p.match.test(company));
 }
 
 /** [chip label, one, many]: "1 engineer", "2 engineers". */
@@ -95,7 +85,7 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {byCompany(stands).map(([company, team], i) => {
-              const p = partner(company);
+              const p = partnerFor(company);
               const viaNova = team.filter((t) => t.in_nova);
               return (
                 <li key={company} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-white p-5">
@@ -121,10 +111,49 @@ export function FairCompanies({ stands, people, candidates = [] }: { stands: Att
                       </p>
                     </div>
                   </div>
+                  {p && (
+                    <div className="space-y-1.5">
+                      <p className="text-[15px] font-medium leading-snug">{p.tagline}</p>
+                      <p className="line-clamp-2 text-[15px] leading-snug text-neutral-600">{p.about}</p>
+                      {p.jobs && p.jobs.length > 0 && (
+                        <div className="pt-2">
+                          <p className="text-[13px] font-medium text-neutral-500">Hiring now</p>
+                          <ul className="mt-0.5">
+                            {p.jobs.slice(0, 2).map((j) => (
+                              <li key={j.url} className="flex min-h-11 flex-wrap items-center gap-x-2 text-[15px] leading-snug">
+                                <a href={j.url} target="_blank" rel="noopener" className="font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+                                  {j.title}
+                                  <span className="sr-only"> (opens in a new tab)</span>
+                                </a>
+                                <span className="text-sm text-neutral-500">{j.location}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      <p className="pt-1 text-[13px] leading-snug text-neutral-500">
+                        {[p.sector, p.size, p.hq, p.stage].filter(Boolean).join(" · ")}
+                      </p>
+                      <a
+                        href={p.website}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex min-h-11 items-center text-[15px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+                      >
+                        {p.website.replace(/^https?:\/\/(www\.)?/, "")}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </div>
+                  )}
                   <ul className="divide-y divide-line border-y border-line">
                     {team.map((t) => (
                       <li key={t.id} className="flex min-w-0 items-center gap-3 py-2.5">
-                        <Avatar name={t.name} />
+                        {t.photo ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={t.photo} alt="" referrerPolicy="no-referrer" loading="lazy" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                        ) : (
+                          <Avatar name={t.name} />
+                        )}
                         <div className="min-w-0 flex-1">
                           <p title={t.name} className="line-clamp-2 break-words font-medium leading-snug">
                             {t.name}

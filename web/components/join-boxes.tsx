@@ -87,8 +87,8 @@ export function JoinBoxes({ boxes }: { boxes: JoinBox[] }) {
   }
 
   return (
-    <div className="space-y-3">
-      {boxes.map((b) => {
+    <div className="divide-y divide-line overflow-clip rounded-xl border border-ink/20 bg-white">
+      {boxes.map((b, n) => {
         const isOpen = open === b.id;
         const head = `${uid}-${b.id}-head`;
         const panel = `${uid}-${b.id}-panel`;
@@ -96,7 +96,8 @@ export function JoinBoxes({ boxes }: { boxes: JoinBox[] }) {
           <section
             key={b.id}
             id={b.id}
-            className={`scroll-mt-20 rounded-2xl border bg-white transition-colors duration-200 ${isOpen ? "border-ink" : "border-ink/15"}`}
+            // The open way carries an ink bar on its left edge: one selected row in a list, not three competing boxes.
+            className={`relative scroll-mt-20 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-ink before:transition-opacity before:duration-200 ${isOpen ? "before:opacity-100" : "before:opacity-0"}`}
           >
             <h2>
               <button
@@ -108,21 +109,22 @@ export function JoinBoxes({ boxes }: { boxes: JoinBox[] }) {
                 aria-expanded={isOpen}
                 aria-controls={panel}
                 onClick={() => toggle(b.id)}
-                className="group flex min-h-16 w-full touch-manipulation select-none items-center gap-3 rounded-2xl px-4 py-3.5 text-left [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:bg-neutral-50 sm:px-5"
+                className={`group flex min-h-[76px] w-full touch-manipulation select-none items-center gap-3.5 px-4 py-4 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink active:bg-neutral-100 sm:px-6 ${isOpen ? "" : "hover:bg-neutral-50"}`}
               >
-                {b.mark && (
-                  <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ink/15 bg-white">
-                    {b.mark}
-                  </span>
-                )}
+                <span
+                  aria-hidden
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-200 ${isOpen ? "border-ink/30 bg-white text-ink" : "border-line bg-neutral-50 text-neutral-600"}`}
+                >
+                  {b.mark ?? <span className="font-display text-[15px] font-semibold tabular-nums">{n + 1}</span>}
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-bold leading-tight">{b.title}</span>
-                  <span className="mt-0.5 block text-[15px] leading-snug text-neutral-600">{b.subtitle}</span>
+                  <span className="block font-display text-[19px] font-semibold leading-tight tracking-tight">{b.title}</span>
+                  <span className="mt-1 block text-[15px] leading-snug text-neutral-600">{b.subtitle}</span>
                 </span>
                 <svg
                   aria-hidden
                   viewBox="0 0 20 20"
-                  className={`h-5 w-5 shrink-0 text-neutral-500 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-ink ${isOpen ? "rotate-180" : ""}`}
+                  className={`h-5 w-5 shrink-0 transition-[transform,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:text-ink ${isOpen ? "rotate-180 text-ink" : "text-neutral-400"}`}
                 >
                   <path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -140,8 +142,9 @@ export function JoinBoxes({ boxes }: { boxes: JoinBox[] }) {
                   : ""
               }`}
             >
-              <div className="min-h-0 overflow-hidden">
-                <div className="px-4 pb-6 pt-2 sm:px-5">{b.children}</div>
+              {/* clip, not hidden: the form's sticky button still sticks to the screen inside an open box */}
+              <div className="min-h-0 overflow-clip">
+                <div className="px-4 pb-7 pt-1 sm:px-6">{b.children}</div>
               </div>
             </div>
           </section>

@@ -18,21 +18,21 @@ export default function Page() {
         <FairIntroFromParams />
       </Suspense>
       <PageTitle title="Join the event">
-        <p>Pick one way. Your agent then meets the other attendees&apos; agents for you.</p>
+        <p>Pick one of three ways. Your agent then talks to every stand for you.</p>
       </PageTitle>
       <JoinBoxes
         boxes={[
           {
             id: "instinct",
             title: "Connect with Instinct",
-            subtitle: "One tap. Instinct already knows you and fills in your profile on WhatsApp.",
+            subtitle: "One tap on WhatsApp. Instinct already knows you.",
             mark: icon ? <InstinctMark icon /> : undefined,
             children: <ConnectInstinct icon={icon} />,
           },
           {
             id: "agent",
             title: "Connect your own agent",
-            subtitle: "Claude, ChatGPT or any assistant with MCP that already knows you.",
+            subtitle: "Claude, ChatGPT or any assistant with MCP.",
             mark: (
               <svg viewBox="0 0 20 20" className={glyph}>
                 <path d="M7 2.5v4M13 2.5v4M5 6.5h10v3a5 5 0 0 1-10 0zM10 14.5v3" />
@@ -60,7 +60,7 @@ export default function Page() {
           {
             id: "about",
             title: "Tell us about you",
-            subtitle: "Your CV, a short form or an interview. We build your agent.",
+            subtitle: "Your CV or a short form. We build your agent.",
             mark: (
               <svg viewBox="0 0 20 20" className={glyph}>
                 <path d="M10 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 17a6 6 0 0 1 12 0" />
@@ -74,6 +74,10 @@ export default function Page() {
           },
         ]}
       />
+      {/* From the fair's QR: who is at the stands, after the ways to join, so the action is on the first screen. */}
+      <Suspense fallback={null}>
+        <FairIntroFromParams part="companies" />
+      </Suspense>
     </div>
   );
 }

@@ -32,6 +32,8 @@ export interface Attendee {
   kind?: string;
   /** Stands only: in Nova's network (the Nova fast track). Never sent for candidates. */
   in_nova?: boolean;
+  /** Stand people only: a LinkedIn photo the organiser set with the company's permission. */
+  photo?: string;
 }
 
 export interface AgentCard {

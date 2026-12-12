@@ -19,6 +19,12 @@
   color-scheme: light;
 }
 
+html {
+  /* Anchors and focused fields land below the sticky header. */
+  scroll-padding-top: 4.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   background: #fff;
@@ -28,6 +34,113 @@ body {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+/* Phones: no grey flash and no double-tap delay on anything pressable. */
+a,
+button,
+summary,
+label,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* One focus ring everywhere, keyboard only. Components may restyle it; none may remove it. */
+:where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+
+/* Text fields: one look, 16px so iOS does not zoom, ink on focus, red only when the field itself is wrong. */
+.field {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 10px;
+  border: 1px solid rgb(11 13 18 / 0.2);
+  background: #fff;
+  padding: 0.625rem 0.875rem;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--color-ink);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.field::placeholder {
+  color: #8a8f98;
+}
+@media (hover: hover) and (pointer: fine) {
+  .field:hover {
+    border-color: rgb(11 13 18 / 0.4);
+  }
+}
+.field:focus,
+.field:focus-visible {
+  outline: none;
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px rgb(11 13 18 / 0.1);
+}
+.field[aria-invalid="true"] {
+  border-color: #b42318;
+}
+.field[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgb(180 35 24 / 0.14);
+}
+
+/* Data replacing a skeleton fades in over the same footprint; a new state (a sent request, a double yes) eases in. */
+@keyframes enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.enter {
+  animation: enter 240ms var(--ease-out) both;
+}
+/* A short list arriving together: each row follows the one above, 40ms apart, and only the first six wait. */
+.stagger > * {
+  animation: rise 260ms var(--ease-out) both;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 160ms;
+}
+.stagger > *:nth-child(n + 6) {
+  animation-delay: 200ms;
+}
+
+/* Skeleton: a slow sweep instead of a blink, so a loading page reads as calm. */
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f1f2f4 0%, #f1f2f4 40%, #f7f8f9 50%, #f1f2f4 60%, #f1f2f4 100%);
+  background-size: 200% 100%;
+  animation: sweep 1.6s linear infinite;
 }
 
 /* New lines of a live conversation ease in; nothing moves for people who ask for less motion. */
@@ -41,11 +154,9 @@ body {
     transform: none;
   }
 }
-/* Ink field behind the page heroes, with a low cobalt glow. */
+/* Ink field behind the page heroes. Flat: the one accent is the action, not the background. */
 .hero {
-  background:
-    radial-gradient(56rem 28rem at 88% -20%, rgb(31 59 255 / 0.42), transparent 62%),
-    var(--color-ink);
+  background: var(--color-ink);
   color: #fff;
 }
 
@@ -80,6 +191,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .rise,
+  .enter,
+  .stagger > *,
+  .skeleton,
   .typing span,
   .animate-pulse {
     animation: none;

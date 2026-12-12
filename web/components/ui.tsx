@@ -3,12 +3,13 @@ import Link from "next/link";
 type Variant = "primary" | "secondary" | "onDark";
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-[15px] font-medium transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-12 select-none items-center justify-center gap-2 rounded-[10px] px-5 text-base font-medium transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:min-h-11 sm:text-[15px]";
 const variants: Record<Variant, string> = {
-  primary: "bg-cobalt text-white shadow-sm hover:bg-cobalt-deep",
-  secondary: "border border-ink/15 bg-white text-ink hover:border-ink/40",
+  // Cobalt is the one accent: the main action of a screen, and the double yes.
+  primary: "bg-cobalt font-semibold text-white hover:bg-cobalt-deep",
+  secondary: "border border-ink/20 bg-white text-ink hover:border-ink/50 focus-visible:outline-ink",
   // The quiet second action on an ink hero.
-  onDark: "border border-white/25 text-white hover:border-white/60 focus-visible:outline-white",
+  onDark: "border border-white/30 text-white hover:border-white/70 focus-visible:outline-white",
 };
 
 export function buttonClass(variant: Variant = "primary", extra = "") {
@@ -33,7 +34,7 @@ export function ButtonLink({ href, variant = "primary", className = "", children
 
 export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-medium underline decoration-current/30 underline-offset-4 hover:decoration-current">
+    <Link href={href} className="font-medium underline decoration-current/30 underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current">
       {children}
     </Link>
   );
@@ -41,18 +42,18 @@ export function TextLink({ href, children }: { href: string; children: React.Rea
 
 export function PageTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="space-y-2">
-      <h1 className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-balance sm:text-[40px]">{title}</h1>
-      {children && <div className="max-w-[60ch] text-neutral-600">{children}</div>}
+    <div className="space-y-3">
+      <h1 className="font-display text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] text-balance sm:text-[44px]">{title}</h1>
+      {children && <div className="max-w-[56ch] text-[17px] leading-snug text-neutral-600">{children}</div>}
     </div>
   );
 }
 
 export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
-      <h2 className="font-display text-lg font-semibold tracking-tight">{children}</h2>
-      {aside && <span className="text-sm text-neutral-500 tabular-nums">{aside}</span>}
+    <div className="flex items-baseline justify-between gap-3 border-b border-ink pb-2.5">
+      <h2 className="font-display text-xl font-semibold tracking-tight">{children}</h2>
+      {aside && <span className="text-[15px] text-neutral-500 tabular-nums">{aside}</span>}
     </div>
   );
 }
@@ -75,5 +76,22 @@ export function Avatar({ name, you = false, lit = false }: { name: string; you?:
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-md bg-neutral-100 ${className}`} />;
+  return <div className={`skeleton ${className}`} />;
+}
+
+/** The small grey label above a value ("Ask first", "Why"). Sentence case, never a pill. */
+export function Label({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <p className={`text-[13px] font-medium text-neutral-500 ${className}`}>{children}</p>;
+}
+
+/** A form field: label above, optional hint under the label, the control last. `error` turns the hint red. */
+export function Field({ label, hint, error, children }: { label: string; hint?: React.ReactNode; error?: string | null; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block text-[15px] font-medium">{label}</span>
+      {hint && !error && <span className="mt-0.5 block text-sm text-neutral-500">{hint}</span>}
+      {error && <span className="mt-0.5 block text-sm text-[#b42318]">{error}</span>}
+      <span className="mt-1.5 block">{children}</span>
+    </label>
+  );
 }
