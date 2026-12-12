@@ -292,10 +292,9 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             other = store.cards[cid]
 
             def on_turn(t):
-                if abandoned.is_set() or stale.is_set():
-                    raise ConversationCancelled(cid)
-                if not cancelled():
-                    safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
+                if abandoned.is_set() or stale.is_set() or cancelled():
+                    raise ConversationCancelled(cid)      # stop calling Claude, not only stop emitting (ask #109)
+                safe_emit(RunEvent(type="turn", data={"with": cid, **t.model_dump()}))
 
             try:
                 conv, u = _call_part(agents.converse, part_t(), me, other, on_turn=on_turn)
