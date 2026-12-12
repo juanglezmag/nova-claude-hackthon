@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { askLabel, bareQuestion } from "@/lib/brief";
-import { confirmMeeting, proposeMeeting, type Intro, type Meeting } from "@/lib/api";
+import { cancelMeeting, confirmMeeting, proposeMeeting, type Intro, type Meeting } from "@/lib/api";
 import { buildIcs, clashes as findClashes, dayLabel, isoToMadridWall, madridWallToIso, nextHalfHourWall, timeLabel } from "@/lib/meetings";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
@@ -27,10 +27,13 @@ export function MeetingsView({ pid }: { pid: string }) {
   if (!intros) return <Loading label="Loading your meetings…" />;
 
   const accepted = intros.filter((i) => i.status === "accepted");
-  const scheduled = accepted
-    .filter((i): i is Scheduled => !!i.meeting)
+  const withTime = accepted.filter((i): i is Scheduled => !!i.meeting);
+  const cancelled = withTime.filter((i) => i.meeting.status === "cancelled");
+  const scheduled = withTime
+    .filter((i) => i.meeting.status !== "cancelled")
     .sort((a, b) => new Date(a.meeting.at).getTime() - new Date(b.meeting.at).getTime());
   const unscheduled = accepted.filter((i) => !i.meeting);
+  const cancelledAfter = (i: Scheduled) => (i.meeting.cancelled_by_you ? "You cancelled this meeting." : `${i.other_name} cancelled this meeting.`);
   const clashes = findClashes(scheduled.map((i) => ({ id: i.id, at: i.meeting.at })));
   const days = new Map<string, Scheduled[]>();
   for (const i of scheduled) days.set(dayLabel(i.meeting.at), [...(days.get(dayLabel(i.meeting.at)) ?? []), i]);
@@ -61,6 +64,29 @@ export function MeetingsView({ pid }: { pid: string }) {
               </ol>
             </div>
           ))}
+        </section>
+      )}
+
+      {cancelled.length > 0 && (
+        <section className="space-y-2">
+          <SectionTitle aside={cancelled.length}>Cancelled</SectionTitle>
+          <ul className="divide-y divide-line">
+            {cancelled.map((i) => (
+              <li key={i.id} className="space-y-3 py-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={i.other_name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{i.other_name}</p>
+                    <p className="text-sm text-neutral-500">
+                      {cancelledAfter(i)} Was {dayLabel(i.meeting.at)}, {timeLabel(i.meeting.at)}.
+                    </p>
+                  </div>
+                  <Chip tone="muted">Cancelled</Chip>
+                </div>
+                <ProposeForm id={i.id} meeting={null} propose={(at, place) => proposeMeeting(i.id, pid, at, place)} onDone={refresh} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -134,7 +160,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
           aria-expanded={editing}
           className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
         >
-          {editing ? "Cancel" : mustConfirm ? "Suggest another time" : "Change"}
+          {editing ? "Close" : mustConfirm ? "Suggest another time" : "Change"}
         </button>
         {m.status === "confirmed" && (
           <button
@@ -144,6 +170,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
             Add to calendar
           </button>
         )}
+        <CancelMeeting cancel={() => cancelMeeting(i.id, pid)} onDone={onDone} />
       </div>
       {editing && (
         <ProposeForm
@@ -158,6 +185,51 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
       )}
       {error && <ErrorBox message={error} />}
     </li>
+  );
+}
+
+/** "Cancel meeting", then a confirm step: the other side gets an email. `cancel` differs for attendee and recruiter. */
+export function CancelMeeting({ cancel, onDone }: { cancel: () => Promise<unknown>; onDone: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run() {
+    setBusy(true);
+    setError(null);
+    try {
+      await cancel();
+      setAsking(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not cancel the meeting.");
+    } finally {
+      setBusy(false);
+      onDone(); // reload: the other side may have cancelled first
+    }
+  }
+
+  if (!asking)
+    return (
+      <button
+        onClick={() => setAsking(true)}
+        className="inline-flex min-h-11 items-center text-[15px] text-red-800 underline decoration-red-800/30 underline-offset-4 hover:decoration-red-800"
+      >
+        Cancel meeting
+      </button>
+    );
+  return (
+    <div role="group" aria-label="Cancel this meeting" className="w-full space-y-3 rounded-lg border border-ink/20 p-3">
+      <p className="text-[15px]">Cancel this meeting? The other side gets an email.</p>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={run} disabled={busy}>
+          {busy ? "Cancelling…" : "Yes, cancel it"}
+        </Button>
+        <Button variant="secondary" onClick={() => setAsking(false)} disabled={busy}>
+          Keep it
+        </Button>
+      </div>
+      {error && <ErrorBox message={error} />}
+    </div>
   );
 }
 

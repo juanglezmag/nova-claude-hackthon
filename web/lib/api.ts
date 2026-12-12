@@ -190,8 +190,9 @@ export type IntroStatus = "requested" | "accepted" | "declined";
 export interface Meeting {
   at: string; // ISO 8601, UTC
   place: string;
-  status: "proposed" | "confirmed";
+  status: "proposed" | "confirmed" | "cancelled";
   proposed_by_you: boolean;
+  cancelled_by_you?: boolean; // cancelled only
 }
 
 /** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
@@ -582,6 +583,11 @@ export function confirmMeeting(introId: string, by: string, seenAt?: string): Pr
   }));
 }
 
+/** Either side may cancel a proposed or confirmed meeting; the other side gets an email. Cancelling twice is fine. */
+export function cancelMeeting(introId: string, by: string): Promise<Intro> {
+  return introCall(`/intros/${encodeURIComponent(introId)}/meeting/cancel`, by);
+}
+
 export function getIntros(profileId: string): Promise<Intro[]> {
   return request<Intro[]>(`/profiles/${encodeURIComponent(profileId)}/intros`, asOwner(profileId));
 }
@@ -832,4 +838,45 @@ export async function setProgressNotify(token: string, notify: boolean): Promise
 /** J6: the progress view's address for a connector token (in the fragment: never sent to the web server). */
 export function progressPath(token: string): string {
   return `/progress#${encodeURIComponent(token)}`;
+}
+
+// ---------- A freed spot ----------
+// When someone cancels a meeting with a stand, the next candidate gets 15 minutes to take the time (or another).
+
+export interface SpotSlot {
+  at: string; // ISO 8601, UTC
+  place: string;
+}
+
+export interface SpotOffer {
+  id: string;
+  company: string;
+  stand_name: string;
+  at: string;
+  place: string;
+  status: "open" | "claimed" | "declined" | "expired";
+  expires_at: string;
+  slots: SpotSlot[]; // the freed slot first, then other free times of the stand
+}
+
+const offerPath = (id: string) => `/offers/${encodeURIComponent(id)}`;
+
+export function getOffer(offerId: string, by: string): Promise<SpotOffer> {
+  return request<SpotOffer>(`${offerPath(offerId)}?by=${encodeURIComponent(by)}`, asOwner(by));
+}
+
+export function claimOffer(offerId: string, by: string, slot: SpotSlot): Promise<Intro> {
+  return request<Intro>(`${offerPath(offerId)}/claim`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by, at: slot.at, place: slot.place }),
+  }));
+}
+
+export function declineOffer(offerId: string, by: string): Promise<void> {
+  return request<void>(`${offerPath(offerId)}/decline`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by }),
+  }));
 }

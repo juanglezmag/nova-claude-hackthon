@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   answerRequest,
+  cancelRecruiterMeeting,
   confirmRecruiterMeeting,
   forgetRecruiter,
   getRecruiterInbox,
@@ -15,7 +16,7 @@ import {
   type RecruiterSession,
 } from "@/lib/recruiter";
 import { dayLabel, timeLabel } from "@/lib/meetings";
-import { ProposeForm } from "@/components/meetings-view";
+import { CancelMeeting, ProposeForm } from "@/components/meetings-view";
 import { RecruiterLogin } from "@/components/recruiter-login";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle, SectionTitle } from "@/components/ui";
@@ -236,6 +237,7 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const m = r.meeting;
+  const cancelled = m?.status === "cancelled";
   const mustConfirm = !!m && m.status === "proposed" && !m.proposed_by_you;
 
   async function confirm() {
@@ -274,11 +276,12 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
             <p className="text-sm text-neutral-600">{dayLabel(m.at)}</p>
           </div>
           <Chip tone={m.status === "confirmed" ? "good" : "muted"}>
-            {m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}
+            {cancelled ? "Cancelled" : m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}
           </Chip>
         </div>
       )}
-      {m && (
+      {cancelled && <p className="text-[15px] text-neutral-600">{m.cancelled_by_you ? "You cancelled this meeting." : `${r.name} cancelled this meeting.`} Propose a new time below.</p>}
+      {m && !cancelled && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {mustConfirm && (
             <Button onClick={confirm} disabled={busy}>
@@ -290,14 +293,15 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
             aria-expanded={editing}
             className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
           >
-            {editing ? "Cancel" : mustConfirm ? "Suggest another time" : "Change"}
+            {editing ? "Close" : mustConfirm ? "Suggest another time" : "Change"}
           </button>
+          <CancelMeeting cancel={() => cancelRecruiterMeeting(token, r.id)} onDone={onDone} />
         </div>
       )}
-      {(!m || editing) && (
+      {(!m || cancelled || editing) && (
         <ProposeForm
           id={r.id}
-          meeting={m}
+          meeting={cancelled ? null : m}
           propose={(at, place) => proposeRecruiterMeeting(token, r.id, at, place)}
           onDone={() => {
             setEditing(false);

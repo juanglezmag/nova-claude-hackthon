@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { recruiterSignIn, useRecruiterSession } from "@/lib/recruiter";
+import { looksLikeEmail } from "@/lib/spot";
 import { ErrorBox } from "@/components/states";
 import { Button, ButtonLink, Field } from "@/components/ui";
 
@@ -12,6 +13,7 @@ export function RecruiterLogin({ message }: { message?: string }) {
   const session = useRecruiterSession();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,10 +31,11 @@ export function RecruiterLogin({ message }: { message?: string }) {
     e.preventDefault();
     if (busy) return;
     if (!code.trim() || !name.trim()) return setError("Type your company code and your name.");
+    if (!looksLikeEmail(email)) return setError("Type your work email.");
     setBusy(true);
     setError(null);
     try {
-      await recruiterSignIn(code.trim(), name.trim());
+      await recruiterSignIn(code.trim(), name.trim(), email.trim());
       router.push("/recruiter");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in.");
@@ -58,6 +61,21 @@ export function RecruiterLogin({ message }: { message?: string }) {
       </Field>
       <Field label="Your name" hint="Your team and the candidates you accept see it.">
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40} />
+      </Field>
+      <Field label="Work email" hint="The candidate gets it after the meeting, so you can follow up.">
+        <input
+          className="field"
+          type="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={120}
+          required
+        />
       </Field>
       {error && <ErrorBox message={error} />}
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">

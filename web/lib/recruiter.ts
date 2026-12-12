@@ -104,8 +104,8 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export async function recruiterSignIn(code: string, name: string): Promise<void> {
-  write(JSON.stringify(await request<RecruiterSession>("/recruiter/login", json({ code, name }))));
+export async function recruiterSignIn(code: string, name: string, email: string): Promise<void> {
+  write(JSON.stringify(await request<RecruiterSession>("/recruiter/login", json({ code, name, email }))));
 }
 
 /** Forgets the sign-in here at once; telling the server is best effort (it also ends by itself after 7 days). */
@@ -140,3 +140,7 @@ export const proposeRecruiterMeeting = (token: string, id: string, at: string, p
 
 export const confirmRecruiterMeeting = (token: string, id: string, seenAt: string) =>
   request<RecruiterRequest>(introPath(id, "meeting/confirm"), asRecruiter(token, json({ at: seenAt })));
+
+/** Cancels the meeting. Does not free the spot for the waitlist: only a candidate cancelling does. */
+export const cancelRecruiterMeeting = (token: string, id: string) =>
+  request<RecruiterRequest>(introPath(id, "meeting/cancel"), asRecruiter(token, { method: "POST" }));
