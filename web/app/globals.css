@@ -22,7 +22,6 @@
 html {
   /* Anchors and focused fields land below the sticky header. */
   scroll-padding-top: 4.5rem;
-  scroll-padding-bottom: 9rem; /* the sticky Create my agent bar on phones */
   -webkit-text-size-adjust: 100%;
 }
 
@@ -221,5 +220,12 @@ dd {
 @media (prefers-reduced-motion: reduce) {
   .tick-in {
     animation: none;
+  }
+}
+
+/* Phones only: keep a focused field clear of the sticky Create my agent bar (static from sm up). */
+@media (max-width: 639px) {
+  html {
+    scroll-padding-bottom: 9rem;
   }
 }

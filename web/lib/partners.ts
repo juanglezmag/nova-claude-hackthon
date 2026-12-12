@@ -91,8 +91,13 @@ export const PARTNERS: Partner[] = [
   },
 ];
 
-/** The partner whose name appears in the company as a whole word: "Karumi AI Madrid" is Karumi, "Novatech" is nobody. */
+const FILLER = new Set(["ai", "inc", "labs", "sl", "the", "madrid", "spain", "yc", "f25", "team", "stand"]);
+const norm = (t: string) =>
+  t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter((w) => w && !FILLER.has(w)).join(" ");
+
+/** The partner this company is, ignoring case, punctuation and filler words: "Karumi AI Madrid" is Karumi, but
+ * "Nova Scotia Power" or "Claude Code Meetup" are nobody (a partner's jobs must never show under someone else). */
 export function partnerFor(company: string): Partner | undefined {
-  const text = ` ${company.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
-  return PARTNERS.find((p) => p.match.some((m) => text.includes(` ${m.replace(/[^a-z0-9]+/g, " ").trim()} `)));
+  const key = norm(company);
+  return key ? PARTNERS.find((p) => p.match.some((m) => norm(m) === key)) : undefined;
 }
