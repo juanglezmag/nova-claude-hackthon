@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib
 import logging
 
+from app.platform import auth
 from app.platform import runs as runlog
 from app.platform import tombstone
 from app.platform.store import store
@@ -72,6 +73,7 @@ def erase_profile(pid: str) -> dict:
     store.cards.pop(pid, None)
     store.people.pop(pid, None)
     _part3(pid)
+    auth.drop_connector_tokens(pid)             # already dead through the tombstone; this frees the rows
     store.edit_tokens.pop(pid, None)
     return {"conversations": len(convs), "intros": len(intros), "runs": len(run_ids), "other_runs": other_runs,
             "pair_cache": pairs}

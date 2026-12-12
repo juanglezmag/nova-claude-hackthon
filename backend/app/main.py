@@ -8,7 +8,7 @@ import re
 import threading
 import uuid
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -35,18 +35,17 @@ def part3_state_path(env) -> str | None:
 if (_p3 := part3_state_path(os.environ)):
     os.environ["PART3_STATE"] = _p3
 
-mcp_app = mcp_server.build_app()
 mcp_server.hide_connector_paths()      # the connector URL holds a secret: no access-log line for it
 
 
 @contextlib.asynccontextmanager
 async def lifespan(_app):
-    async with mcp_app.router.lifespan_context(mcp_app):     # the MCP session manager must run inside ours
+    async with mcp_server.running():          # builds the MCP app fresh per startup; a failure there never stops the API
         yield
 
 
 app = FastAPI(title="Agent networking API", lifespan=lifespan)
-app.mount("/mcp/a/{token}", mcp_app)                         # bring-your-own-agent (E1)
+app.mount("/mcp/a/{token}", mcp_server.delegate)                          # bring-your-own-agent (E1)
 app.add_middleware(mcp_server.SlashRewrite)                  # /mcp/a/<token> without the slash, no 307
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Run-Id"])
@@ -73,7 +72,8 @@ else:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active()}
+    return {"ok": True, "event": DEFAULT_EVENT.id, "people": len(store.people), "mock_parts": parts.active(),
+            "mcp": mcp_server.running_now()}
 
 
 @app.get("/ready")
@@ -133,7 +133,7 @@ def _read_upload(f: UploadFile) -> bytes:
 
 
 @app.post("/profiles")
-def create_profile(name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
+def create_profile(response: Response, name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
                    cv_text: str = Form(""), cv: UploadFile | None = File(None)):
     if not name.strip():
         raise HTTPException(422, "name is required")
@@ -162,7 +162,56 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
     livefeed.live.joined()
+    response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": token, "card": card_}
+
+
+def _connector_url(request: Request, token: str) -> str:
+    """Public URL of the MCP connector: PUBLIC_API_URL when set, else this request's base (https behind Railway's proxy)."""
+    base = os.getenv("PUBLIC_API_URL", "").strip().rstrip("/")
+    if base and not base.startswith(("http://", "https://")):
+        logger.warning("PUBLIC_API_URL must start with http:// or https://; ignoring it")
+        base = ""
+    if not base:
+        base = str(request.base_url).rstrip("/")
+        proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+        if proto in ("http", "https") and base.startswith(("http://", "https://")):
+            base = proto + "://" + base.split("://", 1)[1]
+    return f"{base}{mcp_server.PREFIX}{token}"
+
+
+class AgentProfileBody(BaseModel):
+    consent: bool = False
+
+
+MAX_CARDLESS_AGENT_PROFILES = 200       # shells whose assistant never sent a profile: no card, nothing on screen, still a row
+
+
+@app.post("/profiles/agent")
+def create_agent_profile(body: AgentProfileBody, request: Request, response: Response):
+    """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
+    if body.consent is not True:
+        raise HTTPException(422, "consent is required")
+    if sum(1 for p in store.edit_tokens if p not in store.cards) >= MAX_CARDLESS_AGENT_PROFILES:
+        raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
+    pid = "L" + uuid.uuid4().hex[:8]
+    while pid in store.edit_tokens or pid in store.people:        # a clash would overwrite someone's owner token
+        pid = "L" + uuid.uuid4().hex[:8]
+    edit = auth.new_token(pid)
+    connector = auth.new_connector_token(pid)                     # a new pid has no old token to drop
+    response.headers["Cache-Control"] = "no-store"
+    return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector)}
+
+
+@app.post("/profiles/{pid}/connector")
+def rotate_connector(pid: str, request: Request, response: Response, x_edit_token: str | None = Header(None)):
+    """Owner only. Replaces the connector URL: the old one stops working at once. The new one is shown only here."""
+    auth.require_owner(pid, x_edit_token)
+    token = auth.rotate_connector_token(pid)
+    if token is None:
+        raise HTTPException(404, "profile not found")
+    response.headers["Cache-Control"] = "no-store"
+    return {"connector_url": _connector_url(request, token)}
 
 
 @app.delete("/profiles/{pid}", status_code=204)
