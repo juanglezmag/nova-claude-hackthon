@@ -41,22 +41,22 @@ export function RunSteps(props: { total: number; finished: number; live: number;
   );
 }
 
-/** Help on demand, closed by default: no tour, no overlay. Same fold as the intro recorder on `/ready`. */
+/** Help on demand, as a quiet link under the summary: the summary already says what is happening; this says how. */
 export function WhatsHappening() {
   return (
-    <details className="group rounded-xl border border-ink/15 bg-white">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 font-medium [&::-webkit-details-marker]:hidden">
-        What&apos;s happening here?
-        <span aria-hidden className="text-neutral-500 transition-transform group-open:rotate-45">
+    <details className="group">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[15px] font-medium text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink [&::-webkit-details-marker]:hidden">
+        How does this work?
+        <span aria-hidden className="text-neutral-500 no-underline motion-safe:transition-transform group-open:rotate-45">
           +
         </span>
       </summary>
-      <ol className="list-decimal space-y-1 border-t border-line py-4 pl-10 pr-5 text-[15px] leading-snug text-neutral-700">
+      <ol className="mt-2 max-w-2xl list-decimal space-y-1 rounded-xl bg-neutral-50 py-4 pl-10 pr-5 text-[15px] leading-snug text-neutral-700">
         <li>
           Everyone here sent an agent. <strong className="font-semibold text-ink">Yours speaks for you</strong>, using only what
           you told it in the interview. Theirs speaks for them.
         </li>
-        <li>Your agent talks to each person&apos;s agent for a minute, to see if a meeting is worth it for both of you.</li>
+        <li>Your agent has a short chat with each person&apos;s agent, all at the same time, to see if meeting is worth it for both of you.</li>
         <li>
           Then it decides: <strong className="font-semibold text-ink">worth meeting</strong>, or a{" "}
           <strong className="font-semibold text-ink">no</strong> that saves you the time. You can read every word.

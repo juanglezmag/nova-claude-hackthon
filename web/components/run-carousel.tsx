@@ -314,31 +314,26 @@ export function RunCarousel({
   const focus = threads[idx];
   const stages = threads.map((x) => stageOf(x.t));
   const focusStage = stages[idx];
-  const othersLive = stages.filter((s, i) => i !== idx && isLive(s)).length;
   const nextLive = threads.findIndex((_, i) => i !== idx && isLive(stages[i]));
   const narr = focus
     ? narratorCopy(focusStage, {
         first: names[idx],
         reason: focus.t.result?.verdict.reasons[0],
         myTurnNext: nextSpeakerIsMe(focus.t.turns, pid),
-        finished: stages.filter(isFinished).length,
-        total: n,
-        othersLive,
       })
     : null;
 
   return (
     <div className="space-y-4">
       {showNarrator && narr && (
-        // Same height whatever it says, so the cards under it never move.
-        <div className="flex min-h-[148px] flex-col gap-2 rounded-xl bg-ink px-5 py-4 text-white sm:min-h-[92px] sm:flex-row sm:items-center sm:gap-4">
+        // Room for two lines whatever it says, so the cards under it do not move with every message.
+        <div className="flex min-h-[104px] flex-col gap-2 rounded-xl bg-ink px-5 py-4 text-white sm:min-h-[84px] sm:flex-row sm:items-center sm:gap-4">
           <p className="flex shrink-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-cobalt-soft">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-cobalt-soft" />
             Right now
           </p>
           <div aria-live="polite" className="min-w-0 flex-1">
-            <p className="line-clamp-2 font-display text-[16.5px] font-medium leading-snug">{narr.say}</p>
-            <p className="text-[13px] text-white/60">{narr.sub}</p>
+            <p className="line-clamp-2 font-display text-[16.5px] font-medium leading-snug">{narr}</p>
           </div>
           {(() => {
             const show = isFinished(focusStage) && nextLive >= 0;
@@ -348,7 +343,7 @@ export function RunCarousel({
                 aria-hidden={!show}
                 tabIndex={show ? 0 : -1}
                 onClick={() => show && go(nextLive)}
-                className={buttonClass("primary", `shrink-0 self-start sm:self-center ${show ? "" : "invisible"}`)}
+                className={buttonClass("primary", `shrink-0 self-start sm:self-center ${show ? "" : "max-sm:hidden sm:invisible"}`)}
               >
                 Next: {nextLive >= 0 ? names[nextLive] : ""} is talking →
               </button>
@@ -448,11 +443,6 @@ export function RunCarousel({
           →
         </button>
       </div>
-      {focus && (
-        <p className="text-[13.5px] text-neutral-500">
-          {idx + 1} of {n} · {focus.name}
-        </p>
-      )}
     </div>
   );
 }

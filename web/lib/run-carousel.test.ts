@@ -5,6 +5,7 @@ import {
   faceNames,
   narratorCopy,
   narratorVisible,
+  runSummary,
   nextSpeakerIsMe,
   stageOf,
   statusCopy,
@@ -33,11 +34,11 @@ test("nextSpeakerIsMe is the side that did not speak last", () => {
   assert.equal(nextSpeakerIsMe([{ speaker: "me", text: "hi" }, { speaker: "x", text: "yo" }], "me"), true);
 });
 
-test("statusCopy says who is doing what, by stage", () => {
-  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: true }), { lead: "Your agent is writing", rest: " to Sara's agent." });
-  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: false }), { lead: "Sara's agent is answering", rest: " for Sara." });
+test("statusCopy says who is writing, briefly, by stage", () => {
+  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: true }), { lead: "Your agent is writing", rest: "…" });
+  assert.deepEqual(statusCopy("talking", { first: "Sara", myTurnNext: false }), { lead: "Sara's agent is replying", rest: "…" });
   assert.deepEqual(statusCopy("waiting", { first: "Sara", myTurnNext: true }), { lead: "Up next.", rest: " Your agent will talk to Sara's agent." });
-  assert.deepEqual(statusCopy("judging", { first: "Sara", myTurnNext: true }), { lead: "Your agent is deciding", rest: " from the whole conversation." });
+  assert.deepEqual(statusCopy("judging", { first: "Sara", myTurnNext: true }), { lead: "Your agent is deciding", rest: "…" });
   assert.deepEqual(statusCopy("match", { first: "Sara", reason: "Wants to co-found", myTurnNext: true }), { lead: "Worth meeting.", rest: " Wants to co-found." });
   assert.deepEqual(statusCopy("nomatch", { first: "Marc", reason: "Looking for investors", myTurnNext: true }), { lead: "Said no for you.", rest: " Looking for investors." });
   assert.deepEqual(statusCopy("failed", { first: "Sara", myTurnNext: true }), { lead: "This conversation could not finish.", rest: "" });
@@ -51,6 +52,7 @@ test("steps follow the run: picking, talking, results", () => {
   const states = (o: Parameters<typeof steps>[0]) => steps(o).map((s) => s.state);
   assert.deepEqual(states({ total: 0, finished: 0, live: 0, matches: 0, done: false }), ["active", "pending", "pending"]);
   assert.deepEqual(states({ total: 6, finished: 0, live: 0, matches: 0, done: false }), ["done", "active", "pending"]);
+  assert.equal(steps({ total: 6, finished: 0, live: 0, matches: 0, done: false })[1].sub, "A short chat with each one, all at once.");
   const running = steps({ total: 6, finished: 0, live: 4, matches: 0, done: false });
   assert.deepEqual(running.map((s) => s.state), ["done", "active", "pending"]);
   assert.equal(running[1].sub, "0 of 6 finished · 4 talking now.");
@@ -60,12 +62,29 @@ test("steps follow the run: picking, talking, results", () => {
   assert.equal(done[0].title, "Picked 6 people for you");
 });
 
-test("narratorCopy talks about the one in focus and counts the rest", () => {
-  const base = { first: "Lucía", myTurnNext: true, finished: 2, total: 6 };
-  const c = narratorCopy("judging", { ...base, othersLive: 3 });
-  assert.equal(c.say, "Your agent is reading its conversation with Lucía's agent to decide.");
-  assert.equal(c.sub, "2 of 6 finished · 3 more talking now.");
-  assert.equal(narratorCopy("judging", { ...base, othersLive: 0 }).sub, "2 of 6 finished.");
+test("narratorCopy tells the story of the one in focus in one plain sentence", () => {
+  const o = { first: "Lucía", myTurnNext: true };
+  assert.equal(narratorCopy("talking", o), "Your agent and Lucía's agent are talking: is it worth you two meeting?");
+  assert.equal(narratorCopy("judging", o), "Your agent is deciding whether Lucía is worth your time.");
+  assert.equal(narratorCopy("match", { ...o, reason: "Both building hiring tools." }), "Lucía is worth meeting. Both building hiring tools.");
+  assert.equal(narratorCopy("nomatch", { ...o, reason: "Looking for investors" }), "Not Lucía this time. Looking for investors.");
+  assert.equal(narratorCopy("waiting", o), "Lucía is next.");
+  assert.equal(narratorCopy("failed", o), "The conversation with Lucía's agent could not finish.");
+});
+
+test("runSummary says what is happening and what the person has to do, once", () => {
+  assert.equal(runSummary("connecting", { total: 0, matches: 0 }), "Your agent is choosing who to talk to, from what you said in the interview.");
+  assert.equal(
+    runSummary("running", { total: 4, matches: 0 }),
+    "Your agent is talking to each person's agent to see who is worth your time. You don't have to do anything.",
+  );
+  assert.equal(runSummary("done", { total: 6, matches: 2 }), "Your agent talked to 6 people for you and said no to 4 of them.");
+  assert.equal(runSummary("done", { total: 4, matches: 4 }), "Your agent talked to 4 people for you. All of them are worth meeting.");
+  assert.equal(runSummary("done", { total: 1, matches: 1 }), "Your agent talked to 1 person for you. They are worth meeting.");
+  assert.equal(runSummary("done", { total: 3, matches: 0 }), "Your agent talked to 3 people for you and said no to all of them.");
+  assert.equal(runSummary("done", { total: 0, matches: 0 }), "");
+  assert.equal(runSummary("lost", { total: 4, matches: 1, busy: true }), "Nothing has started yet.");
+  assert.equal(runSummary("lost", { total: 4, matches: 1 }), "Results so far may be incomplete.");
 });
 
 test("the narrator only shows while conversations are going", () => {
