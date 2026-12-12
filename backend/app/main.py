@@ -100,9 +100,13 @@ def _read_upload(f: UploadFile) -> bytes:
 
 @app.post("/profiles")
 def create_profile(name: str = Form(...), interests: str = Form(""), offers: str = Form(""),
-                   cv_text: str = Form(""), cv: UploadFile | None = File(None)):
+                   cv_text: str = Form(""), cv: UploadFile | None = File(None), email: str = Form("")):
     if not name.strip():
         raise HTTPException(422, "name is required")
+    try:
+        email = people.clean_email(email)            # D9: private, only for the brief; never returned or logged
+    except ValueError:
+        raise HTTPException(422, "email is not valid")
     for k, v in (("name", name), ("interests", interests), ("offers", offers), ("cv_text", cv_text)):
         if len(v) > LIMITS[k]:
             raise HTTPException(422, f"{k} too long (max {LIMITS[k]} characters)")
@@ -118,6 +122,7 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     pid = "L" + uuid.uuid4().hex[:8]
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
     p = people.person_from_upload(pid, name.strip(), text, split(interests), split(offers))
+    p = p.model_copy(update={"email": email}) if email else p
     try:
         card_ = agents.build_card(p)
     except Exception:
