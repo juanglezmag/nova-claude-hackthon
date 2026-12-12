@@ -61,7 +61,7 @@ def test_unusual_name_is_given_as_is_and_the_prompt_has_no_example_names(monkeyp
     system, user = next((c[1], c[2]) for c in calls if c[0] is Words)
     assert "name: QA\n" in user and "name: Álvaro\n" in user
     assert "Lucía" not in system and "Marco" not in system
-    assert "Use exactly the name given in `name:`" in system and "entirely in the transcript's language" in system
+    assert "Use exactly the name given in `name:`" in system and "Never mix languages in one field" in system
 
 
 def test_raw_ids_in_the_writer_text_become_names(monkeypatch, judge):
@@ -69,7 +69,7 @@ def test_raw_ids_in_the_writer_text_become_names(monkeypatch, judge):
                             topic="Lb0d3e192 y Ld5c2191a: IA", first_question="Lb0d3e192 podría preguntar a Ld5c2191a: ¿qué buscas?"))
     v = judge(ES, QA, AL)
     assert v.reasons == ["Álvaro y QA: IA", "QA solo contrata perfiles de IA", "Álvaro busca cambiar a una empresa SaaS"]
-    assert v.first_question == "Álvaro podría preguntar a QA: ¿qué buscas?"
+    assert v.first_question == "¿qué buscas?"  # #287: the "X podría preguntar a Y:" prefix is stripped
 
 
 def test_name_ids_only_touches_known_ids():
