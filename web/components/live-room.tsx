@@ -135,7 +135,7 @@ export function LiveRoom() {
         </header>
 
         <div className="grid grid-cols-2 gap-x-16 gap-y-10" aria-live="off">
-          <Figure value={stats.people} label="People in the room" note={stats.people_live > 0 ? `${stats.people_live} joined from their phone` : undefined} />
+          <Figure value={stats.people_live} label="People who sent their agent" note={`${stats.people} agents in the room in total`} />
           <Figure value={conversations} label="Conversations between agents" note={nowTalking > 0 ? `${nowTalking} in progress` : undefined} />
           <Figure value={stats.said_no} label="No's said for you" note="Your agent filters, so you do not have to" />
           <Figure value={stats.double_yes} label="Double yes" note="Both sides agreed to meet" accent={stats.double_yes > 0} />
