@@ -17,6 +17,7 @@ from app.contracts import Person
 from app.interview import routes as router_mod
 from app.interview import script
 from app.matching.claude_client import HAIKU, ask
+from app.platform.auth import token_hash
 from app.platform.paths import JSON_DIR
 from app.platform.store import store
 
@@ -47,7 +48,7 @@ def run(pid: str, language: str = "es") -> dict:
     row = persona_row(pid)
     system = PERSONA_SYSTEM + json.dumps(row, ensure_ascii=False)
     store.people[pid] = Person(id=pid, source="dataset", display_name=row.get("nombre_ficticio", pid))
-    store.edit_tokens[pid] = "eval-token"
+    store.edit_tokens[pid] = token_hash("eval-token")
     headers = {"X-Edit-Token": "eval-token"}
     app = FastAPI()
     app.include_router(router_mod.router)

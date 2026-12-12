@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.contracts import Person
 from app.interview import routes as router_mod
+from app.platform.auth import token_hash
 from app.platform.store import store
 
 OWNER = {"X-Edit-Token": "tok"}
@@ -71,7 +72,7 @@ def install_fake_livekit(monkeypatch):
 @pytest.fixture
 def client(monkeypatch):
     store.people["P1"] = Person(id="P1", source="live", display_name="Ana")
-    store.edit_tokens["P1"] = "tok"
+    store.edit_tokens["P1"] = token_hash("tok")
     router_mod._reset()
     app = FastAPI()
     app.include_router(router_mod.router)

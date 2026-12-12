@@ -8,6 +8,8 @@ user messages, wrapped in <other_agent> tags and treated as untrusted data.
 Every generated turn goes through a leak check against the speaker's `private_goal` before `on_turn` sees it, then
 through the grounding check (app.agents.grounding): claims not backed by the speaker's card or the other side's words
 are counted, and with PART2_GROUNDING=regen the turn is regenerated once.
+A turn's call is retried once on a transient API error (429, 5xx / 529 overloaded, connection or timeout) when at least
+15 s of the deadline remain. When the time left looks like two turns or fewer, the next turns must decide.
 Logs carry only model, counts, tokens and seconds; never card text, turn text or the private goal.
 
 CLI: `python -m app.agents.conversation R151 R153 [--max-turns 8] [--env-file .env]`.
@@ -39,8 +41,13 @@ DEFAULT_DEADLINE_S = 45.0         # PART2_CONVERSE_TIMEOUT_S; the pipeline gives
 DEADLINE_MARGIN_S = 7.0           # no new turn starts in the last 7 s (38 s with the default)
 DEBRIEF_MIN_LEFT_S = 8.0
 REGEN_MIN_LEFT_S = 10.0           # a grounding regeneration needs at least this much of the deadline left
+RETRY_MIN_LEFT_S = 15.0           # a retry after a transient API error needs at least this much of the deadline left
+RETRY_WAIT_S = 1.0
+DECIDE_AVG_TURNS = 2.0            # fewer average turns than this left before the margin: the turn must decide
 MIN_TURNS = 2                     # a cut-short conversation with fewer turns is an error, not a result
-NEUTRAL_LINE = "I'd rather not go into that here."
+NEUTRAL_LINE = "I'd rather not go into that here."        # replaces a leaking turn (English talks)
+NEUTRAL_LINE_ES = "Prefiero no entrar en eso aquí."          # same, for Spanish talks
+NEUTRAL_LINES = (NEUTRAL_LINE, NEUTRAL_LINE_ES)
 STARTER = "The other attendee's agent is here. Open the conversation."
 PROMPT_PATH = Path(__file__).parent / "prompts" / "agent.v1.md"
 
@@ -55,6 +62,16 @@ al como con de del el en es esta este la las lo los mas me mi mis muy no o para 
 uno unos unas y ya yo
 """.split())
 
+# Language guess for the neutral line: words that are common in one language and rare in the other (accents stripped).
+EN_HINTS = frozenset("""
+and are be but for from has have i is it its my of or our that the their they this to was we were what when where
+which who will with you your would can do not just about very
+""".split())
+ES_HINTS = frozenset("""
+al como con de del el en es esta este la las los mas mi mis muy para pero por que se sin su sus un una y ya yo
+tu te le nos porque tambien hay ser estoy busco puedo quiero
+""".split())
+
 
 class TurnOut(BaseModel):
     """What the model returns for one turn."""
@@ -65,9 +82,11 @@ class TurnOut(BaseModel):
 class TurnFailed(Exception):
     """A turn produced nothing usable: API error, refusal, max_tokens, no parsed output or empty text."""
 
-    def __init__(self, reason: str, tokens: tuple[int, int] = (0, 0)):
+    def __init__(self, reason: str, tokens: tuple[int, int] = (0, 0), retryable: bool = False):
         super().__init__(reason)
         self.tokens = tokens
+        self.retryable = retryable   # transient API error: rate limit, 5xx / overloaded, connection or timeout
+        self.retries = 0             # retries spent before giving up
 
 
 # ---- prompt --------------------------------------------------------------------------------------
@@ -110,15 +129,17 @@ def phase_of(n: int, max_turns: int) -> str:
     return PHASE_BY_TURN.get(n, "close")
 
 
-def system_prompt(card: AgentCard, n: int, max_turns: int) -> str:
+def system_prompt(card: AgentCard, n: int, max_turns: int, final: bool = False) -> str:
+    """`final`: the time limit will end the talk within about two turns, so this turn closes and must decide."""
     template, phases = _prompt_parts()
-    if n >= max_turns - 1:
+    if final or n >= max_turns - 1:
         rule = phases["must_decide"]
     elif n <= 2:
         rule = phases["early"]
     else:
         rule = phases["may_decide"]
-    note = phases[phase_of(n, max_turns)].replace("{{N}}", str(n)) + "\n" + rule
+    phase = "close" if final else phase_of(n, max_turns)
+    note = phases[phase].replace("{{N}}", str(n)) + "\n" + rule
     # The card goes in last so nothing inside it can be mistaken for a placeholder.
     out = template.replace("{{EVENT}}", DEFAULT_EVENT.name).replace("{{MAX_TURNS}}", str(max_turns))
     out = out.replace("{{TURN_NOTE}}", note)
@@ -155,6 +176,23 @@ def _ngrams(words: list[str], n: int = 5) -> set[tuple[str, ...]]:
 def _public_text(card: AgentCard) -> str:
     d = own_card_data(card)
     return normalize(" ".join([d["summary"], d["style"], *d["wants"], *d["offers"], *d["ask"]]))
+
+
+def language_of(text: str) -> str | None:
+    """"es" or "en" from a count of hint words; None when it is a tie (no hints, or as many of each)."""
+    words = normalize(text).split()
+    es, en = sum(w in ES_HINTS for w in words), sum(w in EN_HINTS for w in words)
+    return "es" if es > en else "en" if en > es else None
+
+
+def neutral_line(text: str, card: AgentCard, other_texts: list[str]) -> str:
+    """The neutral line in the language of the replaced turn; else of the other turns, else of the card; else English."""
+    others = " ".join(t for t in other_texts if t not in NEUTRAL_LINES)
+    for source in (text, others, " ".join(str(v) for v in own_card_data(card).values())):
+        lang = language_of(source)
+        if lang:
+            return NEUTRAL_LINE_ES if lang == "es" else NEUTRAL_LINE
+    return NEUTRAL_LINE
 
 
 def leak_checkable(goal: str) -> bool:
@@ -196,6 +234,8 @@ def _call(client, model: str, system: str, messages: list[dict]) -> tuple[TurnOu
     try:
         response = client.messages.parse(model=model, max_tokens=MAX_TOKENS, system=system, messages=messages,
                                          output_format=TurnOut, output_config={"effort": "low"})
+    except (anthropic.RateLimitError, anthropic.InternalServerError, anthropic.APIConnectionError) as exc:
+        raise TurnFailed(type(exc).__name__, retryable=True) from exc   # APITimeoutError is an APIConnectionError
     except (anthropic.AnthropicError, pydantic.ValidationError) as exc:
         raise TurnFailed(type(exc).__name__) from exc
     usage = getattr(response, "usage", None)
@@ -205,6 +245,25 @@ def _call(client, model: str, system: str, messages: list[dict]) -> tuple[TurnOu
     if parsed is None or stop != "end_turn" or not (parsed.text or "").strip():
         raise TurnFailed(f"stop_reason={stop} parsed={'yes' if parsed is not None else 'no'}", (tin, tout))
     return parsed, tin, tout
+
+
+def _call_retrying(client, model: str, system: str, messages: list[dict], left_s) -> tuple[TurnOut, int, int, int]:
+    """_call, retried once after a short wait on a transient error when left_s() >= RETRY_MIN_LEFT_S.
+    Returns (output, input_tokens, output_tokens, retries); a TurnFailed carries the tokens of every attempt."""
+    try:
+        return (*_call(client, model, system, messages), 0)
+    except TurnFailed as exc:
+        if not exc.retryable or left_s() < RETRY_MIN_LEFT_S:
+            raise
+        spent = exc.tokens
+    _sleep(RETRY_WAIT_S)
+    try:
+        out, tin, tout = _call(client, model, system, messages)
+    except TurnFailed as exc:
+        exc.tokens = (exc.tokens[0] + spent[0], exc.tokens[1] + spent[1])
+        exc.retries = 1
+        raise
+    return out, tin + spent[0], tout + spent[1], 1
 
 
 def _clip(text: str) -> str:
@@ -228,6 +287,7 @@ def _deadline_s() -> float:
 
 
 _clock = time.monotonic   # tests replace it
+_sleep = time.sleep       # tests replace it
 
 
 # ---- the loop ------------------------------------------------------------------------------------
@@ -245,19 +305,30 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
     from app.agents import grounding
     ground = grounding.mode()
     latest: dict[str, str] = {}
-    leak_hits = flags = regens = 0
+    leak_hits = flags = regens = retries = forced = 0
     end = "max_turns"
+
+    def left_s() -> float:
+        return deadline - (_clock() - started)
+
     for n in range(1, max(0, max_turns) + 1):
-        if _clock() - started > deadline - DEADLINE_MARGIN_S:
+        elapsed = _clock() - started
+        if elapsed > deadline - DEADLINE_MARGIN_S:
             end = "deadline"
             break
+        # Slow turns: if fewer than about two average turns fit before no new turn may start, decide now.
+        avg = elapsed / len(conv.turns) if conv.turns else 0.0
+        final = n < max_turns - 1 and avg > 0 and deadline - DEADLINE_MARGIN_S - elapsed < DECIDE_AVG_TURNS * avg
+        forced += final
         me = a if n % 2 == 1 else b
-        system, msgs = system_prompt(me, n, max_turns), messages_for(me.person_id, conv.turns)
+        system, msgs = system_prompt(me, n, max_turns, final=final), messages_for(me.person_id, conv.turns)
         try:
             if client is None:
                 client = make_client()
-            out, tin, tout = _call(client, model, system, msgs)
+            out, tin, tout, r = _call_retrying(client, model, system, msgs, left_s)
+            retries += r
         except TurnFailed as exc:
+            retries += exc.retries
             tin, tout = exc.tokens
             conv.input_tokens += tin
             conv.output_tokens += tout
@@ -266,12 +337,12 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
             break
         conv.input_tokens += tin
         conv.output_tokens += tout
+        context = [t.text for t in conv.turns if t.speaker != me.person_id]
         text, decision = _clip(out.text), out.decision
         if leaks(text, me):
             leak_hits += 1
-            text = NEUTRAL_LINE
-        if ground != "off" and text != NEUTRAL_LINE:
-            context = [t.text for t in conv.turns if t.speaker != me.person_id]
+            text = neutral_line(text, me, [t.text for t in conv.turns])
+        if ground != "off" and text not in NEUTRAL_LINES:
             bad = grounding.unsupported(text, me, context)
             if bad and ground == "regen" and deadline - (_clock() - started) >= REGEN_MIN_LEFT_S:
                 regens += 1
@@ -288,8 +359,8 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
                     text, decision = _clip(out2.text), out2.decision
                     if leaks(text, me):
                         leak_hits += 1
-                        text = NEUTRAL_LINE
-                    bad = grounding.unsupported(text, me, context) if text != NEUTRAL_LINE else []
+                        text = neutral_line(text, me, [t.text for t in conv.turns])
+                    bad = grounding.unsupported(text, me, context) if text not in NEUTRAL_LINES else []
             flags += len(bad)
         turn = Turn(speaker=me.person_id, text=text)
         conv.turns.append(turn)
@@ -303,8 +374,9 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
     if ground != "off":
         grounding.record(conv.id, flags)
     log.info("converse model=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s end=%s "
-             "leak_hits=%d grounding=%s grounding_flags=%d grounding_regens=%d", model, len(conv.turns), seconds,
-             conv.input_tokens, conv.output_tokens, end == "decided", end, leak_hits, ground, flags, regens)
+             "leak_hits=%d grounding=%s grounding_flags=%d grounding_regens=%d retries=%d forced_decide=%d", model,
+             len(conv.turns), seconds, conv.input_tokens, conv.output_tokens, end == "decided", end, leak_hits, ground,
+             flags, regens, retries, forced)
     if end in ("failure", "deadline") and len(conv.turns) < MIN_TURNS:
         raise RuntimeError(f"converse ended with {len(conv.turns)} turns ({end})")
     _run_debrief(conv, a, b, deadline - (_clock() - started))
@@ -383,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
     pa, pb = attendees[args.a_id], attendees[args.b_id]
     names = {pa.id: pa.display_name or pa.id, pb.id: pb.display_name or pb.id}
     card_a, card_b = agents.build_card(pa), agents.build_card(pb)
+    from app.agents import card_guard                       # same vault-ask cards as agents.converse uses
+    card_a, card_b = card_guard.with_vault_ask(card_a), card_guard.with_vault_ask(card_b)
     t0 = time.monotonic()
     conv = converse(card_a, card_b, max_turns=args.max_turns,
                     on_turn=lambda t: print(f"\n[{names.get(t.speaker, t.speaker)}] {t.text}", flush=True))

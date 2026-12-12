@@ -192,6 +192,7 @@ def test_real_converse_streams_turns_in_order_and_ends_with_done(world, monkeypa
 def test_client_failing_every_call_gives_per_candidate_errors_then_done(world, monkeypatch, how):
     if how == "api_error":
         client = use(monkeypatch, FakeClient(fail=True))
+        monkeypatch.setattr(conversation, "_sleep", lambda s: None)     # the one retry waits; not in tests
     else:                                     # real make_client with ANTHROPIC_API_KEY="" (conftest): fails at turn 1
         client = None
         monkeypatch.setenv("ANTHROPIC_API_KEY", "")
@@ -202,7 +203,7 @@ def test_client_failing_every_call_gives_per_candidate_errors_then_done(world, m
         errs = of_type(events, "error", cid)
         assert [e.data for e in errs] == [{"stage": "converse", "message": "converse failed", "with": cid}]
     if client:
-        assert len(client.calls) == len(OTHERS)                        # one try per conversation, no retry loop
+        assert len(client.calls) == 2 * len(OTHERS)                    # one retry per conversation, no retry loop
     assert not store.conversations
 
 

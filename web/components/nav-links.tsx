@@ -12,6 +12,7 @@ export function NavLinks() {
         { href: "/", label: "Event" },
         { href: `/results/${myId}`, label: "Results" },
         { href: `/intros/${myId}`, label: "Requests" },
+        { href: "/me", label: "Profile" },
       ]
     : [
         { href: "/", label: "Event" },

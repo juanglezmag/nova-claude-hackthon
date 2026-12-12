@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from typing import Iterator
 
 from app.contracts import RunEvent, now
-from app.platform import settings
+from app.platform import settings, tombstone
 from app.platform.db import DB
 from app.platform.store import store
 
@@ -62,9 +62,11 @@ class RunState:
         return self.status == "running" and not (self.events and self.events[-1].type == "done")
 
     def emit(self, ev: RunEvent) -> None:
-        with self.cond:
+        with self.cond, tombstone.lock:
             if self.events and self.events[-1].type == "done":      # done is the last event, whoever closed the run
                 return
+            if tombstone.is_erased(self.person_id) or tombstone.is_erased(ev.data.get("with")):
+                return                                             # a deleted profile leaves nothing in any run log
             self.events.append(ev)
             seq = len(self.events)
             try:
@@ -105,11 +107,16 @@ class RunBusy(Exception):
     """MAX_RUNS runs are already in flight."""
 
 
+class ProfileGone(Exception):
+    """The profile was deleted (tombstone): no run can start for it."""
+
+
 class RunManager:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._runs: dict[str, RunState] = {}
         self._active: dict[str, str] = {}          # person_id -> run_id of the run in flight
+        self._cancels: dict[str, threading.Event] = {}   # run_id -> set to stop the run (profile deleted)
 
     def _in_flight(self, person_id: str) -> RunState | None:
         rid = self._active.get(person_id)
@@ -122,6 +129,7 @@ class RunManager:
         self._runs[state.id] = state
         for rid in [r for r, s in self._runs.items() if not s.running][:max(0, len(self._runs) - MAX_REMEMBERED)]:
             del self._runs[rid]
+            self._cancels.pop(rid, None)
             for pid in [p for p, a in self._active.items() if a == rid]:
                 del self._active[pid]
 
@@ -129,6 +137,8 @@ class RunManager:
         """Single flight: while a run is in flight for a profile, every caller gets that same run.
         RunBusy when MAX_RUNS runs (any profile) are already in flight."""
         with self._lock:
+            if tombstone.is_erased(person_id):
+                raise ProfileGone(person_id)
             live = self._in_flight(person_id)
             if live:
                 return live
@@ -137,6 +147,7 @@ class RunManager:
             db = store.db
             state = RunState("run_" + uuid.uuid4().hex[:12], person_id, db=db)
             self._active[person_id] = state.id
+            self._cancels[state.id] = threading.Event()
             self._remember(state)
             try:
                 begin(db, state.id, person_id, k, with_nova)
@@ -144,6 +155,7 @@ class RunManager:
             except Exception:                      # no ghost run holding a MAX_RUNS slot forever
                 self._runs.pop(state.id, None)
                 self._active.pop(person_id, None)
+                self._cancels.pop(state.id, None)
                 raise
         self._maybe_prune()
         return state
@@ -167,7 +179,8 @@ class RunManager:
         threading.Thread(target=self._watchdog, args=(state, over), daemon=True, name=state.id + "-watch").start()
         status = "done"
         try:
-            pipeline.run(state.person_id, emit=state.emit, k=k, with_nova=with_nova, run_id=state.id)
+            pipeline.run(state.person_id, emit=state.emit, k=k, with_nova=with_nova, run_id=state.id,
+                         cancel=self._cancels.get(state.id))
         except Exception:                            # same shape as before: a generic error, then done closes the stream
             log.exception("run %s failed", state.id)
             status = "error"
@@ -219,6 +232,46 @@ class RunManager:
         rows = store.db.q("SELECT id FROM runs WHERE person_id=? ORDER BY rowid DESC LIMIT 1", (person_id,))
         return self.get(rows[0]["id"]) if rows else None
 
+    def forget(self, person_id: str) -> None:
+        """Delete (D7): stop the profile's run in flight (its pipeline sees `cancel` at its next turn) and drop all its
+        runs from memory. Call it after the tombstone is set, so the stopped run cannot write anything back."""
+        with self._lock:
+            for rid in [r for r, s in self._runs.items() if s.person_id == person_id]:
+                ev = self._cancels.pop(rid, None)
+                if ev:
+                    ev.set()
+                del self._runs[rid]
+            self._active.pop(person_id, None)
+
+    def scrub(self, person_id: str) -> int:
+        """Other people's runs that name this profile (shortlist, turn, verdict, result, error): its events are removed
+        from the saved log and from memory, in place, so a run in flight keeps going without it. A shortlist loses only
+        that candidate. Returns the number of runs changed. Call it before the profile's run_stages rows go."""
+        needle = '"' + person_id + '"'
+        rids = [r["run_id"] for r in store.db.q(
+            "SELECT DISTINCT e.run_id FROM run_events e JOIN runs r ON r.id = e.run_id "
+            "WHERE r.person_id <> ? AND instr(e.data, ?) > 0", (person_id, needle))]
+        for rid in rids:
+            state = self.get(rid)
+            if state is None:
+                continue
+            with state.cond:
+                kept: list[RunEvent] = []
+                for ev in state.events:
+                    if needle not in json.dumps(ev.data, default=str):
+                        kept.append(ev)
+                    elif ev.type == "shortlist" and isinstance(ev.data.get("candidates"), list):
+                        cands = [c for c in ev.data["candidates"] if needle not in json.dumps(c, default=str)]
+                        kept.append(RunEvent(type=ev.type, data={**ev.data, "candidates": cands}, at=ev.at))
+                state.events[:] = kept
+                db = state._db or store.db
+                db.x("DELETE FROM run_events WHERE run_id=?", (rid,))
+                for seq, ev in enumerate(kept, 1):
+                    db.x("INSERT INTO run_events(run_id, seq, type, data, at) VALUES(?,?,?,?,?)",
+                         (rid, seq, ev.type, json.dumps(ev.data, default=str), ev.at.isoformat()))
+                state.cond.notify_all()
+        return len(rids)
+
     def attach_or_start(self, person_id: str, k: int = 5) -> RunState:
         """In flight: join it. Otherwise start one."""
         return self.start(person_id, k=k)
@@ -230,8 +283,9 @@ runs = RunManager()
 # ---- run log: the rows behind GET /runs/{id} and GET /metrics -------------------------------------------------------
 
 def begin(db: DB, run_id: str, person_id: str, k: int, with_nova: bool) -> None:
-    db.x("INSERT OR IGNORE INTO runs(id, person_id, status, started_at, k, with_nova) VALUES(?,?,?,?,?,?)",
-         (run_id, person_id, "running", now().isoformat(), k, int(with_nova)))
+    db.x("INSERT OR IGNORE INTO runs(id, person_id, status, started_at, k, with_nova) "
+         "SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM erased_ids WHERE id=?)",     # never a row for a deleted profile
+         (run_id, person_id, "running", now().isoformat(), k, int(with_nova), person_id))
 
 
 def candidates(db: DB, run_id: str, n: int) -> None:
@@ -245,8 +299,9 @@ def stage(db: DB, run_id: str, name: str, duration_ms: int, with_id: str | None 
           input_tokens: int = 0, output_tokens: int = 0, ok: bool = True, error: str | None = None) -> None:
     """One row per call to a part. `error` is the exception class name, never its text."""
     db.x("INSERT INTO run_stages(run_id, stage, with_id, duration_ms, model, input_tokens, output_tokens, ok, error) "
-         "SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM runs WHERE id=? AND status='running')",   # none after end()
-         (run_id, name, with_id, duration_ms, model or "", input_tokens, output_tokens, int(ok), error, run_id))
+         "SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM runs WHERE id=? AND status='running')"   # none after end()
+         " AND NOT EXISTS (SELECT 1 FROM erased_ids WHERE id=?)",                                # nor about a deleted profile
+         (run_id, name, with_id, duration_ms, model or "", input_tokens, output_tokens, int(ok), error, run_id, with_id))
     log.info(json.dumps({"run": run_id, "stage": name, "with": with_id, "ms": duration_ms, "model": model,
                          "in": input_tokens, "out": output_tokens, "ok": ok, "error": error}))
 
