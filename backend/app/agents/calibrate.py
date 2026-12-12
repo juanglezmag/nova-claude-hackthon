@@ -172,7 +172,7 @@ def analyse(row: Row, conv: Conversation, a: AgentCard, b: AgentCard, calls: lis
         row.decision = row.says
         a_turns = [t for t in conv.turns if t.speaker == a.person_id]
         row.a_decision = says_of(a_turns[-1].text) if a_turns else "none"
-        row.leak_hits = sum(1 for t in conv.turns if t.text == conversation.NEUTRAL_LINE)
+        row.leak_hits = sum(1 for t in conv.turns if t.text in conversation.NEUTRAL_LINES)
         row.end = "decided" if row.turns < max_turns else "max_turns"
         return
     latest: dict[str, str] = {}
