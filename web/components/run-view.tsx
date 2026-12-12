@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import {
   ApiError,
   getCard,
+  getRun,
   startRun,
   streamRun,
   type Candidate,
@@ -50,7 +51,7 @@ type Action =
 
 function ensure(s: State, id: string): State {
   if (s.threads[id]) return s;
-  const candidate = { person_id: id, prefilter_score: 0, why: "" };
+  const candidate = { person_id: id, prefilter_score: 0 };
   return {
     ...s,
     order: [...s.order, id],
@@ -159,13 +160,15 @@ export function RunView({ pid }: { pid: string }) {
         },
         onReceived: () => {
           r.received += 1;
+          // The connection works: a long run may drop several times, each one counts from here.
+          r.autoRetries = 0;
         },
         onConnectionError: () => {
           if (!live) return;
           // A phone that locks its screen drops the stream: try again by itself a few times, then offer Retry.
           if (r.autoRetries < 3) {
             r.autoRetries += 1;
-            timer = setTimeout(() => live && follow(r), 1500);
+            timer = setTimeout(() => live && resume(r), 1500);
           } else {
             dispatch({ type: "lost" });
           }
@@ -173,16 +176,10 @@ export function RunView({ pid }: { pid: string }) {
       });
     };
 
-    const known = run.current?.pid === pid ? run.current : null;
-    if (known) {
-      // Retry: same run, from the events already received.
-      known.autoRetries = 0;
-      dispatch({ type: "reconnect" });
-      follow(known);
-    } else {
+    // Check the profile first: a stream to an unknown profile only fails as a dropped connection.
+    const begin = () => {
       run.current = null;
       dispatch({ type: "reset" });
-      // Check the profile first: a stream to an unknown profile only fails as a dropped connection.
       getCard(pid)
         .then(() => (live ? startRun(pid) : null))
         .then(
@@ -201,6 +198,27 @@ export function RunView({ pid }: { pid: string }) {
             } else dispatch({ type: "lost" });
           },
         );
+    };
+
+    // Same run, from the events already received. If the server forgot it (restart), start a new one.
+    const resume = (r: NonNullable<typeof run.current>) => {
+      getRun(r.id).then(
+        () => live && follow(r),
+        (e) => {
+          if (!live) return;
+          if (e instanceof ApiError && e.status === 404) begin();
+          else follow(r); // unreachable server: the stream fails and the retry logic takes over
+        },
+      );
+    };
+
+    const known = run.current?.pid === pid ? run.current : null;
+    if (known) {
+      known.autoRetries = 0;
+      dispatch({ type: "reconnect" });
+      resume(known);
+    } else {
+      begin();
     }
     return () => {
       live = false;

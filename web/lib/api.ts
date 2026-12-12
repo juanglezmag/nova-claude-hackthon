@@ -58,7 +58,8 @@ export interface IntroResult {
 export interface Candidate {
   person_id: string;
   prefilter_score: number;
-  why: string;
+  /** The stream no longer sends it. */
+  why?: string;
 }
 
 /** A real Nova member worth knowing. They have no agent: nobody spoke for them, and nobody does. */
@@ -369,11 +370,6 @@ export async function startRun(profileId: string): Promise<string> {
   }
 }
 
-/**
- * Streams the events of a run, skipping the first `after` ones (those already received).
- * Returns a function that closes the stream. The stream is closed on `done` and on a connection error:
- * an open EventSource would reconnect by itself, without `after`.
- */
 /** Outside text comes from a third-party service: keep plain strings only, drop anything else. */
 function readOutside(v: unknown): OutsideItem[] {
   if (!Array.isArray(v)) return [];
@@ -386,6 +382,16 @@ function readOutside(v: unknown): OutsideItem[] {
     .filter((o) => o.person_id && o.display_name);
 }
 
+/** Whether the server still knows this run. 404 after a restart: the caller starts a new one. */
+export async function getRun(runId: string): Promise<void> {
+  await request<unknown>(`/runs/${encodeURIComponent(runId)}`);
+}
+
+/**
+ * Streams the events of a run, skipping the first `after` ones (those already received).
+ * Returns a function that closes the stream. The stream is closed on `done` and on a connection error:
+ * an open EventSource would reconnect by itself, without `after`.
+ */
 export function streamRun(runId: string, after: number, handlers: RunHandlers): () => void {
   const es = new EventSource(`${API_URL}/runs/${encodeURIComponent(runId)}/stream?after=${Math.max(0, Math.floor(after))}`);
   let finished = false;
