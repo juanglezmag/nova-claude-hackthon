@@ -229,3 +229,49 @@ dd {
     scroll-padding-bottom: 9rem;
   }
 }
+
+/* The match moment: the logo's two circles slide together, then their meeting point fills with cobalt. Once. */
+@keyframes mm-a {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes mm-b {
+  from {
+    transform: translateX(5px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes mm-fill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.mm-a {
+  animation: mm-a 620ms var(--ease-out) 120ms both;
+}
+.mm-b {
+  animation: mm-b 620ms var(--ease-out) 120ms both;
+}
+.mm-fill {
+  animation: mm-fill 380ms var(--ease-out) 640ms both;
+}
+.mm-card {
+  animation: enter 240ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm-card,
+  .mm-a,
+  .mm-b,
+  .mm-fill {
+    animation: none;
+  }
+}
