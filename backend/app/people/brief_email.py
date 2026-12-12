@@ -58,7 +58,53 @@ def _label(item: BriefItem) -> str:
     return EXAMPLE_LABEL if item.source == "simulated" else ""
 
 
-def _item_html(i: int, item: BriefItem) -> str:
+_DAYS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+
+
+def _when(at) -> str:
+    """'sáb 13/12, 18:30' in the event's time zone, from a datetime or an ISO string; "" if unreadable."""
+    from app.people.meeting import EVENT_TZ, _as_dt
+    dt = _as_dt(at)
+    if dt is None:
+        return ""
+    t = dt.astimezone(EVENT_TZ)
+    return f"{_DAYS[t.weekday()]} {t.day}/{t.month}, {t:%H:%M}"
+
+
+def _field(obj, key: str):
+    return obj.get(key) if isinstance(obj, dict) else getattr(obj, key, None)
+
+
+def confirmed_meetings(person_id: str, intros) -> dict[str, str]:
+    """{other person id: "Os vemos en {place}, {when}"} for the double yes of `person_id` whose meeting (Part 4,
+    #179: Intro.meeting) is confirmed. Proposed meetings, open requests and intros without a meeting give nothing."""
+    out: dict[str, str] = {}
+    for i in intros or ():
+        m = _field(i, "meeting")
+        sides = (_field(i, "from_id"), _field(i, "to_id"))
+        if m is None or _field(i, "status") != "accepted" or person_id not in sides:
+            continue
+        place, when = " ".join(str(_field(m, "place") or "").split()), _when(_field(m, "at"))
+        if _field(m, "status") == "confirmed" and place and when:
+            out[sides[1] if sides[0] == person_id else sides[0]] = f"Os vemos en {place}, {when}"
+    return out
+
+
+def _store_intros() -> list:
+    """The intros in the platform store, [] if it cannot be read: the email never fails for this."""
+    try:
+        from app.platform.store import store
+        return list(store.intros.values())
+    except Exception:
+        return []
+
+
+def _meeting_html(line: str) -> str:
+    return (f'<p style="margin:12px 0 0;padding:10px 12px;border-radius:8px;background:#e8f3ea;color:#1d4d2b;'
+            f'font-weight:600;">{_e(line)}</p>') if line else ""
+
+
+def _item_html(i: int, item: BriefItem, meeting: str = "") -> str:
     topics = getattr(item, "topics", []) or []
     label = _label(item)
     badge = (f' <span style="display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:#ece8df;'
@@ -73,6 +119,7 @@ def _item_html(i: int, item: BriefItem) -> str:
     return (f'<tr><td style="padding:0 0 12px;"><div style="background:#fff;border-radius:12px;padding:16px;font-size:15px;line-height:1.5;">'
             f'<p style="margin:0;font-size:13px;color:#6b6b6b;">{i}. Encaje {item.score}/100</p>'
             f'<h2 style="margin:2px 0 0;font-size:18px;line-height:1.3;">{_e(item.display_name)}{badge}</h2>{headline}'
+            f'{_meeting_html(meeting)}'
             f'<ul style="margin:10px 0 0;padding-left:18px;">{why}</ul>{talk_block}{question}</div></td></tr>')
 
 
@@ -90,11 +137,13 @@ def _outside_html(outside: list[OutsideItem]) -> str:
             f'<ul style="margin:0;padding-left:18px;">{rows}</ul></div></td></tr>')
 
 
-def _item_text(i: int, item: BriefItem) -> str:
+def _item_text(i: int, item: BriefItem, meeting: str = "") -> str:
     label = f" ({_label(item)})" if _label(item) else ""
     lines = [f"{i}. {item.display_name}{label} · encaje {item.score}/100"]
     if item.headline:
         lines.append(f"   {item.headline}")
+    if meeting:
+        lines.append(f"   {meeting}")
     lines += [f"   - {w}" for w in item.why]
     topics = getattr(item, "topics", []) or []
     if topics:
@@ -105,21 +154,23 @@ def _item_text(i: int, item: BriefItem) -> str:
     return "\n".join(lines)
 
 
-def render(brief: Brief, person: Person) -> tuple[str, str, str]:
+def render(brief: Brief, person: Person, intros=None) -> tuple[str, str, str]:
     """(subject, html, text) of the brief email for `person`. Everything in it comes from the brief (public
-    fields) and the person's own name."""
+    fields), the person's own name and, for a double yes with a confirmed meeting, where and when (C9, #170).
+    `intros` defaults to the platform store's."""
+    meet = confirmed_meetings(person.id, _store_intros() if intros is None else intros)
     n = len(brief.items)
     subject = (f"Tu brief: {n} persona{'s' if n != 1 else ''} con las que hablar" if n
                else "Tu brief del evento")
     name = _first_name(person)
     intro = ("Tu agente habló con otros asistentes. Estas son las personas con las que más te conviene hablar, "
              "por qué y cómo empezar." if n else "Tu agente no encontró a nadie con quien hablar esta vez.")
-    items = "".join(_item_html(i, it) for i, it in enumerate(brief.items, 1))
+    items = "".join(_item_html(i, it, meet.get(it.person_id, "")) for i, it in enumerate(brief.items, 1))
     page = Template(TEMPLATE.read_text(encoding="utf-8")).safe_substitute(
         subject=_e(subject), preheader=_e(intro), event=_e(DEFAULT_EVENT.name), name=_e(name), intro=_e(intro),
         items=items, outside=_outside_html(brief.outside))
     text = [f"Hola {name}, este es tu brief ({DEFAULT_EVENT.name}).", "", intro, ""]
-    text += [_item_text(i, it) + "\n" for i, it in enumerate(brief.items, 1)]
+    text += [_item_text(i, it, meet.get(it.person_id, "")) + "\n" for i, it in enumerate(brief.items, 1)]
     if brief.outside:
         text += ["Fuera de la sala (personas reales de Nova, sin agente):"]
         text += [f"- {o.display_name}" + (f" · {o.headline}" if o.headline else "") + (f": {'; '.join(o.why)}" if o.why else "")
@@ -159,6 +210,14 @@ def send(person: Person, brief: Brief) -> bool:
 
 # ---------- Preview ----------
 
+def example_intros(me: Person) -> list[dict]:
+    """A double yes with a confirmed meeting (Part 4's Intro.meeting shape) for the preview's first person."""
+    from datetime import datetime
+    return [{"id": "intro-demo", "from_id": me.id, "to_id": "S901", "status": "accepted",
+             "meeting": {"at": datetime.fromisoformat("2026-12-12T18:30:00+01:00"),
+                         "place": "Mesa 3, junto al escenario", "status": "confirmed"}}]
+
+
 def example() -> tuple[Brief, Person]:
     """A brief with synthetic people, for the preview. Nobody here is real."""
     from app.people.brief import build_brief
@@ -194,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--preview", metavar="OUT.html", required=True, help="where to write the HTML")
     args = ap.parse_args(argv)
     brief, me = example()
-    subject, page, _ = render(brief, me)
+    subject, page, _ = render(brief, me, example_intros(me))
     out = Path(args.preview)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
