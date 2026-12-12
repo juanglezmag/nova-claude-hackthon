@@ -11,7 +11,7 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import cache, events, settings, tombstone, usage
+from app.platform import cache, events, intros, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
 
@@ -384,6 +384,11 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
                     store.results.setdefault(person_id, [])
 
             tombstone.write_unless_erased([person_id], save)      # a deleted profile gets no results back
+            if not tombstone.is_erased(person_id):
+                try:      # C10: the agents book every match's meeting before done, so the screen shows it at once
+                    intros.book_matches(person_id, [r for r in results if r.is_match])
+                except Exception:
+                    logger.exception("booking meetings failed (run=%s)", run_id)
             matches = sum(r.is_match for r in results)
             log(runlog.end, "done", conversations=len(results), errors=errors, matches=matches)
             if not closed:

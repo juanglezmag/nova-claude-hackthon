@@ -201,14 +201,15 @@ def test_crossed_request_ignores_cap_of_the_receiver():
     assert r.json()["detail"]["code"] == "cap_reached"
 
 
-def test_repeat_after_crossed_request_is_409_already_requested():
+def test_repeat_after_crossed_request_returns_the_same_accepted_intro():
     add_match("m1", "A", "B")
     add_match("m2", "B", "A")
-    ask("m1", "A")
+    iid = ask("m1", "A").json()["id"]
     ask("m2", "B")
-    r = ask("m2", "A")
-    assert r.status_code == 409
-    assert r.json()["detail"]["code"] == "already_requested"
+    r = ask("m2", "A")                                   # C10: an accepted pair answers with its intro, never a second one
+    assert r.status_code == 200
+    assert r.json()["id"] == iid and r.json()["status"] == "accepted"
+    assert len(store.intros) == 1
 
 
 @pytest.mark.parametrize("mid, by", [("m1", "A"), ("m2", "B")])
@@ -321,10 +322,10 @@ def test_intro_survives_new_execution_of_the_pipeline():
     assert listing("C")[iid3]["score"] == 70
     assert listing("C")[iid3]["status"] == "accepted"
 
-    # The new conversation is blocked by the pair check, since the pair already has an intro.
+    # The new conversation gives back the pair's intro (C10): never a second one, and its stored data is kept.
     r = ask("m1b", "A")
-    assert r.status_code == 409
-    assert r.json()["detail"]["code"] == "already_requested"
+    assert r.status_code == 200
+    assert r.json()["id"] == iid1 and r.json()["score"] == 87
 
 
 def test_unknown_match_is_404_not_found():
