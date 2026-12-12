@@ -1,15 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError, createProfile, splitList, type CreatedProfile } from "@/lib/api";
 import { saveProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
+import { Avatar, Button, ButtonLink, PageTitle } from "@/components/ui";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
-const input =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900";
+const field =
+  "w-full rounded-lg border border-ink/20 bg-white px-3.5 py-2.5 text-base outline-hidden transition-colors placeholder:text-neutral-500 focus:border-ink focus:ring-1 focus:ring-ink";
 
 export function JoinForm() {
   const [name, setName] = useState("");
@@ -21,6 +21,7 @@ export function JoinForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedProfile | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -53,121 +54,197 @@ export function JoinForm() {
     }
   }
 
-  if (created) return <AgentCardView created={created} />;
+  if (created) return <AgentBadge created={created} name={name.trim()} />;
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-xl space-y-5" noValidate>
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Join the event</h1>
-        <p className="text-sm text-zinc-600">
-          We build an agent from your CV and goals. It talks to other attendees&apos; agents and tells you who is worth meeting, and why.
-        </p>
-      </div>
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-16">
+      <form onSubmit={onSubmit} className="max-w-xl space-y-7" noValidate>
+        <PageTitle title="Join the event">
+          <p>Two minutes. Your agent learns from your CV and from what you tell it here.</p>
+        </PageTitle>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">Name</span>
-        <input className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
-      </label>
+        <label className="block space-y-1.5">
+          <span className="text-[15px] font-medium">Your name</span>
+          <input id="join-name" className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+        </label>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">CV</legend>
-        <div className="inline-flex rounded-md border border-zinc-300 bg-white p-0.5 text-sm">
-          {(["pdf", "text"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setCvMode(m)}
-              aria-pressed={cvMode === m}
-              className={`rounded px-3 py-1 ${cvMode === m ? "bg-zinc-900 text-white" : "text-zinc-700"}`}
+        <fieldset className="space-y-2.5">
+          <legend className="mb-2.5 text-[15px] font-medium">CV</legend>
+          <div role="group" aria-label="How to add your CV" className="inline-flex rounded-lg bg-neutral-100 p-1 text-sm">
+            {(["pdf", "text"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setCvMode(m)}
+                aria-pressed={cvMode === m}
+                className={`min-h-11 rounded-md px-3.5 font-medium transition-colors ${cvMode === m ? "bg-white text-ink shadow-sm" : "text-neutral-500 hover:text-ink"}`}
+              >
+                {m === "pdf" ? "Upload PDF" : "Paste text"}
+              </button>
+            ))}
+          </div>
+          {cvMode === "pdf" ? (
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const f = e.dataTransfer.files?.[0];
+                if (f) setCvFile(f);
+              }}
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-4 ${cvFile ? "border-ink" : "border-ink/25"}`}
             >
-              {m === "pdf" ? "Upload PDF" : "Paste text"}
-            </button>
-          ))}
-        </div>
-        {cvMode === "pdf" ? (
+              <div className="min-w-0">
+                <p className="truncate text-[15px] font-medium">{cvFile ? cvFile.name : "Drop your CV here"}</p>
+                <p className="text-sm text-neutral-500">{cvFile ? `${Math.max(1, Math.round(cvFile.size / 1024))} KB` : "PDF, up to 10 MB"}</p>
+              </div>
+              <Button type="button" variant="secondary" aria-label={cvFile ? "Change CV file" : "Choose CV file"} onClick={() => fileInput.current?.click()}>
+                {cvFile ? "Change file" : "Choose file"}
+              </Button>
+              <input
+                id="join-cv-file"
+                ref={fileInput}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden
+                onChange={(e) => setCvFile(e.target.files?.[0] ?? null)}
+              />
+            </div>
+          ) : (
+            <textarea
+              id="join-cv-text"
+              className={`${field} min-h-40 leading-relaxed`}
+              value={cvText}
+              onChange={(e) => setCvText(e.target.value)}
+              placeholder="Paste your CV or a short career summary"
+              aria-label="CV as text"
+            />
+          )}
+        </fieldset>
+
+        <label className="block space-y-1.5">
+          <span className="text-[15px] font-medium">What are you looking for?</span>
           <input
-            type="file"
-            accept="application/pdf,.pdf"
-            onChange={(e) => setCvFile(e.target.files?.[0] ?? null)}
-            className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm"
+            id="join-interests"
+            className={field}
+            value={interests}
+            onChange={(e) => setInterests(e.target.value)}
+            placeholder="A cofounder, AI agents, a backend job"
+            aria-describedby="join-hint-commas"
           />
-        ) : (
-          <textarea
-            className={`${input} min-h-40`}
-            value={cvText}
-            onChange={(e) => setCvText(e.target.value)}
-            placeholder="Paste your CV or a short career summary"
+        </label>
+
+        <label className="block space-y-1.5">
+          <span className="text-[15px] font-medium">What can you offer?</span>
+          <input
+            id="join-offers"
+            className={field}
+            value={offers}
+            onChange={(e) => setOffers(e.target.value)}
+            placeholder="Python, product feedback, intros to investors"
+            aria-describedby="join-hint-commas"
           />
-        )}
-      </fieldset>
+        </label>
+        <p id="join-hint-commas" className="-mt-4 text-sm text-neutral-500">
+          Separate several with commas.
+        </p>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">What you are looking for</span>
-        <input className={input} value={interests} onChange={(e) => setInterests(e.target.value)} placeholder="e.g. AI agents, a cofounder, hiring" />
-        <span className="text-xs text-zinc-500">Separate with commas.</span>
-      </label>
+        {error && <ErrorBox message={error} />}
 
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">What you can offer</span>
-        <input className={input} value={offers} onChange={(e) => setOffers(e.target.value)} placeholder="e.g. Python, product feedback, intros to investors" />
-        <span className="text-xs text-zinc-500">Separate with commas.</span>
-      </label>
+        <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+          {submitting ? "Building your agent…" : "Create my agent"}
+        </Button>
+      </form>
 
-      {error && <ErrorBox message={error} />}
-
-      <button
-        type="submit"
-        disabled={submitting}
-        className="w-full rounded-md bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60 sm:w-auto"
-      >
-        {submitting ? "Building your agent…" : "Create my agent"}
-      </button>
-    </form>
+      <HowItWorks />
+    </div>
   );
 }
 
-function List({ title, items }: { title: string; items: string[] }) {
+/** What happens after joining, drawn as a short path that ends in the mint dot. */
+function HowItWorks() {
+  const steps = [
+    { title: "Your agent", text: "Built from your CV, what you look for and what you offer." },
+    { title: "A shortlist", text: "The people at the event most worth your time." },
+    { title: "Short conversations", text: "Your agent talks to each of theirs, and you can read every word." },
+    { title: "Match or no match", text: "With the reason and the first question to ask." },
+  ];
   return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{title}</p>
+    <aside aria-label="What happens next" className="self-start border-t border-ink pt-4 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0">
+      <p className="mb-5 font-display text-lg font-bold">What happens next</p>
+      <ol className="space-y-0">
+        {steps.map((s, i) => {
+          const last = i === steps.length - 1;
+          return (
+            <li key={s.title} className="relative flex gap-4 pb-6 last:pb-0">
+              {!last && <span aria-hidden className="absolute left-[7px] top-5 h-[calc(100%-12px)] w-px bg-ink/20" />}
+              <span aria-hidden className={`relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-ink ${last ? "bg-mint" : "bg-white"}`} />
+              <div>
+                <p className="font-medium leading-snug">{s.title}</p>
+                <p className="text-[15px] text-neutral-600">{s.text}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
+}
+
+function Tags({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-neutral-500">{title}</p>
       {items.length ? (
-        <ul className="mt-1 list-disc pl-5 text-sm">
+        <ul className="flex flex-wrap gap-1.5">
           {items.map((x) => (
-            <li key={x}>{x}</li>
+            <li key={x} className="rounded-full border border-ink/15 px-3 py-1 text-sm">
+              {x}
+            </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-1 text-sm text-zinc-500">Nothing yet.</p>
+        <p className="text-sm text-neutral-500">Nothing yet</p>
       )}
     </div>
   );
 }
 
-function AgentCardView({ created }: { created: CreatedProfile }) {
+function AgentBadge({ created, name }: { created: CreatedProfile; name: string }) {
   const { card, profileId } = created;
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Your agent is ready</h1>
-        <p className="text-sm text-zinc-600">This is how your agent will introduce you to others.</p>
-      </div>
-      <div className="space-y-4 rounded-md border border-zinc-200 bg-white p-4">
-        <p className="text-sm leading-relaxed">{card.summary || "No summary."}</p>
-        <List title="Looking for" items={card.wants} />
-        <List title="Offers" items={card.offers} />
-        {card.style && (
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Style</p>
-            <p className="mt-1 text-sm">{card.style}</p>
+    <div className="mx-auto max-w-lg space-y-8">
+      <PageTitle title="Your agent is ready">
+        <p>This is how it will introduce you to the people it meets.</p>
+      </PageTitle>
+      {/* Shaped like an event badge: a slot at the top, a colour band, the person below. */}
+      <article className="overflow-hidden rounded-2xl border border-ink">
+        <div className="flex items-center justify-center bg-mint py-4">
+          <span aria-hidden className="h-2 w-14 rounded-full border border-ink bg-white" />
+        </div>
+        <div className="space-y-5 px-5 py-6">
+          <div className="flex items-center gap-3">
+            <Avatar name={name} you />
+            <div className="min-w-0">
+              <p className="truncate font-display text-xl font-bold leading-tight">{name}</p>
+              <p className="text-sm text-neutral-500">Represented by an agent</p>
+            </div>
           </div>
-        )}
-      </div>
-      <Link
-        href={`/run/${profileId}`}
-        className="block w-full rounded-md bg-zinc-900 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-zinc-700 sm:inline-block sm:w-auto"
-      >
+          {card.summary && card.summary !== name && <p className="leading-relaxed">{card.summary}</p>}
+          <Tags title="Looking for" items={card.wants} />
+          <Tags title="Offers" items={card.offers} />
+          {card.style && (
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-neutral-500">How it talks</p>
+              <p>{card.style}</p>
+            </div>
+          )}
+        </div>
+      </article>
+      <ButtonLink href={`/run/${profileId}`} className="w-full">
         Send my agent to meet people
-      </Link>
+      </ButtonLink>
     </div>
   );
 }

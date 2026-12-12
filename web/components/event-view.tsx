@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback } from "react";
-
 import { getAttendees, getEvent, type Attendee } from "@/lib/api";
 import { useMyProfileId } from "@/lib/my-profile";
 import { useLoad } from "@/lib/use-load";
-import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { Empty, ErrorBox, Loading } from "@/components/states";
+import { Avatar, ButtonLink, SectionTitle } from "@/components/ui";
 
 const SOURCE_LABEL: Record<Attendee["source"], string> = {
   dataset: "Attendee",
@@ -18,9 +17,11 @@ function formatDates(starts: string, ends: string): string {
   const s = new Date(starts);
   const e = new Date(ends);
   if (isNaN(s.getTime()) || isNaN(e.getTime())) return `${starts} to ${ends}`;
-  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", timeZone: "Europe/Madrid" };
-  const year = e.toLocaleDateString("en-GB", { year: "numeric", timeZone: "Europe/Madrid" });
-  return `${s.toLocaleDateString("en-GB", opts)} to ${e.toLocaleDateString("en-GB", opts)} ${year}`;
+  const tz = "Europe/Madrid";
+  const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", timeZone: tz });
+  const month = (d: Date) => d.toLocaleDateString("en-GB", { month: "long", timeZone: tz });
+  const year = e.toLocaleDateString("en-GB", { year: "numeric", timeZone: tz });
+  return month(s) === month(e) ? `${day(s)} to ${day(e)} ${month(e)} ${year}` : `${day(s)} ${month(s)} to ${day(e)} ${month(e)} ${year}`;
 }
 
 export function EventView() {
@@ -33,43 +34,86 @@ export function EventView() {
   const [event, attendees] = data;
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-3">
-        <p className="text-sm text-zinc-500">
-          {formatDates(event.starts, event.ends)}, {event.city}
-        </p>
-        <h1 className="text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{event.name}</h1>
-        <p className="text-zinc-700">{event.theme}</p>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link href="/join" className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700">
-            Join and send your agent
-          </Link>
-          {myId && (
-            <Link href={`/results/${myId}`} className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50">
-              My results
-            </Link>
-          )}
+    <div className="space-y-12">
+      {/* Full-bleed colour field: the event itself is the first screen. */}
+      <section className="-mt-8 mx-[calc(50%-50vw)] bg-mint sm:-mt-10">
+        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div>
+          <p className="text-[15px] font-medium">
+            {formatDates(event.starts, event.ends)}, {event.city}
+          </p>
+          <h1 className="mt-3 max-w-[18ch] font-display text-[40px] font-bold leading-[1.02] tracking-tight text-balance sm:text-[56px]">
+            {event.name}
+          </h1>
+          <p className="mt-4 max-w-[52ch] text-lg leading-snug">{event.theme}.</p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            {myId ? (
+              <>
+                <ButtonLink href={`/results/${myId}`}>See my matches</ButtonLink>
+                <ButtonLink href="/join" variant="secondary" className="border-ink/25 bg-transparent">
+                  Join as someone else
+                </ButtonLink>
+              </>
+            ) : (
+              <ButtonLink href="/join">Join and send your agent</ButtonLink>
+            )}
+          </div>
+          <p className="mt-8 max-w-[56ch] text-[15px] leading-relaxed text-ink/75">
+            Your agent talks to the agents of the people most worth meeting, then tells you who to look for and the first question to ask.
+          </p>
+          </div>
+          <Meeting />
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Attendees ({attendees.length})</h2>
+      <section className="space-y-4">
+        <SectionTitle aside={`${attendees.length} ${attendees.length === 1 ? "person" : "people"}`}>Who is coming</SectionTitle>
         {attendees.length === 0 ? (
-          <Empty>No attendees yet. Be the first to join.</Empty>
+          <Empty title="No one yet">Be the first to join.</Empty>
         ) : (
-          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 bg-white">
+          <ul className="grid gap-x-8 sm:grid-cols-2">
             {attendees.map((a) => (
-              <li key={a.id} className="flex items-start justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-medium">{a.name}</p>
-                  <p className="text-sm text-zinc-600">{[a.headline, a.city].filter(Boolean).join(", ")}</p>
+              <li key={a.id} className="flex min-w-0 items-center gap-3 border-b border-line py-3.5">
+                <Avatar name={a.name} you={a.id === myId} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">
+                    {a.name}
+                    {a.id === myId && <span className="font-normal text-neutral-500"> (you)</span>}
+                  </p>
+                  <p className="truncate text-sm text-neutral-500">{[a.headline, a.city].filter(Boolean).join(", ") || "No headline yet"}</p>
                 </div>
-                <Chip>{SOURCE_LABEL[a.source] ?? a.source}</Chip>
+                <span className="shrink-0 text-[13px] text-neutral-500">{SOURCE_LABEL[a.source] ?? a.source}</span>
               </li>
             ))}
           </ul>
         )}
       </section>
     </div>
+  );
+}
+
+/** Two agents meeting: the logo's circles at poster size, with the overlap where a match happens. */
+function Meeting() {
+  return (
+    <svg viewBox="0 0 280 220" role="img" aria-label="Two agents meeting" className="hidden w-full max-w-72 lg:block">
+      <defs>
+        <clipPath id="meet-left">
+          <circle cx="105" cy="110" r="86" />
+        </clipPath>
+      </defs>
+      <circle cx="105" cy="110" r="86" fill="#fff" stroke="#0a0a0a" strokeWidth="3" />
+      <circle cx="175" cy="110" r="86" fill="none" stroke="#0a0a0a" strokeWidth="3" />
+      <circle cx="175" cy="110" r="86" fill="#0a0a0a" clipPath="url(#meet-left)" />
+      <g fill="#fff">
+        <rect x="124" y="92" width="32" height="5" rx="2.5" />
+        <rect x="124" y="104" width="24" height="5" rx="2.5" />
+        <rect x="132" y="116" width="24" height="5" rx="2.5" />
+        <rect x="128" y="128" width="28" height="5" rx="2.5" />
+      </g>
+      <g fill="#0a0a0a">
+        <circle cx="62" cy="110" r="7" />
+        <circle cx="218" cy="110" r="7" />
+      </g>
+    </svg>
   );
 }

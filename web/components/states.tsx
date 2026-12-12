@@ -1,18 +1,35 @@
-export function Loading({ label = "Loading…" }: { label?: string }) {
+import { Skeleton } from "@/components/ui";
+
+/** Loading placeholder shaped like the page, so nothing jumps when data arrives. */
+export function Loading({ label = "Loading…", rows = 4 }: { label?: string; rows?: number }) {
   return (
-    <p role="status" className="flex items-center gap-2 py-6 text-sm text-zinc-500">
-      <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600" />
-      {label}
-    </p>
+    <div role="status" aria-live="polite" className="space-y-6">
+      <span className="sr-only">{label}</span>
+      <div className="space-y-3">
+        <Skeleton className="h-9 w-3/4 max-w-md" />
+        <Skeleton className="h-4 w-1/2 max-w-xs" />
+      </div>
+      <div className="divide-y divide-line border-y border-line">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="flex items-center gap-3 py-4">
+            <Skeleton className="h-10 w-10 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-[15px] text-red-900">
       <p>{message}</p>
       {onRetry && (
-        <button onClick={onRetry} className="mt-2 font-medium underline underline-offset-2">
+        <button onClick={onRetry} className="min-h-11 font-medium underline underline-offset-4">
           Try again
         </button>
       )}
@@ -20,16 +37,30 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   );
 }
 
-export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-md border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500">{children}</p>;
+export function Empty({ title, children }: { title?: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-dashed border-ink/20 px-5 py-10 text-center">
+      {title && <p className="font-display text-lg font-bold">{title}</p>}
+      <div className="mt-1 text-[15px] text-neutral-600">{children}</div>
+    </div>
+  );
 }
 
-export function Chip({ tone = "neutral", children }: { tone?: "neutral" | "good" | "bad" | "busy"; children: React.ReactNode }) {
-  const tones = {
-    neutral: "bg-zinc-100 text-zinc-700",
-    good: "bg-emerald-100 text-emerald-800",
-    bad: "bg-zinc-200 text-zinc-700",
-    busy: "bg-amber-100 text-amber-800",
-  };
-  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+type Tone = "neutral" | "good" | "busy" | "muted";
+
+const tones: Record<Tone, string> = {
+  neutral: "border border-ink/15 text-ink",
+  good: "bg-mint text-ink",
+  busy: "border border-ink/15 text-ink",
+  muted: "bg-neutral-100 text-neutral-600",
+};
+
+/** A short status. `busy` adds a pulsing dot. */
+export function Chip({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] font-medium ${tones[tone]}`}>
+      {tone === "busy" && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-ink" />}
+      {children}
+    </span>
+  );
 }
