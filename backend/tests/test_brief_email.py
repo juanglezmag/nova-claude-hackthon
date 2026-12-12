@@ -43,7 +43,7 @@ def brief():
 def test_brief_orders_by_score_keeps_low_scores_and_skips_nova(brief):
     assert [i.person_id for i in brief.items] == ["S1", "L2", "H3"]
     low = brief.items[-1]
-    assert low.score == 20 and low.why and low.why[0].startswith("Encaje bajo")
+    assert low.score == 20 and low.why and low.why[0].startswith("Weak fit")
     assert brief.outside == [OutsideItem(person_id="N7", display_name="A*** R.", headline="Partner", why=["Invierte en IA"])]
 
 
