@@ -90,6 +90,17 @@ def _persist() -> None:
             log.warning("interviews snapshot not written (%s)", type(exc).__name__)
 
 
+def forget(pid: str) -> None:
+    """Drop every interview of `pid` from memory and from the snapshot (profile delete, #143).
+    Loads the snapshot first, so a later lazy load cannot bring the deleted interviews back."""
+    _ensure()
+    with _lock:
+        for iid in [k for k, v in _interviews.items() if v.person_id == pid]:
+            del _interviews[iid]
+            _voice_started.discard(iid)
+    _persist()
+
+
 def _get(iid: str, token: str | None) -> Interview:
     _ensure()
     with _lock:

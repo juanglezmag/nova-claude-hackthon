@@ -394,3 +394,40 @@ def test_real_edit_token_from_post_profiles(monkeypatch):
         store.cards.pop(pid, None)
         store.edit_tokens.pop(pid, None)
         vault.delete(pid)
+
+
+def test_forget_drops_interviews_from_memory_and_snapshot(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("PART3_STATE", str(tmp_path / "s.json"))
+    monkeypatch.setenv("WORKER_TOKEN", "w")
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    client.post(f"/interviews/{iid}/turns", json={"text": "I am privately looking for a job"}, headers=OWNER)
+    router_mod._voice_started.add(iid)
+    store.people["S1"] = Person(id="S1", source="live", display_name="Sam")  # another person's interview stays
+    store.edit_tokens["S1"] = token_hash("tok")
+    other = client.post("/interviews", json={"person_id": "S1", "language": "en"}, headers=OWNER).json()["interview_id"]
+
+    router_mod.forget("P1")
+
+    assert iid not in router_mod._interviews and iid not in router_mod._voice_started
+    assert iid not in vault.load_section("interviews") and other in vault.load_section("interviews")
+    router_mod._reset()  # a restart reloads the snapshot: the deleted interview must not come back
+    assert client.post(f"/interviews/{iid}/finish", headers=OWNER).status_code == 404
+    r = client.post(f"/interviews/{iid}/transcript", json={"role": "user", "text": "still talking"},
+                    headers={"X-Worker-Token": "w"})
+    assert r.status_code == 404  # the worker treats 404 as fatal and leaves the room
+    assert other in router_mod._interviews
+
+
+def test_forget_before_first_load_still_clears_snapshot(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("PART3_STATE", str(tmp_path / "s.json"))
+    fake_ask(monkeypatch)
+    iid, _ = start(client)
+    router_mod._reset()  # fresh process: nothing loaded yet
+    router_mod.forget("P1")
+    router_mod._reset()
+    assert client.post(f"/interviews/{iid}/finish", headers=OWNER).status_code == 404
+
+
+def test_forget_unknown_person_is_a_no_op(client):
+    router_mod.forget("nobody")
