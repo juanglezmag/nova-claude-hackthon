@@ -36,4 +36,4 @@ jobs:
       - name: Build the worker image from the repo root
         run: docker build -f backend/Dockerfile.worker -t worker .
       - name: Its dependencies import
-        run: docker run --rm worker python -c "import app.main, livekit.agents, livekit.api, livekit.plugins.google; print('ok')"
+        run: docker run --rm worker python -c "import app.contracts, httpx, livekit.agents, livekit.api, livekit.plugins.google; print('ok')"
