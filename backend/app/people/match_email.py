@@ -38,19 +38,20 @@ def _get(obj, key: str):
     return obj.get(key) if isinstance(obj, dict) else getattr(obj, key, None)
 
 
-def _meeting_lines(meeting) -> tuple[str, str]:
-    """(title, detail) of the meeting box. `meeting` has at, place and status (proposed, confirmed or suggested)."""
+def _meeting_lines(meeting, stand: bool = False) -> tuple[str, str]:
+    """(title, detail) of the meeting box. `meeting` has at, place and status (proposed, confirmed or suggested).
+    `stand`: the other person is company staff who can refer (job fair, C10), so the meeting is at their stand."""
     place = " ".join(str(_get(meeting, "place") or "").split())
     when = _when(_get(meeting, "at"))
     status = _get(meeting, "status")
+    name = "Reunión en su stand" if stand else "Quedada"
     if not place or not when:
-        return "Quedada", "Elegid sitio y hora en la app."
+        return name, "Elegid sitio y hora en la app."
     where = f"{place}, {when}"
     if status == "confirmed":
-        return "Quedada confirmada", where
-    if status == "proposed":
-        return "Quedada propuesta", f"{where}. Confírmala o propón otra en la app."
-    return "Quedada sugerida", f"{where}. Confírmala o propón otra en la app."
+        return (f"{name} (confirmada)" if stand else "Quedada confirmada"), where
+    label = "propuesta" if status == "proposed" else "sugerida"
+    return (f"{name} ({label})" if stand else f"Quedada {label}"), f"{where}. Confírmala o propón otra en la app."
 
 
 def render_match(me: Person, other: Person, result: MatchResult | None, meeting) -> tuple[str, str, str]:
@@ -65,9 +66,11 @@ def render_match(me: Person, other: Person, result: MatchResult | None, meeting)
         item.why = []                                  # no "weak fit" filler in a match email
     name, them = _first_name(me), item.display_name
     subject = f"Match con {them}: los dos queréis quedar"
-    title, detail = _meeting_lines(meeting)
+    title, detail = _meeting_lines(meeting, stand=bool(item.refer))
     link = app_link(MEETINGS_PATH, me.id)
     headline = f'<p style="margin:2px 0 0;color:#5a5a5a;">{_e(item.headline)}</p>' if item.headline else ""
+    if item.refer:
+        headline += f'<p style="margin:8px 0 0;font-weight:600;color:#1d4d2b;">{_e(item.refer)}</p>'
     why = "".join(f'<li style="margin:0 0 4px;">{_e(w)}</li>' for w in item.why)
     why_block = (f'<p style="margin:12px 0 4px;font-size:13px;font-weight:600;text-transform:uppercase;'
                  f'letter-spacing:.04em;color:#6b6b6b;">Por qué</p><ul style="margin:0;padding-left:18px;">{why}</ul>'
@@ -99,7 +102,8 @@ def render_match(me: Person, other: Person, result: MatchResult | None, meeting)
         '</table></td></tr></table></body></html>')
     text = [f"Hola {name}, tienes un match ({DEFAULT_EVENT.name}).", "",
             f"Tú y {them} habéis dicho que sí.", ""]
-    text += [them] + ([item.headline] if item.headline else []) + ["", f"{title}: {detail}"]
+    text += [them] + ([item.headline] if item.headline else []) + ([item.refer] if item.refer else [])
+    text += ["", f"{title}: {detail}"]
     if item.why:
         text += ["", "Por qué:"] + [f"- {w}" for w in item.why]
     if item.first_question:
