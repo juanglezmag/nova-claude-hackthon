@@ -5,7 +5,9 @@ system prompt is built in code from ITS OWN card only: summary, wants, offers, s
 `private_goal`, never `dealbreakers` (dealbreaker detection is the judge's job). The other agent's words arrive as
 user messages, wrapped in <other_agent> tags and treated as untrusted data.
 
-Every generated turn goes through a leak check against the speaker's `private_goal` before `on_turn` sees it.
+Every generated turn goes through a leak check against the speaker's `private_goal` before `on_turn` sees it, then
+through the grounding check (app.agents.grounding): claims not backed by the speaker's card or the other side's words
+are counted, and with PART2_GROUNDING=regen the turn is regenerated once.
 Logs carry only model, counts, tokens and seconds; never card text, turn text or the private goal.
 
 CLI: `python -m app.agents.conversation R151 R153 [--max-turns 8] [--env-file .env]`.
@@ -36,6 +38,7 @@ CLIENT_TIMEOUT_S = 12.0
 DEFAULT_DEADLINE_S = 45.0         # PART2_CONVERSE_TIMEOUT_S; the pipeline gives a part call 60 s
 DEADLINE_MARGIN_S = 7.0           # no new turn starts in the last 7 s (38 s with the default)
 DEBRIEF_MIN_LEFT_S = 8.0
+REGEN_MIN_LEFT_S = 10.0           # a grounding regeneration needs at least this much of the deadline left
 MIN_TURNS = 2                     # a cut-short conversation with fewer turns is an error, not a result
 NEUTRAL_LINE = "I'd rather not go into that here."
 STARTER = "The other attendee's agent is here. Open the conversation."
@@ -239,18 +242,21 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
     deadline = _deadline_s()
     started = _clock()
     conv = Conversation(id=str(uuid.uuid4()), a_id=a.person_id, b_id=b.person_id, turns=[], model=model)
+    from app.agents import grounding
+    ground = grounding.mode()
     latest: dict[str, str] = {}
-    leak_hits = 0
+    leak_hits = flags = regens = 0
     end = "max_turns"
     for n in range(1, max(0, max_turns) + 1):
         if _clock() - started > deadline - DEADLINE_MARGIN_S:
             end = "deadline"
             break
         me = a if n % 2 == 1 else b
+        system, msgs = system_prompt(me, n, max_turns), messages_for(me.person_id, conv.turns)
         try:
             if client is None:
                 client = make_client()
-            out, tin, tout = _call(client, model, system_prompt(me, n, max_turns), messages_for(me.person_id, conv.turns))
+            out, tin, tout = _call(client, model, system, msgs)
         except TurnFailed as exc:
             tin, tout = exc.tokens
             conv.input_tokens += tin
@@ -260,21 +266,45 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
             break
         conv.input_tokens += tin
         conv.output_tokens += tout
-        text = _clip(out.text)
+        text, decision = _clip(out.text), out.decision
         if leaks(text, me):
             leak_hits += 1
             text = NEUTRAL_LINE
+        if ground != "off" and text != NEUTRAL_LINE:
+            context = [t.text for t in conv.turns if t.speaker != me.person_id]
+            bad = grounding.unsupported(text, me, context)
+            if bad and ground == "regen" and deadline - (_clock() - started) >= REGEN_MIN_LEFT_S:
+                regens += 1
+                try:
+                    out2, tin, tout = _call(client, model, system,
+                                            grounding.with_instruction(msgs, grounding.instruction(bad, me)))
+                except TurnFailed as exc:   # keep the first version
+                    tin, tout = exc.tokens
+                    log.warning("converse turn %d grounding regen failed (%s); keeping the first version", n, exc)
+                    out2 = None
+                conv.input_tokens += tin
+                conv.output_tokens += tout
+                if out2 is not None:
+                    text, decision = _clip(out2.text), out2.decision
+                    if leaks(text, me):
+                        leak_hits += 1
+                        text = NEUTRAL_LINE
+                    bad = grounding.unsupported(text, me, context) if text != NEUTRAL_LINE else []
+            flags += len(bad)
         turn = Turn(speaker=me.person_id, text=text)
         conv.turns.append(turn)
-        latest[me.person_id] = out.decision
+        latest[me.person_id] = decision
         if on_turn:
             on_turn(turn)
         if n < max_turns and _should_stop(n, latest):
             end = "decided"
             break
     seconds = _clock() - started
-    log.info("converse model=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s end=%s leak_hits=%d",
-             model, len(conv.turns), seconds, conv.input_tokens, conv.output_tokens, end == "decided", end, leak_hits)
+    if ground != "off":
+        grounding.record(conv.id, flags)
+    log.info("converse model=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s end=%s "
+             "leak_hits=%d grounding=%s grounding_flags=%d grounding_regens=%d", model, len(conv.turns), seconds,
+             conv.input_tokens, conv.output_tokens, end == "decided", end, leak_hits, ground, flags, regens)
     if end in ("failure", "deadline") and len(conv.turns) < MIN_TURNS:
         raise RuntimeError(f"converse ended with {len(conv.turns)} turns ({end})")
     _run_debrief(conv, a, b, deadline - (_clock() - started))
