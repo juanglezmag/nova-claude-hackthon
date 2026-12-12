@@ -1,5 +1,6 @@
 """Part 4. Who may act for a profile: whoever holds its edit token (given once, by POST /profiles).
-Only a sha256 of the token is stored. Other parts reuse require_owner for their own endpoints (interview, reveal)."""
+Only a sha256 of the token is stored. The connector token (bring-your-own-agent MCP URL) is a separate secret with a
+narrower scope: it opens the MCP tools only, never the edit endpoints, and it is erased with the profile. Other parts reuse require_owner for their own endpoints (interview, reveal)."""
 from __future__ import annotations
 
 import hashlib
@@ -60,3 +61,26 @@ def pid_for_token(token: str | None) -> str | None:
         if secrets.compare_digest(saved, h):
             return None if tombstone.is_erased(pid) else pid
     return None
+
+
+def new_connector_token(pid: str) -> str:
+    """Create, store (hashed, keyed by the hash) and return a connector token for `pid`. Not the edit token."""
+    token = secrets.token_urlsafe(24)
+    store.connector_tokens[token_hash(token)] = pid
+    return token
+
+
+def pid_for_connector(token: str | None) -> str | None:
+    """The live profile this connector token belongs to, or None for an unknown token or an erased profile."""
+    if not token:
+        return None
+    pid = store.connector_tokens.get(token_hash(token))
+    return None if pid is None or tombstone.is_erased(pid) else pid
+
+
+def drop_connector_tokens(pid: str) -> int:
+    """Remove every connector token of `pid` (profile erase)."""
+    gone = [h for h, p in store.connector_tokens.items() if p == pid]
+    for h in gone:
+        store.connector_tokens.pop(h, None)
+    return len(gone)

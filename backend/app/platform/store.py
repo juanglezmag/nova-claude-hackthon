@@ -63,6 +63,7 @@ class Store:
         self.results: MutableMapping[str, list[MatchResult]] = Table(self.db, "results", list[MatchResult])
         self.intros: MutableMapping[str, Intro] = Table(self.db, "intros", Intro)  # key: intro.id
         self.edit_tokens: MutableMapping[str, str] = Table(self.db, "edit_tokens", str)  # profile id to its owner's secret
+        self.connector_tokens: MutableMapping[str, str] = Table(self.db, "connector_tokens", str)  # sha256 of a connector token to its profile id
 
 
 store = Store()

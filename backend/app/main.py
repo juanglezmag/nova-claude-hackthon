@@ -35,18 +35,17 @@ def part3_state_path(env) -> str | None:
 if (_p3 := part3_state_path(os.environ)):
     os.environ["PART3_STATE"] = _p3
 
-mcp_app = mcp_server.build_app()
 mcp_server.hide_connector_paths()      # the connector URL holds a secret: no access-log line for it
 
 
 @contextlib.asynccontextmanager
 async def lifespan(_app):
-    async with mcp_app.router.lifespan_context(mcp_app):     # the MCP session manager must run inside ours
+    async with mcp_server.running():          # builds the MCP app fresh per startup; a failure there never stops the API
         yield
 
 
 app = FastAPI(title="Agent networking API", lifespan=lifespan)
-app.mount("/mcp/a/{token}", mcp_app)                         # bring-your-own-agent (E1)
+app.mount("/mcp/a/{token}", mcp_server.delegate)                          # bring-your-own-agent (E1)
 app.add_middleware(mcp_server.SlashRewrite)                  # /mcp/a/<token> without the slash, no 307
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["X-Run-Id"])
