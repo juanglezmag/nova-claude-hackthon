@@ -7,6 +7,7 @@ import {
   getCard,
   getMatches,
   rotateConnector,
+  sendAgentProfile,
   type AgentCard,
   type AgentProfile,
 } from "@/lib/api";
@@ -20,16 +21,44 @@ const SLOW_POLL_MS = 15000;
 const SLOW_AFTER_MS = 2 * 60 * 1000;
 const FAILS_BEFORE_WARNING = 3;
 
-const PROFILE_PROMPT = `Write my profile for a networking event, based on what you know about me. Reply with a single JSON object and nothing else:
+const PROFILE_PROMPT = `I want to join a networking event. Write my profile from what you know about me. Ask me first about anything you do not know, and show me the draft so I can correct it. When I approve it, reply with ONLY one JSON block (no other text) with these fields:
 {
   "display_name": "my name",
   "headline": "one line: who I am and what I work on",
   "summary": "two to four sentences about me",
   "wants": ["what I want from this event", "..."],
   "offers": ["what I can offer", "..."],
-  "ask": ["things to share only if the other person asks", "..."]
+  "ask": ["..."]
 }
-Rules: headline, summary, wants and offers are public: anyone at the event can read them. "ask" items are shared only when someone asks. Keep every item short, one idea each. Leave out passwords, keys and any other sensitive data. Show it to me before I send it anywhere.`;
+Rules: headline, summary, wants and offers are public: anyone at the event can read them. "ask" holds things my agent may say only if another person's agent asks directly, for example current projects, rough plans or opinions. Keep every item short, one idea each. Use only what I told you or you know firsthand; do not invent. Do not include secrets: no passwords, keys, tokens, or health, family, money or immigration details.`;
+
+/** The first balanced {...} object in the text (tolerates ```json fences and text around it), parsed. Null when none parses. */
+export function extractJsonObject(text: string): Record<string, unknown> | null {
+  for (let start = text.indexOf("{"); start !== -1; start = text.indexOf("{", start + 1)) {
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    for (let i = start; i < text.length; i++) {
+      const c = text[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === "\\") esc = true;
+        else if (c === '"') inStr = false;
+      } else if (c === '"') inStr = true;
+      else if (c === "{") depth++;
+      else if (c === "}" && --depth === 0) {
+        try {
+          const v = JSON.parse(text.slice(start, i + 1));
+          if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, unknown>;
+        } catch {
+          // not JSON: try the next opening brace
+        }
+        break;
+      }
+    }
+  }
+  return null;
+}
 
 type ClientId = "claude" | "code" | "gemini" | "chatgpt" | "other";
 const CLIENTS: { id: ClientId; label: string }[] = [
@@ -225,6 +254,7 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
   const [copied, setCopied] = useState(false);
   const [rotated, setRotated] = useState(false);
   const [client, setClient] = useState<ClientId>("claude");
+  const [pasted, setPasted] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const urlHeading = useRef<HTMLSpanElement>(null);
   const tabs = useRef<Partial<Record<ClientId, HTMLButtonElement | null>>>({});
@@ -343,16 +373,69 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
           {client === "other" && (
             <>
               <p>
-                Assistants without custom connectors cannot join the event yet. This prompt only has your assistant draft your profile for you to review. Sending it back to us from there is not available yet.
+                No connector needed. Copy this prompt into your assistant, check the draft it shows you, then paste its answer below and send it.
               </p>
               <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{PROFILE_PROMPT}</pre>
               <CopyButton text={PROFILE_PROMPT} label="Copy prompt" className="w-full sm:w-auto" />
+              <PasteProfile profileId={profileId} onSent={() => setPasted((n) => n + 1)} />
             </>
           )}
         </div>
       </section>
 
-      <StatusBox profileId={profileId} onRemoved={() => { setRemoved(true); onRemoved(); }} />
+      <StatusBox key={pasted} profileId={profileId} onRemoved={() => { setRemoved(true); onRemoved(); }} />
+    </div>
+  );
+}
+
+function PasteProfile({ profileId, onSent }: { profileId: string; onSent: () => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const id = useId();
+
+  async function onSend() {
+    setError(null);
+    setSent(false);
+    const profile = extractJsonObject(text);
+    if (!profile) return setError("We could not find a JSON block in that text. Paste your assistant's whole answer, the part between { and }.");
+    setBusy(true);
+    try {
+      await sendAgentProfile(profileId, profile);
+      setSent(true);
+      onSent();
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.status === 422
+          ? "That profile is missing something. It needs display_name, headline, summary, wants and offers. Ask your assistant to fix it and paste the new answer."
+          : e instanceof Error
+            ? e.message
+            : "Could not send your profile.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <label htmlFor={`${id}-paste`} className="block font-medium">
+        Paste your assistant&apos;s answer
+      </label>
+      <textarea
+        id={`${id}-paste`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={8}
+        spellCheck={false}
+        className="w-full rounded-lg border border-ink/30 bg-white px-3 py-2.5 font-mono text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      />
+      {error && <ErrorBox message={error} />}
+      {sent && <p role="status" className="text-[15px]">Sent. Your profile is in the status box below.</p>}
+      <Button type="button" onClick={onSend} disabled={busy || !text.trim()} className="w-full sm:w-auto">
+        {busy ? "Sending…" : "Send profile"}
+      </Button>
     </div>
   );
 }

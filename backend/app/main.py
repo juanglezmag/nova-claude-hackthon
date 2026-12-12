@@ -14,6 +14,7 @@ import uuid
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field
 
 from app import agents, interview, people
@@ -262,6 +263,35 @@ def rotate_connector(pid: str, request: Request, response: Response, x_edit_toke
         raise HTTPException(404, "profile not found")
     response.headers["Cache-Control"] = "no-store"
     return {"connector_url": _connector_url(request, token)}
+
+
+class PasteProfileBody(BaseModel):
+    """Same fields as the MCP tool submit_profile. The caps here only bound the request size; the real limits (clipping,
+    one line, item counts) are applied by mcp_server.save_profile, the same function the tool uses."""
+    display_name: str = Field(max_length=2000)
+    headline: str = Field(max_length=5000)
+    summary: str = Field(max_length=20000)
+    wants: list[str] = Field(max_length=200)
+    offers: list[str] = Field(max_length=200)
+    ask: list[str] | None = Field(default=None, max_length=200)
+    style: str = Field(default="", max_length=5000)
+
+
+@app.post("/profiles/{pid}/agent-profile")
+def paste_agent_profile(pid: str, body: PasteProfileBody, x_edit_token: str | None = Header(None)):
+    """Paste fallback for assistants without MCP: the user pastes the JSON their assistant wrote. Owner only; the same
+    validation, text handling and storage as the MCP tool submit_profile."""
+    auth.require_owner(pid, x_edit_token)
+    try:
+        return mcp_server.save_profile(pid, "paste", body.display_name, body.headline, body.summary, body.wants,
+                                       body.offers, body.ask, body.style)
+    except ToolError as e:
+        msg = str(e)
+        if msg == mcp_server.INVALID:
+            raise HTTPException(404, "profile not found")
+        if msg.startswith("wait ") or "limit" in msg:
+            raise HTTPException(429, msg)
+        raise HTTPException(500, msg)
 
 
 @app.delete("/profiles/{pid}", status_code=204)

@@ -268,6 +268,15 @@ export async function createAgentProfile(): Promise<AgentProfile> {
   return { profileId: body.profile_id, editToken: body.edit_token, connectorUrl: body.connector_url };
 }
 
+/** Paste fallback: sends the profile JSON the user's assistant wrote. Owner only; same checks as the MCP tool. */
+export async function sendAgentProfile(profileId: string, profile: Record<string, unknown>): Promise<void> {
+  await request<unknown>(`/profiles/${encodeURIComponent(profileId)}/agent-profile`, asOwner(profileId, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(profile),
+  }));
+}
+
 /** A new connector URL; the old one stops working. Owner only. */
 export async function rotateConnector(profileId: string): Promise<string> {
   const body = await request<{ connector_url: string }>(`/profiles/${encodeURIComponent(profileId)}/connector`, asOwner(profileId, { method: "POST" }));
