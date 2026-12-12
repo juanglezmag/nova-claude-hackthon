@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { askLabel, bareQuestion } from "@/lib/brief";
-import { confirmMeeting, proposeMeeting, type Intro } from "@/lib/api";
+import { cancelMeeting, confirmMeeting, proposeMeeting, type Intro } from "@/lib/api";
 import { buildIcs, clashes as findClashes, dayLabel, isoToMadridWall, madridWallToIso, nextHalfHourWall, timeLabel } from "@/lib/meetings";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
+import { RouteNote } from "@/components/meeting-booked";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 type Scheduled = Intro & { meeting: NonNullable<Intro["meeting"]> };
@@ -28,9 +29,9 @@ export function MeetingsView({ pid }: { pid: string }) {
 
   const accepted = intros.filter((i) => i.status === "accepted");
   const scheduled = accepted
-    .filter((i): i is Scheduled => !!i.meeting)
+    .filter((i): i is Scheduled => !!i.meeting && i.meeting.status !== "cancelled")
     .sort((a, b) => new Date(a.meeting.at).getTime() - new Date(b.meeting.at).getTime());
-  const unscheduled = accepted.filter((i) => !i.meeting);
+  const unscheduled = accepted.filter((i) => !i.meeting || i.meeting.status === "cancelled");
   const clashes = findClashes(scheduled.map((i) => ({ id: i.id, at: i.meeting.at })));
   const days = new Map<string, Scheduled[]>();
   for (const i of scheduled) days.set(dayLabel(i.meeting.at), [...(days.get(dayLabel(i.meeting.at)) ?? []), i]);
@@ -77,6 +78,9 @@ export function MeetingsView({ pid }: { pid: string }) {
                     {i.headline && <p className="truncate text-sm text-neutral-500">{i.headline}</p>}
                   </div>
                 </div>
+                {i.meeting?.status === "cancelled" && (
+                  <p className="text-[15px] text-neutral-600">The meeting at {timeLabel(i.meeting.at)} was cancelled. Propose another time.</p>
+                )}
                 <ProposeForm intro={i} pid={pid} onDone={refresh} />
               </li>
             ))}
@@ -93,6 +97,19 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
   const [error, setError] = useState<string | null>(null);
   const m = i.meeting;
   const mustConfirm = m.status === "proposed" && !m.proposed_by_you;
+
+  async function cantMakeIt() {
+    setBusy(true);
+    setError(null);
+    try {
+      await cancelMeeting(i.id, pid);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not cancel.");
+    } finally {
+      setBusy(false);
+      onDone();
+    }
+  }
 
   async function confirm() {
     setBusy(true);
@@ -121,14 +138,23 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
           {m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}
         </Chip>
       </div>
+      <RouteNote intro={i} />
+      {m.by_agents && <p className="text-sm text-neutral-500">Booked by your agents.</p>}
       {clash && <p className="text-[15px] text-red-800">Less than 30 minutes from another meeting. Move one of them.</p>}
       {m.status === "proposed" && m.proposed_by_you && <p className="text-[15px] text-neutral-600">Waiting for {i.other_name} to confirm.</p>}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {mustConfirm && (
           <Button onClick={confirm} disabled={busy}>
-            {busy ? "Confirming…" : "Confirm this time"}
+            {busy ? "Confirming…" : "Confirm"}
           </Button>
         )}
+        <button
+          onClick={cantMakeIt}
+          disabled={busy}
+          className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink disabled:opacity-50"
+        >
+          Can&apos;t make it
+        </button>
         <button
           onClick={() => setEditing((v) => !v)}
           aria-expanded={editing}

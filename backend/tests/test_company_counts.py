@@ -29,6 +29,7 @@ def fair(monkeypatch):
     c1, c2 = (client.post("/events/nova-claude-hackathon/profiles", data={"name": n, "cv_text": "Engineer."})
               .json()["profile_id"] for n in ("Cand One", "Cand Two"))
     rec = events.get("nova-claude-hackathon")
+    monkeypatch.setattr(store, "intros", {})          # C10: earlier runs in the shared store book meetings with stands
     monkeypatch.setattr(events, "stand_ids", lambda r: [k1, k2, p1])
     monkeypatch.setattr(rec, "stand_info", {k1: StandInfo(company="Karumi"), k2: StandInfo(company="Karumi"),
                                              p1: StandInfo(company="Prosper")})
@@ -57,7 +58,8 @@ def test_candidates_count_once_and_stands_never_count(monkeypatch, fair):
 def test_double_yes_and_meetings(monkeypatch, fair):
     f = fair
     monkeypatch.setattr(store, "results", {f.c1: [_mr(f.c1, f.k1, True, "x1")]})
-    intro = SimpleNamespace(status="accepted", from_id=f.c1, to_id=f.k1, meeting=object())
+    intro = SimpleNamespace(status="accepted", from_id=f.c1, to_id=f.k1,
+                            meeting=SimpleNamespace(status="confirmed", by_agents=True))
     monkeypatch.setattr(admin_mod, "_double_yes", lambda slug: [intro])
     got = _by_company()
     assert (got["Karumi"]["double_yes"], got["Karumi"]["meetings"]) == (1, 1)

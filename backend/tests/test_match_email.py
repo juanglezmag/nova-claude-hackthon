@@ -194,11 +194,20 @@ def client():
     return TestClient(app)
 
 
-def test_accept_emails_both_sides_of_the_double_yes(client, net, monkeypatch):
+def test_the_confirmed_meeting_emails_both_sides_not_the_accept(client, net, monkeypatch):
+    """C10 (#297): the match email waits for the meeting both sides confirmed."""
     calls, _ = net
     monkeypatch.setattr(match_email, "notify_match", lambda intro: match_email.send_match(intro))   # inline
     r, iid = _request_then_accept(client)
     assert r.status_code == 200 and r.json()["status"] == "accepted"
+    assert calls == []                                                       # accepted, no meeting yet: no email
+    from datetime import timedelta
+    at = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    heads = {pid: {"X-Edit-Token": auth.new_token(pid)} for pid in ("ana", "bruno")}
+    assert client.post(f"/intros/{iid}/meeting", json={"by": "ana", "at": at, "place": "Barra"},
+                       headers=heads["ana"]).status_code == 200
+    assert calls == []                                                       # proposed: still no email
+    assert client.post(f"/intros/{iid}/meeting/confirm", json={"by": "bruno"}, headers=heads["bruno"]).status_code == 200
     assert sorted(kw["json"]["to"][0] for kw in calls) == [ANA_ADDR, BRUNO_ADDR]
 
 
@@ -216,7 +225,7 @@ def test_accept_answers_200_when_the_email_fails(client, net, monkeypatch, fail)
     assert r.status_code == 200 and r.json()["status"] == "accepted"
 
 
-def test_crossed_request_is_the_double_yes_and_emails_both_sides(client, net, monkeypatch):
+def test_crossed_request_is_the_double_yes_and_waits_for_the_meeting_to_email(client, net, monkeypatch):
     calls, _ = net
     monkeypatch.setattr(match_email, "notify_match", lambda intro: match_email.send_match(intro))
     setup()
@@ -226,7 +235,7 @@ def test_crossed_request_is_the_double_yes_and_emails_both_sides(client, net, mo
     assert first.json()["status"] == "requested" and calls == []          # one yes only: no email
     r = client.post("/matches/m1/request", json={"by": "bruno"}, headers=heads["bruno"])
     assert r.status_code == 200 and r.json()["status"] == "accepted"
-    assert sorted(kw["json"]["to"][0] for kw in calls) == [ANA_ADDR, BRUNO_ADDR]
+    assert calls == []                                       # C10: the email waits for the confirmed meeting
 
 
 def test_request_answers_200_when_the_email_raises(client, net, monkeypatch):

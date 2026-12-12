@@ -16,6 +16,9 @@ class StandInfo(BaseModel):
     # Public photo of a stand person, set by the organiser with the company's permission. LinkedIn's CDN only.
     photo: str = Field(default="", max_length=2000, pattern=r"^((https://media\.licdn\.com/|/partners/people/)[A-Za-z0-9._~/?&=+-]*)?$")
     title: str = Field(default="", max_length=160)   # their job title as shown at the stand
+    # Company route (#214): the organiser says which agent fronts the company ("hiring") and which are its teams ("team").
+    # Only this decides it, never the agent's own text. Empty: no role, the stand fronts its company as before.
+    role: Literal["", "hiring", "team"] = ""
 
     @field_validator("photo")
     @classmethod
@@ -37,12 +40,14 @@ class EventRecord(BaseModel):
 
 
 class Meeting(BaseModel):
-    """Where and when two people who both said yes will meet. One side proposes, the other confirms."""
+    """Where and when two people who both said yes will meet. One side proposes, the other confirms or says it cannot.
+    C10 (#297): after a run the agents book it themselves (by_agents); `proposed_by` is the person whose run booked it."""
     at: datetime                 # timezone-aware
     place: str                   # free text: "Stand 12", "Coffee bar, ground floor"
     proposed_by: str
-    status: Literal["proposed", "confirmed"]
+    status: Literal["proposed", "confirmed", "cancelled"]   # cancelled: one side said it cannot; the slot is free again
     updated_at: datetime
+    by_agents: bool = False      # booked by the agents at the end of a run, not typed by a person
 
 
 class PrepAnswer(BaseModel):
@@ -68,6 +73,12 @@ class Intro(BaseModel):
     meeting: Meeting | None = None   # only after a double yes
     prep: list[PrepAnswer] = []      # K1: the stand agent's answers, after a double yes
     prep_status: Literal["none", "pending", "done", "failed"] = "none"
+    # Company route (#214): the candidate talked to a company's hiring agent (`routed_from`), which passed them to one
+    # of its team agents; this intro and its meeting are with that team agent (to_id). Empty: no routing.
+    routed_from: str = ""
+    route_reason: str = Field(default="", max_length=300)   # short and clean (<=120 written): the judge's public reason
+    match_email_sent: bool = False   # #309 review: the match email goes out once per intro, whatever re-books it
+    yes_signalled: bool = False      # the double yes was announced (room screen, Karumi prep) once for this intro
 
 
 class IntroError(Exception):
@@ -76,3 +87,10 @@ class IntroError(Exception):
         self.code = code
         self.message = message
         self.http_status = http_status
+
+
+def is_double_yes(i: "Intro") -> bool:
+    """Both people said yes. A meeting the agents booked counts once a person confirmed it (C10): until then only the
+    agents agreed. Shared by the admin counts and the room screen, so the two never disagree."""
+    m = i.meeting
+    return i.status == "accepted" and not (m is not None and m.by_agents and m.status != "confirmed")
