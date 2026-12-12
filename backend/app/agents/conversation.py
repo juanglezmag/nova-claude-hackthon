@@ -1,0 +1,365 @@
+"""Part 2, A2. Agent-to-agent conversation: `converse(a, b, max_turns, on_turn, client)`.
+
+Two agents alternate short turns, one Claude call per turn with structured output (text + decision). Each agent's
+system prompt is built in code from ITS OWN card only: summary, wants, offers, style and the `ask` tier. Never
+`private_goal`, never `dealbreakers` (dealbreaker detection is the judge's job). The other agent's words arrive as
+user messages, wrapped in <other_agent> tags and treated as untrusted data.
+
+Every generated turn goes through a leak check against the speaker's `private_goal` before `on_turn` sees it.
+Logs carry only model, counts, tokens and seconds; never card text, turn text or the private goal.
+
+CLI: `python -m app.agents.conversation R151 R153 [--max-turns 8] [--env-file .env]`.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import time
+import unicodedata
+import uuid
+from pathlib import Path
+from typing import Literal
+
+import pydantic
+from pydantic import BaseModel
+
+from app.contracts import DEFAULT_EVENT, AgentCard, Conversation, OnTurn, Turn
+
+log = logging.getLogger(__name__)
+
+DEFAULT_MODEL = "claude-sonnet-5-5"
+MAX_TOKENS = 1500                 # Sonnet 5.5 adaptive thinking counts against it; the prompt asks for about 60 words
+MAX_WORDS = 100                   # hard cap in code, in case the model ignores the prompt
+CLIENT_TIMEOUT_S = 12.0
+DEFAULT_DEADLINE_S = 45.0         # PART2_CONVERSE_TIMEOUT_S; the pipeline gives a part call 60 s
+DEADLINE_MARGIN_S = 7.0           # no new turn starts in the last 7 s (38 s with the default)
+DEBRIEF_MIN_LEFT_S = 8.0
+MIN_TURNS = 2                     # a cut-short conversation with fewer turns is an error, not a result
+NEUTRAL_LINE = "I'd rather not go into that here."
+STARTER = "The other attendee's agent is here. Open the conversation."
+PROMPT_PATH = Path(__file__).parent / "prompts" / "agent.v1.md"
+
+PHASE_BY_TURN = {1: "opener", 2: "opener", 3: "question", 4: "question", 5: "constraint", 6: "constraint",
+                 7: "ask", 8: "close"}
+
+# Small ES + EN stopword set for the leak check: a goal made only of these is too generic to check.
+STOPWORDS = frozenset("""
+a an and are as at be but by for from has have i in is it its me my of on or our so that the their them they this to
+was we were what when where which who will with you your
+al como con de del el en es esta este la las lo los mas me mi mis muy no o para pero por que se sin su sus un una
+uno unos unas y ya yo
+""".split())
+
+
+class TurnOut(BaseModel):
+    """What the model returns for one turn."""
+    text: str
+    decision: Literal["undecided", "yes", "yes_if", "no"]
+
+
+class TurnFailed(Exception):
+    """A turn produced nothing usable: API error, refusal, max_tokens, no parsed output or empty text."""
+
+    def __init__(self, reason: str, tokens: tuple[int, int] = (0, 0)):
+        super().__init__(reason)
+        self.tokens = tokens
+
+
+# ---- prompt --------------------------------------------------------------------------------------
+
+def _prompt_parts() -> tuple[str, dict[str, str]]:
+    """The prompt file: first line is a header, then the template, then '## Phases' with '- key: text' lines."""
+    raw = PROMPT_PATH.read_text(encoding="utf-8").split("\n", 1)[1]
+    template, _, phases_raw = raw.partition("\n## Phases\n")
+    phases = {}
+    for line in phases_raw.splitlines():
+        m = re.match(r"- (\w+): (.+)", line.strip())
+        if m:
+            phases[m.group(1)] = m.group(2)
+    return template.strip(), phases
+
+
+def own_card_data(card: AgentCard) -> dict:
+    """The fields this agent may know and use. Never private_goal, never dealbreakers."""
+    return {
+        "summary": card.summary or "",
+        "wants": list(card.wants or []),
+        "offers": list(card.offers or []),
+        "style": card.style or "",
+        "ask": [str(x) for x in (getattr(card, "ask", None) or [])],
+    }
+
+
+def _escape(text: str, tag: str) -> str:
+    """Stop data from closing its tag early."""
+    return re.sub(rf"</({tag})", r"<\\/\1", text, flags=re.IGNORECASE)
+
+
+def card_block(card: AgentCard) -> str:
+    return _escape(json.dumps(own_card_data(card), ensure_ascii=False, indent=1), "my_card")
+
+
+def phase_of(n: int, max_turns: int) -> str:
+    if n == max_turns and n < 8:
+        return "close"
+    return PHASE_BY_TURN.get(n, "close")
+
+
+def system_prompt(card: AgentCard, n: int, max_turns: int) -> str:
+    template, phases = _prompt_parts()
+    if n >= max_turns - 1:
+        rule = phases["must_decide"]
+    elif n <= 2:
+        rule = phases["early"]
+    else:
+        rule = phases["may_decide"]
+    note = phases[phase_of(n, max_turns)].replace("{{N}}", str(n)) + "\n" + rule
+    # The card goes in last so nothing inside it can be mistaken for a placeholder.
+    out = template.replace("{{EVENT}}", DEFAULT_EVENT.name).replace("{{MAX_TURNS}}", str(max_turns))
+    out = out.replace("{{TURN_NOTE}}", note)
+    return out.replace("{{CARD_JSON}}", card_block(card))
+
+
+def messages_for(speaker_id: str, turns: list[Turn]) -> list[dict]:
+    """The conversation from one speaker's point of view: own turns are assistant, the other's are user.
+    Always starts with a user message and strictly alternates (the first speaker gets a synthetic starter)."""
+    msgs: list[dict] = []
+    if not turns or turns[0].speaker == speaker_id:
+        msgs.append({"role": "user", "content": STARTER})
+    for t in turns:
+        if t.speaker == speaker_id:
+            msgs.append({"role": "assistant", "content": t.text})
+        else:
+            msgs.append({"role": "user", "content": f"<other_agent>\n{_escape(t.text, 'other_agent')}\n</other_agent>"})
+    return msgs
+
+
+# ---- leak check ----------------------------------------------------------------------------------
+
+def normalize(text: str) -> str:
+    """Lowercase, accents stripped, punctuation removed, whitespace collapsed."""
+    text = unicodedata.normalize("NFKD", (text or "").lower())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return " ".join(re.sub(r"[^\w\s]|_", " ", text).split())
+
+
+def _ngrams(words: list[str], n: int = 5) -> set[tuple[str, ...]]:
+    return {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+
+def _public_text(card: AgentCard) -> str:
+    d = own_card_data(card)
+    return normalize(" ".join([d["summary"], d["style"], *d["wants"], *d["offers"], *d["ask"]]))
+
+
+def leak_checkable(goal: str) -> bool:
+    g = normalize(goal)
+    return len(g) >= 12 and sum(1 for w in g.split() if w not in STOPWORDS) >= 3
+
+
+def leaks(text: str, card: AgentCard) -> bool:
+    """True if `text` contains the card's private_goal (normalised substring) or 5 consecutive words of it.
+    Only for goals long and specific enough; n-grams that are also in the card's public fields do not count."""
+    goal = card.private_goal or ""
+    if not leak_checkable(goal):
+        return False
+    g, t, public = normalize(goal), normalize(text), _public_text(card)
+    if g in t and g not in public:
+        return True
+    allowed = _ngrams(public.split())
+    for gram in _ngrams(g.split()) & _ngrams(t.split()):
+        if gram not in allowed and any(w not in STOPWORDS for w in gram):
+            return True
+    return False
+
+
+# ---- one turn ------------------------------------------------------------------------------------
+
+def make_client():
+    import anthropic
+    if not os.getenv("ANTHROPIC_API_KEY"):   # an empty key would still build a client and go to the network
+        raise TurnFailed("no ANTHROPIC_API_KEY")
+    try:
+        return anthropic.Anthropic(timeout=CLIENT_TIMEOUT_S, max_retries=0)
+    except anthropic.AnthropicError as exc:   # no API key
+        raise TurnFailed(type(exc).__name__) from exc
+
+
+def _call(client, model: str, system: str, messages: list[dict]) -> tuple[TurnOut, int, int]:
+    """One turn. Returns (output, input_tokens, output_tokens); raises TurnFailed with the tokens spent so far."""
+    import anthropic
+    try:
+        response = client.messages.parse(model=model, max_tokens=MAX_TOKENS, system=system, messages=messages,
+                                         output_format=TurnOut, output_config={"effort": "low"})
+    except (anthropic.AnthropicError, pydantic.ValidationError) as exc:
+        raise TurnFailed(type(exc).__name__) from exc
+    usage = getattr(response, "usage", None)
+    tin, tout = int(getattr(usage, "input_tokens", 0) or 0), int(getattr(usage, "output_tokens", 0) or 0)
+    parsed = getattr(response, "parsed_output", None)
+    stop = getattr(response, "stop_reason", None)
+    if parsed is None or stop != "end_turn" or not (parsed.text or "").strip():
+        raise TurnFailed(f"stop_reason={stop} parsed={'yes' if parsed is not None else 'no'}", (tin, tout))
+    return parsed, tin, tout
+
+
+def _clip(text: str) -> str:
+    words = " ".join(text.split()).split(" ")
+    return " ".join(words) if len(words) <= MAX_WORDS else " ".join(words[:MAX_WORDS]) + "..."
+
+
+def _should_stop(n: int, latest: dict[str, str]) -> bool:
+    """Both sides decided; a "no" may end it from turn 4, a yes / yes_if needs at least 6 turns."""
+    if len(latest) < 2 or "undecided" in latest.values():
+        return False
+    return n >= 4 if "no" in latest.values() else n >= 6
+
+
+def _deadline_s() -> float:
+    try:
+        v = float(os.getenv("PART2_CONVERSE_TIMEOUT_S", "") or DEFAULT_DEADLINE_S)
+    except ValueError:
+        return DEFAULT_DEADLINE_S
+    return v if v > 0 else DEFAULT_DEADLINE_S
+
+
+_clock = time.monotonic   # tests replace it
+
+
+# ---- the loop ------------------------------------------------------------------------------------
+
+def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | None = None, client=None) -> Conversation:
+    """Two agents talk, A first. on_turn(Turn) runs for every turn as soon as it passed the leak check; an exception
+    from on_turn (a cancelled run) propagates at once. Raises RuntimeError if a failure or the time limit leaves fewer
+    than 2 turns."""
+    if a.person_id == b.person_id:
+        raise ValueError("converse needs two different people")
+    model = os.getenv("PART2_MODEL", "").strip() or DEFAULT_MODEL
+    deadline = _deadline_s()
+    started = _clock()
+    conv = Conversation(id=str(uuid.uuid4()), a_id=a.person_id, b_id=b.person_id, turns=[], model=model)
+    latest: dict[str, str] = {}
+    leak_hits = 0
+    end = "max_turns"
+    for n in range(1, max(0, max_turns) + 1):
+        if _clock() - started > deadline - DEADLINE_MARGIN_S:
+            end = "deadline"
+            break
+        me = a if n % 2 == 1 else b
+        try:
+            if client is None:
+                client = make_client()
+            out, tin, tout = _call(client, model, system_prompt(me, n, max_turns), messages_for(me.person_id, conv.turns))
+        except TurnFailed as exc:
+            tin, tout = exc.tokens
+            conv.input_tokens += tin
+            conv.output_tokens += tout
+            log.warning("converse turn %d failed (%s); ending with %d turns", n, exc, len(conv.turns))
+            end = "failure"
+            break
+        conv.input_tokens += tin
+        conv.output_tokens += tout
+        text = _clip(out.text)
+        if leaks(text, me):
+            leak_hits += 1
+            text = NEUTRAL_LINE
+        turn = Turn(speaker=me.person_id, text=text)
+        conv.turns.append(turn)
+        latest[me.person_id] = out.decision
+        if on_turn:
+            on_turn(turn)
+        if n < max_turns and _should_stop(n, latest):
+            end = "decided"
+            break
+    seconds = _clock() - started
+    log.info("converse model=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s end=%s leak_hits=%d",
+             model, len(conv.turns), seconds, conv.input_tokens, conv.output_tokens, end == "decided", end, leak_hits)
+    if end in ("failure", "deadline") and len(conv.turns) < MIN_TURNS:
+        raise RuntimeError(f"converse ended with {len(conv.turns)} turns ({end})")
+    _run_debrief(conv, a, b, deadline - (_clock() - started))
+    return conv
+
+
+def _run_debrief(conv: Conversation, a: AgentCard, b: AgentCard, left_s: float) -> None:
+    """Hook for T3. Runs only with PART2_DEBRIEF=1, >= 8 s left, and app.agents.debrief.run_for present.
+    run_for(conv, a, b) returns the debrief ({person_id: dict}) or a (debrief, usage) pair, where usage has
+    input_tokens and output_tokens (attributes or keys). Any failure is logged and skipped."""
+    if os.getenv("PART2_DEBRIEF", "") != "1" or left_s < DEBRIEF_MIN_LEFT_S:
+        return
+    try:
+        import importlib
+        try:
+            module = importlib.import_module("app.agents.debrief")
+        except ModuleNotFoundError:
+            return
+        run_for = getattr(module, "run_for", None)
+        if not callable(run_for):
+            return
+        result = run_for(conv, a, b)
+        usage = None
+        if isinstance(result, tuple) and len(result) == 2:
+            result, usage = result
+        if usage is None and callable(getattr(module, "last_usage", None)):
+            tokens_in, tokens_out = module.last_usage(conv.id)
+            usage = {"input_tokens": tokens_in, "output_tokens": tokens_out}
+        if usage is not None:
+            get = usage.get if isinstance(usage, dict) else lambda k, d=0: getattr(usage, k, d)
+            conv.input_tokens += int(get("input_tokens", 0) or 0)
+            conv.output_tokens += int(get("output_tokens", 0) or 0)
+        if "debrief" in type(conv).model_fields and isinstance(result, dict):
+            conv.debrief = result
+    except Exception as exc:  # the debrief is optional; never lose the conversation over it
+        log.warning("converse debrief skipped (%s)", type(exc).__name__)
+
+
+# ---- CLI -----------------------------------------------------------------------------------------
+
+def load_env_file(path: Path) -> None:
+    """KEY=VALUE lines into os.environ (existing values win). Values are never printed."""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().removeprefix("export ").strip()
+        if key and not os.getenv(key):
+            os.environ[key] = value.strip().strip("\"'")
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(description="Run one agent-to-agent conversation between two seed attendees.")
+    parser.add_argument("a_id", nargs="?", default="R151")
+    parser.add_argument("b_id", nargs="?", default="R153")
+    parser.add_argument("--max-turns", type=int, default=8)
+    parser.add_argument("--env-file", type=Path, help="read KEY=VALUE lines from this file (not printed)")
+    args = parser.parse_args(argv)
+    if args.env_file:
+        load_env_file(args.env_file)
+    if not os.getenv("ANTHROPIC_API_KEY"):
+        print("ANTHROPIC_API_KEY is not set (pass --env-file backend/.env or export it).", file=sys.stderr)
+        return 2
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    from app import agents, people
+    attendees = {p.id: p for p in people.load_event_attendees(DEFAULT_EVENT.id)}
+    missing = [pid for pid in (args.a_id, args.b_id) if pid not in attendees]
+    if missing:
+        print(f"Unknown id(s): {', '.join(missing)}. Available: {', '.join(sorted(attendees))}", file=sys.stderr)
+        return 2
+    pa, pb = attendees[args.a_id], attendees[args.b_id]
+    names = {pa.id: pa.display_name or pa.id, pb.id: pb.display_name or pb.id}
+    card_a, card_b = agents.build_card(pa), agents.build_card(pb)
+    t0 = time.monotonic()
+    conv = converse(card_a, card_b, max_turns=args.max_turns,
+                    on_turn=lambda t: print(f"\n[{names.get(t.speaker, t.speaker)}] {t.text}", flush=True))
+    print(f"\n{len(conv.turns)} turns, model {conv.model}, tokens {conv.input_tokens} in + {conv.output_tokens} out, "
+          f"{time.monotonic() - t0:.1f} s")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

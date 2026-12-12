@@ -72,7 +72,7 @@ def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidat
 
 
 def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
-    return Verdict(a_id=a.person_id, b_id=b.person_id, value_for_a=4, value_for_b=4, dealbreaker_hit=False,
+    return Verdict(a_id=a.person_id, b_id=b.person_id, value_for_a=4, value_for_b=4, dealbreaker_hit=False, outcome="yes",
                    evidence=[t.text for t in conv.turns[:1]], first_question="What are you working on now?", reasons=["fake"])
 
 

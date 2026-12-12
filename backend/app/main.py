@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
-from app.platform import auth, intros, parts, pipeline
+from app.platform import auth, cache, intros, parts, pipeline
 from app.platform import runs as runlog
 from app.platform.runs import RunBusy, runs
 from app.platform.store import store
@@ -26,6 +26,7 @@ app.add_middleware(CORSMiddleware, allow_origins=os.getenv("ALLOWED_ORIGINS", "*
 parts.apply_mocks()      # MOCK_PARTS, before anything calls a part
 runlog.recover()         # close runs that were in flight when the process died
 runlog.prune_events()    # drop saved conversation text older than RUN_EVENTS_TTL_H
+cache.prune_pairs()      # and saved pairs older than PAIR_CACHE_TTL_H
 
 
 def _seed_in_background() -> None:
@@ -200,11 +201,11 @@ def run_stream(pid: str, after: int | None = Query(None), last_event_id: str | N
 
 
 @app.post("/profiles/{pid}/runs")
-def start_run(pid: str):
+def start_run(pid: str, with_nova: bool = Query(True)):
     """Creates the run of this profile, or returns the one in flight (one at a time per profile)."""
     _check_runnable(pid)
     try:
-        state = runs.start(pid)
+        state = runs.start(pid, with_nova=with_nova)
     except RunBusy:
         raise HTTPException(429, "busy, try again")
     return {"run_id": state.id, "status": "running" if state.running else state.status,
@@ -243,7 +244,8 @@ def matches(pid: str, x_edit_token: str | None = Header(None)):
 def conversation(cid: str):
     if cid not in store.conversations:
         raise HTTPException(404)
-    return store.conversations[cid]
+    # debrief (#78): each agent's post-call notes, which may hold a concern about the other person. Never served (ask #88).
+    return store.conversations[cid].model_dump(mode="json", exclude={"debrief"})
 
 
 class ByBody(BaseModel):

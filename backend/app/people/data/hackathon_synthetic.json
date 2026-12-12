@@ -1,0 +1,1524 @@
+[
+  {
+    "id": "persona_001",
+    "is_synthetic": true,
+    "name": "Mateo Salvatierra",
+    "segment": "Engineer",
+    "role": "AI Engineer",
+    "seniority": "Mid",
+    "industry": "Consultoría tecnológica",
+    "skills": [
+      "Python",
+      "RAG",
+      "LangGraph",
+      "APIs"
+    ],
+    "interests": [
+      "agentes",
+      "LLMOps",
+      "evaluación"
+    ],
+    "event_goal": "Explorar oportunidades de pasar a una empresa de producto",
+    "seeking": [
+      "CTOs",
+      "founders",
+      "FDEs"
+    ],
+    "offering": [
+      "experiencia de despliegue",
+      "integración empresarial"
+    ],
+    "interaction_preference": "No busca hacer pública una búsqueda de empleo ficticia",
+    "success_criterion": "Una conversación técnica con un equipo que esté contratando",
+    "icebreaker": "¿Qué decisiones de arquitectura podría tomar en vuestro equipo?",
+    "simulation_only": {
+      "private_motivation": "Ganar autonomía técnica y ownership"
+    },
+    "bio": "AI Engineer en Consultoría tecnológica. Me interesa agentes, LLMOps, evaluación. En este hackathon quiero explorar oportunidades de pasar a una empresa de producto."
+  },
+  {
+    "id": "persona_002",
+    "is_synthetic": true,
+    "name": "Hugo Beltrán",
+    "segment": "Founder",
+    "role": "Cofundador técnico",
+    "seniority": "Mid",
+    "industry": "Fintech",
+    "skills": [
+      "APIs",
+      "pagos",
+      "seguridad"
+    ],
+    "interests": [
+      "open banking",
+      "agentes",
+      "cumplimiento"
+    ],
+    "event_goal": "Encontrar un colaborador con experiencia comercial en banca",
+    "seeking": [
+      "perfiles de negocio financiero",
+      "FDE"
+    ],
+    "offering": [
+      "prototipos funcionales",
+      "experiencia en pagos"
+    ],
+    "interaction_preference": "No quiere compartir datos reales de clientes",
+    "success_criterion": "Acuerda una conversación sobre un piloto sintético",
+    "icebreaker": "¿Qué fricción hay entre una demo fintech y producción?",
+    "simulation_only": {
+      "private_motivation": "Complementar un equipo demasiado técnico"
+    },
+    "bio": "Cofundador técnico en Fintech. Me interesa open banking, agentes, cumplimiento. En este hackathon quiero encontrar un colaborador con experiencia comercial en banca."
+  },
+  {
+    "id": "persona_003",
+    "is_synthetic": true,
+    "name": "Clara Tejada",
+    "segment": "Engineer",
+    "role": "Backend Engineer",
+    "seniority": "Senior",
+    "industry": "SaaS",
+    "skills": [
+      "Go",
+      "PostgreSQL",
+      "colas",
+      "sistemas distribuidos"
+    ],
+    "interests": [
+      "agentes durables",
+      "fiabilidad",
+      "developer tools"
+    ],
+    "event_goal": "Encontrar un reto técnico y colaboradores para un side project",
+    "seeking": [
+      "ingenieros de plataforma",
+      "indie hackers"
+    ],
+    "offering": [
+      "diseño de sistemas",
+      "code review",
+      "mentoring"
+    ],
+    "interaction_preference": "Rechaza reuniones sin objetivo; prefiere construir",
+    "success_criterion": "Un repositorio compartido y una tarea concreta",
+    "icebreaker": "¿Cómo garantizarías idempotencia en un workflow de agentes?",
+    "simulation_only": {
+      "private_motivation": "Aprender IA sin abandonar ingeniería de calidad"
+    },
+    "bio": "Backend Engineer en SaaS. Me interesa agentes durables, fiabilidad, developer tools. En este hackathon quiero encontrar un reto técnico y colaboradores para un side project."
+  },
+  {
+    "id": "persona_004",
+    "is_synthetic": true,
+    "name": "Irene Valdés",
+    "segment": "Product",
+    "role": "Diseñadora de servicios",
+    "seniority": "Senior",
+    "industry": "Consultoría",
+    "skills": [
+      "service design",
+      "facilitación",
+      "journey mapping"
+    ],
+    "interests": [
+      "transformación digital",
+      "inclusión",
+      "IA"
+    ],
+    "event_goal": "Conocer un equipo para probar un flujo humano-agente",
+    "seeking": [
+      "AI engineers",
+      "responsables de operaciones"
+    ],
+    "offering": [
+      "facilitación",
+      "mapas de servicio",
+      "research"
+    ],
+    "interaction_preference": "Necesita entender el contexto antes de prototipar",
+    "success_criterion": "Un journey con puntos de intervención claros",
+    "icebreaker": "¿Dónde falla actualmente la experiencia de un asistente a eventos?",
+    "simulation_only": {
+      "private_motivation": "Transformar procesos completos y no pantallas aisladas"
+    },
+    "bio": "Diseñadora de servicios en Consultoría. Me interesa transformación digital, inclusión, IA. En este hackathon quiero conocer un equipo para probar un flujo humano-agente."
+  },
+  {
+    "id": "persona_005",
+    "is_synthetic": true,
+    "name": "Julián Vidal",
+    "segment": "Business",
+    "role": "Responsable de operaciones",
+    "seniority": "Senior",
+    "industry": "Logística",
+    "skills": [
+      "procesos",
+      "KPIs",
+      "automatización"
+    ],
+    "interests": [
+      "agentes de voz",
+      "integración",
+      "eficiencia"
+    ],
+    "event_goal": "Explorar automatización de tareas repetitivas",
+    "seeking": [
+      "AI engineers",
+      "founders B2B",
+      "consultores"
+    ],
+    "offering": [
+      "casos de uso operativos",
+      "métricas de referencia"
+    ],
+    "interaction_preference": "Necesita supervisión humana y pruebas acotadas",
+    "success_criterion": "Un proceso seleccionado para un piloto sintético",
+    "icebreaker": "¿Qué tareas repetitivas podrían automatizarse sin afectar al cliente?",
+    "simulation_only": {
+      "private_motivation": "Liberar tiempo del equipo sin perder control"
+    },
+    "bio": "Responsable de operaciones en Logística. Me interesa agentes de voz, integración, eficiencia. En este hackathon quiero explorar automatización de tareas repetitivas."
+  },
+  {
+    "id": "persona_006",
+    "is_synthetic": true,
+    "name": "Marta Escudero",
+    "segment": "Engineer",
+    "role": "Security Engineer",
+    "seniority": "Senior",
+    "industry": "Ciberseguridad",
+    "skills": [
+      "threat modeling",
+      "IAM",
+      "seguridad API"
+    ],
+    "interests": [
+      "prompt injection",
+      "privacidad",
+      "agentes"
+    ],
+    "event_goal": "Compartir buenas prácticas y evaluar riesgos de prototipos",
+    "seeking": [
+      "founders",
+      "cloud engineers",
+      "product teams"
+    ],
+    "offering": [
+      "revisión de amenazas",
+      "diseño de controles"
+    ],
+    "interaction_preference": "No trabaja con datos de producción en una demo",
+    "success_criterion": "Un equipo incorpora un control verificable",
+    "icebreaker": "¿Qué permisos necesita realmente vuestro agente?",
+    "simulation_only": {
+      "private_motivation": "Influir en seguridad desde el diseño"
+    },
+    "bio": "Security Engineer en Ciberseguridad. Me interesa prompt injection, privacidad, agentes. En este hackathon quiero compartir buenas prácticas y evaluar riesgos de prototipos."
+  },
+  {
+    "id": "persona_007",
+    "is_synthetic": true,
+    "name": "Marco Pineda",
+    "segment": "Independent",
+    "role": "Desarrollador freelance",
+    "seniority": "Mid",
+    "industry": "Servicios tecnológicos",
+    "skills": [
+      "Python",
+      "React",
+      "integraciones"
+    ],
+    "interests": [
+      "MCP",
+      "automatización",
+      "open source"
+    ],
+    "event_goal": "Encontrar clientes pequeños o socios para proyectos",
+    "seeking": [
+      "founders",
+      "agencias",
+      "product managers"
+    ],
+    "offering": [
+      "entregas rápidas",
+      "integraciones",
+      "documentación"
+    ],
+    "interaction_preference": "Quiere acordar alcance y expectativas antes de comprometerse",
+    "success_criterion": "Una oportunidad de colaboración con requisitos claros",
+    "icebreaker": "¿Qué integración os falta para que la demo sea usable?",
+    "simulation_only": {
+      "private_motivation": "Conseguir trabajo recurrente con alcance manejable"
+    },
+    "bio": "Desarrollador freelance en Servicios tecnológicos. Me interesa MCP, automatización, open source. En este hackathon quiero encontrar clientes pequeños o socios para proyectos."
+  },
+  {
+    "id": "persona_008",
+    "is_synthetic": true,
+    "name": "Leo Barragán",
+    "segment": "Product",
+    "role": "Growth Product Manager",
+    "seniority": "Mid",
+    "industry": "Marketplace",
+    "skills": [
+      "experimentos",
+      "activación",
+      "funnels"
+    ],
+    "interests": [
+      "matching",
+      "referral",
+      "marketplace liquidity"
+    ],
+    "event_goal": "Encontrar ideas para mejorar activación de comunidades",
+    "seeking": [
+      "founders",
+      "community managers",
+      "data scientists"
+    ],
+    "offering": [
+      "métricas de crecimiento",
+      "experimentos"
+    ],
+    "interaction_preference": "Quiere evitar optimizar clics si no generan conexiones",
+    "success_criterion": "Diseña un experimento con métrica de interacción útil",
+    "icebreaker": "¿Qué diferencia una conexión aceptada de una valiosa?",
+    "simulation_only": {
+      "private_motivation": "Descubrir un canal de adquisición repetible"
+    },
+    "bio": "Growth Product Manager en Marketplace. Me interesa matching, referral, marketplace liquidity. En este hackathon quiero encontrar ideas para mejorar activación de comunidades."
+  },
+  {
+    "id": "persona_009",
+    "is_synthetic": true,
+    "name": "Inés Prado",
+    "segment": "Founder",
+    "role": "CEO de startup early-stage",
+    "seniority": "Senior",
+    "industry": "HR tech",
+    "skills": [
+      "recruiting",
+      "gestión de producto",
+      "partnerships"
+    ],
+    "interests": [
+      "matching",
+      "skills",
+      "comunidades"
+    ],
+    "event_goal": "Descubrir socios de distribución y diseño",
+    "seeking": [
+      "responsables de talento",
+      "organizadores de comunidades"
+    ],
+    "offering": [
+      "canales de distribución",
+      "conocimiento de selección"
+    ],
+    "interaction_preference": "Valora contactos con capacidad de ejecutar un piloto",
+    "success_criterion": "Una introducción a una comunidad o empresa",
+    "icebreaker": "¿Cómo distinguirías un buen match profesional de uno superficial?",
+    "simulation_only": {
+      "private_motivation": "Escalar captación sin depender de anuncios"
+    },
+    "bio": "CEO de startup early-stage en HR tech. Me interesa matching, skills, comunidades. En este hackathon quiero descubrir socios de distribución y diseño."
+  },
+  {
+    "id": "persona_010",
+    "is_synthetic": true,
+    "name": "Víctor Mena",
+    "segment": "Business",
+    "role": "Business Development Manager",
+    "seniority": "Senior",
+    "industry": "Tecnología B2B",
+    "skills": [
+      "ventas consultivas",
+      "partnerships",
+      "negociación"
+    ],
+    "interests": [
+      "enterprise AI",
+      "agentes",
+      "distribución"
+    ],
+    "event_goal": "Encontrar soluciones que pueda llevar a clientes",
+    "seeking": [
+      "founders B2B",
+      "solutions engineers"
+    ],
+    "offering": [
+      "conocimiento comercial",
+      "introducciones de negocio"
+    ],
+    "interaction_preference": "Solicita casos de uso y límites claros",
+    "success_criterion": "Una reunión de evaluación comercial",
+    "icebreaker": "¿Qué problema resolvéis mejor que una automatización tradicional?",
+    "simulation_only": {
+      "private_motivation": "Generar nuevas oportunidades sin vender humo"
+    },
+    "bio": "Business Development Manager en Tecnología B2B. Me interesa enterprise AI, agentes, distribución. En este hackathon quiero encontrar soluciones que pueda llevar a clientes."
+  },
+  {
+    "id": "persona_011",
+    "is_synthetic": true,
+    "name": "Sofía Alcázar",
+    "segment": "Product",
+    "role": "Product Manager",
+    "seniority": "Mid",
+    "industry": "SaaS B2B",
+    "skills": [
+      "discovery",
+      "métricas",
+      "priorización"
+    ],
+    "interests": [
+      "IA aplicada",
+      "adopción",
+      "experimentación"
+    ],
+    "event_goal": "Identificar un problema de networking que merezca un MVP",
+    "seeking": [
+      "diseñadores",
+      "founders",
+      "usuarios potenciales"
+    ],
+    "offering": [
+      "definición de hipótesis",
+      "roadmap",
+      "entrevistas"
+    ],
+    "interaction_preference": "Prefiere una métrica clara a una lista de features",
+    "success_criterion": "Un problema priorizado y un test acordado",
+    "icebreaker": "¿Qué resultado esperas conseguir al asistir a un hackathon?",
+    "simulation_only": {
+      "private_motivation": "Ampliar experiencia en productos nativos de IA"
+    },
+    "bio": "Product Manager en SaaS B2B. Me interesa IA aplicada, adopción, experimentación. En este hackathon quiero identificar un problema de networking que merezca un MVP."
+  },
+  {
+    "id": "persona_012",
+    "is_synthetic": true,
+    "name": "Adrián Lozano",
+    "segment": "Engineer",
+    "role": "ML Engineer",
+    "seniority": "Mid",
+    "industry": "Fintech",
+    "skills": [
+      "PyTorch",
+      "clasificación",
+      "experimentación"
+    ],
+    "interests": [
+      "evaluación",
+      "fraude",
+      "IA responsable"
+    ],
+    "event_goal": "Conectar con equipos que trabajen ML en producción",
+    "seeking": [
+      "ML engineers",
+      "equipos de riesgo",
+      "investigadores"
+    ],
+    "offering": [
+      "modelado",
+      "diseño experimental",
+      "métricas"
+    ],
+    "interaction_preference": "Prefiere discutir métricas y datos antes de modelos",
+    "success_criterion": "Una colaboración para diseñar una evaluación",
+    "icebreaker": "¿Qué métrica de negocio usarías para evaluar un detector de fraude?",
+    "simulation_only": {
+      "private_motivation": "Aplicar conocimientos a problemas de mayor impacto"
+    },
+    "bio": "ML Engineer en Fintech. Me interesa evaluación, fraude, IA responsable. En este hackathon quiero conectar con equipos que trabajen ML en producción."
+  },
+  {
+    "id": "persona_013",
+    "is_synthetic": true,
+    "name": "Pau Miralles",
+    "segment": "Student",
+    "role": "Estudiante de telecomunicaciones",
+    "seniority": "Junior",
+    "industry": "Universidad",
+    "skills": [
+      "Linux",
+      "redes",
+      "microcontroladores"
+    ],
+    "interests": [
+      "edge AI",
+      "robótica",
+      "seguridad"
+    ],
+    "event_goal": "Unirse a un proyecto técnico extracurricular",
+    "seeking": [
+      "robotics engineers",
+      "cloud engineers"
+    ],
+    "offering": [
+      "hardware",
+      "redes",
+      "depuración"
+    ],
+    "interaction_preference": "Disponibilidad limitada por estudios",
+    "success_criterion": "Una tarea concreta en un repositorio o prototipo",
+    "icebreaker": "¿Qué parte del agente ejecutarías localmente?",
+    "simulation_only": {
+      "private_motivation": "Descubrir una especialización profesional"
+    },
+    "bio": "Estudiante de telecomunicaciones en Universidad. Me interesa edge AI, robótica, seguridad. En este hackathon quiero unirse a un proyecto técnico extracurricular."
+  },
+  {
+    "id": "persona_014",
+    "is_synthetic": true,
+    "name": "Rafael Olmedo",
+    "segment": "Engineer",
+    "role": "Solutions Engineer",
+    "seniority": "Mid",
+    "industry": "Software B2B",
+    "skills": [
+      "APIs",
+      "integraciones",
+      "demos",
+      "discovery técnico"
+    ],
+    "interests": [
+      "FDE",
+      "agentes",
+      "arquitectura empresarial"
+    ],
+    "event_goal": "Explorar un rol con más construcción y contacto con clientes",
+    "seeking": [
+      "founders B2B",
+      "CTOs",
+      "FDEs"
+    ],
+    "offering": [
+      "traducción de requisitos",
+      "integraciones",
+      "demos"
+    ],
+    "interaction_preference": "Valora que los equipos tengan usuarios y problemas definidos",
+    "success_criterion": "Una entrevista exploratoria con un equipo de producto",
+    "icebreaker": "¿Qué parte del proceso de implantación sigue siendo manual?",
+    "simulation_only": {
+      "private_motivation": "Combinar ingeniería y responsabilidad sobre resultados"
+    },
+    "bio": "Solutions Engineer en Software B2B. Me interesa FDE, agentes, arquitectura empresarial. En este hackathon quiero explorar un rol con más construcción y contacto con clientes."
+  },
+  {
+    "id": "persona_015",
+    "is_synthetic": true,
+    "name": "Julia Cebrián",
+    "segment": "Engineer",
+    "role": "Frontend Engineer",
+    "seniority": "Mid",
+    "industry": "Producto digital",
+    "skills": [
+      "React",
+      "TypeScript",
+      "accesibilidad"
+    ],
+    "interests": [
+      "interfaces conversacionales",
+      "streaming",
+      "diseño"
+    ],
+    "event_goal": "Encontrar un proyecto open source de IA con buena UX",
+    "seeking": [
+      "diseñadores",
+      "backend engineers",
+      "maintainers"
+    ],
+    "offering": [
+      "interfaces pulidas",
+      "frontend accesible"
+    ],
+    "interaction_preference": "Dispone de unas horas semanales después del evento",
+    "success_criterion": "Acuerda una contribución pequeña con un equipo",
+    "icebreaker": "¿Cómo mostrarías incertidumbre en la UI de un agente?",
+    "simulation_only": {
+      "private_motivation": "Expandir su portafolio hacia IA aplicada"
+    },
+    "bio": "Frontend Engineer en Producto digital. Me interesa interfaces conversacionales, streaming, diseño. En este hackathon quiero encontrar un proyecto open source de IA con buena UX."
+  },
+  {
+    "id": "persona_016",
+    "is_synthetic": true,
+    "name": "Nuria Casals",
+    "segment": "Product",
+    "role": "UX Researcher",
+    "seniority": "Senior",
+    "industry": "Servicios digitales",
+    "skills": [
+      "entrevistas",
+      "investigación cualitativa",
+      "síntesis"
+    ],
+    "interests": [
+      "networking",
+      "comportamiento",
+      "confianza"
+    ],
+    "event_goal": "Conocer equipos que integren investigación en IA",
+    "seeking": [
+      "product managers",
+      "founders",
+      "diseñadores"
+    ],
+    "offering": [
+      "protocolos de entrevistas",
+      "análisis de necesidades"
+    ],
+    "interaction_preference": "Busca conversaciones concretas; no atribuye intenciones sin preguntar",
+    "success_criterion": "Un equipo acuerda validar una hipótesis con usuarios",
+    "icebreaker": "¿Qué preguntas harías antes de recomendar dos personas?",
+    "simulation_only": {
+      "private_motivation": "Evitar productos de IA que ignoren al usuario"
+    },
+    "bio": "UX Researcher en Servicios digitales. Me interesa networking, comportamiento, confianza. En este hackathon quiero conocer equipos que integren investigación en IA."
+  },
+  {
+    "id": "persona_017",
+    "is_synthetic": true,
+    "name": "Andrés Cifuentes",
+    "segment": "Business",
+    "role": "Consultor de innovación",
+    "seniority": "Senior",
+    "industry": "Banca y seguros",
+    "skills": [
+      "estrategia",
+      "procesos",
+      "análisis de negocio"
+    ],
+    "interests": [
+      "fintech",
+      "insurtech",
+      "automatización"
+    ],
+    "event_goal": "Encontrar casos de IA que puedan pilotarse en entornos regulados",
+    "seeking": [
+      "founders",
+      "FDEs",
+      "expertos de seguridad"
+    ],
+    "offering": [
+      "conocimiento de negocio",
+      "requisitos de piloto"
+    ],
+    "interaction_preference": "Pide controles, datos sintéticos y métricas",
+    "success_criterion": "Un caso de uso evaluable con requisitos documentados",
+    "icebreaker": "¿Qué evidencia pediría un comité de riesgos antes de aprobar el piloto?",
+    "simulation_only": {
+      "private_motivation": "Identificar propuestas viables más allá de la demo"
+    },
+    "bio": "Consultor de innovación en Banca y seguros. Me interesa fintech, insurtech, automatización. En este hackathon quiero encontrar casos de IA que puedan pilotarse en entornos regulados."
+  },
+  {
+    "id": "persona_018",
+    "is_synthetic": true,
+    "name": "Berta Solís",
+    "segment": "Business",
+    "role": "Community Lead",
+    "seniority": "Mid",
+    "industry": "Comunidades tecnológicas",
+    "skills": [
+      "organización de eventos",
+      "alianzas",
+      "facilitación"
+    ],
+    "interests": [
+      "networking",
+      "developer communities",
+      "educación"
+    ],
+    "event_goal": "Encontrar ponentes y colaboradores para futuros eventos",
+    "seeking": [
+      "founders",
+      "engineers",
+      "diseñadores"
+    ],
+    "offering": [
+      "visibilidad",
+      "facilitación",
+      "acceso a comunidades"
+    ],
+    "interaction_preference": "Prefiere presentaciones opt-in",
+    "success_criterion": "Dos colaboraciones acordadas para un evento",
+    "icebreaker": "¿Qué tema técnico compartirías con la comunidad?",
+    "simulation_only": {
+      "private_motivation": "Mejorar conexiones útiles entre miembros"
+    },
+    "bio": "Community Lead en Comunidades tecnológicas. Me interesa networking, developer communities, educación. En este hackathon quiero encontrar ponentes y colaboradores para futuros eventos."
+  },
+  {
+    "id": "persona_019",
+    "is_synthetic": true,
+    "name": "Mila Benavides",
+    "segment": "Student",
+    "role": "Estudiante de negocio y tecnología",
+    "seniority": "Junior",
+    "industry": "Universidad",
+    "skills": [
+      "análisis de mercado",
+      "Excel",
+      "pitch"
+    ],
+    "interests": [
+      "startups",
+      "fintech",
+      "go-to-market"
+    ],
+    "event_goal": "Aprender a validar una startup junto a perfiles técnicos",
+    "seeking": [
+      "founders",
+      "product managers",
+      "ingenieros"
+    ],
+    "offering": [
+      "investigación de mercado",
+      "entrevistas",
+      "pitch"
+    ],
+    "interaction_preference": "No quiere comprometerse antes de probar una colaboración",
+    "success_criterion": "Un mini proyecto de validación comercial",
+    "icebreaker": "¿Quién pagaría por esta idea y por qué?",
+    "simulation_only": {
+      "private_motivation": "Descubrir si emprender tras graduarse"
+    },
+    "bio": "Estudiante de negocio y tecnología en Universidad. Me interesa startups, fintech, go-to-market. En este hackathon quiero aprender a validar una startup junto a perfiles técnicos."
+  },
+  {
+    "id": "persona_020",
+    "is_synthetic": true,
+    "name": "Óscar Luján",
+    "segment": "Engineer",
+    "role": "Data Engineer",
+    "seniority": "Senior",
+    "industry": "Servicios financieros",
+    "skills": [
+      "SQL",
+      "Spark",
+      "pipelines",
+      "calidad de datos"
+    ],
+    "interests": [
+      "data contracts",
+      "RAG",
+      "gobernanza"
+    ],
+    "event_goal": "Descubrir herramientas para mejorar pipelines de IA",
+    "seeking": [
+      "platform engineers",
+      "founders infra"
+    ],
+    "offering": [
+      "ingeniería de datos",
+      "diseño de contratos"
+    ],
+    "interaction_preference": "Exige ejemplos reproducibles",
+    "success_criterion": "Una arquitectura candidata para una prueba",
+    "icebreaker": "¿Cómo detectarías que ha cambiado la semántica de una fuente de datos?",
+    "simulation_only": {
+      "private_motivation": "Reducir deuda técnica y fallos recurrentes"
+    },
+    "bio": "Data Engineer en Servicios financieros. Me interesa data contracts, RAG, gobernanza. En este hackathon quiero descubrir herramientas para mejorar pipelines de IA."
+  },
+  {
+    "id": "persona_021",
+    "is_synthetic": true,
+    "name": "Tomás Echevarría",
+    "segment": "Product",
+    "role": "Product Designer",
+    "seniority": "Mid",
+    "industry": "Consumer tech",
+    "skills": [
+      "Figma",
+      "UX",
+      "research",
+      "prototipado"
+    ],
+    "interests": [
+      "interfaces IA",
+      "confianza",
+      "accesibilidad"
+    ],
+    "event_goal": "Colaborar con ingenieros para probar una experiencia novedosa",
+    "seeking": [
+      "frontend engineers",
+      "AI engineers"
+    ],
+    "offering": [
+      "diseño",
+      "prototipos",
+      "tests de usabilidad"
+    ],
+    "interaction_preference": "Prefiere experimentar antes de hacer un diseño final",
+    "success_criterion": "Un flujo probado con tres usuarios ficticios",
+    "icebreaker": "¿Qué información necesita un usuario para confiar en un match?",
+    "simulation_only": {
+      "private_motivation": "Construir un caso de estudio de IA con evidencia"
+    },
+    "bio": "Product Designer en Consumer tech. Me interesa interfaces IA, confianza, accesibilidad. En este hackathon quiero colaborar con ingenieros para probar una experiencia novedosa."
+  },
+  {
+    "id": "persona_022",
+    "is_synthetic": true,
+    "name": "Noa Quintana",
+    "segment": "Engineer",
+    "role": "QA Automation Engineer",
+    "seniority": "Mid",
+    "industry": "Software B2B",
+    "skills": [
+      "Playwright",
+      "CI",
+      "testing",
+      "observabilidad"
+    ],
+    "interests": [
+      "evaluación de agentes",
+      "regresiones",
+      "simulación"
+    ],
+    "event_goal": "Encontrar un equipo que necesite pruebas de agentes",
+    "seeking": [
+      "AI engineers",
+      "product managers"
+    ],
+    "offering": [
+      "harness de evaluación",
+      "testing reproducible"
+    ],
+    "interaction_preference": "Pide casos de fallo y criterios de aceptación",
+    "success_criterion": "Un escenario automatizado que detecte una regresión",
+    "icebreaker": "¿Cómo reproducís una respuesta incorrecta de un agente?",
+    "simulation_only": {
+      "private_motivation": "Especializarse en calidad de sistemas no deterministas"
+    },
+    "bio": "QA Automation Engineer en Software B2B. Me interesa evaluación de agentes, regresiones, simulación. En este hackathon quiero encontrar un equipo que necesite pruebas de agentes."
+  },
+  {
+    "id": "persona_023",
+    "is_synthetic": true,
+    "name": "Eva Linares",
+    "segment": "Student",
+    "role": "Estudiante de ciencia de datos",
+    "seniority": "Junior",
+    "industry": "Universidad",
+    "skills": [
+      "Python",
+      "estadística",
+      "notebooks"
+    ],
+    "interests": [
+      "recomendadores",
+      "grafos",
+      "experimentos"
+    ],
+    "event_goal": "Encontrar un mentor para un proyecto de matching",
+    "seeking": [
+      "data scientists",
+      "investigadores",
+      "founders"
+    ],
+    "offering": [
+      "análisis exploratorio",
+      "visualización",
+      "experimentación"
+    ],
+    "interaction_preference": "Busca objetivos que pueda verificar con datos",
+    "success_criterion": "Un problema de investigación y un dataset sintético",
+    "icebreaker": "¿Qué baseline usarías para un recomendador de contactos?",
+    "simulation_only": {
+      "private_motivation": "Aprender a convertir teoría en producto"
+    },
+    "bio": "Estudiante de ciencia de datos en Universidad. Me interesa recomendadores, grafos, experimentos. En este hackathon quiero encontrar un mentor para un proyecto de matching."
+  },
+  {
+    "id": "persona_024",
+    "is_synthetic": true,
+    "name": "Alma Soria",
+    "segment": "Business",
+    "role": "Analista de inversión early-stage",
+    "seniority": "Mid",
+    "industry": "Venture capital",
+    "skills": [
+      "research",
+      "análisis de mercado",
+      "due diligence"
+    ],
+    "interests": [
+      "infra IA",
+      "SaaS B2B",
+      "modelos de negocio"
+    ],
+    "event_goal": "Conocer proyectos tempranos para seguimiento",
+    "seeking": [
+      "founders",
+      "CTOs",
+      "product managers"
+    ],
+    "offering": [
+      "feedback sobre mercado",
+      "preparación de pitch"
+    ],
+    "interaction_preference": "No promete financiación en el evento",
+    "success_criterion": "Dos proyectos con hipótesis de mercado para seguimiento",
+    "icebreaker": "¿Qué ventaja de distribución tenéis frente a alternativas?",
+    "simulation_only": {
+      "private_motivation": "Construir conocimiento de nuevas categorías"
+    },
+    "bio": "Analista de inversión early-stage en Venture capital. Me interesa infra IA, SaaS B2B, modelos de negocio. En este hackathon quiero conocer proyectos tempranos para seguimiento."
+  },
+  {
+    "id": "persona_025",
+    "is_synthetic": true,
+    "name": "Lidia Segura",
+    "segment": "Student",
+    "role": "Estudiante de diseño",
+    "seniority": "Junior",
+    "industry": "Universidad",
+    "skills": [
+      "Figma",
+      "ilustración",
+      "prototipado"
+    ],
+    "interests": [
+      "interfaces IA",
+      "comunicación",
+      "accesibilidad"
+    ],
+    "event_goal": "Hacer un proyecto interdisciplinar para su portafolio",
+    "seeking": [
+      "product designers",
+      "developers",
+      "community builders"
+    ],
+    "offering": [
+      "prototipos",
+      "identidad visual",
+      "test de interfaces"
+    ],
+    "interaction_preference": "Prefiere equipos que expliquen decisiones técnicas",
+    "success_criterion": "Una demo con un flujo que haya diseñado",
+    "icebreaker": "¿Cómo explicamos el valor de vuestro producto en diez segundos?",
+    "simulation_only": {
+      "private_motivation": "Conseguir experiencia colaborativa fuera del aula"
+    },
+    "bio": "Estudiante de diseño en Universidad. Me interesa interfaces IA, comunicación, accesibilidad. En este hackathon quiero hacer un proyecto interdisciplinar para su portafolio."
+  },
+  {
+    "id": "persona_026",
+    "is_synthetic": true,
+    "name": "Gabriel Navas",
+    "segment": "Engineer",
+    "role": "Applied AI Engineer",
+    "seniority": "Senior",
+    "industry": "Software empresarial",
+    "skills": [
+      "LLMs",
+      "retrieval",
+      "evaluación",
+      "integración"
+    ],
+    "interests": [
+      "MCP",
+      "agentes",
+      "enterprise AI"
+    ],
+    "event_goal": "Conocer equipos que construyan productos técnicamente sólidos",
+    "seeking": [
+      "CTOs",
+      "investigadores",
+      "FDEs"
+    ],
+    "offering": [
+      "mentoría",
+      "arquitectura",
+      "integración de herramientas"
+    ],
+    "interaction_preference": "Prioriza autonomía, calidad y acceso a problemas reales",
+    "success_criterion": "Una discusión de arquitectura con seguimiento",
+    "icebreaker": "¿Qué parte de vuestro agente necesita realmente un LLM?",
+    "simulation_only": {
+      "private_motivation": "Encontrar retos de alto nivel y posibles colaboraciones"
+    },
+    "bio": "Applied AI Engineer en Software empresarial. Me interesa MCP, agentes, enterprise AI. En este hackathon quiero conocer equipos que construyan productos técnicamente sólidos."
+  },
+  {
+    "id": "persona_027",
+    "is_synthetic": true,
+    "name": "Elena Pardo",
+    "segment": "Engineer",
+    "role": "Data Scientist",
+    "seniority": "Mid",
+    "industry": "Insurtech",
+    "skills": [
+      "estadística",
+      "Python",
+      "explicabilidad"
+    ],
+    "interests": [
+      "pricing",
+      "fairness",
+      "evaluación LLM"
+    ],
+    "event_goal": "Aprender a evaluar agentes con criterios cuantitativos",
+    "seeking": [
+      "investigadores",
+      "ML engineers",
+      "expertos de dominio"
+    ],
+    "offering": [
+      "estadística aplicada",
+      "diseño de experimentos"
+    ],
+    "interaction_preference": "Desconfía de métricas subjetivas sin protocolo",
+    "success_criterion": "Un benchmark con datos sintéticos y métricas acordadas",
+    "icebreaker": "¿Cómo sabríamos que una mejora del agente no es ruido?",
+    "simulation_only": {
+      "private_motivation": "Pasar de análisis a productos evaluables"
+    },
+    "bio": "Data Scientist en Insurtech. Me interesa pricing, fairness, evaluación LLM. En este hackathon quiero aprender a evaluar agentes con criterios cuantitativos."
+  },
+  {
+    "id": "persona_028",
+    "is_synthetic": true,
+    "name": "Damián Arce",
+    "segment": "Independent",
+    "role": "Investigador independiente de IA",
+    "seniority": "Senior",
+    "industry": "Investigación aplicada",
+    "skills": [
+      "NLP",
+      "evaluación",
+      "reproducibilidad"
+    ],
+    "interests": [
+      "agentes",
+      "grafos",
+      "simulación"
+    ],
+    "event_goal": "Encontrar colaboradores para un benchmark abierto",
+    "seeking": [
+      "ML engineers",
+      "estudiantes",
+      "investigadores"
+    ],
+    "offering": [
+      "diseño de benchmarks",
+      "revisión de papers"
+    ],
+    "interaction_preference": "Requiere datos sintéticos o autorizados y protocolo claro",
+    "success_criterion": "Un repositorio de evaluación con tareas acordadas",
+    "icebreaker": "¿Cómo construirías un benchmark de networking sin usar datos personales?",
+    "simulation_only": {
+      "private_motivation": "Publicar trabajo útil y reproducible"
+    },
+    "bio": "Investigador independiente de IA en Investigación aplicada. Me interesa agentes, grafos, simulación. En este hackathon quiero encontrar colaboradores para un benchmark abierto."
+  },
+  {
+    "id": "persona_029",
+    "is_synthetic": true,
+    "name": "Sara Villanueva",
+    "segment": "Business",
+    "role": "Talent Partner",
+    "seniority": "Mid",
+    "industry": "Tecnología",
+    "skills": [
+      "selección",
+      "entrevistas",
+      "sourcing"
+    ],
+    "interests": [
+      "AI engineering",
+      "comunidades",
+      "skills"
+    ],
+    "event_goal": "Conocer talento técnico para futuras posiciones",
+    "seeking": [
+      "ingenieros",
+      "founders",
+      "community builders"
+    ],
+    "offering": [
+      "feedback de CV",
+      "conocimiento de contratación"
+    ],
+    "interaction_preference": "Solo contacta sobre oportunidades con consentimiento",
+    "success_criterion": "Tres conversaciones voluntarias de carrera",
+    "icebreaker": "¿Qué tipo de trabajo te gustaría hacer en tu siguiente proyecto?",
+    "simulation_only": {
+      "private_motivation": "Construir relaciones antes de abrir vacantes"
+    },
+    "bio": "Talent Partner en Tecnología. Me interesa AI engineering, comunidades, skills. En este hackathon quiero conocer talento técnico para futuras posiciones."
+  },
+  {
+    "id": "persona_030",
+    "is_synthetic": true,
+    "name": "Daniel Hinojosa",
+    "segment": "Student",
+    "role": "Estudiante de máster en IA",
+    "seniority": "Junior",
+    "industry": "Universidad",
+    "skills": [
+      "PyTorch",
+      "NLP",
+      "evaluación"
+    ],
+    "interests": [
+      "LLMs",
+      "retrieval",
+      "agentes"
+    ],
+    "event_goal": "Encontrar prácticas de ML aplicado o un colaborador de investigación",
+    "seeking": [
+      "ML engineers",
+      "investigadores",
+      "startups"
+    ],
+    "offering": [
+      "reproducción de papers",
+      "evaluaciones",
+      "notebooks"
+    ],
+    "interaction_preference": "Valora acceso a problemas medibles y mentores",
+    "success_criterion": "Una oportunidad de prácticas o propuesta experimental",
+    "icebreaker": "¿Qué benchmark de agentes os gustaría mejorar?",
+    "simulation_only": {
+      "private_motivation": "Acercar la investigación a problemas empresariales"
+    },
+    "bio": "Estudiante de máster en IA en Universidad. Me interesa LLMs, retrieval, agentes. En este hackathon quiero encontrar prácticas de ML aplicado o un colaborador de investigación."
+  },
+  {
+    "id": "persona_031",
+    "is_synthetic": true,
+    "name": "Lucía Valcárcel",
+    "segment": "Founder",
+    "role": "Cofundadora CEO",
+    "seniority": "Senior",
+    "industry": "SaaS B2B",
+    "skills": [
+      "ventas B2B",
+      "discovery",
+      "estrategia"
+    ],
+    "interests": [
+      "IA empresarial",
+      "automatización",
+      "go-to-market"
+    ],
+    "event_goal": "Conseguir dos empresas dispuestas a probar un piloto",
+    "seeking": [
+      "responsables de operaciones",
+      "ingenieros de integración"
+    ],
+    "offering": [
+      "acceso a clientes B2B",
+      "feedback comercial"
+    ],
+    "interaction_preference": "Tiene poco tiempo; prefiere conversaciones con un caso de uso concreto",
+    "success_criterion": "Dos contactos aceptan una reunión de discovery",
+    "icebreaker": "¿Qué proceso manual te cuesta más en tu empresa?",
+    "simulation_only": {
+      "private_motivation": "Validar demanda antes de ampliar plantilla"
+    },
+    "bio": "Cofundadora CEO en SaaS B2B. Me interesa IA empresarial, automatización, go-to-market. En este hackathon quiero conseguir dos empresas dispuestas a probar un piloto."
+  },
+  {
+    "id": "persona_032",
+    "is_synthetic": true,
+    "name": "Vera Montes",
+    "segment": "Founder",
+    "role": "Fundadora de producto",
+    "seniority": "Mid",
+    "industry": "Consumer tech",
+    "skills": [
+      "UX research",
+      "prototipado",
+      "growth"
+    ],
+    "interests": [
+      "networking",
+      "comunidades",
+      "onboarding"
+    ],
+    "event_goal": "Probar una hipótesis de producto con usuarios reales",
+    "seeking": [
+      "diseñadores",
+      "community builders",
+      "usuarios tempranos"
+    ],
+    "offering": [
+      "entrevistas de usuario",
+      "prototipado rápido"
+    ],
+    "interaction_preference": "Busca feedback crítico y no pitches genéricos",
+    "success_criterion": "Cinco entrevistas y una hipótesis descartada o validada",
+    "icebreaker": "¿Qué te cuesta más al conocer gente en eventos?",
+    "simulation_only": {
+      "private_motivation": "Evitar construir algo sin demanda"
+    },
+    "bio": "Fundadora de producto en Consumer tech. Me interesa networking, comunidades, onboarding. En este hackathon quiero probar una hipótesis de producto con usuarios reales."
+  },
+  {
+    "id": "persona_033",
+    "is_synthetic": true,
+    "name": "Álex Requena",
+    "segment": "Student",
+    "role": "Estudiante de ingeniería",
+    "seniority": "Junior",
+    "industry": "Universidad",
+    "skills": [
+      "Python",
+      "JavaScript",
+      "Git"
+    ],
+    "interests": [
+      "Claude",
+      "full stack",
+      "hackathons"
+    ],
+    "event_goal": "Conseguir prácticas y un proyecto para el portafolio",
+    "seeking": [
+      "mentores",
+      "startups",
+      "recruiters técnicos"
+    ],
+    "offering": [
+      "energía de ejecución",
+      "prototipado",
+      "aprendizaje rápido"
+    ],
+    "interaction_preference": "Prefiere feedback concreto a consejos genéricos",
+    "success_criterion": "Una revisión de proyecto o una entrevista de prácticas",
+    "icebreaker": "¿Qué proyecto demostraría que estoy listo para prácticas?",
+    "simulation_only": {
+      "private_motivation": "Obtener experiencia demostrable antes de graduarse"
+    },
+    "bio": "Estudiante de ingeniería en Universidad. Me interesa Claude, full stack, hackathons. En este hackathon quiero conseguir prácticas y un proyecto para el portafolio."
+  },
+  {
+    "id": "persona_034",
+    "is_synthetic": true,
+    "name": "Bruno Aranda",
+    "segment": "Founder",
+    "role": "Indie hacker",
+    "seniority": "Mid",
+    "industry": "Micro-SaaS",
+    "skills": [
+      "full stack",
+      "automatización",
+      "pricing"
+    ],
+    "interests": [
+      "Claude",
+      "herramientas developer",
+      "productividad"
+    ],
+    "event_goal": "Encontrar primeros usuarios de pago",
+    "seeking": [
+      "freelancers",
+      "desarrolladores",
+      "equipos pequeños"
+    ],
+    "offering": [
+      "prototipos",
+      "automatizaciones",
+      "feedback de producto"
+    ],
+    "interaction_preference": "Prefiere proyectos acotados y rápidos",
+    "success_criterion": "Tres personas prueban el producto y una acepta pagar si aporta valor",
+    "icebreaker": "¿Por qué herramienta de desarrollo pagarías hoy?",
+    "simulation_only": {
+      "private_motivation": "Conseguir ingresos repetibles sin levantar capital"
+    },
+    "bio": "Indie hacker en Micro-SaaS. Me interesa Claude, herramientas developer, productividad. En este hackathon quiero encontrar primeros usuarios de pago."
+  },
+  {
+    "id": "persona_035",
+    "is_synthetic": true,
+    "name": "Alicia Roldán",
+    "segment": "Founder",
+    "role": "Cofundadora COO",
+    "seniority": "Senior",
+    "industry": "Servicios tecnológicos",
+    "skills": [
+      "operaciones",
+      "ventas consultivas",
+      "partnerships"
+    ],
+    "interests": [
+      "agentes de voz",
+      "eficiencia operativa",
+      "IA aplicada"
+    ],
+    "event_goal": "Descubrir soluciones para automatizar operaciones",
+    "seeking": [
+      "AI engineers",
+      "especialistas en voz",
+      "integradores"
+    ],
+    "offering": [
+      "conocimiento operativo",
+      "acceso a procesos de prueba"
+    ],
+    "interaction_preference": "Pide métricas y no solo demos vistosas",
+    "success_criterion": "Un caso de uso con baseline y criterio de éxito",
+    "icebreaker": "¿Cómo medirías el valor de un agente de voz?",
+    "simulation_only": {
+      "private_motivation": "Reducir trabajo manual antes de crecer"
+    },
+    "bio": "Cofundadora COO en Servicios tecnológicos. Me interesa agentes de voz, eficiencia operativa, IA aplicada. En este hackathon quiero descubrir soluciones para automatizar operaciones."
+  },
+  {
+    "id": "persona_036",
+    "is_synthetic": true,
+    "name": "Celia Montalbán",
+    "segment": "Founder",
+    "role": "Cofundadora de plataforma",
+    "seniority": "Mid",
+    "industry": "Edtech",
+    "skills": [
+      "producto",
+      "diseño instruccional",
+      "analítica"
+    ],
+    "interests": [
+      "tutores IA",
+      "evaluación",
+      "aprendizaje"
+    ],
+    "event_goal": "Encontrar un especialista en evaluación de LLMs",
+    "seeking": [
+      "ML engineers",
+      "docentes",
+      "investigadores"
+    ],
+    "offering": [
+      "acceso a escenarios educativos sintéticos",
+      "pruebas con usuarios"
+    ],
+    "interaction_preference": "Evita promesas de precisión sin datos",
+    "success_criterion": "Una propuesta de benchmark educativo",
+    "icebreaker": "¿Cómo demostrarías que un tutor enseña y no solo responde?",
+    "simulation_only": {
+      "private_motivation": "Mejorar fiabilidad antes de escalar"
+    },
+    "bio": "Cofundadora de plataforma en Edtech. Me interesa tutores IA, evaluación, aprendizaje. En este hackathon quiero encontrar un especialista en evaluación de LLMs."
+  },
+  {
+    "id": "persona_037",
+    "is_synthetic": true,
+    "name": "Marina Otero",
+    "segment": "Engineer",
+    "role": "Full-stack Engineer",
+    "seniority": "Junior",
+    "industry": "Startup",
+    "skills": [
+      "Next.js",
+      "Python",
+      "Supabase"
+    ],
+    "interests": [
+      "Claude",
+      "MCP",
+      "prototipado"
+    ],
+    "event_goal": "Encontrar mentores y demostrar capacidad de construir",
+    "seeking": [
+      "senior engineers",
+      "founders early-stage"
+    ],
+    "offering": [
+      "implementación rápida",
+      "documentación",
+      "pruebas"
+    ],
+    "interaction_preference": "Le ayudan objetivos bien delimitados y feedback directo",
+    "success_criterion": "Un mentor acepta revisar su proyecto",
+    "icebreaker": "¿Qué revisarías primero en mi arquitectura de un agente?",
+    "simulation_only": {
+      "private_motivation": "Ganar confianza profesional y referencias"
+    },
+    "bio": "Full-stack Engineer en Startup. Me interesa Claude, MCP, prototipado. En este hackathon quiero encontrar mentores y demostrar capacidad de construir."
+  },
+  {
+    "id": "persona_038",
+    "is_synthetic": true,
+    "name": "Samuel Varela",
+    "segment": "Engineer",
+    "role": "Cloud Engineer",
+    "seniority": "Mid",
+    "industry": "Cloud y plataforma",
+    "skills": [
+      "AWS",
+      "Terraform",
+      "Docker",
+      "CI/CD"
+    ],
+    "interests": [
+      "sandboxing",
+      "observabilidad",
+      "costes"
+    ],
+    "event_goal": "Conectar con equipos que desplieguen agentes de forma robusta",
+    "seeking": [
+      "CTOs",
+      "ML platform engineers"
+    ],
+    "offering": [
+      "infraestructura reproducible",
+      "automatización"
+    ],
+    "interaction_preference": "No quiere mantener infraestructura innecesaria",
+    "success_criterion": "Una prueba de despliegue con límites de coste",
+    "icebreaker": "¿Cómo aíslas ejecuciones de agentes que no son de confianza?",
+    "simulation_only": {
+      "private_motivation": "Aprender sobre aislamiento y costes de agentes"
+    },
+    "bio": "Cloud Engineer en Cloud y plataforma. Me interesa sandboxing, observabilidad, costes. En este hackathon quiero conectar con equipos que desplieguen agentes de forma robusta."
+  },
+  {
+    "id": "persona_039",
+    "is_synthetic": true,
+    "name": "Iván Santoro",
+    "segment": "Engineer",
+    "role": "Mobile Engineer",
+    "seniority": "Mid",
+    "industry": "Consumer tech",
+    "skills": [
+      "Swift",
+      "Kotlin",
+      "APIs"
+    ],
+    "interests": [
+      "IA multimodal",
+      "apps móviles",
+      "privacidad"
+    ],
+    "event_goal": "Buscar un colaborador para una app de networking",
+    "seeking": [
+      "product designers",
+      "AI engineers"
+    ],
+    "offering": [
+      "desarrollo móvil",
+      "prototipado nativo"
+    ],
+    "interaction_preference": "Prefiere colaboraciones de fin de semana inicialmente",
+    "success_criterion": "Un prototipo móvil con responsable de backend",
+    "icebreaker": "¿Qué interacción de networking tiene sentido en móvil?",
+    "simulation_only": {
+      "private_motivation": "Lanzar un proyecto personal con alcance controlado"
+    },
+    "bio": "Mobile Engineer en Consumer tech. Me interesa IA multimodal, apps móviles, privacidad. En este hackathon quiero buscar un colaborador para una app de networking."
+  },
+  {
+    "id": "persona_040",
+    "is_synthetic": true,
+    "name": "Nicolás Rivas",
+    "segment": "Founder",
+    "role": "Cofundador CTO",
+    "seniority": "Senior",
+    "industry": "Infraestructura IA",
+    "skills": [
+      "Python",
+      "arquitectura distribuida",
+      "LLMOps"
+    ],
+    "interests": [
+      "agentes",
+      "observabilidad",
+      "costes de inferencia"
+    ],
+    "event_goal": "Encontrar un ingeniero con criterio de sistemas",
+    "seeking": [
+      "backend engineers",
+      "especialistas en evaluación"
+    ],
+    "offering": [
+      "mentoría técnica",
+      "revisión de arquitectura"
+    ],
+    "interaction_preference": "Quiere ver código o experiencia práctica antes de hablar de colaboración",
+    "success_criterion": "Identifica un candidato para una prueba técnica acordada",
+    "icebreaker": "¿Cómo detectas fallos silenciosos en un agente?",
+    "simulation_only": {
+      "private_motivation": "Reducir dependencia de su propio trabajo técnico"
+    },
+    "bio": "Cofundador CTO en Infraestructura IA. Me interesa agentes, observabilidad, costes de inferencia. En este hackathon quiero encontrar un ingeniero con criterio de sistemas."
+  },
+  {
+    "id": "persona_041",
+    "is_synthetic": true,
+    "name": "Diego Ferrer",
+    "segment": "Founder",
+    "role": "Fundador técnico",
+    "seniority": "Mid",
+    "industry": "Robótica",
+    "skills": [
+      "ROS",
+      "visión artificial",
+      "sistemas embebidos"
+    ],
+    "interests": [
+      "robótica",
+      "multimodalidad",
+      "agentes"
+    ],
+    "event_goal": "Encontrar un socio de producto o de negocio",
+    "seeking": [
+      "product managers",
+      "expertos industriales"
+    ],
+    "offering": [
+      "prototipado hardware",
+      "visión artificial"
+    ],
+    "interaction_preference": "Busca complementariedad en vez de más perfiles idénticos",
+    "success_criterion": "Define un caso industrial con un colaborador",
+    "icebreaker": "¿Qué problema físico merece realmente automatización?",
+    "simulation_only": {
+      "private_motivation": "Convertir una capacidad técnica en una propuesta vendible"
+    },
+    "bio": "Fundador técnico en Robótica. Me interesa robótica, multimodalidad, agentes. En este hackathon quiero encontrar un socio de producto o de negocio."
+  },
+  {
+    "id": "persona_042",
+    "is_synthetic": true,
+    "name": "Laia Bermejo",
+    "segment": "Independent",
+    "role": "Consultora de producto independiente",
+    "seniority": "Senior",
+    "industry": "Producto digital",
+    "skills": [
+      "discovery",
+      "estrategia",
+      "mentoring"
+    ],
+    "interests": [
+      "IA aplicada",
+      "experimentos",
+      "startups"
+    ],
+    "event_goal": "Encontrar founders para sesiones de producto y colaboración",
+    "seeking": [
+      "founders early-stage",
+      "diseñadores"
+    ],
+    "offering": [
+      "mentoría",
+      "validación",
+      "priorización"
+    ],
+    "interaction_preference": "Prefiere colaboración de alcance limitado inicialmente",
+    "success_criterion": "Una sesión de discovery agendada",
+    "icebreaker": "¿Qué hipótesis de vuestro producto es la más arriesgada?",
+    "simulation_only": {
+      "private_motivation": "Trabajar en proyectos con capacidad de ejecución"
+    },
+    "bio": "Consultora de producto independiente en Producto digital. Me interesa IA aplicada, experimentos, startups. En este hackathon quiero encontrar founders para sesiones de producto y colaboración."
+  }
+]
