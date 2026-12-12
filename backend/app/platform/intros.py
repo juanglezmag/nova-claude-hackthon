@@ -384,7 +384,7 @@ def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro
             return None if prior.status == "declined" else prior     # kept as it is, even a cancelled one
         out = _book_pair(by, to_id, new)
         intro = out[0]
-        if intro is not None and routed_from and not intro.routed_from:   # the pair met before, e.g. booked at the fair
+        if intro is not None and routed_from and not intro.routed_from and intro.from_id == by:   # met before, e.g. at the fair
             intro = intro.model_copy(update={"routed_from": routed_from, "route_reason": reason[:120]})
             store.intros[intro.id] = intro
             out = (intro, *out[1:])
@@ -418,14 +418,14 @@ def book_stand(stand_id: str, by: str) -> Intro:
         raise IntroError("not_a_stand", "Only a company stand can be booked without a match.", 409)
     if is_stand(by):
         raise IntroError("not_a_stand", "A stand books meetings through its agent's runs.", 409)
-    try:
+    try:                                               # a team agent: book its company's front (the web lists any stand)
         from app.platform import company_route
-        if stand_id in company_route.team_ids(events.get(events.event_of(stand_id))):
-            raise IntroError("not_a_stand", "Book the company's hiring agent: it passes you to the right team.", 409)
-    except IntroError:
-        raise
+        rec = events.get(events.event_of(stand_id))
+        front = company_route.front_of(rec, stand_id, set(store.cards))
+        if front and front != stand_id and front in store.people:
+            stand_id = front
     except Exception:
-        logging.getLogger(__name__).warning("could not read the teams of %s's event", stand_id, exc_info=True)
+        logging.getLogger(__name__).warning("could not read the company of %s's stand", stand_id, exc_info=True)
     seen = next((r for r in store.results.get(by, []) if stand_id in (r.a_id, r.b_id)), None)
 
     def new(now: datetime) -> Intro:
