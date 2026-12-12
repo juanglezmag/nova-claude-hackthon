@@ -1,7 +1,7 @@
 """Private vault: what each person keeps secret or only offers when asked.
 
-Seeded lazily from the kit for the demo cluster; people without an entry (QR sign-ups, Nova,
-simulated attendees) return None and are scored on public data only. State is optionally
+Seeded lazily from the kit for every kit attendee of the event plus the demo cluster; people without an entry
+(QR sign-ups, Nova, simulated S### and H### attendees) return None and are scored on public data only. State is optionally
 snapshotted to a JSON file (env PART3_STATE) shared with the interview router via sections.
 """
 
@@ -139,6 +139,12 @@ def _employed(situacion: str) -> bool:
     return situacion.startswith("Empleado/a") or situacion.startswith("Funcionario/a")
 
 
+def _hiring_text(row: dict) -> str:
+    """"Hiring now" or "Hiring in the next 6 months" (p23). The kit has no field for the role or level being hired;
+    the hirer's role and area are already in public_text."""
+    return "Hiring now" if "ahora" in row.get("p23_contratando", "") else "Hiring in the next 6 months"
+
+
 def _build_entry(row: dict, jobs: list[dict]) -> VaultEntry:
     pid = row["id"]
     recruiter = pid in RECRUITERS
@@ -157,7 +163,7 @@ def _build_entry(row: dict, jobs: list[dict]) -> VaultEntry:
         ))
     if row.get("p23_contratando", "").startswith("Sí"):
         hiring = CardItem(
-            id="hiring", tier="ask" if recruiter else "secret", category="offer", text="Hiring now",
+            id="hiring", tier="ask" if recruiter else "secret", category="offer", text=_hiring_text(row),
             markers=["contratando", "hiring"],
         )
         (ask if recruiter else secrets).append(hiring)
@@ -175,9 +181,23 @@ def _build_entry(row: dict, jobs: list[dict]) -> VaultEntry:
     )
 
 
+def default_seed_ids() -> list[str]:
+    """Every kit attendee Part 1 seeds for the event (source "dataset"), then DEMO_IDS, without repeats.
+    S### and H### attendees have no kit row and get no entry. If the attendee list fails, the demo cluster only."""
+    try:
+        from app import people
+        from app.contracts import DEFAULT_EVENT
+
+        attendees = [p.id for p in people.load_event_attendees(DEFAULT_EVENT.id) if p.source == "dataset"]
+    except Exception as exc:
+        log.warning("attendee list unavailable (%s), seeding the demo cluster only", type(exc).__name__)
+        attendees = []
+    return list(dict.fromkeys([*attendees, *DEMO_IDS]))
+
+
 def seed_from_kit(ids: list[str] | None = None) -> int:
-    """Build entries from the kit for `ids` (default: demo cluster). Returns how many were seeded."""
-    wanted = list(ids) if ids is not None else list(DEMO_IDS)
+    """Build entries from the kit for `ids` (default: every kit attendee plus the demo cluster). Returns how many."""
+    wanted = list(ids) if ids is not None else default_seed_ids()
     try:
         rows = {r["id"]: r for r in json.loads((JSON_DIR / "respuestas.json").read_text(encoding="utf-8"))}
         history = json.loads((JSON_DIR / "historial_laboral.json").read_text(encoding="utf-8"))

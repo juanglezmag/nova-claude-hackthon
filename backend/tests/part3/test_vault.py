@@ -271,3 +271,52 @@ def test_main_reveal_reader_never_shows_unchosen_text():
     vault.record_reveal("R153", "i1", ["a"])
     vault.put_card(_secret_card("Planning to raise a seed round"), "pub")
     assert all(r["text"] != "Planning to raise a seed round" for r in _revealed("R153", "i1"))
+
+
+
+@pytest.fixture
+def real_attendees(monkeypatch):
+    """Tests run with MOCK_PARTS=all, which swaps Part 1's loader for the fake one: use the real one here."""
+    from app import people
+    from app.platform import parts
+
+    monkeypatch.setattr(people, "load_event_attendees", parts.real("people", "load_event_attendees"))
+    vault._reset()
+    return [p.id for p in people.load_event_attendees("") if p.source == "dataset"]
+
+
+def test_default_seed_is_every_kit_attendee_plus_demo_ids(real_attendees):
+    ids = vault.default_seed_ids()
+    assert len(real_attendees) == 30 and ids[:30] == real_attendees
+    assert set(vault.DEMO_IDS) <= set(ids) and len(ids) == len(set(ids))
+    assert all(vault.get(pid) is not None for pid in real_attendees)  # the lazy seed uses the default list
+    assert vault.get("R170") is not None  # demo cluster, outside the 25-44 filter
+
+
+def test_simulated_attendees_get_no_entry(real_attendees):
+    from app import people
+
+    simulated = [p.id for p in people.load_event_attendees("") if p.source != "dataset"]
+    assert simulated and all(pid[0] in "SH" for pid in simulated)
+    assert all(vault.get(pid) is None for pid in simulated)
+    assert not [pid for pid in vault.default_seed_ids() if pid[0] in "SH"]
+
+
+def test_attendee_seed_uses_same_rules(real_attendees):
+    """R095 founder hiring in 6 months: secret hiring item with the right timing; p26 as ask; R097 job change."""
+    e = vault.get("R095")
+    (hiring,) = [s for s in e.secrets if s.id == "hiring"]
+    assert hiring.text == "Hiring in the next 6 months" and hiring.tier == "secret"
+    assert any(a.id == "target_companies" for a in e.ask)
+    assert [s.id for s in vault.get("R097").secrets] == ["job_change"]
+    assert vault.get("R151").ask[0].text == "Hiring now"  # recruiters keep the ask wording Part 2 reads
+
+
+def test_attendee_list_failure_falls_back_to_demo_ids(monkeypatch):
+    from app import people
+
+    def boom(event_id):
+        raise OSError("kit missing")
+
+    monkeypatch.setattr(people, "load_event_attendees", boom)
+    assert vault.default_seed_ids() == vault.DEMO_IDS
