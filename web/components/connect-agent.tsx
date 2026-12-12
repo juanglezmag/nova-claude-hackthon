@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createAgentProfile, getCard, getMatches, type AgentCard, type AgentProfile } from "@/lib/api";
-import { saveProfileId } from "@/lib/my-profile";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  ApiError,
+  createAgentProfile,
+  getCard,
+  getMatches,
+  rotateConnector,
+  type AgentCard,
+  type AgentProfile,
+} from "@/lib/api";
+import { markAgentProfile } from "@/lib/agent-profile";
+import { saveProfileId, useMyProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
 import { Button, ButtonLink, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
 const POLL_MS = 5000;
+const SLOW_POLL_MS = 15000;
+const SLOW_AFTER_MS = 2 * 60 * 1000;
+const FAILS_BEFORE_WARNING = 3;
 
 const PROFILE_PROMPT = `Write my profile for a networking event, based on what you know about me. Reply with a single JSON object and nothing else:
 {
@@ -17,7 +29,7 @@ const PROFILE_PROMPT = `Write my profile for a networking event, based on what y
   "offers": ["what I can offer", "..."],
   "ask": ["things to share only if the other person asks", "..."]
 }
-Rules: headline, summary, wants and offers are public: anyone at the event can read them. "ask" items are shared only when someone asks. Keep every item short, one idea each. Do not include passwords, keys, tokens, health, financial or any other sensitive data, and nothing secret. Show it to me before I send it anywhere.`;
+Rules: headline, summary, wants and offers are public: anyone at the event can read them. "ask" items are shared only when someone asks. Keep every item short, one idea each. Leave out passwords, keys and any other sensitive data. Show it to me before I send it anywhere.`;
 
 type ClientId = "claude" | "code" | "gemini" | "chatgpt" | "other";
 const CLIENTS: { id: ClientId; label: string }[] = [
@@ -25,10 +37,12 @@ const CLIENTS: { id: ClientId; label: string }[] = [
   { id: "code", label: "Claude Code" },
   { id: "gemini", label: "Gemini CLI" },
   { id: "chatgpt", label: "ChatGPT" },
-  { id: "other", label: "Others" },
+  { id: "other", label: "Other assistants" },
 ];
 
 export function ConnectAgent() {
+  const existing = useMyProfileId();
+  const [replace, setReplace] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +54,7 @@ export function ConnectAgent() {
     setBusy(true);
     try {
       const res = await createAgentProfile();
+      markAgentProfile(res.profileId);
       saveProfileId(res.profileId, res.editToken);
       setCreated(res);
     } catch (err) {
@@ -51,11 +66,29 @@ export function ConnectAgent() {
 
   if (created) return <Connected created={created} />;
 
+  if (existing && !replace)
+    return (
+      <div className="max-w-xl space-y-6">
+        <PageTitle title="You already have a profile on this device" />
+        <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
+          A new connector replaces it here. The old profile stays on the server, but this device would lose the key to open, change or delete it. Open it instead, or replace it only if you are sure.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <ButtonLink href="/me" className="w-full sm:w-auto">
+            Open my profile
+          </ButtonLink>
+          <Button type="button" variant="secondary" onClick={() => setReplace(true)} className="w-full sm:w-auto">
+            Replace it with a new one
+          </Button>
+        </div>
+      </div>
+    );
+
   return (
     <div className="max-w-xl space-y-7">
       <PageTitle title="Connect your own agent">
         <p>
-          Your assistant already knows you. It writes your profile and sends it to us in three privacy tiers: public, shared only if asked, and secret. Nothing is shared with other attendees before you confirm it in your assistant.
+          Your assistant already knows you. It drafts your profile and sends it to us in two tiers: public, and shared only if asked. Your assistant shows you the draft before sending; once sent, the public part is what other agents see.
         </p>
       </PageTitle>
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug">
@@ -81,113 +114,241 @@ export function ConnectAgent() {
   );
 }
 
-function CopyButton({ text, label, className = "" }: { text: string; label: string; className?: string }) {
+/** Warns before the tab closes or reloads while `active`: the connector URL is shown only once. */
+export function useLeaveWarning(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const onLeave = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, [active]);
+}
+
+export function CopyButton({ text, label, className = "", onCopied }: { text: string; label: string; className?: string; onCopied?: () => void }) {
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   async function copy() {
+    clearTimeout(timer.current);
     try {
       await navigator.clipboard.writeText(text);
       setDone(true);
       setFailed(false);
-      setTimeout(() => setDone(false), 2000);
+      onCopied?.();
+      timer.current = setTimeout(() => setDone(false), 2000);
     } catch {
+      setDone(false);
       setFailed(true);
     }
   }
   return (
-    <Button type="button" variant="secondary" onClick={copy} className={className}>
-      {failed ? "Select and copy by hand" : done ? "Copied" : label}
-    </Button>
+    <>
+      <Button type="button" variant="secondary" onClick={copy} className={className}>
+        {failed ? "Select and copy by hand" : done ? "Copied" : label}
+      </Button>
+      <span className="sr-only" aria-live="polite">
+        {done ? "Copied" : ""}
+      </span>
+    </>
   );
 }
 
-function Code({ children }: { children: string }) {
+export function Code({ children }: { children: string }) {
   return <code className="block overflow-x-auto whitespace-pre rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{children}</code>;
 }
 
+/** The connector URL, its copy button and the password warning. */
+export function UrlBlock({ url, onCopied }: { url: string; onCopied?: () => void }) {
+  return (
+    <div className="space-y-3">
+      <Code>{url}</Code>
+      <CopyButton key={url} text={url} label="Copy URL" onCopied={onCopied} className="w-full sm:w-auto" />
+      <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px]">
+        <strong className="font-medium">It works like a password.</strong> Anyone with this URL can act as you at this event. We show it only now: copy it, and do not share it or post it.
+      </p>
+    </div>
+  );
+}
+
+/** "Get a new connector URL": asks first, because the old URL stops working at once. */
+export function RotateConnector({ profileId, onRotated }: { profileId: string; onRotated: (url: string) => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function rotate() {
+    setBusy(true);
+    setError(null);
+    try {
+      onRotated(await rotateConnector(profileId));
+      setAsking(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not get a new URL.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {error && <ErrorBox message={error} />}
+      {!asking ? (
+        <Button type="button" variant="secondary" onClick={() => setAsking(true)} className="w-full sm:w-auto">
+          Get a new connector URL
+        </Button>
+      ) : (
+        <div role="group" aria-label="Confirm a new connector URL" className="space-y-3 rounded-lg border border-ink/20 bg-neutral-50 p-4">
+          <p className="text-[15px] leading-relaxed">
+            The old URL stops working at once. Your assistant will need the new one.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" onClick={rotate} disabled={busy}>
+              {busy ? "Getting a new URL…" : "Yes, get a new URL"}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setAsking(false)} disabled={busy}>
+              Keep the old one
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Connected({ created }: { created: AgentProfile }) {
-  const { connectorUrl: url, profileId } = created;
+  const { profileId } = created;
+  const [url, setUrl] = useState(created.connectorUrl);
+  const [copied, setCopied] = useState(false);
+  const [rotated, setRotated] = useState(false);
   const [client, setClient] = useState<ClientId>("claude");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const urlHeading = useRef<HTMLSpanElement>(null);
+  const tabs = useRef<Partial<Record<ClientId, HTMLButtonElement | null>>>({});
+  const uid = useId();
+  useLeaveWarning(!copied);
+
+  useEffect(() => heading.current?.focus(), []);
+
+  function onRotated(next: string) {
+    setUrl(next);
+    setCopied(false);
+    setRotated(true);
+    requestAnimationFrame(() => urlHeading.current?.focus());
+  }
+
+  function onTabKey(e: React.KeyboardEvent) {
+    const i = CLIENTS.findIndex((c) => c.id === client);
+    let n = -1;
+    if (e.key === "ArrowRight") n = (i + 1) % CLIENTS.length;
+    else if (e.key === "ArrowLeft") n = (i - 1 + CLIENTS.length) % CLIENTS.length;
+    else if (e.key === "Home") n = 0;
+    else if (e.key === "End") n = CLIENTS.length - 1;
+    if (n < 0) return;
+    e.preventDefault();
+    const id = CLIENTS[n].id;
+    setClient(id);
+    tabs.current[id]?.focus();
+  }
+
+  const command = `claude mcp add --transport http nova-event ${url}`;
+  const geminiSnippet = JSON.stringify({ mcpServers: { "nova-event": { httpUrl: url } } }, null, 2);
+
   return (
     <div className="max-w-2xl space-y-10">
-      <PageTitle title="Your connector is ready">
-        <p>Add it to your assistant, then ask it to join the event for you.</p>
-      </PageTitle>
+      <div className="space-y-2">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="font-display text-[32px] font-bold leading-[1.05] tracking-tight text-balance outline-none sm:text-[40px]"
+        >
+          Your connector is ready
+        </h1>
+        <p className="max-w-[60ch] text-neutral-600">Add it to your assistant, then ask it to join the event for you.</p>
+      </div>
 
       <section className="space-y-3" aria-labelledby="url-h">
         <SectionTitle>
-          <span id="url-h">Your personal URL</span>
+          <span id="url-h" ref={urlHeading} tabIndex={-1} className="outline-none">
+            Your personal URL
+          </span>
         </SectionTitle>
-        <Code>{url}</Code>
-        <CopyButton text={url} label="Copy URL" className="w-full sm:w-auto" />
-        <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px]">
-          <strong className="font-medium">It works like a password.</strong> Anyone with this URL can act as you at this event. We show it once: copy it now and do not share it or post it.
-        </p>
+        {rotated && <p className="text-[15px]">This is your new URL. The old one no longer works.</p>}
+        <UrlBlock url={url} onCopied={() => setCopied(true)} />
+        <p className="text-sm text-neutral-600">Lost it? You can get a new one, and the old one stops working.</p>
+        <RotateConnector profileId={profileId} onRotated={onRotated} />
       </section>
 
       <section className="space-y-4" aria-labelledby="steps-h">
         <SectionTitle>
           <span id="steps-h">Add it to your assistant</span>
         </SectionTitle>
-        <div role="group" aria-label="Your assistant" className="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1 text-sm">
+        <div role="tablist" aria-label="Your assistant" onKeyDown={onTabKey} className="flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1 text-sm">
           {CLIENTS.map((c) => (
             <button
               key={c.id}
+              ref={(el) => {
+                tabs.current[c.id] = el;
+              }}
+              id={`${uid}-tab-${c.id}`}
               type="button"
+              role="tab"
+              aria-selected={client === c.id}
+              aria-controls={`${uid}-panel`}
+              tabIndex={client === c.id ? 0 : -1}
               onClick={() => setClient(c.id)}
-              aria-pressed={client === c.id}
-              className={`min-h-11 rounded-md px-3.5 font-medium transition-colors ${client === c.id ? "bg-white text-ink shadow-sm" : "text-neutral-500 hover:text-ink"}`}
+              className={`min-h-11 rounded-md px-3.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${client === c.id ? "bg-white text-ink shadow-sm" : "text-neutral-500 hover:text-ink"}`}
             >
               {c.label}
             </button>
           ))}
         </div>
-        <div className="space-y-3 text-[15px] leading-relaxed">
+        <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${client}`} tabIndex={0} className="space-y-3 text-[15px] leading-relaxed">
           {client === "claude" && (
             <>
               <ol className="list-decimal space-y-1 pl-5">
-                <li>In claude.ai (web or desktop), open Settings, then Connectors.</li>
-                <li>Choose Add custom connector and paste your URL.</li>
-                <li>No sign-in is needed.</li>
-                <li>Start a chat and say: &ldquo;Join the Nova networking event for me.&rdquo;</li>
+                <li>In claude.ai (web or desktop), open Settings, then Connectors, then Add custom connector.</li>
+                <li>Give it a name, for example &ldquo;Nova event&rdquo;, and paste your URL. No sign-in is needed.</li>
+                <li>In a chat, open the tools menu and enable the connector.</li>
+                <li>Say: &ldquo;Join the Nova networking event for me.&rdquo;</li>
               </ol>
               <CopyButton text="Join the Nova networking event for me." label="Copy that sentence" />
             </>
           )}
           {client === "code" && (
             <>
-              <p>Run this in your terminal, then ask Claude Code to join the event for you.</p>
-              <Code>{`claude mcp add --transport http nova-event ${url}`}</Code>
-              <CopyButton text={`claude mcp add --transport http nova-event ${url}`} label="Copy command" />
+              <p>Run this in your terminal, then ask Claude Code to join the event for you. Claude Code stores the URL in your local Claude config, so keep that file private.</p>
+              <Code>{command}</Code>
+              <CopyButton key={command} text={command} label="Copy command" onCopied={() => setCopied(true)} />
             </>
           )}
           {client === "gemini" && (
             <>
               <p>
-                Add this to <code className="text-sm">settings.json</code> under <code className="text-sm">mcpServers</code>, then restart Gemini CLI.
+                Merge this into <code className="text-sm">~/.gemini/settings.json</code> under <code className="text-sm">mcpServers</code>, keeping any servers already there, then restart Gemini CLI.
               </p>
-              <Code>{JSON.stringify({ mcpServers: { "nova-event": { httpUrl: url } } }, null, 2)}</Code>
-              <CopyButton text={JSON.stringify({ mcpServers: { "nova-event": { httpUrl: url } } }, null, 2)} label="Copy snippet" />
+              <Code>{geminiSnippet}</Code>
+              <CopyButton key={geminiSnippet} text={geminiSnippet} label="Copy snippet" onCopied={() => setCopied(true)} />
             </>
           )}
           {client === "chatgpt" && (
             <p>
-              ChatGPT Business and Enterprise: add a custom MCP server with your URL, then ask it to join the event for you. On ChatGPT Plus use the prompt below.
+              In ChatGPT, workspace admins add custom MCP servers (Business and Enterprise plans). If that is you, add one with your URL, then ask ChatGPT to join the event for you. On other plans, see Other assistants.
             </p>
           )}
           {client === "other" && (
-            <p>Gemini app, Muse, Instinct and any assistant without custom connectors: use the prompt below.</p>
+            <>
+              <p>
+                ChatGPT Plus, the Gemini app, Meta Muse, Instinct and any assistant without custom connectors cannot join the event yet. This prompt only has your assistant draft your profile for you to review. Sending it back to us from there is not available yet.
+              </p>
+              <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{PROFILE_PROMPT}</pre>
+              <CopyButton text={PROFILE_PROMPT} label="Copy prompt" className="w-full sm:w-auto" />
+            </>
           )}
         </div>
-      </section>
-
-      <section className="space-y-3" aria-labelledby="prompt-h">
-        <SectionTitle>
-          <span id="prompt-h">No connector? Use a prompt</span>
-        </SectionTitle>
-        <p className="text-[15px] text-neutral-600">Paste this into any assistant. It writes your profile for you to check. Never put passwords or keys in it.</p>
-        <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{PROFILE_PROMPT}</pre>
-        <CopyButton text={PROFILE_PROMPT} label="Copy prompt" className="w-full sm:w-auto" />
       </section>
 
       <StatusBox profileId={profileId} />
@@ -197,14 +358,32 @@ function Connected({ created }: { created: AgentProfile }) {
 
 type Status = { phase: "waiting" } | { phase: "sent"; card: AgentCard; hasRun: boolean };
 
-/** Polls the card every 5 s: a 404 means the assistant has not sent the profile yet. */
+/**
+ * Polls the card: a 404 means the assistant has not sent the profile yet. Every 5 s, every 15 s after two
+ * minutes, paused while the tab is hidden, and stopped once the profile is sent and a run exists.
+ * Other errors show after three in a row.
+ */
 function StatusBox({ profileId }: { profileId: string }) {
   const [status, setStatus] = useState<Status>({ phase: "waiting" });
+  const [unreachable, setUnreachable] = useState(false);
+
   useEffect(() => {
     let live = true;
-    let timer: ReturnType<typeof setTimeout>;
+    let inflight = false;
+    let fails = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const started = Date.now();
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!live || document.hidden) return;
+      timer = setTimeout(tick, Date.now() - started > SLOW_AFTER_MS ? SLOW_POLL_MS : POLL_MS);
+    }
+
     async function tick() {
-      let next: Status | null = null;
+      if (inflight || !live) return;
+      inflight = true;
+      let done = false;
       try {
         const card = await getCard(profileId);
         let hasRun = false;
@@ -213,31 +392,54 @@ function StatusBox({ profileId }: { profileId: string }) {
         } catch {
           // no results yet
         }
-        next = { phase: "sent", card, hasRun };
-      } catch {
-        next = null; // 404 or network: still waiting
+        fails = 0;
+        if (live) {
+          setUnreachable(false);
+          setStatus({ phase: "sent", card, hasRun });
+        }
+        done = hasRun;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) {
+          fails = 0;
+          if (live) setUnreachable(false);
+        } else if (++fails >= FAILS_BEFORE_WARNING && live) {
+          setUnreachable(true);
+        }
+      } finally {
+        inflight = false;
       }
-      if (!live) return;
-      if (next) setStatus(next);
-      timer = setTimeout(tick, POLL_MS);
+      if (live && !done) schedule();
     }
-    tick();
+
+    function onVisibility() {
+      if (document.hidden) clearTimeout(timer);
+      else if (live && !inflight) {
+        clearTimeout(timer);
+        tick();
+      }
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    if (!document.hidden) tick();
     return () => {
       live = false;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [profileId]);
 
+  const sent = status.phase === "sent";
   return (
-    <section aria-labelledby="status-h" aria-live="polite" className="space-y-3 rounded-xl border border-ink p-4">
-      <h2 id="status-h" className="flex items-center gap-2.5 font-display text-lg font-bold">
-        <span aria-hidden className={`h-3 w-3 rounded-full border-2 border-ink ${status.phase === "sent" ? "bg-mint" : "animate-pulse bg-white"}`} />
-        {status.phase === "sent" ? "Your assistant sent your profile" : "Waiting for your assistant…"}
+    <section aria-labelledby="status-h" className="space-y-3 rounded-xl border border-ink p-4">
+      <h2 id="status-h" aria-live="polite" className="flex items-center gap-2.5 font-display text-lg font-bold">
+        <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full border-2 border-ink ${sent ? "bg-mint" : "animate-pulse bg-white"}`} />
+        {sent ? "Your assistant sent your profile" : unreachable ? "Can't reach the event, retrying…" : "Waiting for your assistant…"}
       </h2>
       {status.phase === "waiting" ? (
         <p className="text-[15px] text-neutral-600">This updates by itself once your assistant sends your profile.</p>
       ) : (
         <>
+          {unreachable && <p className="text-sm text-neutral-600">Can&apos;t reach the event, retrying.</p>}
           {status.card.summary && <p className="leading-relaxed">{status.card.summary}</p>}
           <p className="text-sm text-neutral-500">This is the public summary other agents will see.</p>
           {status.hasRun ? (
