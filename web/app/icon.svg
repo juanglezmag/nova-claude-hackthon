@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#fff"/>
-  <g transform="translate(3.4 10) scale(1.1)" fill="none" stroke-width="6.4" stroke-linejoin="round">
-    <path d="M13.9 29.28 6.5 33.5 7.61 24A12 12 0 1 1 13.9 29.28Z" stroke="#0b0d12"/>
-    <path d="M38.1 29.28 45.5 33.5 44.39 24A12 12 0 1 0 38.1 29.28Z" stroke="#1f3bff"/>
-    <path d="M28.88 23.07A12 12 0 0 1 22.1 29.28" stroke="#0b0d12"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -12 64 64"><rect x="-6" y="-12" width="64" height="64" rx="14" fill="#fff"/><defs>
+<mask id="fL" maskUnits="userSpaceOnUse" x="0" y="0" width="52" height="40"><rect width="52" height="40" fill="#fff"/><path d="M22.61 12 A12 12 0 0 1 30.92 6.18" stroke="#000" stroke-width="10.2" fill="none"/></mask>
+<mask id="fR" maskUnits="userSpaceOnUse" x="0" y="0" width="52" height="40"><rect width="52" height="40" fill="#fff"/><path d="M29.39 24 A12 12 0 0 1 21.08 29.82" stroke="#000" stroke-width="10.2" fill="none"/></mask>
+</defs><g fill="none" stroke-width="5" stroke-linejoin="round">
+<path d="M13.93 28.88 L6 33 L8.61 24 A12 12 0 1 1 13.93 28.88 Z" stroke="#0b0d12" mask="url(#fL)"/>
+<path d="M38.07 28.88 L46 33 L43.39 24 A12 12 0 1 0 38.07 28.88 Z" stroke="#1f3bff" mask="url(#fR)"/>
+<path d="M22.61 12 A12 12 0 0 1 30.92 6.18" stroke="#1f3bff"/>
+<path d="M29.39 24 A12 12 0 0 1 21.08 29.82" stroke="#0b0d12"/>
+</g></svg>
