@@ -206,7 +206,9 @@ def test_score_prompt_defaults_to_v3_and_v2_stays_selectable(monkeypatch, judge,
 def test_v3_ties_the_givers_two_to_an_explicit_offer():
     from app.matching import mediator
     text = (mediator.PROMPTS / "score.v3.md").read_text(encoding="utf-8")
-    assert "Score the giving side 2 only if that person explicitly offers this kind of help" in text
+    assert "Score the giving side 2 only if that person explicitly offers help on the topic the other one needs" in text
+    assert "The same kind of help on a different topic does not count" in text
+    assert "Score the receiving side from what the giver can actually give" in text
 
 
 def test_score_prompts_share_output_fields():

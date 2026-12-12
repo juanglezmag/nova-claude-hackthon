@@ -247,7 +247,7 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 ## Scorer prompt v3 (#154)
 
 - Why: in the #154 run (Sonnet 5.5, n = 30, positives chosen by us), `full` found 0 of 9 positives while `mediator_vault`, same scorer on an empty conversation, found 3. The agents never see private notes, so a polite "no" in the transcript outweighed what the notes reveal.
-- `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. Since #154 v3 is the default (`PART3_SCORE_PROMPT=v2` switches back) and also says the giving side of a one-sided pair scores 2 only when it explicitly offers that help, else 0 or 1.
+- `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. Since #154 v3 is the default (`PART3_SCORE_PROMPT=v2` switches back) and also says the giving side of a one-sided pair scores 2 only when it explicitly offers help on the topic the other needs, else 0 or 1. The same category on another topic does not count, and the receiving side is scored only on what the giver can actually give (a hire needs someone who wants to change jobs). Tightened after R015-R022 scored 2/4 on Zheng's run of #201: R015 offers mentoring, but on moving from development to DevOps, and R022 needs CTO advice on scaling a team and senior backends who want to move; R015 is not looking for a job.
 - Eval cache: v2 keeps its old file names, so existing caches still replay; v3 adds `__scorev3`, so it never replays a v2 verdict. The report names the prompt.
 - Run (needs a key, not run yet): with a new cache folder, `PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --cache eval/results/cache-v2-<date>`, then the same with `PART3_SCORE_PROMPT=v3`. #174 (Part 2 agent prompt v2) is still open: say in the table whether it was merged for the run.
 
@@ -275,6 +275,13 @@ n = 30 (9 positives chosen by us, 10 same-area negatives, 11 random). Always-no 
 - Result: not measured (no key). When shown, say that n is small (35), that the labels are one person's, and that the threshold was changed after measuring.
 
 ## Pending for Álvaro (needs keys or accounts)
+
+- R015-R022 with the tightened giver line, one pair, new cache folder (the cache name does not change when the v3 text changes, so an old v3 cache would replay the old answer):
+  ```
+  echo '[{"a":"R015","b":"R022","label":false,"kind":"same_area","label_blind":null}]' > /tmp/r015.json
+  PYTHONPATH=backend python eval/run_eval.py --methods full --pairs /tmp/r015.json --cache eval/results/cache-r015-<date>
+  ```
+  Expected: R015's side 0 or 1, so the pair does not match under 60 / min 2.
 
 If `ANTHROPIC_API_KEY` is set, run these with `PART3_MODEL=claude-haiku-5-5` first. A Haiku run is a smoke test only: Task 1 step 4 and the eval numbers must be repeated on Sonnet 5.5 before anything goes under Measured numbers.
 
