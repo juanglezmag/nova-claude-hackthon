@@ -71,6 +71,7 @@ class AgentCard(BaseModel):
     private_goal: str = ""          # never shown to the other agent
     dealbreakers: list[str] = []    # never shown to the other agent
     ask: list[str] = []             # the "ask" tier: my own agent may say these if asked; never public, never private_goal
+    interests: list[str] = []       # public hobbies and interests, only from the person's own join-form field (#47 decision)
 
 
 class Turn(BaseModel):
