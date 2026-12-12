@@ -14,7 +14,7 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def fresh(monkeypatch):
-    for name in ("people", "cards", "conversations", "results", "intros", "edit_tokens"):
+    for name in ("people", "cards", "conversations", "results", "intros", "edit_tokens", "connector_tokens"):
         monkeypatch.setattr(store, name, {})
     for t in ("runs", "run_events", "run_stages", "pair_cache"):
         store.db.x(f"DELETE FROM {t}")

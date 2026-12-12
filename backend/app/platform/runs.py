@@ -19,6 +19,7 @@ from typing import Iterator
 from app.contracts import RunEvent, now
 from app.platform import settings, tombstone
 from app.platform.db import DB
+from app.platform.live import live as livefeed
 from app.platform.store import store
 
 log = logging.getLogger("platform.runs")
@@ -101,6 +102,10 @@ class RunState:
             except Exception:                                  # the live stream matters more than the saved copy
                 log.exception("run %s: could not save event %s", self.id, seq)
             self.cond.notify_all()
+        try:
+            livefeed.observe(self.id, ev.type, ev.data)      # counters only: the room screen never gets ids or text
+        except Exception:
+            log.exception("live feed failed")
 
     def finish(self, status: str) -> None:
         with self.cond:
@@ -150,6 +155,10 @@ class RunManager:
             return self._runs[rid]
         return None
 
+    def active_count(self) -> int:
+        with self._lock:
+            return sum(1 for s in self._runs.values() if s.running)
+
     def _remember(self, state: RunState) -> None:
         """Keep the last MAX_REMEMBERED runs in memory; never drop one in flight. Caller holds the lock."""
         self._runs[state.id] = state
@@ -183,6 +192,7 @@ class RunManager:
                 self._active.pop(person_id, None)
                 self._cancels.pop(state.id, None)
                 raise
+        livefeed.run_changed()                    # outside self._lock: the feed reads the registry under its own lock
         self._maybe_prune()
         return state
 
@@ -214,6 +224,7 @@ class RunManager:
         finally:
             over.set()
             state.finish(status)
+            livefeed.run_ended(state.id)
 
     def _watchdog(self, state: RunState, over: threading.Event) -> None:
         """A run never stays without `done`: if the deadline passes and nobody closed it, close it here."""

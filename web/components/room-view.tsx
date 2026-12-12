@@ -2,7 +2,7 @@
 
 import QRCode from "qrcode";
 import { useMemo, useSyncExternalStore } from "react";
-import { PageTitle } from "@/components/ui";
+import { PageTitle, TextLink } from "@/components/ui";
 
 // Set NEXT_PUBLIC_SITE_URL to the public address of the front when the screen is opened from a
 // private one (localhost, an IP on the venue network). Otherwise the page's own address is used.
@@ -17,7 +17,7 @@ function normalizeBase(raw: string): string {
 }
 
 /** True for an address a phone on another network cannot reach: localhost, loopback, link-local, private ranges. */
-function isPrivateHost(base: string): boolean {
+export function isPrivateHost(base: string): boolean {
   let host: string;
   try {
     host = new URL(base).hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -32,14 +32,14 @@ function isPrivateHost(base: string): boolean {
   return a === 10 || a === 127 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254);
 }
 
-function useJoinUrl(): string | null {
+export function useJoinUrl(): string | null {
   const origin = useSyncExternalStore(noop, () => window.location.origin, () => null);
   const base = PUBLIC_URL || origin;
   return base ? `${base}/join` : null;
 }
 
 /** The QR as an SVG with a quiet zone of 4 modules, as the spec asks. No innerHTML. */
-function Qr({ value }: { value: string }) {
+export function Qr({ value, className = "h-auto w-full max-w-[320px]" }: { value: string; className?: string }) {
   const { size, data } = useMemo(() => QRCode.create(value, { errorCorrectionLevel: "M" }).modules, [value]);
   const quiet = 4;
   const cells: string[] = [];
@@ -52,7 +52,7 @@ function Qr({ value }: { value: string }) {
       aria-label={`QR code that opens ${value}`}
       viewBox={`0 0 ${full} ${full}`}
       shapeRendering="crispEdges"
-      className="h-auto w-full max-w-[320px] rounded-lg border border-line bg-white"
+      className={`${className} rounded-lg border border-line bg-white`}
     >
       <path d={cells.join("")} fill="#000" />
     </svg>
@@ -78,6 +78,9 @@ export function RoomView() {
             Or type <span className="font-medium text-ink">{url.replace(/^https?:\/\//, "")}</span>
           </p>
         )}
+        <p className="text-sm text-neutral-600">
+          On the projector? <TextLink href="/room/live">Open the live screen</TextLink>
+        </p>
       </div>
     </div>
   );
