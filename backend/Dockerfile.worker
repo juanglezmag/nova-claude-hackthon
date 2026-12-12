@@ -5,5 +5,9 @@ WORKDIR /app
 COPY backend/requirements.txt backend/requirements-voice.txt ./
 RUN pip install --no-cache-dir -r requirements-voice.txt
 COPY backend/app ./app
+# Same layout as the API image: importing app.interview can reach the store, which reads the kit.
+COPY kit_hackathon_networking/csv ./kit_hackathon_networking/csv
+COPY kit_hackathon_networking/json ./kit_hackathon_networking/json
+COPY kit_hackathon_networking/prompt_entrevista.txt ./kit_hackathon_networking/
 # Needs API_BASE_URL, WORKER_TOKEN, GOOGLE_API_KEY, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET (see docs/part4-voice-worker.md).
 CMD ["python", "-m", "app.interview.worker.main", "start"]
