@@ -6,6 +6,10 @@ import { firstName, nextSpeakerIsMe, stageOf } from "@/lib/run-carousel";
 import { Bubbles, StatusLine, type CarouselThread } from "@/components/run-carousel";
 import { Avatar } from "@/components/ui";
 
+// Opens on the drawer curve, closes faster; the scrim moves with it as one piece.
+const OPEN = "duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)]";
+const CLOSE = "duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]";
+
 /** One conversation in full, live, over the run screen. ← → go to the previous or next one without closing it. */
 export function ConversationSheet({
   pid,
@@ -103,7 +107,7 @@ export function ConversationSheet({
       <div
         aria-hidden
         onClick={onClose}
-        className={`fixed inset-0 z-40 bg-ink/35 motion-safe:transition-opacity motion-safe:duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-40 bg-ink/35 transition-opacity ${open ? `opacity-100 ${OPEN}` : `pointer-events-none opacity-0 ${CLOSE}`}`}
       />
       <section
         ref={panel}
@@ -111,7 +115,7 @@ export function ConversationSheet({
         aria-modal="true"
         aria-label={th ? `Conversation with ${th.name}` : "Conversation"}
         inert={!open}
-        className={`fixed inset-x-0 bottom-0 z-50 flex h-[88vh] flex-col rounded-t-xl border-t border-line bg-white motion-safe:transition-transform motion-safe:duration-[450ms] ease-[cubic-bezier(.2,.75,.2,1)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[min(560px,100%)] sm:rounded-none sm:border-l sm:border-t-0 ${
+        className={`fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-xl border-t border-line bg-white motion-safe:transition-transform motion-reduce:transition-opacity ${open ? OPEN : `${CLOSE} motion-reduce:opacity-0`} sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[min(560px,100%)] sm:rounded-none sm:border-l sm:border-t-0 ${
           open ? "translate-x-0 translate-y-0" : "translate-y-full sm:translate-x-full sm:translate-y-0"
         }`}
       >
@@ -142,6 +146,7 @@ export function ConversationSheet({
               reason={result?.verdict.reasons[0]}
               myTurnNext={nextSpeakerIsMe(th.t.turns, pid)}
               connected={connected}
+              live
             />
             {!connected && onRetry && (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 border-b border-red-300 bg-red-50 px-4 py-2 text-[14px] text-red-900">

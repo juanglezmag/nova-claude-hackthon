@@ -14,18 +14,24 @@ export function RunSteps(props: { total: number; finished: number; live: number;
   return (
     <ol aria-label="Progress" className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
       {steps(props).map((s, i) => (
-        <li key={i} aria-current={s.state === "active" ? "step" : undefined} className={`px-5 py-4 motion-safe:transition-colors ${ROW[s.state]}`}>
-          <p className={`flex items-center gap-2 text-sm font-medium tabular-nums ${s.state === "pending" ? "" : "text-cobalt"}`}>
+        <li
+          key={i}
+          aria-current={s.state === "active" ? "step" : undefined}
+          className={`px-5 motion-safe:transition-colors ${s.state === "active" ? "py-4" : "py-2.5 sm:py-4"} ${ROW[s.state]}`}
+        >
+          <p className={`flex min-w-0 items-center gap-2 text-sm font-medium tabular-nums ${s.state === "pending" ? "" : "text-cobalt"}`}>
             {String(i + 1).padStart(2, "0")}
             {s.state === "done" && <span className="text-neutral-500">· Done</span>}
             {s.state === "active" && (
               <span className="inline-flex items-center gap-1.5">
-                <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-cobalt" />
-                Now
+                {/* Pulses only while something is still happening; at the end the result just waits. */}
+                <span aria-hidden className={`h-1.5 w-1.5 rounded-full bg-cobalt ${props.done ? "" : "animate-pulse"}`} />
+                {props.done ? "Ready" : "Now"}
               </span>
             )}
+            {s.state !== "active" && <span className="truncate font-normal text-neutral-500 sm:hidden">· {s.title}</span>}
           </p>
-          <p className="mt-1.5 font-display text-lg font-semibold leading-tight tracking-tight">{s.title}</p>
+          <p className={`mt-1.5 font-display text-lg font-semibold leading-tight tracking-tight ${s.state === "active" ? "" : "hidden sm:block"}`}>{s.title}</p>
           <p className={`mt-1 text-[15px] leading-snug ${s.state === "pending" ? "" : "text-neutral-600"} ${s.state === "active" ? "" : "hidden sm:block"}`}>
             {s.sub}
           </p>

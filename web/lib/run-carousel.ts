@@ -130,3 +130,18 @@ export function narratorCopy(
 export function narratorVisible(phase: string, stages: Stage[]): boolean {
   return phase === "running" && stages.some((s) => !isFinished(s));
 }
+
+/** Names under the faces: the first name, plus the surname initial when two people share it. */
+export function faceNames(names: string[]): string[] {
+  const firsts = names.map(firstName);
+  return names.map((n, i) => {
+    if (firsts.filter((f) => f === firsts[i]).length < 2) return firsts[i];
+    const rest = n.trim().split(/\s+/).slice(1);
+    return rest.length ? `${firsts[i]} ${rest[0][0].toUpperCase()}.` : firsts[i];
+  });
+}
+
+/** A card wraps when it moves more than one place, e.g. from the left side to the right: it should jump, not slide across. */
+export function wraps(prev: number | undefined, next: number): boolean {
+  return prev !== undefined && Math.abs(next - prev) > 1;
+}

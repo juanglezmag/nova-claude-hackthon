@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   circularOffset,
+  faceNames,
   narratorCopy,
   narratorVisible,
   nextSpeakerIsMe,
@@ -9,6 +10,7 @@ import {
   statusCopy,
   steps,
   visibleOffsets,
+  wraps,
 } from "./run-carousel.ts";
 
 test("circularOffset gives the shortest signed distance around the ring", () => {
@@ -93,4 +95,19 @@ test("statusCopy after the connection drops does not claim anyone is still talki
   assert.deepEqual(statusCopy("judging", off), { lead: "Connection dropped.", rest: " This is what was said so far." });
   assert.deepEqual(statusCopy("waiting", off), { lead: "Connection dropped.", rest: " This conversation had not started." });
   assert.deepEqual(statusCopy("match", { ...off, reason: "Co-founder" }), { lead: "Worth meeting.", rest: " Co-founder." });
+});
+
+test("faceNames adds the surname initial only when a first name repeats", () => {
+  assert.deepEqual(faceNames(["Prueba Carrusel", "Prueba Castro", "Ana López", "Luis"]), ["Prueba C.", "Prueba C.", "Ana", "Luis"]);
+  assert.deepEqual(faceNames(["Sara Pérez", "Sara Gómez", "Sara"]), ["Sara P.", "Sara G.", "Sara"]);
+  assert.deepEqual(faceNames([]), []);
+});
+
+test("wraps is true when a card would jump more than one place (it must not slide across the centre)", () => {
+  assert.equal(wraps(undefined, 1), false);
+  assert.equal(wraps(-1, 0), false);
+  assert.equal(wraps(0, 1), false);
+  assert.equal(wraps(-1, 1), true);
+  assert.equal(wraps(-1, 2), true);
+  assert.equal(wraps(2, -2), true);
 });
