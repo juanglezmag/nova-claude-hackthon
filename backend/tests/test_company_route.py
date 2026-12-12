@@ -168,3 +168,24 @@ def test_full_run_talks_to_hiring_and_books_the_team(fair):
     finally:
         for pid in [*NAMES, "me"]:
             store.cards.pop(pid, None)
+
+
+def test_the_company_agents_file_gives_each_company_its_hiring_front_and_teams(fair):
+    """docs/company-agents/company_agents.json, as the script puts it on the stands: roles come out as written there."""
+    import json
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parents[2]                 # same as tests/test_company_agents.py
+    data = json.loads((root / "docs" / "company-agents" / "company_agents.json").read_text())["companies"]
+    store.people.clear()
+    ids, role = [], {}
+    for comp in data:
+        for n, ag in enumerate(comp["agents"]):
+            pid = f"{comp['company'][:3]}{n}"
+            store.people[pid] = Person(id=pid, source="live", display_name=ag["display_name"], offers=ag["offers"],
+                                       extra={"company": comp["company"]})
+            ids.append(pid)
+            role[pid] = ag["role"]
+    rec = fair.model_copy(update={"stands": ids, "stand_info": {}})
+    for c in company_route.companies(rec, ids):
+        assert [role[p] for p in c.fronts] == ["hiring"] and c.teams and all(role[t] == "team" for t in c.teams)
