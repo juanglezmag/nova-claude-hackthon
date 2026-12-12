@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { barLine, byTime, firstName, orderHighlights, splitBeers, type Highlight } from "./beer-shape.ts";
+import { barLine, byTime, firstName, freeBarSlot, orderHighlights, splitBeers, type Highlight } from "./beer-shape.ts";
+
+test("bar slots leave 30 minutes on either side and never recycle a full slot", () => {
+  const slots = ["20:00", "20:15", "20:30", "20:45", "21:00"].map(t => `2026-12-13T${t}:00+01:00`);
+  assert.equal(freeBarSlot(slots, [slots[0], slots[4]]), slots[2]);
+  assert.equal(freeBarSlot(slots, [slots[1], slots[3]]), null);
+});
 
 test("highlights read funny, in common, curious, keeping their order within a kind", () => {
   const list: Highlight[] = [

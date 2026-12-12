@@ -202,7 +202,7 @@ export interface Intro {
   other_id: string;
   other_name: string;
   direction: "sent" | "received";
-  kind?: "beer"; // #337: a Cheers to meet at the bar after the event; absent for professional intros
+  kind?: "intro" | "beer"; // older professional intros omit kind
   status: IntroStatus;
   created_at: string;
   decided_at: string | null;

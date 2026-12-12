@@ -19,11 +19,16 @@ export interface BeerCard {
   highlights: Highlight[];
   cheers: CheersState;
   meeting: Meeting | null; // at the bar, once both said yes
-  intro_id?: string; // not in #337's shape: used when BEER2 sends it, otherwise looked up in the intros
+  intro_id?: string | null;
 }
 
 /** The bar is after the professional day: beers never share the agenda with company meetings (captain's rule). */
 export const BAR_PLACE = "Bar tras el evento";
+
+/** Demo only. BEER2 checks both participants' live calendars in production. */
+export function freeBarSlot(candidates: string[], busy: string[]): string | null {
+  return candidates.find(at => busy.every(other => Math.abs(Date.parse(at) - Date.parse(other)) >= 30 * 60_000)) ?? null;
+}
 
 const ORDER: Record<HighlightKind, number> = { funny: 0, common: 1, curious: 2 };
 

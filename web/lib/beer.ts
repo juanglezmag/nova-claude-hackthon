@@ -7,7 +7,8 @@
  */
 import { acceptIntro, declineIntro, getIntros, request, type Meeting } from "@/lib/api";
 import { getEditToken } from "@/lib/edit-token";
-import { BAR_PLACE, isBeer, type BeerCard } from "@/lib/beer-shape";
+import { BAR_PLACE, freeBarSlot, isBeer, type BeerCard } from "@/lib/beer-shape";
+import { madridWallToIso } from "@/lib/meetings";
 
 export * from "@/lib/beer-shape";
 
@@ -54,11 +55,11 @@ export async function answerCheers(card: BeerCard, pid: string, yes: boolean): P
 /** A Madrid wall time today → ISO, for the bar slots of the mock. */
 function tonightAt(hh: number, mm: number, now = new Date()): string {
   const day = now.toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" }); // YYYY-MM-DD
-  return new Date(`${day}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:00+01:00`).toISOString();
+  return madridWallToIso(`${day}T${hh}:${String(mm).padStart(2, "0")}`)!;
 }
 
-function barMeeting(hh: number, mm: number): Meeting {
-  return { at: tonightAt(hh, mm), place: BAR_PLACE, status: "confirmed", proposed_by_you: false, by_agents: true };
+function barMeeting(at: string): Meeting {
+  return { at, place: BAR_PLACE, status: "confirmed", proposed_by_you: false, by_agents: true };
 }
 
 function seed(pid: string): BeerCard[] {
@@ -106,7 +107,7 @@ function seed(pid: string): BeerCard[] {
         { kind: "common", text: "You both want to hire a first data engineer this spring." },
       ],
       cheers: "accepted",
-      meeting: barMeeting(21, 0),
+      meeting: barMeeting(tonightAt(21, 0)),
     },
   ];
   if (pid !== "worst") return base;
@@ -121,11 +122,6 @@ function seed(pid: string): BeerCard[] {
 }
 
 const store = new Map<string, BeerCard[]>();
-const SLOTS = [
-  [20, 30],
-  [20, 45],
-  [21, 15],
-];
 
 function cardsOf(pid: string): BeerCard[] {
   if (!store.has(pid)) store.set(pid, seed(pid));
@@ -136,10 +132,10 @@ function update(pid: string, cid: string, patch: Partial<BeerCard>) {
   store.set(pid, cardsOf(pid).map((c) => (c.conversation_id === cid ? { ...c, ...patch } : c)));
 }
 
-function nextSlot(pid: string): Meeting {
-  const taken = cardsOf(pid).filter((c) => c.meeting).length;
-  const [hh, mm] = SLOTS[taken % SLOTS.length];
-  return barMeeting(hh, mm);
+function nextSlot(pid: string): Meeting | null {
+  const busy = cardsOf(pid).flatMap(c => c.meeting ? [c.meeting.at] : []);
+  const at = freeBarSlot([tonightAt(20, 30), tonightAt(21, 0), tonightAt(21, 30), tonightAt(20, 0)], busy);
+  return at ? barMeeting(at) : null;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
