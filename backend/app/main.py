@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import threading
+import time
 import uuid
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
@@ -225,13 +226,19 @@ def create_agent_profile(body: AgentProfileBody, request: Request, response: Res
     """Bring-your-own-agent: a profile shell (no card yet, the user's assistant sends it) plus its connector URL."""
     if body.consent is not True:
         raise HTTPException(422, "consent is required")
-    if sum(1 for p in store.edit_tokens if p not in store.cards) >= MAX_CARDLESS_AGENT_PROFILES:
-        raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
-    pid = "L" + uuid.uuid4().hex[:8]
-    while pid in store.edit_tokens or pid in store.people:        # a clash would overwrite someone's owner token
+    with mcp_server.agent_lock:                                   # count and create together, so a burst cannot pass the cap
+        def waiting() -> int:
+            return sum(1 for p in store.edit_tokens if p not in store.cards)
+        if waiting() >= MAX_CARDLESS_AGENT_PROFILES:
+            mcp_server.expire_skeletons()                         # shells nobody used for an hour free their place first
+            if waiting() >= MAX_CARDLESS_AGENT_PROFILES:
+                raise HTTPException(429, "too many profiles are waiting for their agent, try again later")
         pid = "L" + uuid.uuid4().hex[:8]
-    edit = auth.new_token(pid)
-    connector = auth.new_connector_token(pid)                     # a new pid has no old token to drop
+        while pid in store.edit_tokens or pid in store.people:    # a clash would overwrite someone's owner token
+            pid = "L" + uuid.uuid4().hex[:8]
+        edit = auth.new_token(pid)
+        connector = auth.new_connector_token(pid)                 # a new pid has no old token to drop
+        mcp_server.skeleton_born[pid] = time.time()
     response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector)}
 
