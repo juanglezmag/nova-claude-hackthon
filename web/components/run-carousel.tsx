@@ -299,8 +299,11 @@ export function RunCarousel({
   }, [idx]);
 
   const phone = W > 0 && W < 640;
-  const gap = 14;
-  const cw = phone ? W * 0.8 : Math.min(500, W * 0.46);
+  // On a phone the card in focus takes the width and its neighbours show only their edge (PEEK px, padding, no text):
+  // a wider sliver showed cut words, and an 80% card left little room for the conversation (iPhone 15, #309).
+  const PEEK = 10;
+  const gap = phone ? 8 : 14;
+  const cw = phone ? Math.max(0, W - 2 * (PEEK + gap)) : Math.min(500, W * 0.46);
   const sw = phone ? cw * 0.9 : Math.max(0, (W - cw - 2 * gap) / 2);
   const ch = 460;
   const sh = 400;
@@ -410,7 +413,11 @@ export function RunCarousel({
         <button type="button" aria-label="Previous conversation" onClick={() => go(idx - 1)} className={`${n > 1 ? "flex" : "hidden"} ${ARROW}`}>
           ←
         </button>
-        <div ref={faceRow} className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
+        {/* Phone: three whole faces at a time and the row snaps to a face, so none is cut at the arrows. */}
+        <div
+          ref={faceRow}
+          className="grid min-w-0 flex-1 snap-x snap-mandatory auto-cols-[calc((100%-0.5rem)/3)] grid-flow-col gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:flex sm:snap-none"
+        >
           {threads.map((th, i) => {
             const st = stages[i];
             const cur = i === idx;
@@ -422,8 +429,8 @@ export function RunCarousel({
                 aria-current={cur ? "true" : undefined}
                 aria-label={`${th.name}: ${SHORT_STATE[st]}`}
                 onClick={() => onFocus(th.id)}
-                className={`flex w-[84px] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 motion-safe:transition-transform motion-safe:duration-150 active:scale-[0.97] ${
-                  n > 1 ? "sm:w-auto sm:min-w-16 sm:flex-1 sm:shrink" : ""
+                className={`flex min-w-0 snap-center flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 motion-safe:transition-transform motion-safe:duration-150 active:scale-[0.97] ${
+                  n > 1 ? "sm:min-w-16 sm:flex-1 sm:shrink" : "sm:w-[84px] sm:shrink-0"
                 } ${cur ? "bg-wash" : "hover:bg-neutral-50"}`}
               >
                 <span aria-hidden className="relative">
