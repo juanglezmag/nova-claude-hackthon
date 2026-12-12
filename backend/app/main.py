@@ -1,11 +1,9 @@
 """Part 4. HTTP API. Run: uvicorn app.main:app --reload"""
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 import re
-import secrets
 import threading
 import uuid
 
@@ -16,7 +14,7 @@ from pydantic import BaseModel
 
 from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
-from app.platform import cache, intros, parts, pipeline
+from app.platform import auth, cache, intros, parts, pipeline
 from app.platform import runs as runlog
 from app.platform.runs import RunBusy, runs
 from app.platform.store import store
@@ -86,13 +84,6 @@ def _read_upload(f: UploadFile) -> bytes:
     return data
 
 
-def _token_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
-def _owner(pid: str, token: str | None) -> bool:
-    saved = store.edit_tokens.get(pid)                     # only the hash is stored
-    return bool(saved and token and secrets.compare_digest(saved, _token_hash(token)))
 
 
 @app.post("/profiles")
@@ -120,21 +111,19 @@ def create_profile(name: str = Form(...), interests: str = Form(""), offers: str
     except Exception:
         logger.exception("build_card failed for %s", pid)
         raise HTTPException(502, "could not build the profile, try again")
+    token = auth.new_token(pid)        # owner first: a live profile is never briefly "unowned" (its agent would auto-accept)
     store.people[pid] = p
     store.cards[pid] = card_
-    token = secrets.token_urlsafe(16)
-    store.edit_tokens[pid] = _token_hash(token)
     return {"profile_id": pid, "edit_token": token, "card": card_}
 
 
 @app.post("/profiles/{pid}/intro")
 def add_intro(pid: str, media: UploadFile = File(...), x_edit_token: str | None = Header(None)):
     """Video or audio intro. Updates the person and rebuilds the agent card. Owner only."""
+    auth.require_owner(pid, x_edit_token)              # 403 for unknown, seeded and other people alike
     p0 = store.people.get(pid)
     if p0 is None or p0.source != "live":
         raise HTTPException(404)
-    if not _owner(pid, x_edit_token):
-        raise HTTPException(403, "edit token missing or wrong")
     data = _read_upload(media)
     try:
         r = interview.intro_from_media(data, media.content_type or "")
@@ -160,7 +149,7 @@ def card(pid: str, x_edit_token: str | None = Header(None)):
     if pid not in store.cards or (p is not None and p.source == "nova"):   # no card for real Nova people
         raise HTTPException(404)
     c = store.cards[pid]
-    if _owner(pid, x_edit_token):
+    if auth.is_owner(pid, x_edit_token):
         return c
     return _public_card(c)
 
@@ -245,7 +234,9 @@ def metrics():
 
 
 @app.get("/profiles/{pid}/matches")
-def matches(pid: str):
+def matches(pid: str, x_edit_token: str | None = Header(None)):
+    """Verdicts, reasons and conversation ids: owner only. The live run stays open (EventSource sends no headers)."""
+    auth.require_owner(pid, x_edit_token)
     return store.results.get(pid, [])
 
 
@@ -278,7 +269,8 @@ def _row(i: intros.Intro, pid: str) -> dict:
     return row
 
 
-def _intro_call(fn, key: str, body: ByBody):
+def _intro_call(fn, key: str, body: ByBody, token: str | None):
+    auth.require_owner(body.by, token)                 # only the person themselves can ask, accept or decline
     try:
         return _row(fn(key, body.by), body.by)
     except intros.IntroError as e:
@@ -286,20 +278,22 @@ def _intro_call(fn, key: str, body: ByBody):
 
 
 @app.post("/matches/{mid}/request")
-def request_intro(mid: str, body: ByBody):
-    return _intro_call(intros.request, mid, body)
+def request_intro(mid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.request, mid, body, x_edit_token)
 
 
 @app.post("/intros/{iid}/accept")
-def accept_intro(iid: str, body: ByBody):
-    return _intro_call(intros.accept, iid, body)
+def accept_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.accept, iid, body, x_edit_token)
 
 
 @app.post("/intros/{iid}/decline")
-def decline_intro(iid: str, body: ByBody):
-    return _intro_call(intros.decline, iid, body)
+def decline_intro(iid: str, body: ByBody, x_edit_token: str | None = Header(None)):
+    return _intro_call(intros.decline, iid, body, x_edit_token)
 
 
 @app.get("/profiles/{pid}/intros")
-def profile_intros(pid: str):
+def profile_intros(pid: str, x_edit_token: str | None = Header(None)):
+    """Who asked whom is private: owner only."""
+    auth.require_owner(pid, x_edit_token)
     return [_row(i, pid) for i in intros.for_person(pid)]

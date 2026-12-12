@@ -42,6 +42,13 @@ def part_timeout_s() -> float:
     return _pos_float("PART_TIMEOUT_S", 60.0)
 
 
+def unowned_answer() -> str:
+    """UNOWNED_ANSWER: how an attendee nobody signs in for (seeded, simulated) answers an intro request.
+    accept (default): their agent says yes at once. none: the request stays pending."""
+    v = os.getenv("UNOWNED_ANSWER", "accept").strip().lower()
+    return v if v in ("accept", "none") else "accept"
+
+
 def nova_share() -> float:
     """NOVA_TIMEOUT_SHARE: share of the run budget the Nova search may use, so event candidates always get time."""
     return min(1.0, _pos_float("NOVA_TIMEOUT_SHARE", 0.25))
