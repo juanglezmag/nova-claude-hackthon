@@ -38,6 +38,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">{children}</main>
+        <footer className="mx-auto w-full max-w-5xl px-4 pb-8 text-sm text-neutral-500 sm:px-6">
+          <Link href="/admin" className="underline-offset-4 hover:underline">
+            For organisers
+          </Link>
+        </footer>
       </body>
     </html>
   );

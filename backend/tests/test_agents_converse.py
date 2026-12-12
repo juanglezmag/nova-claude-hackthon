@@ -333,6 +333,150 @@ def test_fast_turns_keep_the_normal_rules(monkeypatch):
     assert [must_decide_sent(c) for c in client.calls] == [False] * 6 + [True, True]
 
 
+def timed(clock, seconds, decisions=()):
+    """Fake turns: turn i moves the clock by seconds[i] (the last value repeats) and returns decisions[i]."""
+    def make(i):
+        def turn(kwargs):
+            clock["t"] += seconds[min(i, len(seconds) - 1)]
+            return reply(decision=decisions[i] if i < len(decisions) else "undecided")
+        return turn
+    return [make(i) for i in range(8)]
+
+
+def test_forced_decision_stays_on_once_the_clock_forces_it(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    # Turn 3 starts at 20 s: 18 s left < 2 x 10 s average, so it must decide. Turns 3 to 8 then take 2 s each, which
+    # makes the average look fine again; the forced mode must stay on anyway.
+    conv, client = run(timed(clock, [10, 10, 2]))
+    assert len(conv.turns) == 8
+    assert [must_decide_sent(c) for c in client.calls] == [False, False] + [True] * 6
+    assert all("close" in c["system"] for c in client.calls[2:])
+
+
+def test_both_sides_decided_under_forced_mode_stops_before_the_normal_minimum(monkeypatch, caplog):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    # A says yes on forced turn 3, B says yes on forced turn 4: the talk ends there, not at turn 6.
+    conv, client = run(timed(clock, [10, 10, 2], ["undecided", "undecided", "yes", "yes"]))
+    assert len(conv.turns) == 4 and len(client.calls) == 4
+    assert "end=decided" in caplog.text
+
+
+def test_a_decision_given_before_forced_mode_does_not_count_as_forced(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    # B said yes on turn 2, before the clock forced anything; A says yes on forced turn 3. B must still answer under
+    # forced mode (turn 4) before the talk can end early.
+    conv, client = run(timed(clock, [10, 10, 2], ["undecided", "yes", "yes", "yes"]))
+    assert len(conv.turns) == 4
+
+
+def test_forced_yes_from_one_side_only_keeps_going(monkeypatch):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    # A says yes on forced turn 3, B stays undecided on forced turn 4 and after: no early stop, the talk runs out.
+    conv, client = run(timed(clock, [10, 10, 2], ["undecided", "undecided", "yes", "undecided"]))
+    assert len(conv.turns) == 8
+
+
+def scripted(clock, items):
+    """Fake turns from (seconds, text, decision) items: each call moves the clock, then returns that reply."""
+    def make(seconds, text, decision):
+        def turn(kwargs):
+            clock["t"] += seconds
+            return reply(text, decision)
+        return turn
+    return [make(*item) for item in items]
+
+
+def forced_flags(caplog) -> int:
+    line = [r.getMessage() for r in caplog.records if r.getMessage().startswith("converse ")][-1]
+    return int(line.split("forced_decide=")[1].split()[0])
+
+
+def test_forced_yes_on_a_neutral_line_turn_never_decides(monkeypatch, caplog):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    # Turn 3 is forced; A leaks its goal with a "yes", so the turn becomes the neutral line. That "yes" must not count:
+    # B's forced "yes" on turn 4 alone cannot end the talk before the normal minimum.
+    conv, _ = run(scripted(clock, [(10, "hi", "undecided"), (10, "hello", "undecided"),
+                                   (2, f"Sure: {GOAL_A}.", "yes"), (2, "Yes, let's meet.", "yes")]))
+    assert [t.text for t in conv.turns[:4]] == ["hi", "hello", NEUTRAL_LINE, "Yes, let's meet."]
+    assert len(conv.turns) == 8
+    assert "end=max_turns" in caplog.text
+
+
+def test_a_neutral_line_turn_clears_the_earlier_decision():
+    # A said yes on turn 3, then leaks on turn 5 (still "yes"): its latest decision is now undecided, so B's yes on
+    # turn 6 does not end the talk.
+    yes = reply("Yes, because you need what I offer.", "yes")
+    conv, _ = run([reply(), reply(), yes, yes, reply(f"Yes: {GOAL_A}.", "yes"), yes])
+    assert conv.turns[4].text == NEUTRAL_LINE
+    assert len(conv.turns) == 8
+
+
+@pytest.mark.parametrize("first,second,turns", [("undecided", "yes", 4), ("yes", "undecided", 8)])
+def test_grounding_regen_decision_is_the_one_that_counts_on_a_forced_turn(monkeypatch, first, second, turns):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    monkeypatch.setenv("PART2_GROUNDING", "regen")
+    from app.agents import grounding
+    invented = "I spent 12 years at Google and raised $5M."
+    assert grounding.unsupported(invented, card_a(), [])
+    # Forced turn 3: A's first version invents claims and is regenerated; the regenerated decision is the one kept.
+    conv, client = run(scripted(clock, [(10, "hi", "undecided"), (10, "hello", "undecided"), (2, invented, first),
+                                        (0, "Fine, tell me more.", second), (2, "Yes, let's meet.", "yes")]))
+    assert grounding.is_regen(client.calls[3]["messages"])
+    assert conv.turns[2].text == "Fine, tell me more."
+    assert len(conv.turns) == turns
+
+
+def test_forced_decide_count_in_the_log(monkeypatch, caplog):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    run(timed(clock, [10, 10, 2]))   # forced from turn 3 to turn 8
+    assert forced_flags(caplog) == 6
+    caplog.clear()
+    run(timed(clock, [10, 10, 2], ["undecided", "undecided", "yes", "yes"]))   # forced on turns 3 and 4, then stops
+    assert forced_flags(caplog) == 2
+
+
+def test_one_slow_opening_turn_does_not_force_turn_2(monkeypatch, caplog):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    # Turn 1 takes 13 s: at turn 2, 25 s left < 2 x 13 s average. B must not be told "this is your last turn" before
+    # any question was asked; by turn 3 the average (7 s) is fine again.
+    conv, client = run(timed(clock, [13, 1]))
+    assert len(conv.turns) == 8
+    assert [must_decide_sent(c) for c in client.calls] == [False] * 6 + [True, True]
+    assert forced_flags(caplog) == 0
+
+
+def test_no_latch_before_turn_3_still_keeps_the_deadline(monkeypatch, caplog):
+    clock = {"t": 0.0}
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    starts = []
+
+    def slow(seconds):
+        def turn(kwargs):
+            starts.append(clock["t"])
+            clock["t"] += seconds
+            return reply()
+        return turn
+
+    # Turn 1 takes 30 s: turn 2 is not forced (too early), turn 3 is, and no turn starts after 38 s.
+    conv, client = run([slow(30), slow(5), slow(5), slow(5)])
+    assert [must_decide_sent(c) for c in client.calls] == [False, False, True]
+    assert len(conv.turns) == 3 and max(starts) <= 45 - 7
+    assert "end=deadline" in caplog.text
+
+
 def test_spanish_leak_gets_the_spanish_neutral_line():
     card = card_a(private_goal="Conseguir financiación semilla de ángeles fintech ibéricos antes de marzo")
     leak = "Te lo digo: quiero conseguir financiación semilla de ángeles fintech ibéricos antes de marzo."
