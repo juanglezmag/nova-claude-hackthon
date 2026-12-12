@@ -103,7 +103,8 @@ def event():
 
 def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
     rec = events.get(slug)
-    stands = set(events.stand_ids(rec))
+    order = {pid: i for i, pid in enumerate(events.stand_ids(rec))}    # the organiser's stand order (hiring agent first)
+    stands = set(order)
     # #267: names and headlines an attendee's own assistant wrote are public here and on the room screen: shown without
     # markup, links or anything that reads as an order (stored as sent; the agent page and MCP keep it as data).
     return [{"id": p.id, "name": mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee",
@@ -113,13 +114,15 @@ def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
              **({"in_nova": True} if p.id in stands and _in_nova(p, rec) else {}),
              **({"photo": i.photo} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.photo else {}),
              **({"headline": i.title} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.title else {}),
+             **({"stand_order": order[p.id]} if p.id in stands else {}),
              **({"looks_for": w} if p.id in stands and (w := _looks_for(p.id)) else {})}
             for p in people_]
 
 
 def _looks_for(pid: str) -> list[str]:
-    """F1 (#283): what a stand's agent is looking for, its card's first three public `wants`, cleaned like any public
-    line. Stands only: a company agent's wants are public by design; an attendee's are not listed here."""
+    """F1 (#283): what a stand's agent is looking for, its card's first three `wants` (public fields, also on
+    GET /profiles/{pid}/card), cleaned like any public line. Listed for stand rows only; never private_goal,
+    dealbreakers or ask."""
     card = store.cards.get(pid)
     out = [mcp_server.public_line(w, mcp_server.MAX_TEXT) for w in (card.wants if card else [])[:3]]
     return [w for w in out if w]

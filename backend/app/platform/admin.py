@@ -214,9 +214,6 @@ def event_stands(slug: str):
     return stand_counts(events.get(slug))
 
 
-router.include_router(admin)
-
-
 @admin.delete("/profiles/{pid}", status_code=204)
 def remove_profile(pid: str):
     """F2 (#284): the organiser removes a live profile (a test sign-up, or one that should not be on the list), with the
@@ -232,3 +229,6 @@ def remove_profile(pid: str):
     except Exception:
         logger.exception("admin remove %s failed", pid)
         raise HTTPException(500, "could not delete everything, try again")
+
+
+router.include_router(admin)
