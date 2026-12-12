@@ -1,10 +1,10 @@
 """Part 4. K1 (proof of concept): after a double yes with a stand whose agent is Karumi's, our platform asks that agent
-the brief's questions before the meeting, so both sides arrive prepared.
+a few questions before the meeting, so the candidate arrives prepared.
 
 Karumi publishes a public MCP server, no sign-in (https://karumi.ai/agent-tools.md). We call its `ask_demo_agent`
-tool with one session per intro. Privacy: we tell it only the candidate's role, never a name, email or anything
-from the private card, although its agent asks "who are you". Its answers are third-party text: they are capped,
-flattened to plain lines and shown quoted, never put into a prompt as instructions.
+tool with one session per intro. Privacy: we send fixed questions and the candidate's role only. Nothing from either
+card or from the match goes out, although Karumi's agent asks "who are you". Its answers are third-party text: they
+are capped, flattened to plain lines and shown quoted, never put into a prompt as instructions.
 
 Off unless KARUMI_STAND_IDS lists the profile ids whose stand agent is Karumi's demo agent (comma separated).
 """
@@ -15,23 +15,27 @@ import logging
 import os
 import re
 import threading
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from app.platform.models import PrepAnswer
+from app.platform.models import Intro, PrepAnswer
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
 
 MCP_URL = "https://marketing.karumi.ai/api/mcp"
-TIMEOUT_S = 15.0
-MAX_QUESTIONS = 3
+TIMEOUT_S = 15.0                 # per call, whole call
+DEADLINE_S = 40.0                # all questions of one intro
+STALE_S = 120                    # a "pending" older than this has no thread behind it (restart): shown as failed
+MAX_BYTES = 200_000
 MAX_ANSWER = 600
+ROLE = "I act for a job candidate who will meet your team at a job fair stand. "
+QUESTIONS = ("What does the product do, and who uses it?",
+             "Walk me through the main workflow a new team member would work on.",
+             "What is the team working on right now that a new hire would join?")
 SESSION_RE = re.compile(r"https://karumi\.ai/agent-demo/[A-Za-z0-9]+/[0-9a-f-]{36}")
-DEFAULT_QUESTIONS = ("What does the product do, and who uses it?",
-                     "Walk me through the main workflow a new team member would work on.")
-_lock = threading.Lock()
 
 
 def stand_ids() -> set[str]:
@@ -47,11 +51,20 @@ def stand_of(a_id: str, b_id: str) -> tuple[str, str] | None:
 
 
 def _post(payload: dict, timeout: float) -> dict:
-    r = httpx.post(MCP_URL, json=payload, timeout=timeout,
-                   headers={"Accept": "application/json, text/event-stream", "User-Agent": "nova-hackathon-k1"})
-    r.raise_for_status()
-    body = r.text
-    if "text/event-stream" in r.headers.get("content-type", ""):
+    """One JSON-RPC call; the whole call, body included, within `timeout` seconds and MAX_BYTES."""
+    end = time.monotonic() + timeout
+    chunks, size = [], 0
+    with httpx.stream("POST", MCP_URL, json=payload, timeout=httpx.Timeout(timeout, connect=5.0),
+                      headers={"Accept": "application/json, text/event-stream", "User-Agent": "nova-hackathon-k1"}) as r:
+        r.raise_for_status()
+        ctype = r.headers.get("content-type", "")
+        for chunk in r.iter_bytes():
+            size += len(chunk)
+            if size > MAX_BYTES or time.monotonic() > end:
+                raise RuntimeError("karumi answer too large or too slow")
+            chunks.append(chunk)
+    body = b"".join(chunks).decode("utf-8", "replace")
+    if "text/event-stream" in ctype:
         body = "".join(line[5:].strip() for line in body.splitlines() if line.startswith("data:"))
     return json.loads(body)
 
@@ -83,46 +96,53 @@ def ask(question: str, session: str | None = None, timeout: float = TIMEOUT_S) -
     return clean_answer(text)
 
 
-def questions_for(first_question: str, candidate_is_a: bool) -> list[str]:
-    """Role line first (who we act for, never who), then up to MAX_QUESTIONS questions."""
-    qs = [q for q in ([first_question] if candidate_is_a and first_question else []) + list(DEFAULT_QUESTIONS) if q]
-    return qs[:MAX_QUESTIONS]
+def _set(intro_id: str, **fields) -> None:
+    from app.platform import intros                    # lazy: intros imports this module
+    intros.update_prep(intro_id, **fields)
 
 
 def prepare(intro_id: str) -> None:
     """Ask the stand's Karumi agent and store the answers on the intro. Never raises."""
-    intro = store.intros.get(intro_id)
-    if intro is None or intro.status != "accepted":
-        return
-    pair = stand_of(intro.a_id, intro.b_id)
-    if pair is None:
-        return
-    _, candidate = pair
-    answers: list[PrepAnswer] = []
-    session = None
-    status = "done"
-    for n, q in enumerate(questions_for(intro.first_question, candidate == intro.a_id)):
-        asked = (f"I act for a job candidate who will meet your team at a job fair stand. {q}" if n == 0 else q)
+    try:
+        intro = store.intros.get(intro_id)
+        if intro is None or intro.status != "accepted" or stand_of(intro.a_id, intro.b_id) is None:
+            return
+        answers: list[PrepAnswer] = []
+        session = None
+        end = time.monotonic() + DEADLINE_S
+        for n, q in enumerate(QUESTIONS):
+            left = end - time.monotonic()
+            if left <= 1:
+                break
+            try:
+                text, session = ask((ROLE + q) if n == 0 else q, session, timeout=min(TIMEOUT_S, left))
+            except Exception:
+                logger.warning("karumi prep call failed for intro %s", intro_id, exc_info=True)
+                break
+            answers.append(PrepAnswer(question=q, answer=text, source="Karumi demo agent",
+                                      at=datetime.now(timezone.utc)))
+        _set(intro_id, prep=answers, prep_status="done" if answers else "failed")
+    except Exception:
+        logger.exception("karumi prep failed for intro %s", intro_id)
         try:
-            text, session = ask(asked, session)
+            _set(intro_id, prep_status="failed")
         except Exception:
-            logger.warning("karumi prep failed for intro %s", intro_id, exc_info=True)
-            status = "failed" if not answers else "done"
-            break
-        answers.append(PrepAnswer(question=q, answer=text, source="Karumi demo agent",
-                                  at=datetime.now(timezone.utc)))
-    with _lock:
-        cur = store.intros.get(intro_id)
-        if cur is not None:
-            store.intros[intro_id] = cur.model_copy(update={"prep": answers, "prep_status": status})
+            logger.exception("karumi prep could not record the failure for intro %s", intro_id)
 
 
 def prepare_soon(intro_id: str) -> None:
-    """Start prepare in the background when the pair has a Karumi stand; the request that made the double yes
-    returns at once."""
+    """Mark the intro pending and start prepare in the background when the pair has a Karumi stand; the request
+    that made the double yes returns at once."""
     intro = store.intros.get(intro_id)
     if intro is None or stand_of(intro.a_id, intro.b_id) is None:
         return
-    with _lock:
-        store.intros[intro_id] = intro.model_copy(update={"prep_status": "pending"})
+    _set(intro_id, prep_status="pending")
     threading.Thread(target=prepare, args=(intro_id,), daemon=True, name=f"karumi-{intro_id[:8]}").start()
+
+
+def status_of(intro: Intro) -> str:
+    """prep_status as shown: a "pending" with no thread left behind it (older than STALE_S) reads as failed."""
+    if intro.prep_status == "pending" and intro.decided_at is not None \
+            and datetime.now(timezone.utc) - intro.decided_at > timedelta(seconds=STALE_S):
+        return "failed"
+    return intro.prep_status

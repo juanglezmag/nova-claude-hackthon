@@ -7,6 +7,7 @@ accept and decline use the intro id and never look at store.results.
 """
 from __future__ import annotations
 
+import logging
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -22,7 +23,7 @@ __all__ = ["Intro", "IntroError", "MAX_PENDING", "find_match", "request", "accep
            "propose_meeting", "confirm_meeting"]
 
 MAX_PENDING = 4
-_lock = threading.Lock()
+_lock = threading.RLock()                              # re-entrant: K1 updates prep fields under it
 
 
 def _now() -> datetime:
@@ -33,7 +34,10 @@ def _double_yes(pid: str, intro_id: str | None = None) -> None:
     if events.on_room_screen(pid):                     # the room screen counts the default event only
         live.double_yes(intro_id)
     if intro_id:
-        karumi.prepare_soon(intro_id)                 # K1: a Karumi stand's agent answers before the meeting
+        try:
+            karumi.prepare_soon(intro_id)             # K1: a Karumi stand's agent answers before the meeting
+        except Exception:                             # never breaks the double yes it follows
+            logging.getLogger(__name__).warning("karumi prep did not start", exc_info=True)
 
 
 def find_match(match_id: str) -> MatchResult | None:
@@ -172,3 +176,11 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro
 
 def for_person(pid: str) -> list[Intro]:
     return [i for i in list(store.intros.values()) if pid in (i.from_id, i.to_id)]
+
+
+def update_prep(intro_id: str, **fields) -> None:
+    """K1: set only the prep fields, re-reading the intro under the intros lock so a meeting set meanwhile is kept."""
+    with _lock:
+        cur = store.intros.get(intro_id)
+        if cur is not None:
+            store.intros[intro_id] = cur.model_copy(update=fields)
