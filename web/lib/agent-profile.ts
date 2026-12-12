@@ -85,6 +85,6 @@ export async function serverLostProfile(id: string): Promise<boolean> {
     await getMatches(id);
     return false;
   } catch (e) {
-    return e instanceof ApiError && e.status === 403;
+    return e instanceof ApiError && e.status === 403 && e.code === "not_owner";
   }
 }

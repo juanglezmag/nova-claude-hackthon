@@ -150,7 +150,7 @@ function Profile({ pid }: { pid: string }) {
             }}
           />
           {newUrl && (
-            <div ref={rotatedNote} tabIndex={-1} role="status" className="space-y-3 outline-none">
+            <div ref={rotatedNote} tabIndex={-1} className="space-y-3 outline-none">
               <p className="text-[15px] font-medium">This is your new URL. The old one no longer works.</p>
               <UrlBlock url={newUrl} onCopied={() => setUrlCopied(true)} />
             </div>

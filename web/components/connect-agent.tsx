@@ -64,7 +64,7 @@ export function ConnectAgent() {
     }
   }
 
-  if (created) return <Connected created={created} />;
+  if (created) return <Connected created={created} onRemoved={() => setCreated(null)} />;
 
   if (existing && !replace)
     return (
@@ -219,7 +219,7 @@ export function RotateConnector({ profileId, onRotated }: { profileId: string; o
   );
 }
 
-function Connected({ created }: { created: AgentProfile }) {
+function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: () => void }) {
   const { profileId } = created;
   const [url, setUrl] = useState(created.connectorUrl);
   const [copied, setCopied] = useState(false);
@@ -229,7 +229,8 @@ function Connected({ created }: { created: AgentProfile }) {
   const urlHeading = useRef<HTMLSpanElement>(null);
   const tabs = useRef<Partial<Record<ClientId, HTMLButtonElement | null>>>({});
   const uid = useId();
-  useLeaveWarning(!copied);
+  const [removed, setRemoved] = useState(false);
+  useLeaveWarning(!copied && !removed);
 
   useEffect(() => heading.current?.focus(), []);
 
@@ -342,7 +343,7 @@ function Connected({ created }: { created: AgentProfile }) {
           {client === "other" && (
             <>
               <p>
-                Assistants without custom connectors cannot join the event yet (e.g. the Gemini app, Meta Muse, Instinct, or ChatGPT on a plan without custom MCP servers). This prompt only has your assistant draft your profile for you to review. Sending it back to us from there is not available yet.
+                Assistants without custom connectors cannot join the event yet. This prompt only has your assistant draft your profile for you to review. Sending it back to us from there is not available yet.
               </p>
               <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-100 px-3 py-2.5 text-sm">{PROFILE_PROMPT}</pre>
               <CopyButton text={PROFILE_PROMPT} label="Copy prompt" className="w-full sm:w-auto" />
@@ -351,7 +352,7 @@ function Connected({ created }: { created: AgentProfile }) {
         </div>
       </section>
 
-      <StatusBox profileId={profileId} />
+      <StatusBox profileId={profileId} onRemoved={() => { setRemoved(true); onRemoved(); }} />
     </div>
   );
 }
@@ -363,7 +364,7 @@ type Status = { phase: "waiting" } | { phase: "sent"; card: AgentCard; hasRun: b
  * minutes, paused while the tab is hidden, and stopped once the profile is sent and a run exists.
  * Other errors show after three in a row.
  */
-function StatusBox({ profileId }: { profileId: string }) {
+function StatusBox({ profileId, onRemoved }: { profileId: string; onRemoved: () => void }) {
   const [status, setStatus] = useState<Status>({ phase: "waiting" });
   const [unreachable, setUnreachable] = useState(false);
   const [lost, setLost] = useState(false);
@@ -444,7 +445,7 @@ function StatusBox({ profileId }: { profileId: string }) {
           The server no longer has this profile
         </h2>
         <p className="text-[15px] text-neutral-600">It was deleted or the server was reset. Remove it from this device to start again.</p>
-        <Button type="button" variant="secondary" onClick={() => removeProfileFromDevice(profileId)}>
+        <Button type="button" variant="secondary" onClick={() => { removeProfileFromDevice(profileId); onRemoved(); }}>
           Remove from this device
         </Button>
       </section>
