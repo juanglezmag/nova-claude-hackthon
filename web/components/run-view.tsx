@@ -1,5 +1,6 @@
 "use client";
 
+import { MatchMoment, heroOf } from "@/components/match-moment";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   ApiError,
@@ -396,7 +397,10 @@ function BookedByAgents({ pid, ids, byId }: { pid: string; ids: string[]; byId: 
   // #214: a company's hiring agent books its team agent, someone this run did not talk to (routed_from is who it did).
   const booked = (intros ?? []).filter((i) => (ids.includes(i.other_id) || ids.includes(i.routed_from ?? "")) && bookedMeeting(i));
   if (!booked.length) return null;
+  const hero = heroOf(booked);
   return (
+    <>
+    {hero && <MatchMoment intro={hero} pid={pid} more={booked.length - 1} />}
     <section aria-label="Meetings booked" className="space-y-2">
       <SectionTitle aside={booked.length}>Meetings booked</SectionTitle>
       <ul className="divide-y divide-line">
@@ -411,6 +415,7 @@ function BookedByAgents({ pid, ids, byId }: { pid: string; ids: string[]; byId: 
         ))}
       </ul>
     </section>
+    </>
   );
 }
 
