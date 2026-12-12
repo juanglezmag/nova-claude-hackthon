@@ -79,7 +79,10 @@ def _intro_event(i) -> str:
 
 
 def _double_yes(slug: str) -> list:
-    return [i for i in list(store.intros.values()) if i.status == "accepted" and _intro_event(i) == slug]
+    """Intros both people said yes to. A meeting the agents booked counts once the person confirmed it (C10, #309 review):
+    until then only the agents agreed."""
+    return [i for i in list(store.intros.values()) if i.status == "accepted" and _intro_event(i) == slug
+            and not (i.meeting is not None and i.meeting.by_agents and i.meeting.status != "confirmed")]
 
 
 def counts(rec: EventRecord) -> dict:
@@ -164,7 +167,7 @@ def company_counts(rec: EventRecord) -> list[dict]:
                   and not (i.from_id in all_stands and i.to_id in all_stands)]
         out.append({"company": company, "agents": len(sids), "candidates": len(candidates),
                     "matches": sum(1 for c in mine if c[2]), "double_yes": len(theirs),
-                    "meetings": sum(1 for i in theirs if i.meeting is not None)})
+                    "meetings": sum(1 for i in theirs if i.meeting is not None and i.meeting.status != "cancelled")})
     out.sort(key=lambda r: (-r["candidates"], r["company"]))
     out = out[:MAX_COMPANIES]
     with _cache_lock:

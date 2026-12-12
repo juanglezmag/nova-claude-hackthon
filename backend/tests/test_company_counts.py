@@ -58,7 +58,8 @@ def test_candidates_count_once_and_stands_never_count(monkeypatch, fair):
 def test_double_yes_and_meetings(monkeypatch, fair):
     f = fair
     monkeypatch.setattr(store, "results", {f.c1: [_mr(f.c1, f.k1, True, "x1")]})
-    intro = SimpleNamespace(status="accepted", from_id=f.c1, to_id=f.k1, meeting=object())
+    intro = SimpleNamespace(status="accepted", from_id=f.c1, to_id=f.k1,
+                            meeting=SimpleNamespace(status="confirmed", by_agents=True))
     monkeypatch.setattr(admin_mod, "_double_yes", lambda slug: [intro])
     got = _by_company()
     assert (got["Karumi"]["double_yes"], got["Karumi"]["meetings"]) == (1, 1)

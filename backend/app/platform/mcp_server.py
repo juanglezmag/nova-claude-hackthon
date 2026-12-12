@@ -487,6 +487,23 @@ def respond_intro(ctx: Context, intro_id: str, accept: bool, user_confirmed: boo
         raise _intro_error(e)
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False))
+def answer_meeting(ctx: Context, intro_id: str, attend: bool, user_confirmed: bool) -> dict:
+    """Answer a meeting the agents booked for your user (C10): attend=true confirms the time and place shown in
+    list_intros, attend=false says they cannot make it (the slot is freed; either side can propose another time).
+    Confirming is your user's yes: contact details and the match email follow. Call only after the user decided in this
+    conversation, and pass user_confirmed=true only then."""
+    from app import main
+    pid = profile_id(ctx)
+    if user_confirmed is not True:
+        raise ToolError("nothing was answered: the user must decide in this chat; then call again with user_confirmed=true")
+    try:
+        i = intros.confirm_meeting(intro_id, pid) if attend else intros.cancel_meeting(intro_id, pid)
+        return _intro_view(main._row(i, pid))
+    except intros.IntroError as e:
+        raise _intro_error(e)
+
+
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False))
 def delete_my_profile(ctx: Context, confirm: bool = False) -> dict:
     """Erase everything about your user from the event: profile, matches, conversations, intros and secrets. It cannot

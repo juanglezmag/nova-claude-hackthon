@@ -184,3 +184,67 @@ def test_one_person_is_never_booked_twice_within_30_minutes():
     for who in ("ana", "sim0"):
         times = sorted(i.meeting.at for i in store.intros.values() if who in (i.from_id, i.to_id))
         assert all((b - a).total_seconds() >= 30 * 60 for a, b in zip(times, times[1:])), times
+
+
+# ---- #309 review (Part 4): consent, erase, cap, email once, team route reason, counts, MCP answer ------------------
+
+def _request(a, b):
+    from datetime import datetime, timezone
+    from app.platform.models import Intro
+    now = datetime.now(timezone.utc)
+    i = Intro(id=f"rq-{a}-{b}", match_id=f"c-{a}-{b}", a_id=a, b_id=b, score=70, first_question="", from_id=a, to_id=b,
+              status="requested", created_at=now)
+    store.intros[i.id] = i
+    return i
+
+
+def test_review_my_own_request_is_not_promoted_by_my_rerun(sent):
+    person("A"), person("B")
+    _request("A", "B")
+    run("A", [match("A", "B")])
+    assert store.intros["rq-A-B"].status == "requested" and store.intros["rq-A-B"].meeting is None
+    run("B", [match("B", "A", cid="c-A-B")])                       # the receiver's own run: a crossed yes
+    assert store.intros["rq-A-B"].status == "accepted"
+
+
+def test_review_no_booking_for_an_erased_person(sent, monkeypatch):
+    from app.platform import tombstone
+    person("A"), person("B")
+    monkeypatch.setattr(tombstone, "is_erased", lambda pid: pid == "B")   # erased between the run's check and booking
+    assert run("A", [match("A", "B")]) == 0 and not store.intros
+
+
+def test_review_booking_respects_the_pending_cap(sent):
+    person("B")
+    for k in range(intros.MAX_PENDING):
+        person(f"A{k}")
+        run(f"A{k}", [match(f"A{k}", "B")])
+    person("Z")
+    assert run("Z", [match("Z", "B")]) == 0                         # B already has 4 meetings to answer
+
+
+def test_review_match_email_goes_once_even_after_cancel_and_rebook(sent):
+    person("A"), person("S1")
+    i = intros.book_stand("S1", "A")
+    intros.cancel_meeting(i.id, "A")
+    intros.book_stand("S1", "A")
+    assert sent == [i.id]
+
+
+def test_review_double_yes_waits_for_the_person_to_confirm(sent):
+    from app.platform import admin as admin_mod
+    person("A"), person("B")
+    run("A", [match("A", "B")])
+    i = next(iter(store.intros.values()))
+    assert i.meeting.status == "proposed" and admin_mod._double_yes(admin_mod._intro_event(i)) == []
+    intros.confirm_meeting(i.id, "B")
+    assert len(admin_mod._double_yes(admin_mod._intro_event(i))) == 1
+
+
+def test_review_route_reason_is_shown_only_to_the_candidate(sent):
+    person("A"), person("S1"), person("S2")
+    run_ = [match("A", "S1")]
+    store.results["A"] = run_
+    intros.book(run_[0], "A", route=("S2", "Prosper sends you to Engineering because you said X in private"))
+    assert "route_reason" in rows("A")["S2"]
+    assert "route_reason" not in rows("S2")["A"]

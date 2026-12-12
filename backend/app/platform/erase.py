@@ -58,9 +58,11 @@ def erase_profile(pid: str) -> dict:
         if len(keep) != len(rows):
             store.results[owner] = keep
     store.results.pop(pid, None)
-    intros = [i.id for i in store.intros.values() if pid in (i.from_id, i.to_id, i.a_id, i.b_id)]
-    for iid in intros:
-        store.intros.pop(iid, None)
+    from app.platform import intros as intros_mod     # here: intros imports modules that import this one
+    with intros_mod._lock:                           # #309 review: a booking in flight cannot re-add one after this
+        intros = [i.id for i in store.intros.values() if pid in (i.from_id, i.to_id, i.a_id, i.b_id)]
+        for iid in intros:
+            store.intros.pop(iid, None)
     db = store.db
     other_runs = runlog.runs.scrub(pid)                 # before run_stages goes: it finds runs by their events
     run_ids = [r["id"] for r in db.q("SELECT id FROM runs WHERE person_id=?", (pid,))]

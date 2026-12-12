@@ -22,7 +22,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from app.contracts import MatchResult
-from app.platform import auth, events, karumi, settings
+from app.platform import auth, events, karumi, settings, tombstone
 from app.platform.live import live
 from app.platform.models import Intro, IntroError, Meeting
 from app.platform.store import store
@@ -56,9 +56,13 @@ def _notify_match(intro_id: str) -> None:
     try:
         from app import people
         notify = getattr(people, "notify_match", None)
-        intro = store.intros.get(intro_id)
-        if callable(notify) and intro is not None:
-            notify(intro)
+        with _lock:                                   # once per intro: a cancel and re-book, or a changed time, never resends
+            intro = store.intros.get(intro_id)
+            if intro is None or intro.match_email_sent or not callable(notify):
+                return
+            intro = intro.model_copy(update={"match_email_sent": True})
+            store.intros[intro_id] = intro
+        notify(intro)
     except Exception:
         logging.getLogger(__name__).warning("match email not started for intro %s", intro_id, exc_info=True)
 
@@ -199,6 +203,8 @@ def confirm_meeting(intro_id: str, by: str, at: datetime | None = None) -> Intro
             return intro
         intro = intro.model_copy(update={"meeting": m.model_copy(update={"status": "confirmed", "updated_at": _now()})})
         store.intros[intro_id] = intro
+    if m.by_agents:                                    # the agents booked it: this confirm is the person's yes
+        _double_yes(by, intro_id)
     _notify_match(intro_id)
     return intro
 
@@ -257,21 +263,36 @@ def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
                    status="confirmed" if _says_yes_alone(other) else "proposed", updated_at=now, by_agents=True)
 
 
+def _proposed_received(pid: str) -> int:
+    """Meetings waiting for `pid` to confirm, plus requests waiting for their answer (the 4-pending rule)."""
+    return sum(1 for i in store.intros.values()
+               if (i.to_id == pid and i.status == "requested")
+               or (pid in (i.from_id, i.to_id) and i.meeting is not None and i.meeting.status == "proposed"
+                   and i.meeting.proposed_by != pid))
+
+
 def _book_pair(by: str, to_id: str, new_intro) -> tuple[Intro | None, bool, bool]:
     """Under _lock: the pair's intro, accepted, with a meeting. Returns (intro, became_accepted, meeting_confirmed_now).
     A declined pair stays declined (None). An intro that already has a meeting keeps it, even one somebody cancelled:
     the agents do not book over a person's no."""
     now = _now()
+    # #309 review: never book for someone erased or gone (an erase can land between the run's check and this write).
+    if tombstone.is_erased(by) or tombstone.is_erased(to_id) or by not in store.people or to_id not in store.people:
+        return None, False, False
     existing = [i for i in store.intros.values() if {i.from_id, i.to_id} == {by, to_id}]
     if any(i.status == "declined" for i in existing):
         return None, False, False
     intro = existing[0] if existing else None
     accepted_now = False
     if intro is None:
+        if not _says_yes_alone(to_id) and _proposed_received(to_id) >= MAX_PENDING:
+            return None, False, False                  # the 4-pending rule holds for meetings the agents book too
         intro = new_intro(now)
         accepted_now = True
-    elif intro.status == "requested":                  # an older open request: both agents said yes, so it is accepted
-        intro = intro.model_copy(update={"status": "accepted", "decided_at": now})
+    elif intro.status == "requested":
+        if intro.from_id == by:                        # my own unanswered request: my re-run is not the other's yes
+            return intro, False, False
+        intro = intro.model_copy(update={"status": "accepted", "decided_at": now})   # the receiver's run: a crossed yes
         accepted_now = True
     confirmed_now = False
     if intro.meeting is None:
@@ -285,7 +306,7 @@ def _book_pair(by: str, to_id: str, new_intro) -> tuple[Intro | None, bool, bool
 def _after_booking(by: str, intro: Intro | None, accepted_now: bool, confirmed_now: bool) -> None:
     if intro is None:
         return
-    if accepted_now:
+    if accepted_now and confirmed_now:                 # both sides' yes: the other needs no confirm (a stand, an agent)
         _double_yes(by, intro.id)
     if confirmed_now:
         _notify_match(intro.id)
@@ -353,6 +374,14 @@ def book_stand(stand_id: str, by: str) -> Intro:
         raise IntroError("not_a_stand", "Only a company stand can be booked without a match.", 409)
     if is_stand(by):
         raise IntroError("not_a_stand", "A stand books meetings through its agent's runs.", 409)
+    try:
+        from app.platform import company_route
+        if stand_id in company_route.team_ids(events.get(events.event_of(stand_id))):
+            raise IntroError("not_a_stand", "Book the company's hiring agent: it passes you to the right team.", 409)
+    except IntroError:
+        raise
+    except Exception:
+        logging.getLogger(__name__).warning("could not read the teams of %s's event", stand_id, exc_info=True)
     seen = next((r for r in store.results.get(by, []) if stand_id in (r.a_id, r.b_id)), None)
 
     def new(now: datetime) -> Intro:

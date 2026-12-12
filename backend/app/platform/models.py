@@ -74,6 +74,7 @@ class Intro(BaseModel):
     # of its team agents; this intro and its meeting are with that team agent (to_id). Empty: no routing.
     routed_from: str = ""
     route_reason: str = Field(default="", max_length=300)   # the hiring agent's own sentence naming the team
+    match_email_sent: bool = False   # #309 review: the match email goes out once per intro, whatever re-books it
 
 
 class IntroError(Exception):

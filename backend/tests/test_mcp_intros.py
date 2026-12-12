@@ -279,3 +279,19 @@ def test_half_failed_delete_says_finish_on_the_web(client, monkeypatch):
     monkeypatch.undo()
     r = client.delete(f"/profiles/{a}", headers={"X-Edit-Token": token})        # the web finishes it with the edit token
     assert r.status_code in (200, 204), r.text
+
+
+def test_answer_meeting_confirms_an_agent_booked_meeting_only_with_user_confirmed(client):
+    from app.platform import intros as I
+    a, _, pa = person(client, "Ana A")
+    b, _, pb = person(client, "Ben B")
+    m = match("m-ab", a, b)
+    i = I.book(m, a)
+    assert i is not None and i.meeting.status == "proposed"
+    err, out = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=False)
+    assert err and store.intros[i.id].meeting.status == "proposed"
+    err, out = tool(client, pb, "answer_meeting", intro_id=i.id, attend=True, user_confirmed=True)
+    assert not err, out
+    assert store.intros[i.id].meeting.status == "confirmed"
+    err, out = tool(client, pa, "answer_meeting", intro_id=i.id, attend=False, user_confirmed=True)
+    assert not err and store.intros[i.id].meeting.status == "cancelled"
