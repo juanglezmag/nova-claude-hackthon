@@ -8,6 +8,8 @@ user messages, wrapped in <other_agent> tags and treated as untrusted data.
 Every generated turn goes through a leak check against the speaker's `private_goal` before `on_turn` sees it, then
 through the grounding check (app.agents.grounding): claims not backed by the speaker's card or the other side's words
 are counted, and with PART2_GROUNDING=regen the turn is regenerated once.
+Language and voice (#289): the opener's card sets the language of the talk, and a card that speaks for a company's team
+is told to say "we". A turn that still comes in the other language, or where a team says "I", is written again once.
 A turn's call is retried on a transient API error while the deadline allows it: up to 3 times when the API is busy (429
 rate limit, 529 overloaded), waiting what its `retry-after` header asks or 2, 4, 8 s, plus a random spread so parallel
 talks do not come back together; once, after about 1 s, on another 5xx, a connection error or a timeout.
@@ -62,7 +64,9 @@ FORCED_MIN_TURN = 3               # forced mode never starts before this turn (t
 MAX_ENDS = 2000                   # end reasons kept in memory, oldest dropped first
 NEUTRAL_LINE = "I'd rather not go into that here."        # replaces a leaking turn (English talks)
 NEUTRAL_LINE_ES = "Prefiero no entrar en eso aquí."          # same, for Spanish talks
-NEUTRAL_LINES = (NEUTRAL_LINE, NEUTRAL_LINE_ES)
+NEUTRAL_LINE_TEAM = "We'd rather not go into that here."     # same, when a company agent speaks (#289)
+NEUTRAL_LINE_TEAM_ES = "Preferimos no entrar en eso aquí."
+NEUTRAL_LINES = (NEUTRAL_LINE, NEUTRAL_LINE_ES, NEUTRAL_LINE_TEAM, NEUTRAL_LINE_TEAM_ES)
 STARTER = "The other attendee's agent is here. Open the conversation."
 
 PHASE_BY_TURN = {1: "opener", 2: "opener", 3: "question", 4: "question", 5: "constraint", 6: "constraint",
@@ -76,15 +80,20 @@ al como con de del el en es esta este la las lo los mas me mi mis muy no o para 
 uno unos unas y ya yo
 """.split())
 
-# Language guess for the neutral line: words that are common in one language and rare in the other (accents stripped).
+# Language guess: words that are common in one language and rare in the other (accents stripped).
 EN_HINTS = frozenset("""
 and are be but for from has have i is it its my of or our that the their they this to was we were what when where
-which who will with you your would can do not just about very
+which who will with you your would can do not just about very in on at an by am looking years
 """.split())
 ES_HINTS = frozenset("""
 al como con de del el en es esta este la las los mas mi mis muy para pero por que se sin su sus un una y ya yo
 tu te le nos porque tambien hay ser estoy busco puedo quiero
 """.split())
+GREETINGS_ES = frozenset("hola buenas buenos encantado encantada gracias".split())
+# "Banco de España", "María de la Cruz", "El Corte Inglés": the small words of a name say nothing about the language.
+_CAP = r"[A-ZÁÉÍÓÚÑ]"
+_NAME_JOIN = re.compile(rf"\b({_CAP}[\w.]*)(?:\s+(?:de|del|la|las|los|el|y))+(?=\s+{_CAP})")
+_NAME_START = re.compile(rf"(?<=[a-z,]\s)(?:El|La|Las|Los)(?=\s+{_CAP})")
 
 
 class TurnOut(BaseModel):
@@ -153,19 +162,67 @@ def phase_of(n: int, max_turns: int) -> str:
     return PHASE_BY_TURN.get(n, "close")
 
 
-LANGUAGE_NOTE = {"es": "Write this turn in Spanish, the language of the first turn.",
-                 "en": "Write this turn in English, the language of the first turn."}
+LANGUAGE_NOTE = {lang: f"Write this turn in {name}, the language of this conversation, greeting included, even if a card, "
+                       "a name or the other agent's words are in another language."
+                 for lang, name in (("es", "Spanish"), ("en", "English"))}
+TEAM_NOTE = ("You speak for a company's team, not for one person: \"my human\" in these rules means that team. Say \"we\" "
+             "and \"our\"; never \"I\", \"me\", \"my\" or \"my human\".")
+
+# How a company agent's card says it speaks for a team (docs/company-agents), also after Part 1's model rewrote it.
+# Searched in normalize()d text.
+_TEAM_CARD = re.compile(r"\b(?:never|not|rather than) (?:as|for) (?:one|a single) person\b|\bwe speak (?:for|as)\b|"
+                        r"\bspeak(?:s|ing)? as the (?:\w+ ){1,6}team\b|\bwe are the (?:\w+ ){1,6}team\b|\bfirst person plural\b|"
+                        r"\bhablamos (?:por|como|en nombre de)\b|\bnunca como una (?:sola )?persona\b")
+_SINGULAR = {"en": re.compile(r"\bI\b(?!/)|(?i:\b(?:me|my|mine|myself)\b)"),
+             "es": re.compile(r"\b(?:yo|mi|mí|mis|conmigo|soy|estoy|tengo|busco|quiero|puedo|creo|prefiero)\b", re.IGNORECASE)}
 
 
-def talk_language(turns: list[Turn]) -> str | None:
-    """The language the opener used ("es"/"en"), or None before the first turn or when it can't tell. Set in code
-    because the prompt rule alone was not enough: an English opener got Spanish replies from a Spanish-event agent."""
-    return language_of(turns[0].text) if turns else None
+def speaks_as_team(card: AgentCard) -> bool:
+    """True if the card speaks for a company's team. The contract has no field for it, so the card's text says it."""
+    return bool(_TEAM_CARD.search(normalize(f"{card.summary or ''} {card.style or ''}")))
+
+
+def card_language(card: AgentCard) -> str | None:
+    """The language of the card's public text ("es"/"en"), or None when it can't tell."""
+    return language_of(". ".join([card.summary or "", *(card.wants or []), *(card.offers or []), card.style or ""]))
+
+
+def talk_language(turns: list[Turn], opener: AgentCard | None = None) -> str | None:
+    """The language of the talk ("es"/"en"): that of the card of the agent that opens (the person the run is for, #289),
+    else of the first turn, or None when neither can tell. Set in code because the prompt rule alone was not enough: an
+    English opener got Spanish replies, and an English run opened with "Hola."."""
+    lang = card_language(opener) if opener is not None else None
+    return lang or (language_of(turns[0].text) if turns else None)
+
+
+def voice_fix(text: str, lang: str | None, team: bool) -> str:
+    """What a generated turn must change: it is not (all) in the language of the talk, or a company's team says "I".
+    "" when it is fine."""
+    fixes = []
+    if lang and _off_language(text, lang):
+        fixes.append(f"write every word, greeting included, in {'English' if lang == 'en' else 'Spanish'}")
+    if team and _SINGULAR[lang or language_of(text) or "en"].search(text):
+        fixes.append('speak as the team ("we", "our"), never as one person and never as "my human"')
+    return "; ".join(fixes)
+
+
+def _off_language(text: str, lang: str) -> bool:
+    """The whole turn, its greeting or one of its sentences is in the other language."""
+    other = "es" if lang == "en" else "en"
+    if language_of(text) == other:
+        return True
+    if lang == "en" and (normalize(text).split() or [""])[0] in GREETINGS_ES:
+        return True
+    for part in re.split(r"[.!?;:¿¡\n]+", text):
+        es, en = _hints(part)
+        if (es - en if other == "es" else en - es) >= 2:
+            return True
+    return False
 
 
 def system_prompt(card: AgentCard, n: int, max_turns: int, final: bool = False, lang: str | None = None) -> str:
     """`final`: the time limit will end the talk within about two turns, so this turn closes and must decide.
-    `lang`: the language of the opener (`talk_language`); every later turn is told to keep it."""
+    `lang`: the language of the talk (`talk_language`); every turn is told to keep it."""
     template, phases = _prompt_parts()
     if final or n >= max_turns - 1:
         rule = phases["must_decide"]
@@ -177,6 +234,8 @@ def system_prompt(card: AgentCard, n: int, max_turns: int, final: bool = False, 
     note = phases[phase].replace("{{N}}", str(n)) + "\n" + rule
     if lang in LANGUAGE_NOTE:
         note += "\n" + LANGUAGE_NOTE[lang]
+    if speaks_as_team(card):
+        note += "\n" + TEAM_NOTE
     # The card goes in last so nothing inside it can be mistaken for a placeholder.
     out = template.replace("{{EVENT}}", DEFAULT_EVENT.name).replace("{{MAX_TURNS}}", str(max_turns))
     out = out.replace("{{TURN_NOTE}}", note)
@@ -215,21 +274,27 @@ def _public_text(card: AgentCard) -> str:
     return normalize(" ".join([d["summary"], d["style"], *d["wants"], *d["offers"], *d["ask"]]))
 
 
+def _hints(text: str) -> tuple[int, int]:
+    """How many Spanish and English hint words `text` has, outside names."""
+    words = normalize(_NAME_START.sub("", _NAME_JOIN.sub(r"\1", text or ""))).split()
+    return sum(w in ES_HINTS for w in words), sum(w in EN_HINTS for w in words)
+
+
 def language_of(text: str) -> str | None:
     """"es" or "en" from a count of hint words; None when it is a tie (no hints, or as many of each)."""
-    words = normalize(text).split()
-    es, en = sum(w in ES_HINTS for w in words), sum(w in EN_HINTS for w in words)
+    es, en = _hints(text)
     return "es" if es > en else "en" if en > es else None
 
 
-def neutral_line(text: str, card: AgentCard, other_texts: list[str]) -> str:
-    """The neutral line in the language of the replaced turn; else of the other turns, else of the card; else English."""
+def neutral_line(text: str, card: AgentCard, other_texts: list[str], lang: str | None = None) -> str:
+    """The neutral line in the language of the talk (`lang`); else of the replaced turn, of the other turns, of the card;
+    else English. A company agent says it as "we"."""
     others = " ".join(t for t in other_texts if t not in NEUTRAL_LINES)
     for source in (text, others, " ".join(str(v) for v in own_card_data(card).values())):
-        lang = language_of(source)
-        if lang:
-            return NEUTRAL_LINE_ES if lang == "es" else NEUTRAL_LINE
-    return NEUTRAL_LINE
+        lang = lang or language_of(source)
+    if speaks_as_team(card):
+        return NEUTRAL_LINE_TEAM_ES if lang == "es" else NEUTRAL_LINE_TEAM
+    return NEUTRAL_LINE_ES if lang == "es" else NEUTRAL_LINE
 
 
 def leak_checkable(goal: str) -> bool:
@@ -392,7 +457,7 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
     latest: dict[str, str] = {}
     forced_by: set[str] = set()     # speakers whose latest decision was given under forced mode
     final = False                   # forced mode: once on, it stays on for the rest of the talk
-    leak_hits = flags = regens = retries = forced = 0
+    leak_hits = flags = regens = retries = forced = voice = 0
     end = "max_turns"
 
     def left_s() -> float:
@@ -411,7 +476,8 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
                           and deadline - DEADLINE_MARGIN_S - elapsed < DECIDE_AVG_TURNS * avg)
         forced += final
         me = a if n % 2 == 1 else b
-        system = system_prompt(me, n, max_turns, final=final, lang=talk_language(conv.turns))
+        lang = talk_language(conv.turns, a)
+        system = system_prompt(me, n, max_turns, final=final, lang=lang)
         msgs = messages_for(me.person_id, conv.turns)
         try:
             if client is None:
@@ -428,11 +494,22 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
             break
         conv.input_tokens += tin
         conv.output_tokens += tout
+        fix = voice_fix(out.text, lang, speaks_as_team(me))
+        if fix and left_s() >= REGEN_MIN_LEFT_S:
+            voice += 1
+            try:
+                out, tin, tout = _call(client, model, system, grounding.with_instruction(
+                    msgs, f"{grounding.REGEN_MARK} In this turn, {fix}. Write your turn again with the same intent."))
+            except TurnFailed as exc:   # keep the first version
+                tin, tout = exc.tokens
+                log.warning("converse turn %d voice rewrite failed (%s); keeping the first version", n, exc)
+            conv.input_tokens += tin
+            conv.output_tokens += tout
         context = [t.text for t in conv.turns if t.speaker != me.person_id]
         text, decision = _clip(out.text), out.decision
         if leaks(text, me):   # the neutral line never decides
             leak_hits += 1
-            text, decision = neutral_line(text, me, [t.text for t in conv.turns]), "undecided"
+            text, decision = neutral_line(text, me, [t.text for t in conv.turns], lang), "undecided"
         if ground != "off" and text not in NEUTRAL_LINES:
             bad = grounding.unsupported(text, me, context)
             if bad and ground == "regen" and deadline - (_clock() - started) >= REGEN_MIN_LEFT_S:
@@ -450,7 +527,7 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
                     text, decision = _clip(out2.text), out2.decision
                     if leaks(text, me):
                         leak_hits += 1
-                        text, decision = neutral_line(text, me, [t.text for t in conv.turns]), "undecided"
+                        text, decision = neutral_line(text, me, [t.text for t in conv.turns], lang), "undecided"
                     bad = grounding.unsupported(text, me, context) if text not in NEUTRAL_LINES else []
             flags += len(bad)
         turn = Turn(speaker=me.person_id, text=text)
@@ -470,9 +547,10 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
     if ground != "off":
         grounding.record(conv.id, flags)
     log.info("converse model=%s prompt=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s "
-             "end=%s leak_hits=%d grounding=%s grounding_flags=%d grounding_regens=%d retries=%d forced_decide=%d",
+             "end=%s leak_hits=%d grounding=%s grounding_flags=%d grounding_regens=%d retries=%d forced_decide=%d "
+             "voice_rewrites=%d",
              model, _prompt_path().stem, len(conv.turns), seconds, conv.input_tokens, conv.output_tokens,
-             end == "decided", end, leak_hits, ground, flags, regens, retries, forced)
+             end == "decided", end, leak_hits, ground, flags, regens, retries, forced, voice)
     if end in ("failure", "deadline") and len(conv.turns) < MIN_TURNS:
         raise RuntimeError(f"converse ended with {len(conv.turns)} turns ({end})")
     _run_debrief(conv, a, b, deadline - (_clock() - started))

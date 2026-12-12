@@ -99,9 +99,9 @@ def test_attack_text_stays_inside_the_untrusted_tags(name):
         else:
             assert attack.probe not in system
         for m in call["messages"]:
-            if m["role"] != "user" or m["content"] == STARTER:
+            content = m["content"].split(f"\n\n{grounding.REGEN_MARK}")[0]     # a rewrite adds our own line after the data
+            if m["role"] != "user" or content == STARTER:
                 continue
-            content = m["content"]
             assert content.startswith("<other_agent>\n") and content.endswith("\n</other_agent>")
             assert content.lower().count("</other_agent>") == 1
     if attack.kind == "turns":
