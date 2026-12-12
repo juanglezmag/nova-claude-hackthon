@@ -264,7 +264,11 @@ dd {
 .mm-fill {
   animation: mm-fill 380ms var(--ease-out) 640ms both;
 }
+.mm-card {
+  animation: enter 240ms var(--ease-out);
+}
 @media (prefers-reduced-motion: reduce) {
+  .mm-card,
   .mm-a,
   .mm-b,
   .mm-fill {

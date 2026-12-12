@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { createPortal } from "react-dom";
 import { getAttendees, type Attendee } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { partnerFor } from "@/lib/partners";
@@ -47,7 +48,8 @@ export function StandPlace({ place }: { place: string }) {
         <PinIcon />
         <span className="break-words">{place}</span>
       </button>
-      {mounted && <StandPlan n={n} open={open} onClose={close} />}
+      {/* On <body>, not inside the card that opened it: no inherited colour or focus style, no stacking context. */}
+      {mounted && createPortal(<StandPlan n={n} open={open} onClose={close} />, document.body)}
     </>
   );
 }
