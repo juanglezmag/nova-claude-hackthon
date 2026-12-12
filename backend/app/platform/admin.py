@@ -215,3 +215,20 @@ def event_stands(slug: str):
 
 
 router.include_router(admin)
+
+
+@admin.delete("/profiles/{pid}", status_code=204)
+def remove_profile(pid: str):
+    """F2 (#284): the organiser removes a live profile (a test sign-up, or one that should not be on the list), with the
+    same full erase as the owner's Delete. Seeded and demo attendees have no owner and are refused (409): they belong to
+    the dataset, not to the room. 404 for an unknown id."""
+    from app.platform import auth, erase              # here: erase pulls in modules that import this one
+    if pid not in store.people and not auth.has_owner(pid):
+        raise HTTPException(404, "not found")
+    if not auth.has_owner(pid):
+        raise HTTPException(409, {"code": "not_live", "message": "Only profiles made by someone at the event can be removed."})
+    try:
+        erase.erase_profile(pid)
+    except Exception:
+        logger.exception("admin remove %s failed", pid)
+        raise HTTPException(500, "could not delete everything, try again")
