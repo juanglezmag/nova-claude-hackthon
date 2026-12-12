@@ -395,7 +395,7 @@ def test_polish_a_company_meeting_is_at_its_numbered_stand(fair):
     end_of_run([match(PH, "c1")])
     [i] = store.intros.values()
     order = [c.key for c in company_route.companies(fair, fair.stands)]
-    assert i.meeting.place == f"Stand {order.index(company_route.company_of(fair, PH)) + 1}"
+    assert i.meeting.place == f"Stand {order.index(company_route.company_of(fair, PH)) + 1} · Prosper"
 
 
 def test_polish_at_a_fair_a_person_match_is_not_booked(fair):
@@ -431,4 +431,65 @@ def test_polish_r2_stand_number_is_literal(fair):
     conv("c1", PH, "hi", "ok")
     end_of_run([match(PH, "c1")])
     [i] = store.intros.values()
-    assert i.meeting.place == "Stand 2"                # Karumi, Prosper AI, Nova: the order of the organiser's list
+    assert i.meeting.place == "Stand 2 · Prosper"      # Karumi, Prosper AI, Nova: the order of the organiser's list
+
+
+# ---- captain, #309: a company meeting is at its stand ("Stand N · Company"), one meeting per stand and slot ------------
+
+def other_candidate(pid):
+    store.people[pid] = Person(id=pid, source="live", display_name=f"Cand {pid}")
+    store.event_of[pid] = SLUG
+    auth.new_token(pid)
+    return pid
+
+
+def test_stand_a_direct_routed_and_booked_meeting_all_say_stand_and_company(fair):
+    conv("c1", KH, "hi", "Karumi · Engineering will take it from here.")
+    conv("c2", NH, "hi", "ok")
+    end_of_run([match(KH, "c1"), match(NH, "c2")])
+    places = {i.to_id: i.meeting.place for i in store.intros.values()}
+    assert places == {KE: "Stand 1 · Karumi", NH: "Stand 3 · Nova"}       # routed to the team: its company's stand
+    other_candidate("c9")
+    i = intros.book_stand(PH, "c9")
+    assert i.meeting.place == "Stand 2 · Prosper"                          # "Book a meeting", the number of the plan
+
+
+def test_stand_no_company_set_uses_the_name_before_the_dot(fair):
+    fair.stand_info.pop(NH)
+    assert intros.stand_place(NH) == "Stand 3 · Nova"
+
+
+def test_stand_holds_one_meeting_per_slot_whichever_agent(fair):
+    """The hiring agent and its team share the stand: two candidates never meet the company there at the same time."""
+    other_candidate("c9")
+    a = intros.book_stand(KH, other_candidate("c8"))
+    b = intros.book_stand(KH, "c9")
+    assert a.meeting.place == b.meeting.place == "Stand 1 · Karumi"
+    assert abs(a.meeting.at - b.meeting.at) >= intros.BOOK_SLOT
+    conv("c1", KH, "hi", "Karumi · Engineering will take it from here.")
+    end_of_run([match(KH, "c1")])                                          # routed to Karumi · Engineering
+    [r] = [i for i in store.intros.values() if i.from_id == "me"]
+    assert r.to_id == KE and r.meeting.place == "Stand 1 · Karumi"
+    assert all(abs(r.meeting.at - x.meeting.at) >= intros.BOOK_SLOT for x in (a, b))
+
+
+def test_stand_a_meeting_booked_as_plain_stand_n_still_holds_its_slot(fair):
+    """A meeting booked before the company was in the place ("Stand 1") is the same table. It is with the team agent,
+    so only the stand, not a person, makes the clash."""
+    from app.platform.models import Intro, Meeting
+    now = datetime.now(timezone.utc)
+
+    def intro(iid, by, to):
+        return Intro(id=iid, match_id=iid, a_id=by, b_id=to, score=80, first_question="q", from_id=by, to_id=to,
+                     status="accepted", created_at=now)
+    first = intros._agents_meeting(intro("probe", "zz", KH), "zz", now)
+    store.intros["old"] = intro("old", "x0", KE).model_copy(update={"meeting": Meeting(
+        at=first.at, place="Stand 1", proposed_by="x0", status="confirmed", updated_at=now)})
+    other_candidate("c9")
+    i = intros.book_stand(KH, "c9")
+    assert i.meeting.at != first.at
+
+
+def test_stand_people_still_meet_at_the_tables():
+    from app.people.meeting import DEFAULT_SPOTS
+    assert intros.stand_place("me") is None and "Mesa 1, zona central" in DEFAULT_SPOTS
