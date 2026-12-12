@@ -24,6 +24,8 @@ export interface Attendee {
   headline: string;
   city: string;
   source: Source;
+  /** Only on the event lists: a company that recruits at this event. */
+  is_stand?: boolean;
 }
 
 export interface AgentCard {
@@ -41,6 +43,8 @@ export interface CreateProfileInput {
   cvText?: string;
   cvFile?: File | null;
   email?: string;
+  /** Slug of the event to join (POST /events/{slug}/profiles). Without it, the default event. */
+  event?: string;
 }
 
 export interface CreatedProfile {
@@ -185,7 +189,7 @@ function asOwner(profileId: string, init: RequestInit = {}): RequestInit {
   return token ? { ...init, headers: { ...init.headers, "X-Edit-Token": token } } : init;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
@@ -231,6 +235,36 @@ export function getEvent(): Promise<EventInfo> {
   return request<EventInfo>("/event");
 }
 
+/** One event with its sign-up state. */
+export interface EventPublic extends EventInfo {
+  join_open: boolean;
+  attendee_count: number;
+}
+
+/** Numbers only (GET /events/{slug}/stats): safe for the projector. */
+export interface EventStats {
+  attendees: number;
+  attendees_live: number;
+  stands: number;
+  runs: number;
+  conversations: number;
+  matches: number;
+  double_yes: number;
+  meetings: number;
+}
+
+export function getEventPublic(slug: string): Promise<EventPublic> {
+  return request<EventPublic>(`/events/${encodeURIComponent(slug)}`);
+}
+
+export function getEventStats(slug: string): Promise<EventStats> {
+  return request<EventStats>(`/events/${encodeURIComponent(slug)}/stats`);
+}
+
+export function getEventAttendees(slug: string): Promise<Attendee[]> {
+  return request<Attendee[]>(`/events/${encodeURIComponent(slug)}/attendees`);
+}
+
 export function getAttendees(): Promise<Attendee[]> {
   return request<Attendee[]>("/event/attendees");
 }
@@ -243,7 +277,8 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   if (input.email) form.append("email", input.email);
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
-  const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>("/profiles", {
+  const path = input.event ? `/events/${encodeURIComponent(input.event)}/profiles` : "/profiles";
+  const body = await request<{ profile_id: string; edit_token: string; card: AgentCard }>(path, {
     method: "POST",
     body: form,
   });
