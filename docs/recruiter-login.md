@@ -6,7 +6,7 @@ candidates who asked to meet their company. No accounts and no passwords.
 ## How it works
 
 1. **We give the codes.** On `/admin/<event>`, "Recruiter codes", the organiser creates one code per company
-   (`KARUMI-7F4K-92QX`). It is shown once. A new code for the same company stops the old one and signs its team out.
+   (`KARUMI-7F4K-92QX-M3TB`). It is shown once. A new code for the same company stops the old one and signs its team out.
 2. **The team shares it.** Everyone at the company types the same code and their own name. They join the stand that is
    already there: no new profile and no new agent.
 3. **One inbox per company.** `/recruiter` lists the requests of all the company's stands (Karumi · Hiring and
@@ -30,9 +30,11 @@ The code cannot edit or delete the stand: that still needs the stand's own key, 
 - A company with a live code **answers for itself**: nothing is accepted on its behalf. `recruiters.answers(pid)` says so.
   **For #297** (stands say yes for the demo): skip the automatic yes when `recruiters.answers(stand_id)` is true. So for
   the demo one company can have a code and a person, and the others can say yes at once.
-- A stand can have 60 requests waiting (a person still has 4), or the fifth candidate would be refused.
-- Codes and sign-ins are stored as hashes. A sign-in lasts 7 days. After 100 wrong codes in a minute, sign-in pauses for
-  everyone for up to a minute; people already signed in are not affected.
+- A stand whose company has a live code can have 60 requests waiting, because a team answers them. People, and stands
+  without a code, keep the cap of 4.
+- Codes (about 60 bits) and sign-ins are stored as hashes. A sign-in lasts 7 days. After 20 wrong codes in a minute from
+  one address, its next wrong codes get "too many"; a right code always works, so nobody can lock a team out.
+- The inbox reuses an event's lists for 3 seconds. Answers and erased candidates are read live.
 - The name is what the person typed: it helps the team, it does not prove who they are.
 - The recruiter's sign-in is saved apart from the attendee profile, so one laptop can play both sides.
 

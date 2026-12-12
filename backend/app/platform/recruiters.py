@@ -13,13 +13,14 @@ import re
 import secrets
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.contracts import now
+from app.contracts import MatchResult, now
 from app.platform import admin as admin_mod
 from app.platform import events, intros, mcp_server
 from app.platform.auth import token_hash
@@ -30,10 +31,13 @@ logger = logging.getLogger(__name__)
 ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # no 0/O, 1/I/L: the code is read aloud and typed on a phone
 MAX_NAME = 40
 SESSION_TTL = timedelta(days=7)
-WRONG_MAX, WRONG_WINDOW_S = 100, 60.0     # 40 bits of code: this only stops a script; a team mistyping never gets here
+CODE_GROUPS = 3                                   # of 4 characters: about 60 bits, so a copy of the hashes is no use
+WRONG_MAX, WRONG_WINDOW_S = 20, 60.0              # wrong codes per address; a right code is never refused
+WRONG_ADDRESSES = 1000                            # addresses remembered, the oldest forgotten first
 MAX_WHY = 2
 _lock = threading.RLock()
-_wrong: deque[float] = deque()
+_wrong: OrderedDict[str, deque[float]] = OrderedDict()
+_index_lock = threading.Lock()
 
 
 # ---- companies and codes --------------------------------------------------------------------------------------------
@@ -92,7 +96,7 @@ def _drop_code(code_id: str) -> None:
 def new_code(slug: str, company: str) -> str:
     """Create the company's code and stop the old one, signing its team out. The code is returned once, never stored."""
     prefix = re.sub(r"[^A-Z0-9]", "", company.upper())[:10] or "STAND"
-    groups = ["".join(secrets.choice(ALPHABET) for _ in range(4)) for _ in range(2)]
+    groups = ["".join(secrets.choice(ALPHABET) for _ in range(4)) for _ in range(CODE_GROUPS)]
     code = "-".join([prefix, *groups])
     with _lock:
         for old in _codes_of(slug, company):
@@ -107,17 +111,33 @@ def _expired(s: RecruiterSession) -> bool:
     return now() - s.created_at > SESSION_TTL
 
 
-def sign_in(code: str, name: str) -> tuple[str, RecruiterCode, RecruiterSession]:
+def _address(request: Request) -> str:
+    """Where a sign-in comes from, for the wrong-code count only. The last X-Forwarded-For entry is the one our own proxy
+    wrote; the earlier ones are whatever the caller sent."""
+    last = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+    return (last or (request.client.host if request.client else ""))[:64]
+
+
+def _count_wrong(address: str) -> bool:
+    """Notes a wrong code from `address`; True when it has already sent too many in the last minute."""
+    t = time.monotonic()
+    tries = _wrong.setdefault(address, deque(maxlen=WRONG_MAX))
+    _wrong.move_to_end(address)
+    while len(_wrong) > WRONG_ADDRESSES:
+        _wrong.popitem(last=False)
+    full = len(tries) == tries.maxlen and t - tries[0] <= WRONG_WINDOW_S
+    if not full:
+        tries.append(t)
+    return full
+
+
+def sign_in(code: str, name: str, address: str = "") -> tuple[str, RecruiterCode, RecruiterSession]:
     with _lock:
-        t = time.monotonic()
-        while _wrong and t - _wrong[0] > WRONG_WINDOW_S:
-            _wrong.popleft()
-        if len(_wrong) >= WRONG_MAX:                # checked before the code: a pause must not tell right from wrong
-            raise HTTPException(429, detail={"code": "too_many_tries", "message": "Too many wrong codes. Try again in a minute."})
         code_id = token_hash(_normal(code))
         found = store.recruiter_codes.get(code_id)
-        if found is None:
-            _wrong.append(t)
+        if found is None:                           # the code is checked first: nobody's mistakes can lock a team out
+            if _count_wrong(address):
+                raise HTTPException(429, detail={"code": "too_many_tries", "message": "Too many wrong codes. Check it with the organiser."})
             raise HTTPException(401, detail={"code": "bad_code", "message": "That code does not work. Check it or ask the organiser."})
         for k, s in store.recruiter_sessions.items():
             if _expired(s):
@@ -164,9 +184,46 @@ def _own_intro(iid: str, r: Recruiter) -> tuple[Intro, str]:
     return i, sid
 
 
-def _why(i: Intro) -> list[str]:
+@dataclass
+class _Index:
+    """What a poll needs from one event without walking the whole store. Ids and results only: an intro's status, and
+    whether it still exists, is always read live, so an answer or an erase shows at once."""
+    at: float
+    intro_ids: list[str]
+    matches: dict[str, MatchResult]                  # by conversation id, only for those intros
+    pairs: list[tuple[str, str]]                     # who talked to whom
+
+
+_indexes: dict[str, _Index] = {}
+
+
+def _index(slug: str) -> _Index:
+    """Reused for admin.CACHE_TTL seconds, like the counters: a team's phones all poll every 5 s."""
+    with _index_lock:
+        hit = _indexes.get(slug)
+        if hit and time.monotonic() - hit.at < admin_mod.CACHE_TTL:
+            return hit
+        at = time.monotonic()
+        mine = [i for i in store.intros.values() if admin_mod._intro_event(i) == slug]
+        wanted = {i.match_id for i in mine}
+        matches: dict[str, MatchResult] = {}
+        for results in store.results.values():
+            for m in results:
+                if m.conversation_id in wanted:
+                    matches.setdefault(m.conversation_id, m)
+        fresh = _Index(at, [i.id for i in mine], matches, [(a, b) for a, b, _ in admin_mod._conversations(slug).values()])
+        _indexes[slug] = fresh
+        return fresh
+
+
+def forget_indexes() -> None:
+    """After a profile is erased: the reused lists may still hold results about that person."""
+    with _index_lock:
+        _indexes.clear()
+
+
+def _why(i: Intro, m: MatchResult | None) -> list[str]:
     """The match's public reasons (written for either side to read); [] when a newer run replaced that result."""
-    m = intros.find_match(i.match_id)
     lines = [mcp_server.public_line(x, mcp_server.MAX_TEXT) for x in (m.verdict.reasons if m else [])]
     return [x for x in lines if x][:MAX_WHY]
 
@@ -176,18 +233,18 @@ def _stand_name(sid: str) -> str:
     return (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) if p else "") or "Stand"
 
 
-def _row(i: Intro, sid: str) -> dict:
+def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
     other = i.from_id if i.to_id == sid else i.to_id
     p = store.people.get(other)
     row = {"id": i.id, "stand_id": sid, "stand_name": _stand_name(sid),
            "name": (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) if p else "") or "Candidate",
            "headline": mcp_server.public_line(p.headline, mcp_server.MAX_TEXT) if p else "",
-           "score": i.score, "why": _why(i), "status": i.status, "can_answer": i.status == "requested" and i.to_id == sid,
+           "score": i.score, "why": _why(i, m), "status": i.status, "can_answer": i.status == "requested" and i.to_id == sid,
            "created_at": i.created_at, "decided_at": i.decided_at, "answered_by": i.answered_by}
     if i.status == "accepted":
-        m = i.meeting
-        row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
-                                                 "proposed_by_you": m.proposed_by == sid}
+        meet = i.meeting
+        row["meeting"] = None if meet is None else {"at": meet.at, "place": meet.place, "status": meet.status,
+                                                    "proposed_by_you": meet.proposed_by == sid}
         row["shared"] = intros.revealed(other, i.id)          # what the candidate chose to show this stand after the yes
     return row
 
@@ -202,11 +259,11 @@ class LoginBody(BaseModel):
 
 
 @router.post("/recruiter/login")
-def login(body: LoginBody):
+def login(body: LoginBody, request: Request):
     name = mcp_server.public_line(body.name, MAX_NAME)        # candidates read it: one plain line
     if not name:
         raise HTTPException(422, detail={"code": "bad_name", "message": "Type your name."})
-    token, code, _ = sign_in(body.code, name)
+    token, code, _ = sign_in(body.code, name, _address(request))
     return {"token": token, "company": code.company, "name": name}
 
 
@@ -217,20 +274,22 @@ def logout(r: Recruiter = Depends(current)):
 
 @router.get("/recruiter/inbox")
 def inbox(r: Recruiter = Depends(current)):
-    mine = [(i, sid) for i in store.intros.values() if (sid := _stand_in(i, r))]
+    ix = _index(r.slug)
+    mine = [(i, sid) for iid in ix.intro_ids if (i := store.intros.get(iid)) and (sid := _stand_in(i, r))]
     mine.sort(key=lambda x: x[0].created_at)
     all_stands = set(events.stand_ids(events.get(r.slug)))        # another company's stand is not a candidate
-    talked = {b if a in r.stands else a for a, b, _ in admin_mod._conversations(r.slug).values()
+    talked = {b if a in r.stands else a for a, b in ix.pairs
               if (a in r.stands) != (b in r.stands) and not (a in all_stands and b in all_stands)}
     return {"company": r.company, "name": r.name, "event": {"id": r.slug, "name": events.get(r.slug).event.name},
             "stands": [{"id": s, "name": _stand_name(s)} for s in r.stands],
-            "candidates_talked": len(talked), "requests": [_row(i, sid) for i, sid in mine]}
+            "candidates_talked": len(talked), "requests": [_row(i, sid, ix.matches.get(i.match_id)) for i, sid in mine]}
 
 
 def _act(iid: str, r: Recruiter, fn) -> dict:
     _, sid = _own_intro(iid, r)
     try:
-        return _row(fn(sid), sid)
+        i = fn(sid)
+        return _row(i, sid, intros.find_match(i.match_id))
     except IntroError as e:
         raise HTTPException(e.http_status, detail={"code": e.code, "message": e.message})
 

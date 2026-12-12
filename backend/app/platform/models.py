@@ -86,8 +86,9 @@ class RecruiterSession(BaseModel):
 
 
 class IntroError(Exception):
-    def __init__(self, code: str, message: str, http_status: int) -> None:
+    def __init__(self, code: str, message: str, http_status: int, limit: int | None = None) -> None:
         super().__init__(message)
+        self.limit = limit           # cap_reached: how many requests that side can have waiting
         self.code = code
         self.message = message
         self.http_status = http_status

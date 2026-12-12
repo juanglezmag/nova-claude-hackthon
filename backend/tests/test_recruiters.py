@@ -5,9 +5,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.contracts import MatchResult, Person, Verdict, now
+from app.interview.card import CardItem, InterviewCard
 from app.main import app
+from app.matching import vault
 from app.platform import admin as admin_mod
-from app.platform import auth, events, intros, recruiters
+from app.platform import auth, events, intros, mcp_server, recruiters
 from app.platform.models import EventRecord, StandInfo
 from app.platform.store import store
 
@@ -31,6 +33,8 @@ def fair(monkeypatch):
     tables = ("people", "event_of", "edit_tokens", "results", "intros", "events", "recruiter_codes", "recruiter_sessions")
     before = {t: set(getattr(store, t)) for t in tables}
     recruiters._wrong.clear()
+    recruiters.forget_indexes()
+    vault._reset()
     base = events.record(events.DEFAULT_EVENT.id).event
     for slug in (SLUG, "rec-other"):
         store.events[slug] = EventRecord(event=base.model_copy(update={"id": slug, "name": "Fair"}), created_at=now())
@@ -51,6 +55,8 @@ def fair(monkeypatch):
         for k in set(table) - keys:
             table.pop(k, None)
     recruiters._wrong.clear()
+    recruiters.forget_indexes()
+    vault._reset()
 
 
 def match(a: str, b: str, cid: str | None = None) -> str:
@@ -97,7 +103,7 @@ def test_companies_are_grouped_and_a_code_is_shown_once():
     assert rows["Karumi"]["stands"] == ["Karumi · Hiring", "Karumi · Engineering"]       # "karumi " is the same company
     assert "Prosper AI" in rows and not rows["Karumi"]["has_code"]                       # from the stand's own name
     c = code()
-    assert c.startswith("KARUMI-") and len(c) == len("KARUMI-7F4K-92QX")
+    assert c.startswith("KARUMI-") and len(c) == len("KARUMI-7F4K-92QX-M3TB")
     after = client.get(CODES, headers=AUTH)
     assert c not in after.text and {r["company"]: r["has_code"] for r in after.json()}["Karumi"]
     assert all(c not in k and c not in v.model_dump_json() for k, v in store.recruiter_codes.items())
@@ -142,16 +148,29 @@ def test_the_stand_key_is_not_a_recruiter_token_and_the_other_way_round():
     assert client.get("/profiles/LkH/intros", headers={"X-Edit-Token": t}).status_code == 403
 
 
-def test_too_many_wrong_codes_pause_sign_in_but_not_the_signed_in(monkeypatch):
+def test_wrong_codes_are_counted_per_address_and_never_block_a_right_one(monkeypatch):
     monkeypatch.setattr(recruiters, "WRONG_MAX", 3)
     c = code()
-    h = sign_in(c)
-    for _ in range(3):
-        assert client.post("/recruiter/login", json={"code": "X-1", "name": "Ana"}).status_code == 401
-    assert client.post("/recruiter/login", json={"code": c, "name": "Ana"}).status_code == 429
-    assert client.get("/recruiter/inbox", headers=h).status_code == 200
+
+    def wrong(address: str) -> int:                       # the first entry is the caller's own claim: it must not count
+        h = {"X-Forwarded-For": f"9.9.9.{wrong.n}, {address}"}
+        wrong.n += 1
+        return client.post("/recruiter/login", json={"code": "X-1", "name": "Ana"}, headers=h).status_code
+
+    wrong.n = 0
+    assert [wrong("1.1.1.1") for _ in range(5)] == [401, 401, 401, 429, 429]
+    assert wrong("2.2.2.2") == 401                        # someone else's typo is just a typo
+    r = client.post("/recruiter/login", json={"code": c, "name": "Ana"}, headers={"X-Forwarded-For": "1.1.1.1"})
+    assert r.status_code == 200                           # same address, right code: in
     monkeypatch.setattr(recruiters, "WRONG_WINDOW_S", -1.0)
-    sign_in(c)
+    assert wrong("1.1.1.1") == 401                        # the minute passed
+
+
+def test_the_wrong_code_count_stays_small(monkeypatch):
+    monkeypatch.setattr(recruiters, "WRONG_ADDRESSES", 5)
+    for n in range(12):
+        client.post("/recruiter/login", json={"code": "X-1", "name": "Ana"}, headers={"X-Forwarded-For": f"1.1.1.{n}"})
+    assert list(recruiters._wrong) == [f"1.1.1.{n}" for n in range(7, 12)]
 
 
 def test_sign_in_ends_after_its_days_and_on_logout():
@@ -250,15 +269,92 @@ def test_a_fictional_stand_says_yes_alone_until_its_company_has_a_code():
     assert len(inbox(h)["requests"]) == 2                # the team also sees the yes given before it had a code
 
 
-def test_a_stand_takes_more_requests_than_a_person():
-    for n in range(intros.MAX_PENDING + 2):
-        person(f"Lq{n}", f"Q {n}")
-        ask(f"Lq{n}", "LkH")
-    for n in range(intros.MAX_PENDING):
-        ask(f"Lq{n}", "Lana")
+def fill(to: str, n: int, slug: str = SLUG, start: int = 0) -> None:
+    for k in range(start, start + n):
+        person(f"Lq{k}", f"Q {k}", slug=slug)
+        ask(f"Lq{k}", to)
+
+
+def test_only_a_stand_with_a_live_code_takes_more_than_a_person():
+    fill("LkH", intros.MAX_PENDING)
     with pytest.raises(intros.IntroError) as e:
-        ask(f"Lq{intros.MAX_PENDING}", "Lana")
-    assert e.value.code == "cap_reached"
+        ask("Lana", "LkH")                                # no code yet: the cap of the build plan
+    assert (e.value.code, e.value.limit) == ("cap_reached", intros.MAX_PENDING)
+    code()
+    fill("LkH", 2, start=10)
+    fill("Lana", intros.MAX_PENDING, start=20)
+    with pytest.raises(intros.IntroError):
+        ask("Lbea", "Lana")                               # a person's cap does not move
+    client.delete(CODES, params={"company": "Karumi"}, headers=AUTH)
+    with pytest.raises(intros.IntroError):
+        ask("Lbea", "LkH")
+
+
+def test_the_cap_at_the_default_event_with_and_without_a_stand_list(monkeypatch):
+    main = events.DEFAULT_EVENT.id
+    person("LmH", "Initech · Hiring", slug=main)
+    assert events.record(main).stands is None             # stands come from events.stand_ids, not the record
+    monkeypatch.setattr(events, "stand_ids", lambda rec: ["LmH"] if rec.event.id == main else rec.stands or [])
+    r = client.post(f"/admin/events/{main}/recruiter-codes", json={"company": "Initech"}, headers=AUTH)
+    assert r.status_code == 201, r.text
+    monkeypatch.setattr(intros, "MAX_PENDING_STAND", 6)
+    fill("LmH", 6, slug=main)
+    person("Lzoe", "Zoe", slug=main)
+    with pytest.raises(intros.IntroError) as e:
+        ask("Lzoe", "LmH")
+    assert e.value.limit == 6 and "already has 6 pending" in e.value.message
+    assert "already has 6 pending" in str(mcp_server._intro_error(e.value))
+
+
+def test_the_same_company_at_another_event_is_another_team():
+    person("LoH", "Karumi · Hiring", slug="rec-other")
+    store.events["rec-other"] = store.events["rec-other"].model_copy(update={
+        "stands": ["LoH"], "stand_info": {"LoH": StandInfo(company="Karumi")}})
+    person("Lzoe", "Zoe", slug="rec-other")
+    here, there = ask("Lana", "LkH"), ask("Lzoe", "LoH")
+    other = "/admin/events/rec-other/recruiter-codes"
+    c_here = code()
+    c_there = client.post(other, json={"company": "Karumi"}, headers=AUTH).json()["code"]
+    h_here, h_there = sign_in(c_here), sign_in(c_there)
+    assert [r["id"] for r in inbox(h_here)["requests"]] == [here]
+    assert [r["id"] for r in inbox(h_there)["requests"]] == [there]
+    assert inbox(h_there)["event"]["id"] == "rec-other" and inbox(h_there)["candidates_talked"] == 1
+    for h, iid in ((h_here, there), (h_there, here)):
+        assert client.post(f"/recruiter/intros/{iid}/accept", headers=h).status_code == 404
+    client.delete(other, params={"company": "Karumi"}, headers=AUTH)
+    assert client.get("/recruiter/inbox", headers=h_there).status_code == 401
+    assert client.get("/recruiter/inbox", headers=h_here).status_code == 200
+
+
+def test_shared_items_only_after_the_yes_and_only_what_was_ticked():
+    items = [CardItem(id=f"s{n}", tier="secret", category="goal", text=t) for n, t in ((1, "Leaving in March"), (2, "Selling my company"))]
+    vault.put_card(InterviewCard(person_id="Lana", items=items), "", None)
+    iid = ask("Lana", "LkH")
+    h = sign_in(code())
+    box = inbox(h)
+    assert "shared" not in box["requests"][0] and "March" not in str(box)
+    vault.record_reveal("Lana", iid, ["s1"])              # even a reveal on file stays hidden before the yes
+    assert "March" not in str(inbox(h))
+    client.post(f"/recruiter/intros/{iid}/accept", headers=h)
+    box = inbox(h)
+    assert [s["text"] for s in box["requests"][0]["shared"]] == ["Leaving in March"] and "Selling" not in str(box)
+
+
+def test_polls_reuse_the_event_lists_but_answers_and_erases_show_at_once(monkeypatch):
+    monkeypatch.setattr(admin_mod, "CACHE_TTL", 60)
+    walks = []
+    real = admin_mod._conversations
+    monkeypatch.setattr(admin_mod, "_conversations", lambda slug: walks.append(slug) or real(slug))
+    a, b = ask("Lana", "LkH"), ask("Lbea", "LkE")
+    h = sign_in(code())
+    for _ in range(4):
+        assert [r["id"] for r in inbox(h)["requests"]] == [a, b]
+    assert walks == [SLUG]
+    client.post(f"/recruiter/intros/{a}/accept", headers=h)
+    assert [r["status"] for r in inbox(h)["requests"]] == ["accepted", "requested"] and walks == [SLUG]
+    client.delete("/profiles/Lana", headers={"X-Edit-Token": TOKENS["Lana"]})
+    assert [r["id"] for r in inbox(h)["requests"]] == [b]
+    assert all("Lana" not in (m.a_id, m.b_id) for ix in recruiters._indexes.values() for m in ix.matches.values())
 
 
 def test_erasing_a_candidate_removes_them_from_the_inbox():

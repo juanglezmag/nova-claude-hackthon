@@ -48,7 +48,7 @@ export function RecruiterLogin({ message }: { message?: string }) {
           className="field uppercase placeholder:normal-case"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="COMPANY-XXXX-XXXX"
+          placeholder="COMPANY-XXXX-XXXX-XXXX"
           autoComplete="off"
           autoCapitalize="characters"
           autoCorrect="off"

@@ -1,7 +1,7 @@
 """Part 4. Double-yes introductions. Requester says yes by asking, the other side by accepting.
 
 Match id = MatchResult.conversation_id. Cap: at most MAX_PENDING pending requests received per person
-(MAX_PENDING_STAND at a stand, which has a team answering).
+(MAX_PENDING_STAND at a stand whose company has a live recruiter code: a team answers it).
 A decline is final in v1: the pair cannot request again. A crossed request (the other side already asked
 this person) is treated as the double yes and accepts the existing intro.
 accept and decline use the intro id and never look at store.results.
@@ -69,9 +69,10 @@ def _pending_received(to_id: str) -> int:
 
 
 def _cap(to_id: str, by: str) -> int:
-    """A stand the organiser listed at the requester's event takes far more than a person: many candidates ask at once."""
-    rec = events.record(events.event_of(by))
-    return MAX_PENDING_STAND if rec is not None and to_id in (rec.stands or []) else MAX_PENDING
+    """A stand with a team signed up to answer takes more than a person: many candidates ask at once. Any other stand
+    keeps the person's cap."""
+    from app.platform import recruiters               # here: recruiters imports this module
+    return MAX_PENDING_STAND if recruiters.answers(to_id, by) else MAX_PENDING
 
 
 def _answers_alone(pid: str, other: str) -> bool:
@@ -118,7 +119,7 @@ def request(match_id: str, by: str) -> Intro:
         if _pending_received(to_id) >= (cap := _cap(to_id, by)):
             p = store.people.get(to_id)
             name = ((p.display_name if p else "") or to_id)[:60]
-            raise IntroError("cap_reached", f"{name} already has {cap} pending requests. Try again later.", 409)
+            raise IntroError("cap_reached", f"{name} already has {cap} pending requests. Try again later.", 409, limit=cap)
         intro = Intro(id=uuid.uuid4().hex, match_id=match_id, a_id=m.a_id, b_id=m.b_id, score=m.score,
                       first_question=m.verdict.first_question, from_id=by, to_id=to_id,
                       status="requested", created_at=_now())

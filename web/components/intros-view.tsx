@@ -24,7 +24,7 @@ export function IntrosView({ pid }: { pid: string }) {
   return (
     <div className="mx-auto max-w-2xl space-y-12">
       <PageTitle title="Requests">
-        <p>An introduction only happens when both of you say yes. A person gets at most four requests waiting at once.</p>
+        <p>An introduction only happens when both of you say yes. A person gets at most four requests waiting at once; a company team answering at its stand can have more.</p>
       </PageTitle>
       {error && <ErrorBox message={`Could not refresh: ${error}`} />}
 
