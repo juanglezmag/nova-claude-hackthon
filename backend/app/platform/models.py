@@ -76,7 +76,7 @@ class Intro(BaseModel):
     # Company route (#214): the candidate talked to a company's hiring agent (`routed_from`), which passed them to one
     # of its team agents; this intro and its meeting are with that team agent (to_id). Empty: no routing.
     routed_from: str = ""
-    route_reason: str = Field(default="", max_length=300)   # the hiring agent's own sentence naming the team
+    route_reason: str = Field(default="", max_length=300)   # short and clean (<=120 written): the judge's public reason
     match_email_sent: bool = False   # #309 review: the match email goes out once per intro, whatever re-books it
     yes_signalled: bool = False      # the double yes was announced (room screen, Karumi prep) once for this intro
 
