@@ -7,12 +7,12 @@ import { PageTitle } from "@/components/ui";
 
 const POLL_MS = 3000;
 
-// The four states, in order, with the words shown before the API has reached them.
+// The four states, in order, with their English labels (the API sends Spanish ones, Part 1).
 const STEPS: { state: ProgressStateName; pending: string }[] = [
-  { state: "profile_received", pending: "Perfil recibido" },
-  { state: "searching", pending: "Buscando coincidencias" },
-  { state: "suggestions_ready", pending: "Sugerencias" },
-  { state: "brief_sent", pending: "Brief" },
+  { state: "profile_received", pending: "Profile received" },
+  { state: "searching", pending: "Looking for matches" },
+  { state: "suggestions_ready", pending: "Suggestions ready" },
+  { state: "brief_sent", pending: "Brief ready" },
 ];
 
 function subscribeHash(l: () => void) {
@@ -32,7 +32,7 @@ function readToken(): string {
 function time(at: string | null): string {
   if (!at) return "";
   const d = new Date(at);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function ProgressView() {
@@ -41,8 +41,8 @@ export function ProgressView() {
   if (!token)
     return (
       <div className="max-w-xl space-y-6">
-        <PageTitle title="Tu progreso" />
-        <ErrorBox message="Este enlace no está completo. Abre el enlace «Ver progreso» tal cual te llegó." />
+        <PageTitle title="Your progress" />
+        <ErrorBox message="This link is incomplete. Open the progress link exactly as you received it." />
       </div>
     );
   return <Following key={token} token={token} />;
@@ -67,10 +67,10 @@ function Following({ token }: { token: string }) {
       } catch (e) {
         if (!live) return;
         if (e instanceof ApiError && e.status === 404) {
-          setError("Este enlace no es válido o el perfil se ha borrado.");
+          setError("This link is not valid, or the profile was deleted.");
           return;
         }
-        setError("No llegamos al servidor. Reintentando…");
+        setError("Can't reach the server. Retrying…");
       }
       if (live) timer = setTimeout(tick, POLL_MS);
     }
@@ -89,7 +89,7 @@ function Following({ token }: { token: string }) {
       const notify = await setProgressNotify(token, !progress.notify);
       setProgress({ ...progress, notify });
     } catch (e) {
-      setSwitchError(e instanceof ApiError && e.status === 409 ? "Podrás cambiarlo cuando llegue tu perfil." : "No se ha podido guardar. Prueba otra vez.");
+      setSwitchError(e instanceof ApiError && e.status === 409 ? "You can change this once your profile arrives." : "Could not save. Try again.");
     } finally {
       setSaving(false);
     }
@@ -102,25 +102,25 @@ function Following({ token }: { token: string }) {
 
   return (
     <div className="max-w-xl space-y-8">
-      <PageTitle title="Tu progreso">
-        <p>Lo que ha hecho tu agente, paso a paso. Solo lectura: aquí no hay conversaciones ni datos de otras personas.</p>
+      <PageTitle title="Your progress">
+        <p>What your agent has done, step by step. Read only: no conversations and no one else&apos;s data here.</p>
       </PageTitle>
 
       {error && <ErrorBox message={error} />}
-      {waiting && <p className="text-[15px] text-neutral-600">Esperando a que tu asistente envíe tu perfil.</p>}
-      {progress.status === "failed" && <ErrorBox message="Tu agente no ha podido terminar. Prueba a enviar tu perfil otra vez en unos minutos." />}
+      {waiting && <p className="text-[15px] text-neutral-600">Waiting for your assistant to send your profile.</p>}
+      {progress.status === "failed" && <ErrorBox message="Your agent could not finish. Send your profile again in a few minutes." />}
 
-      <ol aria-label="Estados" className="space-y-0 border-t border-ink" data-testid="progress-states">
+      <ol aria-label="Steps" className="space-y-0 border-t border-ink" data-testid="progress-states">
         {STEPS.map(({ state, pending }) => {
           const s = reached.get(state);
           return (
             <li key={state} data-state={state} data-reached={s ? "yes" : "no"} className="flex items-center gap-3 border-b border-line py-3.5">
               <span aria-hidden className={`h-3.5 w-3.5 shrink-0 rounded-full border-2 border-ink ${s ? "bg-mint" : "bg-white"}`} />
               <span className={`min-w-0 flex-1 text-[17px] leading-snug ${s ? "font-medium" : "text-neutral-400"}`}>
-                {s ? s.label : pending}
-                {!s && <span className="sr-only"> (pendiente)</span>}
+                {pending /* English in the page: the server labels are Spanish (Part 1) */}
+                {!s && <span className="sr-only"> (pending)</span>}
               </span>
-              {s?.simulated && <Chip tone="muted">datos simulados</Chip>}
+              {s?.simulated && <Chip tone="muted">simulated data</Chip>}
               {s && <time dateTime={s.at ?? undefined} className="shrink-0 text-[15px] tabular-nums text-neutral-500">{time(s.at)}</time>}
             </li>
           );
@@ -130,7 +130,7 @@ function Following({ token }: { token: string }) {
       <section aria-labelledby="notify-h" className="space-y-2 rounded-xl border border-ink p-4">
         <div className="flex items-center justify-between gap-4">
           <h2 id="notify-h" className="font-display text-lg font-bold">
-            Avisos de tu asistente
+            Updates from your assistant
           </h2>
           <button
             type="button"
@@ -149,7 +149,7 @@ function Following({ token }: { token: string }) {
           </button>
         </div>
         <p className="text-[15px] text-neutral-600" aria-live="polite">
-          {progress.notify ? "Activados: tu asistente puede avisarte de estos pasos." : "Parados: tu asistente ve los pasos, pero sabe que no debe avisarte."}
+          {progress.notify ? "On: your assistant can tell you about these steps." : "Off: your assistant sees the steps but knows not to tell you."}
         </p>
         {switchError && <p className="text-[15px] text-[#b42318]">{switchError}</p>}
       </section>

@@ -304,7 +304,7 @@ export function ProposeForm({
           value={place}
           maxLength={120}
           onChange={(e) => setPlace(e.target.value)}
-          placeholder="Stand 12, coffee bar…"
+          placeholder="Stand 2, coffee bar…"
           className="min-h-11 min-w-0 rounded-lg border border-ink/25 px-3 text-[16px] text-ink"
         />
       </label>
