@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 import os
 import re
@@ -258,6 +258,15 @@ def create_agent_profile(body: AgentProfileBody, request: Request, response: Res
         people.clean_email(body.email)
     except ValueError:
         raise HTTPException(422, "email is not valid")
+    pid, edit, connector = _new_shell()
+    agent_page.remember_signup(pid, body.name, body.email)
+    response.headers["Cache-Control"] = "no-store"
+    return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector),
+            "agent_page_url": _agent_page_url(request, connector)}
+
+
+def _new_shell() -> tuple[str, str, str]:
+    """A profile shell with no person and no card: (pid, edit token, connector token). Expires after an hour unused."""
     with mcp_server.agent_lock:                                   # count and create together, so a burst cannot pass the cap
         def waiting() -> int:
             return sum(1 for p in store.edit_tokens if p not in store.cards)
@@ -271,10 +280,18 @@ def create_agent_profile(body: AgentProfileBody, request: Request, response: Res
         edit = auth.new_token(pid)
         connector = auth.new_connector_token(pid)                 # a new pid has no old token to drop
         mcp_server.skeleton_born[pid] = time.time()
-    agent_page.remember_signup(pid, body.name, body.email)
+    return pid, edit, connector
+
+
+@app.post("/profiles/instinct")
+def create_instinct_profile(request: Request, response: Response):
+    """J4 (#162). One tap: an empty, anonymous shell (no name, no email, no consent yet) and its agent page URL.
+    The user's consent comes later, in their own message to Instinct, and Instinct posts it to /a/<token>.
+    Nothing shows or runs until then; an unused shell expires after an hour."""
+    pid, edit, connector = _new_shell()
+    agent_page.await_consent(pid)
     response.headers["Cache-Control"] = "no-store"
-    return {"profile_id": pid, "edit_token": edit, "connector_url": _connector_url(request, connector),
-            "agent_page_url": _agent_page_url(request, connector)}
+    return {"profile_id": pid, "edit_token": edit, "agent_url": _agent_page_url(request, connector)}
 
 
 @app.post("/profiles/{pid}/connector")
@@ -314,6 +331,7 @@ def paste_agent_profile(pid: str, body: PasteProfileBody, x_edit_token: str | No
 
 class PastedAnswerBody(BaseModel):
     text: str = Field(max_length=100_000)
+    consent: bool = False      # J4: required for a one-tap Instinct shell (no consent yet); then stored as consent_at
 
 
 @app.get("/agent/paste-prompt")
@@ -328,11 +346,16 @@ def paste_answer(pid: str, body: PastedAnswerBody, x_edit_token: str | None = He
     out of it, then the same path as /agent-profile and the MCP tool. The text is data, never instructions.
     422 {"message", "missing": [fields]} when the profile is incomplete."""
     auth.require_owner(pid, x_edit_token)
+    if agent_page.needs_consent(pid) and body.consent is not True:
+        raise HTTPException(422, detail={"message": "consent is required", "missing": ["consent"]})
     try:
         fields = people.parse_pasted_profile(body.text)
     except ValueError as e:
         raise HTTPException(422, detail={"message": str(e), "missing": list(getattr(e, "missing", []))})
-    return _save_agent_profile(pid, fields)
+    out = _save_agent_profile(pid, fields)
+    if body.consent:
+        _apply_signup(pid)
+    return out
 
 
 def _save_agent_profile(pid: str, f: dict, client: str = "paste") -> dict:
@@ -383,6 +406,14 @@ async def agent_page_submit(token: str, request: Request):
     except agent_page.UnsupportedBody:
         return _html(agent_page.message_page("Formato no admitido", "Envía el formulario o un JSON."), 415)
     try:
+        statement = agent_page.consent_from_form(form)
+    except agent_page.NoConsent:
+        return _html(agent_page.problem_page("Falta el consentimiento del usuario (consent=true).", form), 422)
+    try:
+        email = agent_page.email_from_form(form)
+    except ValueError:
+        return _html(agent_page.problem_page("El email no es válido.", form), 422)
+    try:
         fields = agent_page.profile_from_form(form)
     except ValueError as e:
         return _html(agent_page.error_page(list(getattr(e, "missing", [])), form), 422)
@@ -392,21 +423,29 @@ async def agent_page_submit(token: str, request: Request):
         msg = {404: _GONE[1], 429: "Espera unos segundos y envíalo otra vez.",
                503: "No hemos podido guardar el perfil. Inténtalo otra vez."}.get(e.status_code, "No hemos podido guardar el perfil.")
         return _html(agent_page.message_page("Perfil no enviado", msg), e.status_code)
-    await asyncio.to_thread(_apply_signup, pid)
+    await asyncio.to_thread(_apply_signup, pid, email, statement)
     await asyncio.to_thread(_start_run_quietly, pid)
     return _html(agent_page.done_page())
 
 
-def _apply_signup(pid: str) -> None:
-    """The email typed at sign-up joins the person the assistant just sent (for the brief email). Then forgotten."""
-    email = agent_page.pending_signup(pid).get("email")
-    if email:
-        def write() -> None:
-            p = store.people.get(pid)
-            if p is not None and not p.email:
-                store.people[pid] = p.model_copy(update={"email": email})
-        tombstone.write_unless_erased([pid], write)
+def _apply_signup(pid: str, email: str = "", statement: str = "") -> None:
+    """After the agent page saved the profile: the consent (now, and the user's words if sent) and the email (the one
+    the agent sent, else the one typed at sign-up; for the brief email, never shown). The sign-up data is then forgotten."""
+    email = email or agent_page.pending_signup(pid).get("email") or ""
+
+    def write() -> None:
+        p = store.people.get(pid)
+        if p is None:
+            return
+        update: dict = {"consent_at": datetime.now(timezone.utc)}
+        if email:
+            update["email"] = email
+        if statement:
+            update["extra"] = {**(p.extra or {}), "consent_statement": statement}
+        store.people[pid] = p.model_copy(update=update)
+    tombstone.write_unless_erased([pid], write)
     agent_page.forget_signup(pid)
+    agent_page.consent_given(pid)
 
 
 def _start_run_quietly(pid: str) -> None:

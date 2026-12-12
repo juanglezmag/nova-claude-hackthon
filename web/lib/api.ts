@@ -321,6 +321,20 @@ export async function createAgentProfile(signup: { name?: string; email?: string
   };
 }
 
+export interface InstinctShell {
+  profileId: string;
+  /** Proves this device owns the profile. Returned once. */
+  editToken: string;
+  /** The page Instinct opens to fill in the profile (works like a password for sending it). Returned once. */
+  agentUrl: string;
+}
+
+/** J4: one tap. An empty, anonymous profile (no name, email or consent yet: Instinct sends them) and its agent page. */
+export async function createInstinctProfile(): Promise<InstinctShell> {
+  const b = await request<{ profile_id: string; edit_token: string; agent_url: string }>("/profiles/instinct", { method: "POST" });
+  return { profileId: b.profile_id, editToken: b.edit_token, agentUrl: b.agent_url };
+}
+
 export interface ProfileStatus {
   /** True once the profile has arrived (the assistant sent it, or the sign-up form built it). */
   connected: boolean;
@@ -360,21 +374,16 @@ export async function getPastePrompt(lang: "es" | "en"): Promise<string> {
 }
 
 /** J1: the assistant's whole answer, as pasted; the server finds the profile in it. Owner only. Returns the new card. */
-export async function pasteAgentAnswer(profileId: string, text: string): Promise<AgentCard> {
+export async function pasteAgentAnswer(profileId: string, text: string, consent = false): Promise<AgentCard> {
   const b = await request<{ public_summary: string; wants: string[]; offers: string[] }>(
     `/profiles/${encodeURIComponent(profileId)}/paste`,
-    asOwner(profileId, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }),
+    asOwner(profileId, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(consent ? { text, consent: true } : { text }),
+    }),
   );
   return { person_id: profileId, summary: b.public_summary, wants: b.wants, offers: b.offers, style: "" };
-}
-
-/** Paste fallback: sends the profile JSON the user's assistant wrote. Owner only; same checks as the MCP tool. */
-export async function sendAgentProfile(profileId: string, profile: Record<string, unknown>): Promise<void> {
-  await request<unknown>(`/profiles/${encodeURIComponent(profileId)}/agent-profile`, asOwner(profileId, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(profile),
-  }));
 }
 
 /** A new connector URL; the old one stops working. Owner only. */

@@ -15,9 +15,10 @@ from app.platform.store import store
 MADE: list[str] = []
 PROFILE = {"display_name": "Lucía Martín", "headline": "Product lead at a fintech", "summary": "I build payment products.",
            "wants": ["AI founders", "seed investors"], "offers": ["product reviews"], "ask": ["open to a new job"],
-           "style": "direct"}
+           "style": "direct", "consent": True}
 FORM = {"display_name": "Lucía Martín", "headline": "Product lead at a fintech", "summary": "I build payment products.",
-        "wants": "- AI founders\n- seed investors\n", "offers": "product reviews", "ask": "open to a new job", "style": "direct"}
+        "wants": "- AI founders\n- seed investors\n", "offers": "product reviews", "ask": "open to a new job", "style": "direct",
+        "consent": "true"}
 
 
 @pytest.fixture
@@ -67,14 +68,14 @@ def test_get_page_is_a_plain_form_for_an_agent(client):
     assert "<script" not in html.lower() and '<form method="post">' in html
     for f in ("display_name", "headline", "summary", "wants", "offers", "ask", "style", "json"):
         assert f'name="{f}"' in html
-    assert "Madrid" in html and "NADA secreto" in html and 'value="Lucía"' in html
+    assert "Madrid" in html and "Nada privado" in html and 'value="Lucía"' in html
 
 
 def test_form_post_saves_the_profile_as_instinct_and_starts_the_run(client, started):
     pid, tok, token = shell(client, name="Lucía", email="lucia@example.com")
     assert status(client, pid, tok).json() == {"connected": False, "via": None, "run_id": None}
     r = client.post(f"/a/{token}", data=FORM)
-    assert r.status_code == 200 and "Perfil recibido" in r.text and "ya está conectado" in r.text
+    assert r.status_code == 200 and "Perfil recibido" in r.text and "ya está dentro" in r.text
     p = store.people[pid]
     assert (p.display_name, p.headline, p.cv_text) == ("Lucía Martín", PROFILE["headline"], PROFILE["summary"])
     assert p.interests == ["AI founders", "seed investors"] and p.offers == ["product reviews"]
@@ -99,7 +100,8 @@ def test_json_body_and_json_textarea_take_the_same_path(client):
 
 def test_missing_fields_answer_422_with_the_list_and_keep_the_values(client):
     pid, tok, token = shell(client)
-    r = client.post(f"/a/{token}", data={"display_name": "Lucía", "headline": "", "summary": "x", "wants": "", "offers": "y"})
+    r = client.post(f"/a/{token}", data={"display_name": "Lucía", "headline": "", "summary": "x", "wants": "", "offers": "y",
+                                        "consent": "on"})
     assert r.status_code == 422 and r.headers["content-type"].startswith("text/html")
     assert "Faltan campos" in r.text and "<li>headline:" in r.text and "<li>wants:" in r.text
     assert 'value="Lucía"' in r.text

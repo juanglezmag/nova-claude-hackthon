@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { PageTitle, SectionTitle, TextLink } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Terms" };
+
+/** J4 (#162). The terms a user accepts when they (or their assistant, such as Instinct) join the event. Short on purpose. */
+export default function Page() {
+  return (
+    <div className="max-w-2xl space-y-8">
+      <PageTitle title="Terms">
+        <p>What joining this networking event means for your data. Condiciones: lo que se comparte y cómo se borra.</p>
+      </PageTitle>
+
+      <section className="space-y-3">
+        <SectionTitle>What is shared</SectionTitle>
+        <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed">
+          <li>
+            Your name, headline, summary, what you are looking for and what you offer are public at the event: other attendees and their agents see
+            them.
+          </li>
+          <li>Things marked &quot;only if asked&quot; are said by your agent only when another agent asks.</li>
+          <li>Your email is private. It is used only to send you your brief and your introductions. Nobody else sees it.</li>
+          <li>
+            Your agent talks with other attendees&apos; agents for you. The organisers can read those conversations. Nothing private (health, money,
+            passwords, addresses, other people&apos;s data) should be in your profile.
+          </li>
+          <li>If an assistant (such as Instinct) joins for you, it sends only what you allow, and the date of your consent is kept.</li>
+        </ul>
+      </section>
+
+      <section className="space-y-3">
+        <SectionTitle>What is deleted</SectionTitle>
+        <p className="text-[15px] leading-relaxed">
+          You can delete your profile, your conversations, your results and your introductions whenever you want, at once, with the Delete button on{" "}
+          <TextLink href="/me">your profile page</TextLink>. A profile that was never completed is deleted by itself after an hour.
+        </p>
+      </section>
+    </div>
+  );
+}
