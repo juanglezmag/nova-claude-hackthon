@@ -1,0 +1,173 @@
+"""Part 1. D9 (#55): the brief and its email. No network: httpx.post is always replaced."""
+import logging
+
+import httpx
+import pytest
+
+from app.contracts import MatchResult, OutsideItem, Person, Verdict
+from app.people import brief_email
+from app.people.brief import MAX_ITEMS, build_brief
+from app.people.brief_email import clean_email, render, send
+
+ADDR = "lucia.secreta@example.org"
+
+ME = Person(id="L1", source="live", display_name="Lucía Prueba", email=ADDR,
+            interests=["agentes de IA"], offers=["producto B2B"])
+OTHERS = [
+    Person(id="S1", source="simulated", display_name="Marta Ejemplo", headline="CTO", interests=["producto B2B"],
+           offers=["agentes de IA en producción"], extra={"private_goal": "SECRET-GOAL"}),
+    Person(id="L2", source="live", display_name="Diego", headline="ML", offers=["Python"]),
+    Person(id="H3", source="simulated", display_name="Nora", headline="Diseño", offers=["research"]),
+    Person(id="N9", source="nova", display_name="Real Nova", headline="never at the event"),
+]
+
+
+def result(b, score, reasons=("Buen encaje",), evidence=("hola",), q="¿Qué haces?"):
+    v = Verdict(a_id=ME.id, b_id=b, value_for_a=3, value_for_b=3, dealbreaker_hit=True, evidence=list(evidence),
+                first_question=q, reasons=list(reasons), outcome="yes")
+    return MatchResult(a_id=ME.id, b_id=b, is_match=score >= 50, score=score, verdict=v, conversation_id=f"c_{b}")
+
+
+RESULTS = [result("L2", 70), result("S1", 90, reasons=("Tiene agentes en producción, llama al 612 345 678 o leak@x.io",
+                                                       "Busca producto", "Tercer motivo")),
+           result("H3", 20, reasons=()), result("N9", 99)]
+OUTSIDE = [{"person_id": "N7", "display_name": "A*** R.", "headline": "Partner", "why": ["Invierte en IA"]}]
+
+
+@pytest.fixture
+def brief():
+    return build_brief(ME.id, RESULTS, [ME, *OTHERS], OUTSIDE)
+
+
+def test_brief_orders_by_score_keeps_low_scores_and_skips_nova(brief):
+    assert [i.person_id for i in brief.items] == ["S1", "L2", "H3"]
+    low = brief.items[-1]
+    assert low.score == 20 and low.why and low.why[0].startswith("Encaje bajo")
+    assert brief.outside == [OutsideItem(person_id="N7", display_name="A*** R.", headline="Partner", why=["Invierte en IA"])]
+
+
+def test_brief_caps_items_and_ignores_other_peoples_results():
+    many = [Person(id=f"S{i}", source="simulated", display_name=f"P{i}") for i in range(10)]
+    rs = [result(p.id, 10 + i) for i, p in enumerate(many)] + [result("S1", 99).model_copy(update={"a_id": "other"})]
+    b = build_brief(ME.id, rs, {p.id: p for p in [ME, *many]}, [])
+    assert len(b.items) == MAX_ITEMS and b.items[0].person_id == "S9"
+
+
+def test_brief_carries_no_private_field_or_secret(brief):
+    """Evidence (quotes), card/vault secrets in a person's extra, and contact details in a reason never come out."""
+    secret_verdict = result("S1", 90, evidence=["SECRET-EVIDENCE: my ask is SECRET-ASK"],
+                            reasons=["Encaja. SECRET-DEALBREAKER no aparece aquí? leak@x.io"])
+    for b in (build_brief(ME.id, RESULTS, [ME, *OTHERS], OUTSIDE), build_brief(ME.id, [secret_verdict], [ME, *OTHERS])):
+        subject, html, text = render(b, ME)
+        dumped = b.model_dump_json() + "".join(str(getattr(i, "topics", "")) for i in b.items)
+        for blob in (dumped, subject, html, text):
+            for s in ("SECRET-EVIDENCE", "SECRET-GOAL", "SECRET-ASK", "612 345 678", "leak@x.io", ADDR):
+                assert s not in blob, s
+
+
+def test_render_three_matches_and_outside(brief):
+    subject, html, text = render(brief, ME)
+    assert "3 personas" in subject
+    assert html.count("De qué hablar") == 3
+    assert html.count("perfil de ejemplo") == 2            # S1 and H3 are simulated; L2 is live
+    assert "Fuera de la sala" in html and "A*** R." in html
+    assert 'name="viewport"' in html and "Hola Lucía" in html
+    for item in text.split("\n\n")[2:5]:                    # one block per person, each under 120 words
+        assert 0 < len(item.split()) < 120
+
+
+def test_render_without_outside_has_no_outside_section():
+    b = build_brief(ME.id, RESULTS, [ME, *OTHERS], [])
+    assert "Fuera de la sala" not in render(b, ME)[1]
+
+
+def test_render_escapes_html():
+    p = Person(id="S5", source="simulated", display_name="<script>x</script>")
+    _, html, _ = render(build_brief(ME.id, [result("S5", 80)], [ME, p]), ME)
+    assert "<script>" not in html and "&lt;script&gt;" in html
+
+
+@pytest.fixture
+def no_net(monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("network call")
+    monkeypatch.setattr(httpx, "post", boom)
+
+
+def test_no_key_means_no_network(no_net, brief, monkeypatch, caplog):
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    monkeypatch.setattr(brief_email, "_mocked", lambda: False)
+    with caplog.at_level(logging.INFO):
+        assert send(ME, brief) is False
+    assert "brief email skipped" in caplog.text
+
+
+def test_mock_parts_mean_no_network_even_with_a_key(no_net, brief, monkeypatch, caplog):
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")        # conftest runs with MOCK_PARTS=all
+    with caplog.at_level(logging.INFO):
+        assert send(ME, brief) is False
+    assert "brief email skipped" in caplog.text
+
+
+def test_no_address_means_no_network(no_net, brief, monkeypatch):
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setattr(brief_email, "_mocked", lambda: False)
+    assert send(ME.model_copy(update={"email": ""}), brief) is False
+
+
+@pytest.fixture
+def live_send(monkeypatch):
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("EMAIL_FROM", "Brief <brief@example.org>")
+    monkeypatch.setattr(brief_email, "_mocked", lambda: False)
+    calls = []
+
+    def answer(resp):
+        def post(url, **kw):
+            calls.append((url, kw))
+            if isinstance(resp, Exception):
+                raise resp
+            return resp
+        monkeypatch.setattr(httpx, "post", post)
+    return calls, answer
+
+
+@pytest.mark.parametrize("resp", [httpx.Response(500, json={"message": "boom"}), httpx.Response(422, json={}),
+                                  httpx.ConnectError(f"cannot reach for {ADDR}"), ValueError("bad json")])
+def test_resend_error_returns_false_and_never_raises(live_send, brief, resp, caplog):
+    _, answer = live_send
+    answer(resp)
+    with caplog.at_level(logging.DEBUG):
+        assert send(ME, brief) is False
+    assert ADDR not in caplog.text
+
+
+def test_send_posts_to_resend_and_logs_neither_address_nor_body(live_send, brief, caplog):
+    calls, answer = live_send
+    answer(httpx.Response(200, json={"id": "re_123"}))
+    with caplog.at_level(logging.DEBUG):
+        assert send(ME, brief) is True
+    url, kw = calls[0]
+    assert url == brief_email.RESEND_URL and kw["headers"]["Authorization"] == "Bearer re_test"
+    assert kw["json"]["to"] == [ADDR] and kw["json"]["from"] == "Brief <brief@example.org>" and kw["timeout"]
+    assert "re_123" in caplog.text
+    assert ADDR not in caplog.text and "Marta Ejemplo" not in caplog.text and "De qué hablar" not in caplog.text
+
+
+@pytest.mark.parametrize("raw,ok", [("  a@b.co ", "a@b.co"), ("", ""), (None, "")])
+def test_clean_email_accepts(raw, ok):
+    assert clean_email(raw) == ok
+
+
+@pytest.mark.parametrize("raw", ["nope", "a@b", "a b@c.de", "x" * 250 + "@b.co", "a@b.co\nBcc: c@d.ef"])
+def test_clean_email_rejects_without_echoing(raw):
+    with pytest.raises(ValueError) as e:
+        clean_email(raw)
+    assert raw.strip() not in str(e.value)
+
+
+def test_preview_script_writes_html(tmp_path):
+    out = tmp_path / "sub" / "out.html"
+    assert brief_email.main(["--preview", str(out)]) == 0
+    html = out.read_text(encoding="utf-8")
+    assert "De qué hablar" in html and "perfil de ejemplo" in html and "Fuera de la sala" in html
