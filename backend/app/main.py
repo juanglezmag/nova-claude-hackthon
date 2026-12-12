@@ -9,6 +9,7 @@ import os
 import re
 import threading
 import time
+import secrets
 import uuid
 from urllib.parse import urlencode
 from typing import Annotated
@@ -261,17 +262,22 @@ def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_le
     rec = events.get(event)
     if not rec.join_open:
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
+    nonce = secrets.token_urlsafe(24)       # ties the callback to this browser: a ticket can't be handed to someone else
     try:
-        return RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request)), status_code=302)
+        r = RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request), nonce), status_code=302)
     except linkedin.LinkedInError:
         raise HTTPException(503, "Too many sign-ins in progress, try again in a minute")
+    r.set_cookie(linkedin.COOKIE, nonce, max_age=linkedin.TTL_S, path="/auth/linkedin", httponly=True,
+                 secure=request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").startswith("https"),
+                 samesite="lax")
+    return r
 
 
 @app.get("/auth/linkedin/callback")
 def linkedin_callback(request: Request, code: str = Query("", max_length=2000), state: str = Query("", max_length=200),
                       error: str = Query("", max_length=200)):
     """LinkedIn sends the attendee back here. Never shows the code or the token; back to the web either way."""
-    slug = linkedin.take_state(state) if state else None
+    slug = linkedin.take_state(state, request.cookies.get(linkedin.COOKIE, "")) if state else None
     back = f"{linkedin.web_url()}/join?" + urlencode({"event": slug or DEFAULT_EVENT.id})
     if slug is None or error or not code or not linkedin.enabled():
         return RedirectResponse(back + "&li_error=1#about", status_code=302)

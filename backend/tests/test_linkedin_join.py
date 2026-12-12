@@ -80,8 +80,19 @@ def test_full_flow_prefills_and_signs_up_with_photo(keys, monkeypatch):
 def test_photo_from_another_host_is_dropped():
     assert linkedin._clean({"name": "A", "picture": "https://evil.example/x.png"})["photo"] == ""
     assert linkedin._clean({"name": "A", "email": "a@x.com", "email_verified": False})["email"] == ""
+    assert linkedin._clean({"name": "A", "email": "a@x.com"})["email"] == ""          # missing = unverified
 
 
 def test_expired_ticket_on_sign_up():
     r = client.post("/events/nova-claude-hackathon/profiles", data={"name": "X", "cv_text": "y", "li": "nope"})
     assert r.status_code == 422 and r.json()["detail"]["code"] == "linkedin_expired"
+
+
+def test_callback_from_another_browser_is_refused(keys):
+    """A state started in one browser can't be finished in another (no nonce cookie, or a different one)."""
+    start = client.get("/auth/linkedin/start", follow_redirects=False)
+    assert "li_nonce" in start.headers["set-cookie"] and "HttpOnly" in start.headers["set-cookie"]
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+    other = TestClient(app)                      # a fresh browser: no cookie
+    r = other.get(f"/auth/linkedin/callback?code=good&state={state}", follow_redirects=False)
+    assert "li_error=1" in r.headers["location"] and "li=" not in r.headers["location"].replace("li_error", "")

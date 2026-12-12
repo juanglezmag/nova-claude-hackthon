@@ -30,7 +30,8 @@ MAX_PENDING = 2000
 PHOTO_HOSTS = ("https://media.licdn.com/",)
 
 _lock = threading.Lock()
-_states: dict[str, tuple[str, float]] = {}     # state -> (event slug, created)
+_states: dict[str, tuple[tuple[str, str], float]] = {}   # state -> ((event slug, browser nonce), created)
+COOKIE = "li_nonce"
 _tickets: dict[str, tuple[dict, float]] = {}   # ticket -> (name, email, photo), created
 
 
@@ -52,31 +53,33 @@ def _sweep(table: dict, now: float) -> None:
         del table[k]
 
 
-def start_url(slug: str, redirect_uri: str) -> str:
-    """LinkedIn's consent page for this event; the state ties the callback to it."""
+def start_url(slug: str, redirect_uri: str, nonce: str) -> str:
+    """LinkedIn's consent page for this event; the state ties the callback to it and to the browser's nonce cookie."""
     state = secrets.token_urlsafe(24)
     now = time.time()
     with _lock:
         _sweep(_states, now)
         if len(_states) >= MAX_PENDING:
             raise LinkedInError("too many sign-ins in progress")
-        _states[state] = (slug, now)
+        _states[state] = ((slug, nonce), now)
     q = {"response_type": "code", "client_id": os.environ["LINKEDIN_CLIENT_ID"].strip(), "redirect_uri": redirect_uri,
          "state": state, "scope": SCOPES}
     return f"{AUTH_URL}?{urlencode(q)}"
 
 
-def take_state(state: str) -> str | None:
-    """The event slug of a state we issued, once; None when unknown or expired."""
+def take_state(state: str, nonce: str) -> str | None:
+    """The event slug of a state we issued to this browser (same nonce cookie), once; None otherwise."""
     with _lock:
         _sweep(_states, time.time())
         got = _states.pop(state, None)
-    return got[0] if got else None
+    if not got or not nonce or not secrets.compare_digest(got[0][1], nonce):
+        return None
+    return got[0][0]
 
 
 def _clean(info: dict) -> dict:
     name = " ".join(str(info.get("name") or f"{info.get('given_name', '')} {info.get('family_name', '')}").split())[:120]
-    email = str(info.get("email") or "").strip()[:320] if info.get("email_verified", True) else ""
+    email = str(info.get("email") or "").strip()[:320] if info.get("email_verified") is True else ""
     photo = str(info.get("picture") or "").strip()
     if not photo.startswith(PHOTO_HOSTS) or len(photo) > 2000:
         photo = ""
