@@ -123,7 +123,6 @@ export type RunEvent =
 
 export type IntroStatus = "requested" | "accepted" | "declined";
 
-/** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
 /** Where and when two people who both said yes will meet. One proposes, the other confirms. */
 export interface Meeting {
   at: string; // ISO 8601, UTC
@@ -132,6 +131,7 @@ export interface Meeting {
   proposed_by_you: boolean;
 }
 
+/** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
 export interface Intro {
   id: string;
   other_id: string;
@@ -430,8 +430,13 @@ export function proposeMeeting(introId: string, by: string, at: string, place: s
   }));
 }
 
-export function confirmMeeting(introId: string, by: string): Promise<Intro> {
-  return introCall(`/intros/${encodeURIComponent(introId)}/meeting/confirm`, by);
+/** `seenAt` is the time on screen: if the other side changed it meanwhile, 409 meeting_changed. */
+export function confirmMeeting(introId: string, by: string, seenAt?: string): Promise<Intro> {
+  return request<Intro>(`/intros/${encodeURIComponent(introId)}/meeting/confirm`, asOwner(by, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(seenAt ? { by, at: seenAt } : { by }),
+  }));
 }
 
 export function getIntros(profileId: string): Promise<Intro[]> {

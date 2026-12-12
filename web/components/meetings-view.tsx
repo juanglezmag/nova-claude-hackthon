@@ -2,61 +2,21 @@
 
 import { useState } from "react";
 import { confirmMeeting, proposeMeeting, type Intro } from "@/lib/api";
+import { buildIcs, clashes as findClashes, dayLabel, isoToMadridWall, madridWallToIso, nextHalfHourWall, timeLabel } from "@/lib/meetings";
 import { useIntros } from "@/lib/use-intros";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle, SectionTitle, TextLink } from "@/components/ui";
 
-const TZ = "Europe/Madrid"; // the event's city: everyone in the room reads the same clock
-const CLASH_MS = 30 * 60 * 1000; // two meetings closer than this cannot both happen
-const MEETING_MIN = 20; // length used for the calendar file
-
 type Scheduled = Intro & { meeting: NonNullable<Intro["meeting"]> };
 
-function dayLabel(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
-}
-
-function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
-}
-
-/** Value for <input type="datetime-local">: the next half hour, in this device's clock. */
-function nextHalfHour(): string {
-  const d = new Date(Date.now() + 30 * 60 * 1000);
-  d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** A calendar file for one meeting, so it lands in the phone's own calendar. */
 function downloadIcs(i: Scheduled) {
-  const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const esc = (s: string) => s.replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, " ");
-  const start = new Date(i.meeting.at);
-  const end = new Date(start.getTime() + MEETING_MIN * 60 * 1000);
-  const ics = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Agent networking//EN",
-    "BEGIN:VEVENT",
-    `UID:${i.id}@agent-networking`,
-    `DTSTAMP:${stamp(new Date())}`,
-    `DTSTART:${stamp(start)}`,
-    `DTEND:${stamp(end)}`,
-    `SUMMARY:${esc(`Meet ${i.other_name}`)}`,
-    `LOCATION:${esc(i.meeting.place)}`,
-    i.first_question ? `DESCRIPTION:${esc(`Ask first: ${i.first_question}`)}` : "",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ]
-    .filter(Boolean)
-    .join("\r\n");
+  const ics = buildIcs({ id: i.id, at: i.meeting.at, name: i.other_name, place: i.meeting.place, question: i.first_question });
   const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `meet-${i.other_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`;
+  a.download = `meet-${i.other_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "someone"}.ics`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000); // Safari cancels the download if it is revoked at once
 }
 
 export function MeetingsView({ pid }: { pid: string }) {
@@ -68,16 +28,9 @@ export function MeetingsView({ pid }: { pid: string }) {
   const accepted = intros.filter((i) => i.status === "accepted");
   const scheduled = accepted
     .filter((i): i is Scheduled => !!i.meeting)
-    .sort((a, b) => a.meeting.at.localeCompare(b.meeting.at));
+    .sort((a, b) => new Date(a.meeting.at).getTime() - new Date(b.meeting.at).getTime());
   const unscheduled = accepted.filter((i) => !i.meeting);
-  const clashes = new Set<string>();
-  scheduled.forEach((a, n) => {
-    const b = scheduled[n + 1];
-    if (b && new Date(b.meeting.at).getTime() - new Date(a.meeting.at).getTime() < CLASH_MS) {
-      clashes.add(a.id);
-      clashes.add(b.id);
-    }
-  });
+  const clashes = findClashes(scheduled.map((i) => ({ id: i.id, at: i.meeting.at })));
   const days = new Map<string, Scheduled[]>();
   for (const i of scheduled) days.set(dayLabel(i.meeting.at), [...(days.get(dayLabel(i.meeting.at)) ?? []), i]);
 
@@ -144,10 +97,11 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
     setBusy(true);
     setError(null);
     try {
-      await confirmMeeting(i.id, pid);
+      await confirmMeeting(i.id, pid, m.at); // the time on screen: a change made meanwhile answers 409
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not confirm.");
+      onDone(); // reload, so a changed time shows
     } finally {
       setBusy(false);
     }
@@ -179,7 +133,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
           aria-expanded={editing}
           className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
         >
-          {editing ? "Keep this time" : mustConfirm ? "Suggest another time" : "Change"}
+          {editing ? "Cancel" : mustConfirm ? "Suggest another time" : "Change"}
         </button>
         {m.status === "confirmed" && (
           <button
@@ -206,7 +160,7 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
 }
 
 function ProposeForm({ intro, pid, onDone }: { intro: Intro; pid: string; onDone: () => void }) {
-  const [at, setAt] = useState(nextHalfHour);
+  const [at, setAt] = useState(() => (intro.meeting ? isoToMadridWall(intro.meeting.at) : nextHalfHourWall()));
   const [place, setPlace] = useState(intro.meeting?.place ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -215,13 +169,13 @@ function ProposeForm({ intro, pid, onDone }: { intro: Intro; pid: string; onDone
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    const when = new Date(at);
-    if (!at || isNaN(when.getTime())) return setError("Pick a day and a time.");
+    const when = madridWallToIso(at);
+    if (!when) return setError("Pick a day and a time.");
     if (!place.trim()) return setError("Say where: a stand, a table, the coffee bar.");
     setBusy(true);
     setError(null);
     try {
-      await proposeMeeting(intro.id, pid, when.toISOString(), place.trim());
+      await proposeMeeting(intro.id, pid, when, place.trim());
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the time.");
@@ -233,7 +187,7 @@ function ProposeForm({ intro, pid, onDone }: { intro: Intro; pid: string; onDone
   return (
     <form onSubmit={send} className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-end">
       <label className="grid gap-1 text-sm font-medium text-neutral-600" htmlFor={`${id}-at`}>
-        When
+        When (Madrid time)
         <input
           id={`${id}-at`}
           type="datetime-local"
