@@ -62,7 +62,8 @@ def _stored_totals() -> tuple[set[str], set[str], set[str]]:
                 convs.add(m.conversation_id)
                 if not m.is_match:
                     noes.add(m.conversation_id)
-    yes = {i.id for i in store.intros.values() if i.status == "accepted" and room(i.a_id) and room(i.b_id)}
+    from app.platform.models import is_double_yes
+    yes = {i.id for i in store.intros.values() if is_double_yes(i) and room(i.a_id) and room(i.b_id)}
     return convs, noes, yes
 
 
