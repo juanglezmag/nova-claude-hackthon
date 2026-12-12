@@ -66,7 +66,7 @@ R153 (account executive who wants "un SaaS más tech con un ticket más alto") m
 | Stand marked per event | In progress, #210 to #214 |
 | Meeting only after double yes, with `at` and `place` | Exists, set by hand (`platform/intros.py:121-149`); screen in PR #181 |
 | R151 accepts at once (seeded, no owner) | Exists: say "his agent accepts for him" |
-| R151 on R153's shortlist | Not guaranteed (8 of 82, max 2 recruiters). Fallback: `matching/cli.py judge R153 R151` |
+| R151 on R153's shortlist | Guaranteed once #226 merges and Part 4 passes the event's stands; fallback `matching/cli.py judge R153 R151` |
 | Reasons and one first question | Exists; three questions not built |
 | Nova search for people outside the room | Exists (`Brief.outside`) |
 | Slot grid, several staff per company, age guard | Not built |
