@@ -18,6 +18,7 @@ import { Avatar, Button, initials } from "@/components/ui";
 import { ErrorBox } from "@/components/states";
 import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { partnerFor } from "@/lib/partners";
+import { FloorPlanSheet } from "@/components/floor-plan";
 
 /** First clause of the headline: "Hiring data engineers, Madrid" gives "Hiring data engineers". */
 function short(headline: string) {
@@ -134,6 +135,15 @@ function Companies({
   candidates?: Attendee[];
   booking: Booking | null;
 }) {
+  const companies = byCompany(stands);
+  const plan = companies.map(([company], i) => ({ n: i + 1, name: partnerFor(company)?.name ?? company }));
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapStand, setMapStand] = useState<number | null>(null);
+  const showMap = (n: number | null) => {
+    setMapStand(n);
+    setMapOpen(true);
+  };
+  const closeMap = useCallback(() => setMapOpen(false), []);
   return (
     <section className="mx-[calc(50%-50vw)] border-t border-line pb-14 pt-10" aria-labelledby="companies-title">
       <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
@@ -142,9 +152,21 @@ function Companies({
             <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">
               Companies at this fair
             </h2>
-            <p className="whitespace-nowrap text-[15px] text-neutral-500 tabular-nums">
-              {people} {people === 1 ? "candidate" : "candidates"} joined
-            </p>
+            <div className="flex items-center gap-4">
+              <p className="whitespace-nowrap text-[15px] text-neutral-500 tabular-nums">
+                {people} {people === 1 ? "candidate" : "candidates"} joined
+              </p>
+              {companies.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => showMap(null)}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-ink/15 px-3 text-[14px] font-medium transition-[border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-ink/40 active:scale-[0.97]"
+                >
+                  <MapIcon />
+                  Floor plan
+                </button>
+              )}
+            </div>
           </div>
           <WhoIsHere candidates={candidates} />
         </div>
@@ -152,7 +174,7 @@ function Companies({
           <p className="text-[15px] text-neutral-500">Stands are being set up.</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
-            {byCompany(stands).map(([company, team], i) => {
+            {companies.map(([company, team], i) => {
               const p = partnerFor(company);
               const viaNova = team.filter((t) => t.in_nova);
               // Stands come in the organiser's order, the company's hiring agent first: its wants say what the company looks for.
@@ -176,7 +198,15 @@ function Companies({
                         {company}
                       </p>
                       <p className="mt-0.5 text-sm text-neutral-500 tabular-nums">
-                        Stand {i + 1}
+                        <button
+                          type="button"
+                          onClick={() => showMap(i + 1)}
+                          aria-label={`Stand ${i + 1}: show it on the floor plan`}
+                          className="-mx-1 -my-2 inline-flex items-center gap-1 rounded px-1 py-2 font-medium text-cobalt underline decoration-cobalt/30 underline-offset-[3px] transition-colors hover:decoration-cobalt"
+                        >
+                          <PinIcon />
+                          Stand {i + 1}
+                        </button>
                         {p && <span className="text-neutral-400"> · Hackathon partner</span>}
                       </p>
                     </div>
@@ -267,7 +297,25 @@ function Companies({
           </ul>
         )}
       </div>
+      <FloorPlanSheet stands={plan} open={mapOpen} selected={mapStand} onSelect={setMapStand} onClose={closeMap} />
     </section>
+  );
+}
+
+function MapIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth={2} strokeLinejoin="round">
+      <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+    </svg>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth={2.2}>
+      <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
   );
 }
 
