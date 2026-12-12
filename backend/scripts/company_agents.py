@@ -4,10 +4,12 @@ Each stand profile is a demo profile the organisers own (its edit token in a loc
 card becomes the company's hiring or team agent through POST /profiles/{pid}/agent-profile, the same path a
 bring-your-own agent uses. Only public company information goes in; no people.
 
-    python3 -I backend/scripts/company_agents.py <stands.json> [--api URL] [--company NAME] [--dry-run]
+    backend/.venv/bin/python -I backend/scripts/company_agents.py <stands.json> [--api URL] [--company NAME] [--dry-run]
 
 stands.json: [{"company": "Karumi", "pid": "L...", "token": "..."}, ...]; the n-th stand of a company gets its n-th agent.
 """
+from __future__ import annotations
+
 import argparse
 import json
 import pathlib
@@ -19,15 +21,19 @@ DATA = pathlib.Path(__file__).resolve().parents[2] / "docs" / "company-agents" /
 FIELDS = ("display_name", "headline", "summary", "wants", "offers", "ask", "style")
 
 
-def plan(stands: list[dict], companies: list[dict], only: str | None = None) -> list[tuple[dict, dict]]:
-    """(stand, agent) pairs: per company, stands and agents in order; extra stands or agents are left out."""
-    pairs = []
-    for comp in companies:
-        if only and comp["company"] != only:
-            continue
+def plan(stands: list[dict], companies: list[dict], only: str | None = None) -> tuple[list[tuple[dict, dict]], list[str]]:
+    """(stand, agent) pairs, per company in order, and the problems: a company with fewer stands than agents, or an
+    `only` that names no company."""
+    pairs, problems = [], []
+    chosen = [c for c in companies if not only or c["company"] == only]
+    if only and not chosen:
+        problems.append(f"no company called {only!r}")
+    for comp in chosen:
         mine = [s for s in stands if s.get("company") == comp["company"]]
+        if len(mine) < len(comp["agents"]):
+            problems.append(f"{comp['company']}: {len(mine)} stands for {len(comp['agents'])} agents")
         pairs += list(zip(mine, comp["agents"]))
-    return pairs
+    return pairs, problems
 
 
 def main() -> int:
@@ -37,10 +43,15 @@ def main() -> int:
     ap.add_argument("--company")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+    if not a.api.startswith("https://") and not a.api.startswith("http://localhost"):
+        ap.error("--api must be https (the owner tokens travel in a header)")
     stands = json.loads(pathlib.Path(a.stands).read_text())
     companies = json.loads(DATA.read_text())["companies"]
-    failed = 0
-    for st, ag in plan(stands, companies, a.company):
+    pairs, problems = plan(stands, companies, a.company)
+    for p in problems:
+        print("problem:", p, file=sys.stderr)
+    failed = len(problems)
+    for st, ag in pairs:
         if a.dry_run:
             print("dry-run", st["pid"], ag["display_name"])
             continue
@@ -52,6 +63,9 @@ def main() -> int:
         except urllib.error.HTTPError as e:
             failed += 1
             print(st["pid"], ag["display_name"], "HTTP", e.code, file=sys.stderr)
+        except OSError as e:                                   # URLError, timeouts: count it and go on with the rest
+            failed += 1
+            print(st["pid"], ag["display_name"], "network error", type(e).__name__, file=sys.stderr)
     return 1 if failed else 0
 
 
