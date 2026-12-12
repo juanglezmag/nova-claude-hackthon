@@ -7,7 +7,7 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:876
 
 // ---------- Types ----------
 
-export type Source = "dataset" | "nova" | "live";
+export type Source = "dataset" | "nova" | "live" | "simulated";
 
 export interface EventInfo {
   id: string;
