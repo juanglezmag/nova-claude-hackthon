@@ -262,8 +262,6 @@ def test_abandoned_run_stops_converse_calling_the_client(world, monkeypatch):
     assert len(client.calls) < 6 * len(OTHERS) and client.active == 0
 
 
-@pytest.mark.xfail(strict=False, reason="pipeline.run's on_turn only skips the emit when `cancel` is set; it raises "
-                                        "only for abandoned/stale runs, so converse keeps calling the client (Part 4)")
 def test_cancel_event_stops_converse_calling_the_client(world, monkeypatch):
     cancel = threading.Event()
     client = use(monkeypatch, FakeClient())
