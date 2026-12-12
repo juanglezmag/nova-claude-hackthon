@@ -1,12 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { forgetEditToken, saveEditToken } from "@/lib/edit-token";
 
 // The profile id of this browser's attendee. Convenience only: the app works without it.
 const KEY = "agent-networking.profile-id";
 const listeners = new Set<() => void>();
 
-export function saveProfileId(id: string) {
+export function saveProfileId(id: string, editToken?: string) {
+  if (editToken) saveEditToken(id, editToken);
   try {
     localStorage.setItem(KEY, id);
   } catch {
@@ -20,6 +22,7 @@ export function forgetProfileId(id: string) {
   try {
     if (localStorage.getItem(KEY) !== id) return;
     localStorage.removeItem(KEY);
+    forgetEditToken(id);
   } catch {
     return;
   }

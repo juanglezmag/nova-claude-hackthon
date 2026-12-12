@@ -46,7 +46,7 @@ export function JoinForm() {
         cvText: cvMode === "text" ? cvText : "",
         cvFile: cvMode === "pdf" ? cvFile : null,
       });
-      saveProfileId(res.profileId);
+      saveProfileId(res.profileId, res.editToken);
       setCreated(res);
     } catch (err) {
       if (err instanceof ApiError && err.status >= 500 && cvMode === "pdf" && cvFile)
