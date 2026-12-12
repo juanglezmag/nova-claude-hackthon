@@ -16,16 +16,19 @@ TOPICS: list[Topic] = [
     Topic(id="goal_now", question={
         "es": "¿Qué buscas de verdad ahora mismo, en tu trabajo o en los eventos?",
         "en": "What are you really looking for right now, at work or at events?"}),
-    Topic(id="timing", question={"es": "¿Para cuándo?", "en": "By when?"}),
+    # Each question stands alone (#321): the person may read it with nothing before it.
+    Topic(id="timing", question={
+        "es": "¿Para cuándo te gustaría que pasara?",
+        "en": "By when would you like this to happen?"}),
     Topic(id="who_must_not_know", question={
-        "es": "¿Hay alguien que no debería enterarse?",
-        "en": "Is there anyone who should not find out?"}),
+        "es": "¿Hay alguien, por ejemplo en tu empresa, que no debería enterarse de esto?",
+        "en": "Is there anyone, for example at your company, who should not find out about this?"}),
     Topic(id="what_you_offer", question={
-        "es": "¿Qué puedes ofrecer tú a otras personas?",
-        "en": "What can you offer other people?"}),
+        "es": "¿Qué puedes ofrecer tú a las personas que conozcas en el evento?",
+        "en": "What can you offer the people you meet at the event?"}),
     Topic(id="how_to_approach", question={
-        "es": "¿Cómo prefieres que te contacten?",
-        "en": "How do you like to be approached?"}),
+        "es": "¿Cómo prefieres que te contacten las personas que quieran conocerte?",
+        "en": "How do you like to be approached by people who want to meet you?"}),
 ]
 
 OPENING = {

@@ -22,6 +22,10 @@ export function InterviewView({ pid }: { pid: string }) {
   const [captions, setCaptions] = useState<Caption[]>([]);
   const [draft, setDraft] = useState("");
   const [canEnd, setCanEnd] = useState(false);
+  // #321: the closing line arrived (text) or the voice call dropped. The review button then sits right after the
+  // conversation, in view; after the closing line the answer box goes away too.
+  const [ended, setEnded] = useState(false);
+  const [voiceEnded, setVoiceEnded] = useState(false);
   const [answers, setAnswers] = useState(0); // answers given, or a voice session that already happened
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +37,8 @@ export function InterviewView({ pid }: { pid: string }) {
   const cap = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishing = useRef(false);
   const mounted = useRef(true);
+  const reviewButton = useRef<HTMLButtonElement | null>(null);
+  const reviewNow = ended || voiceEnded;
 
   useEffect(() => {
     mounted.current = true;
@@ -42,6 +48,14 @@ export function InterviewView({ pid }: { pid: string }) {
       if (cap.current) clearTimeout(cap.current);
     };
   }, []);
+
+  useEffect(() => {
+    const el = reviewButton.current;
+    if (!reviewNow || !el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  }, [reviewNow, phase]);
 
   function stopVoice() {
     voice.current?.stop();
@@ -85,6 +99,7 @@ export function InterviewView({ pid }: { pid: string }) {
             if (!mounted.current || finishing.current) return;
             voice.current = null;
             setAnswers((n) => n + 1);
+            setVoiceEnded(true);
             setNotice("The voice call ended. Continue in writing, or finish if you have said enough.");
             setPhase("text");
           },
@@ -135,6 +150,7 @@ export function InterviewView({ pid }: { pid: string }) {
       setDraft("");
       setAnswers((n) => n + 1);
       setCanEnd(r.can_end);
+      if (r.ended) setEnded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send your answer. Try again.");
     } finally {
@@ -256,30 +272,37 @@ export function InterviewView({ pid }: { pid: string }) {
             ))}
           </ul>
           {error && <ErrorBox message={error} />}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send();
-            }}
-            className="space-y-3"
-          >
-            <label htmlFor="answer" className="sr-only">
-              Your answer to: {last?.who === "agent" ? last.text : "the last question"}
-            </label>
-            <textarea
-              id="answer"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={4}
-              maxLength={4000}
-              placeholder="Your answer"
-              className="w-full rounded-lg border border-ink/20 px-3 py-2 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            />
-            <Button type="submit" disabled={busy || !draft.trim()} className="w-full">
-              {busy ? "Sending…" : "Send"}
+          {reviewNow && (
+            <Button ref={reviewButton} onClick={() => void finish()} disabled={busy} className="w-full">
+              Done: review my card
             </Button>
-          </form>
-          {(canEnd || answers > 0) && (
+          )}
+          {!ended && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send();
+              }}
+              className="space-y-3"
+            >
+              <label htmlFor="answer" className="sr-only">
+                Your answer to: {last?.who === "agent" ? last.text : "the last question"}
+              </label>
+              <textarea
+                id="answer"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                rows={4}
+                maxLength={4000}
+                placeholder="Your answer"
+                className="w-full rounded-lg border border-ink/20 px-3 py-2 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              />
+              <Button type="submit" disabled={busy || !draft.trim()} className="w-full">
+                {busy ? "Sending…" : "Send"}
+              </Button>
+            </form>
+          )}
+          {!reviewNow && (canEnd || answers > 0) && (
             <Button variant={canEnd ? "primary" : "secondary"} onClick={() => void finish()} disabled={busy} className="w-full">
               {canEnd ? "Done: review my card" : "Finish early and review my card"}
             </Button>

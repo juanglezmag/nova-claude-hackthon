@@ -10,6 +10,13 @@ def test_five_topics_in_order():
     assert script.OPENING["es"] and script.CLOSING["en"]
 
 
+def test_every_question_stands_alone():
+    """#321: a bare "By when?" read as a non sequitur; each question carries its own context."""
+    for t in TOPICS:
+        for lang in ("es", "en"):
+            assert len(t.question[lang].split()) >= 5, (t.id, lang, t.question[lang])
+
+
 def test_demo_profile_from_env(monkeypatch):
     monkeypatch.setenv("INTERVIEW_TOPICS", "goal_now,who_must_not_know")
     monkeypatch.setenv("INTERVIEW_SECONDS", "75")

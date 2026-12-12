@@ -28,7 +28,7 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
               Now tell it what your CV can&rsquo;t.
             </h1>
             <p className="mt-6 max-w-[44ch] text-lg leading-snug text-white/80">
-              A two-minute interview, by voice or text: what you want, what you&rsquo;re best at, what to say no to.
+              An interview of about five minutes, by voice or text: what you want, what you&rsquo;re best at, what to say no to.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <ButtonLink href={`/interview/${pid}`} className="w-full sm:w-auto">Start the interview</ButtonLink>
