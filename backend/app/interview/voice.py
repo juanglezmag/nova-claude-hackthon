@@ -29,15 +29,24 @@ def room_name(iid: str) -> str:
     return f"interview-{iid}"
 
 
+def dispatch_metadata(iid: str, language: str, started_at: float | None) -> dict:
+    """What the worker reads from the dispatch. started_at is the interview's start, so the worker's hard cap
+    counts from the same moment as the API's can_end, not from when the person joined the room."""
+    data: dict = {"interview_id": iid, "language": language}
+    if started_at is not None:
+        data["started_at"] = started_at
+    return data
+
+
 async def _create(api, url: str, key: str, secret: str, iid: str, language: str, identity: str,
-                  dispatch: bool) -> dict:
+                  dispatch: bool, started_at: float | None = None) -> dict:
     room = room_name(iid)
     if dispatch:
         lk = api.LiveKitAPI(url, key, secret)  # [UNVERIFIED] may want https:// instead of wss://
         try:
             await lk.room.create_room(api.CreateRoomRequest(name=room))  # no metadata: every participant can read it
             await lk.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(
-                agent_name=AGENT_NAME, room=room, metadata=json.dumps({"interview_id": iid, "language": language})))
+                agent_name=AGENT_NAME, room=room, metadata=json.dumps(dispatch_metadata(iid, language, started_at))))
         finally:
             await lk.aclose()
     token = (api.AccessToken(key, secret).with_identity(identity)
@@ -46,7 +55,8 @@ async def _create(api, url: str, key: str, secret: str, iid: str, language: str,
     return {"url": url, "token": token, "room": room}
 
 
-def create_voice_session(iid: str, language: str, identity: str, dispatch: bool = True) -> dict:
+def create_voice_session(iid: str, language: str, identity: str, dispatch: bool = True,
+                         started_at: float | None = None) -> dict:
     """Create the room, dispatch the interviewer agent with its config and mint the person's token.
     dispatch=False only mints a fresh token for a room that was already dispatched."""
     missing = [n for n in ENV_VARS if not os.getenv(n)]
@@ -60,7 +70,7 @@ def create_voice_session(iid: str, language: str, identity: str, dispatch: bool 
         raise VoiceUnavailable(GENERIC) from None
     url, key, secret = (os.environ[n] for n in ENV_VARS)
     try:
-        return asyncio.run(_create(api, url, key, secret, iid, language, identity, dispatch))
+        return asyncio.run(_create(api, url, key, secret, iid, language, identity, dispatch, started_at))
     except Exception as exc:  # LiveKit errors may carry the server URL or key: log the type only
         log.warning("livekit voice session failed (%s)", type(exc).__name__)
         raise VoiceUnavailable(GENERIC) from None

@@ -27,6 +27,7 @@ MAX_TEXT = 4000
 NO_VAULT_SOURCES = ("simulated", "nova")  # these people never get a vault entry
 
 MAX_USER_TURNS = 2 * len(script.REQUIRED) + 6
+MAX_AGENT_TURNS = 2 * MAX_USER_TURNS  # voice: greeting, one or two segments per answer, closing
 MAX_ITEMS, MAX_ITEM_TEXT, MAX_MARKERS, MAX_MARKER = 40, 500, 10, 80
 
 _lock = threading.RLock()
@@ -179,6 +180,8 @@ def transcript(iid: str, body: Transcript, x_worker_token: str | None = Header(N
             raise HTTPException(404, "unknown interview")
         if body.role == "user" and _answered(iv) >= MAX_USER_TURNS:
             return Response(status_code=204)  # same bound as /turns: ignore, do not fail the worker
+        if body.role == "agent" and sum(1 for role, _ in iv.turns if role == "agent") >= MAX_AGENT_TURNS:
+            return Response(status_code=204)  # bound storage on the agent side too
         iv.turns.append((body.role, body.text))
     _persist()
     return Response(status_code=204)
@@ -193,7 +196,8 @@ def start_voice(iid: str, x_edit_token: str | None = Header(None)):
         first = iid not in _voice_started
         _voice_started.add(iid)
     try:
-        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}", dispatch=first)
+        return voice.create_voice_session(iid, iv.language, f"person-{iv.person_id}", dispatch=first,
+                                         started_at=iv.started_at)
     except voice.VoiceUnavailable as exc:
         if first:
             with _lock:
