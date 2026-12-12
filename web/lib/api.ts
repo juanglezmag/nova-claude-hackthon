@@ -184,12 +184,13 @@ export type RunEvent =
 
 export type IntroStatus = "requested" | "accepted" | "declined";
 
-/** Where and when two people who both said yes will meet. One proposes, the other confirms. */
+/** Where and when two people who both said yes will meet. One proposes, the other confirms or says they can't. */
 export interface Meeting {
   at: string; // ISO 8601, UTC
   place: string;
-  status: "proposed" | "confirmed";
+  status: "proposed" | "confirmed" | "cancelled";
   proposed_by_you: boolean;
+  by_agents?: boolean; // booked by the agents at the end of a run (C10), not typed by a person
 }
 
 /** An introduction request, as one side sees it. Extra fields appear only when that side may know them. */
@@ -570,6 +571,16 @@ export function confirmMeeting(introId: string, by: string, seenAt?: string): Pr
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(seenAt ? { by, at: seenAt } : { by }),
   }));
+}
+
+/** "I can't make it": either side cancels the meeting; either may propose another time afterwards. */
+export function cancelMeeting(introId: string, by: string): Promise<Intro> {
+  return introCall(`/intros/${encodeURIComponent(introId)}/meeting/cancel`, by);
+}
+
+/** Fair demo: book a meeting with a company stand of your event, matched or not. The company's yes is given. */
+export function bookStandMeeting(standId: string, by: string): Promise<Intro> {
+  return introCall(`/stands/${encodeURIComponent(standId)}/meeting`, by);
 }
 
 export function getIntros(profileId: string): Promise<Intro[]> {
