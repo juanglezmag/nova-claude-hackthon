@@ -27,6 +27,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from app.contracts import AgentCard, Person
+from app.people.seed_english import SECTOR_CHANGE, wants_english
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +78,8 @@ def build_with_stats(person: Person, client=None) -> tuple[AgentCard, CardStats]
         card, stats = mock_card(person), CardStats(mode="mock")
     else:
         card, stats = llm_card(person, client)
+    if wants_english(person) and SECTOR_CHANGE in person.interests and SECTOR_CHANGE not in card.wants:
+        card = card.model_copy(update={"wants": clean([SECTOR_CHANGE, *card.wants])})
     log.info("agent_card mode=%s model=%s input_tokens=%d output_tokens=%d seconds=%.2f",
              stats.mode, stats.model, stats.input_tokens, stats.output_tokens, stats.seconds)
     return card, stats
@@ -109,7 +112,10 @@ def user_message(person: Person) -> str:
     """Person data as JSON inside <person_data>. The text cannot close the tag early."""
     blob = json.dumps(person_data(person), ensure_ascii=False, indent=1)
     blob = re.sub(r"</(person_data)", r"<\\/\1", blob, flags=re.IGNORECASE)
-    return f"<person_data>\n{blob}\n</person_data>\n\nWrite this person's agent card."
+    ask = "Write this person's agent card."
+    if wants_english(person):
+        ask += " Write every field in English, not in the language of the data."
+    return f"<person_data>\n{blob}\n</person_data>\n\n{ask}"
 
 
 def system_prompt() -> str:
@@ -181,7 +187,7 @@ def first_sentence(text: str, limit: int = 240) -> str:
 def mock_summary(person: Person) -> str:
     who = ", ".join(x for x in (person.display_name, person.headline) if x)
     lead = f"{who}." if who else ""
-    cv = first_sentence(person.cv_text) if person.cv_text else ""
+    cv = first_sentence(person.cv_text) if person.cv_text and not wants_english(person) else ""   # that CV is Spanish
     return " ".join(x for x in (lead, cv) if x)
 
 
