@@ -4,8 +4,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app.contracts import DEFAULT_EVENT, MatchResult, Verdict, now
+from app.contracts import DEFAULT_EVENT, MatchResult, Person, Verdict, now
 from app.main import app
+from app.platform import admin as admin_mod
 from app.platform import events
 from app.platform.models import Intro, Meeting
 from app.platform.store import store
@@ -19,6 +20,8 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 def admin(monkeypatch):
     monkeypatch.setenv("ADMIN_TOKEN", TOKEN)
     monkeypatch.setenv("EVENTS", "ad-one:demo:One,ad-two:demo:Two")
+    monkeypatch.setattr(admin_mod, "CACHE_TTL", 0)          # most tests change the store and read at once
+    admin_mod._cache.clear()
     events.ensure()
     before = set(store.people)
     res, intros_ = set(store.results), set(store.intros)
@@ -158,7 +161,61 @@ def test_stand_counters_numbers_only(admin):
 
 def test_default_stands_are_the_vault_recruiters_in_the_pool(admin):
     from app.matching.vault import RECRUITERS
+    added = [r for r in sorted(RECRUITERS)[:2] if r not in store.people]
+    for r in added:                                     # the test pool may hold no seed: put two recruiters in it
+        store.people[r] = Person(id=r, source="dataset", display_name=f"Recruiter {r}")
+    try:
+        _default_stands(RECRUITERS)
+    finally:
+        for r in added:
+            del store.people[r]
+
+
+def _default_stands(RECRUITERS):
     expected = sorted(r for r in RECRUITERS if r in store.people)
+    assert expected                                     # the seed has them; an empty list would pass this test for nothing
     assert [x["person_id"] for x in client.get("/admin/events/ad-one/stands", headers=AUTH).json()] == expected
     test_ev = client.post("/admin/events", json={"slug": "ad-quiet", "name": "Quiet", "kind": "test"}, headers=AUTH)
     assert test_ev.status_code == 201 and test_ev.json()["stands"] == []
+
+
+def test_401_on_post_and_patch_without_token(admin):
+    assert client.post("/admin/events", json={"slug": "ad-nope", "name": "N"}).status_code == 401
+    assert client.patch("/admin/events/ad-one", json={"join_open": False}).status_code == 401
+    assert "ad-nope" not in store.events and store.events["ad-one"].join_open is True
+
+
+def test_stands_cap_and_repeated_ids(admin):
+    pid = join("ad-one", "Solo Stand")
+    r = client.patch("/admin/events/ad-one", json={"stands": [pid, pid, pid]}, headers=AUTH)
+    assert r.status_code == 200 and r.json()["stands"] == [pid]
+    assert client.patch("/admin/events/ad-one", json={"stands": [f"x{i}" for i in range(31)]}, headers=AUTH).status_code == 422
+    assert store.events["ad-one"].stands == [pid]
+
+
+def test_stands_of_unknown_event_is_404(admin):
+    assert client.get("/admin/events/nope-nope/stands", headers=AUTH).status_code == 404
+
+
+def test_old_record_without_stands_still_loads():
+    rec = events.EventRecord.model_validate({"event": DEFAULT_EVENT.model_dump(), "kind": "demo", "join_open": True,
+                                             "seeded": True, "created_at": now().isoformat()})
+    assert rec.stands is None
+
+
+def test_a_pair_that_ran_from_both_sides_counts_once(admin):
+    a, b = join("ad-one", "Par A"), join("ad-one", "Par B")
+    store.results[a] = [result("c-ab", a, b, is_match=False)]
+    store.results[b] = [result("c-ba", b, a, is_match=True)]
+    s = client.get("/events/ad-one/stats").json()
+    assert (s["runs"], s["conversations"], s["matches"]) == (2, 1, 1)
+
+
+def test_counters_are_cached_for_a_few_seconds(admin, monkeypatch):
+    monkeypatch.setattr(admin_mod, "CACHE_TTL", 60)
+    admin_mod._cache.clear()
+    before = client.get("/events/ad-one/stats").json()
+    join("ad-one", "Nueva Persona")
+    assert client.get("/events/ad-one/stats").json() == before           # still the cached answer
+    admin_mod._cache.clear()
+    assert client.get("/events/ad-one/stats").json()["attendees"] == before["attendees"] + 1

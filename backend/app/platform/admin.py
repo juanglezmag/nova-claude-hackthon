@@ -6,8 +6,11 @@ read from the URL, returned, or logged. The stats route is public and answers nu
 """
 from __future__ import annotations
 
+import logging
 import os
 import secrets
+import threading
+import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -18,7 +21,13 @@ from app.platform import events
 from app.platform.models import EventRecord
 from app.platform.store import store
 
+logger = logging.getLogger(__name__)
 MAX_STANDS = 30
+CACHE_TTL = 3.0                     # seconds a counters answer is reused: the projected screen polls every 5 s
+_cache: dict[str, tuple[float, dict]] = {}
+_cache_lock = threading.Lock()
+if os.getenv("ADMIN_TOKEN") and len(os.getenv("ADMIN_TOKEN", "")) < 32:
+    logger.warning("ADMIN_TOKEN is shorter than 32 characters: use a long random one")
 
 
 def require_admin(authorization: str | None = Header(None)) -> None:
@@ -31,20 +40,23 @@ def require_admin(authorization: str | None = Header(None)) -> None:
 
 
 router = APIRouter()
-admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
+admin = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)],
+                  include_in_schema=bool(os.getenv("ADMIN_TOKEN")))   # no token: not even in /docs
 
 
 # ---- numbers --------------------------------------------------------------------------------------------------------
 
-def _conversations(slug: str) -> dict[str, tuple[str, str, bool]]:
-    """conversation id -> (a, b, is_match) for every run whose runner is in this event. A pair that ran from both
-    sides counts once per conversation id."""
-    out: dict[str, tuple[str, str, bool]] = {}
+def _conversations(slug: str) -> dict[frozenset, tuple[str, str, bool]]:
+    """unordered pair -> (a, b, is_match) for every run whose runner is in this event. A pair that ran from both
+    sides counts once; it is a match if either run said so."""
+    out: dict[frozenset, tuple[str, str, bool]] = {}
     for runner, results in list(store.results.items()):
         if events.event_of(runner) != slug:
             continue
         for m in results:
-            out[m.conversation_id] = (m.a_id, m.b_id, m.is_match)
+            key = frozenset((m.a_id, m.b_id))
+            old = out.get(key)
+            out[key] = (m.a_id, m.b_id, m.is_match or bool(old and old[2]))
     return out
 
 
@@ -62,6 +74,20 @@ def _double_yes(slug: str) -> list:
 
 
 def counts(rec: EventRecord) -> dict:
+    """Counters of one event, reused for CACHE_TTL seconds (a room of screens polling must not rescan the store)."""
+    slug = rec.event.id
+    t = time.monotonic()
+    with _cache_lock:
+        hit = _cache.get(slug)
+        if hit and t - hit[0] < CACHE_TTL:
+            return dict(hit[1])
+    fresh = _counts(rec)
+    with _cache_lock:
+        _cache[slug] = (t, fresh)
+    return dict(fresh)
+
+
+def _counts(rec: EventRecord) -> dict:
     slug = rec.event.id
     people_ = events.members(slug)
     convs = _conversations(slug)

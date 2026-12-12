@@ -152,5 +152,6 @@ def stand_ids(rec: EventRecord) -> list[str]:
     try:
         from app.matching.vault import RECRUITERS       # read only: which seeded people the vault marks as recruiters
     except Exception:
+        logger.warning("stand_ids: could not read RECRUITERS from the vault; no default stands", exc_info=True)
         return []
     return sorted(s for s in RECRUITERS if s in store.people and in_event(store.people[s], rec))
