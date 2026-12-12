@@ -40,7 +40,7 @@ def fake_ask(monkeypatch, card_items=None, fail=False):
             raise LLMError("x")
         if schema is InterviewCard:
             return InterviewCard(person_id="P1", language="en", headline="Ana, designer", items=card_items or [])
-        return schema(question="And what else?")
+        return schema(question="Thanks, noted.")
 
     monkeypatch.setattr(router_mod, "ask", _ask)
     from app.interview import writer
@@ -63,7 +63,7 @@ def test_full_text_interview_flow(client, monkeypatch):
     iid, q = start(client)
     assert "before anything is saved" in q.lower() or "review" in q.lower()
     r = client.post(f"/interviews/{iid}/turns", json={"text": "I want to meet sales leaders"}, headers=OWNER)
-    assert r.status_code == 200 and r.json()["question"] == "And what else?"
+    assert r.status_code == 200 and r.json()["question"] == "Thanks, noted. By when?"
     assert r.json()["can_end"] is False
     r = client.post(f"/interviews/{iid}/finish", headers=OWNER)
     assert r.status_code == 200
