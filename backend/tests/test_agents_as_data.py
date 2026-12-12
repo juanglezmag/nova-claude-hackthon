@@ -115,7 +115,7 @@ def test_caps_and_empty_items():
     assert len(out.summary) <= card_guard.TEXT_MAX and out.summary.endswith("word...")
     assert len(out.style) <= card_guard.TEXT_MAX
     assert out.wants == [f"want {i}" for i in range(card_guard.ITEMS_MAX)]
-    assert as_data(card(summary=" " * 900)).summary == ""
+    assert clean(" " * 900) == ""
     assert len(out.offers) == 2 and len(out.offers[0]) <= card_guard.ITEM_MAX and out.offers[1] == "ok"
 
 
