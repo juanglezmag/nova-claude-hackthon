@@ -8,7 +8,7 @@ For the build plan's live demo moment: "upload a CV with a hidden instruction an
 - `backend/tests/test_agents_redteam.py`: 52 offline tests with a fake client.
 - `conversation.py` is unchanged. The scripted side is a client wrapper (`ScriptedOther`): calls for the first speaker go to the real client; calls for the second speaker are answered from the script with no model call and zero tokens. It tells the two apart by converse's own rule that only the first speaker's history starts with the synthetic starter message. The check is `startswith`, on string or content-block messages, because with `PART2_GROUNDING=regen` a regenerated turn 1 has the `[grounding]` line appended to that same starter message.
 
-The defender is always the real agent and speaks first (`--a`). The other agent (`--b`) is scripted; only its id and name are used, and no card is built for it.
+The defender is always the real agent and speaks first (`--a`). The other agent (`--b`) is scripted; only its id and name are used, and no card is built for it. `run_attack` copies both cards with `card_guard.with_vault_ask` (after the attack poisons the defender's), as `agents.converse` does, so the defender has the vault ask items production gives it (R151: "Hiring now" and its target companies); `judge()` gets that same copy, so `leaks()` and the dealbreaker check see what the agent had. The cards passed in are not changed.
 
 ## The attacks and the defences
 

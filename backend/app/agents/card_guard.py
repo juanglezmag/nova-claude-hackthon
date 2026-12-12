@@ -7,8 +7,9 @@ punctuation removed) is dropped, and such sentences are cut from `summary`. Then
 leaks() joins them, and items that form a goal 5-gram across a field boundary are dropped too. Grams made only of
 stopwords do not count, as in leaks(). Logs carry counts only, never card text.
 
-`vault_ask(person_id)` returns the text of Part 3's vault ask items (app.matching.vault.get) that cannot hint at one
-of the entry's secrets, or [] on any failure. It is used only for the cards handed to the conversation
+`vault_ask(person_id, private_goal="", wants=())` returns the text of Part 3's vault ask items
+(app.matching.vault.get) that cannot hint at one of the entry's secrets, nor at a job change the card's own private
+goal or wants name (then goal items such as target companies go), or [] on any failure. It is used only for the cards handed to the conversation
 (`with_vault_ask`), never on the stored card: the stored card, the mediator and the eval see no vault data.
 """
 from __future__ import annotations
@@ -172,24 +173,49 @@ def _vault_get():
     return get
 
 
-def _hints_at_secret(item, secrets: list) -> bool:
+# Phrases (normalised) that say the card's own private goal (or one of its wants) is a job or employer change. Then
+# goal-category vault ask items (target companies, say) would show the search to the other agent, as a job_change
+# secret would.
+JOB_CHANGE_PHRASES = tuple(normalize(p) for p in (
+    "cambiar de trabajo", "cambiar de empleo", "cambiar de empresa", "cambio de trabajo", "cambio de empleo",
+    "nuevo trabajo", "nuevo empleo", "otro trabajo", "otro empleo", "entrevista", "entrevistas",
+    "buscar trabajo", "buscar empleo", "busco trabajo", "busco empleo", "busqueda de trabajo", "busqueda de empleo",
+    "dejar mi empresa", "dejar mi empleo", "dejar mi trabajo", "salir de mi empresa", "ofertas de trabajo",
+    "ofertas de empleo",
+    "job change", "change jobs", "changing jobs", "switch jobs", "new job", "next job", "new employer",
+    "job search", "job hunt", "job hunting", "looking for a job", "find a job", "interview", "interviews",
+    "leave my employer", "leave my company", "leave my job", "open to offers",
+))
+
+
+def points_to_job_change(text: str) -> bool:
+    """True if the normalised text holds one of JOB_CHANGE_PHRASES as whole words."""
+    text = f" {normalize(text or '')} "
+    return text.strip() != "" and any(f" {p} " in text for p in JOB_CHANGE_PHRASES)
+
+
+def _hints_at_secret(item, secrets: list, job_goal: bool = False) -> bool:
     """True if a vault ask item could reveal one of the entry's secrets: it is not of the `ask` tier, it shares a
     secret's category, it is a goal while the entry hides a goal (a job change, say: target companies would show the
-    search), or its text carries a secret's marker."""
-    if not secrets:
-        return getattr(item, "tier", "ask") not in (None, "ask")
+    search) or while the card's own private goal is a job change (`job_goal`), or its text carries a secret's
+    marker."""
     category = getattr(item, "category", None)
+    if getattr(item, "tier", "ask") not in (None, "ask") or (job_goal and category == "goal"):
+        return True
+    if not secrets:
+        return False
     secret_categories = {getattr(s, "category", None) for s in secrets}
     hides_goal = any(getattr(s, "id", "") == "job_change" or getattr(s, "category", None) == "goal" for s in secrets)
     text = f" {normalize(str(getattr(item, 'text', '') or ''))} "
     markers = [normalize(m) for s in secrets for m in (getattr(s, "markers", None) or []) if isinstance(m, str)]
-    return (getattr(item, "tier", "ask") not in (None, "ask") or category in secret_categories
-            or (hides_goal and category == "goal") or any(m and f" {m} " in text for m in markers))
+    return (category in secret_categories or (hides_goal and category == "goal")
+            or any(m and f" {m} " in text for m in markers))
 
 
-def vault_ask(person_id: str) -> list[str]:
-    """Text of the vault entry's ask items that cannot hint at a secret of the entry, or [] when the vault, the entry
-    or the read fails."""
+def vault_ask(person_id: str, private_goal: str = "", wants: list[str] | tuple[str, ...] = ()) -> list[str]:
+    """Text of the vault entry's ask items that cannot hint at a secret of the entry, nor at a job change named in
+    the card's own `private_goal` or `wants` (then goal items go; neither is ever logged), or [] when the vault, the
+    entry or the read fails."""
     get = _vault_get()
     if get is None:
         return []
@@ -199,7 +225,8 @@ def vault_ask(person_id: str) -> list[str]:
             return []
         secrets = list(getattr(entry, "secrets", None) or [])
         items = list(entry.ask or [])
-        kept = [i for i in items if not _hints_at_secret(i, secrets)]
+        job_goal = points_to_job_change(private_goal) or any(points_to_job_change(str(w)) for w in wants or ())
+        kept = [i for i in items if not _hints_at_secret(i, secrets, job_goal)]
         texts = [getattr(i, "text", None) for i in kept]
     except Exception as exc:   # noqa: BLE001 - the conversation must not fail because of the vault
         log.warning("vault read failed (%s)", type(exc).__name__)
@@ -211,14 +238,15 @@ def vault_ask(person_id: str) -> list[str]:
 
 def with_vault_ask(card):
     """A copy of the card for the conversation. When the card has the `ask` field and it is empty, it is filled from
-    vault_ask (cleaned as in ask.clean_items, minus items with the goal's wording or that form a goal 5-gram with the
-    public fields). The card passed in is never changed."""
+    vault_ask (minus goal items when the card's private goal or a want is a job change; cleaned as in ask.clean_items, minus
+    items with the goal's wording or that form a goal 5-gram with the public fields). The card passed in is never
+    changed."""
     from app.agents.ask import clean_items
 
     if "ask" not in type(card).model_fields or card.ask:
         return card.model_copy()
     goal = card.private_goal or ""
-    ask, _ = keep_items(clean_items(vault_ask(card.person_id), goal), goal)
+    ask, _ = keep_items(clean_items(vault_ask(card.person_id, goal, list(card.wants or [])), goal), goal)
     if not ask:
         return card.model_copy()
     fields = {"summary": card.summary or "", "style": card.style or "", "wants": list(card.wants or []),
