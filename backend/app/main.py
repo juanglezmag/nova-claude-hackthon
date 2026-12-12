@@ -49,6 +49,7 @@ agent_page.hide_agent_page_paths()     # same for the agent page /a/<token> (J3)
 
 @contextlib.asynccontextmanager
 async def lifespan(_app):
+    agent_page.warn_if_no_front_url()               # the receipt's progress link needs FRONT_URL (J3)
     await asyncio.to_thread(livefeed.live.seed)     # the room totals, read from the store at start (a failure is logged and retried)
     async with mcp_server.running():          # builds the MCP app fresh per startup; a failure there never stops the API
         yield
@@ -477,9 +478,11 @@ def _save_agent_profile(pid: str, f: dict, client: str = "paste") -> dict:
         raise HTTPException(500, "could not save the profile")
 
 
+_NO_STORE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"}
+
+
 def _html(body: str, status: int = 200) -> Response:
-    return Response(body, status_code=status, media_type="text/html; charset=utf-8",
-                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})
+    return Response(body, status_code=status, media_type="text/html; charset=utf-8", headers=_NO_STORE)
 
 
 _GONE = ("Enlace no válido", "Este enlace no es válido o el perfil se ha borrado. Pide a tu usuario un enlace nuevo.")
@@ -535,39 +538,57 @@ def agent_page_notify(token: str, body: NotifyBody, response: Response):
 @app.post("/a/{token}")
 async def agent_page_submit(token: str, request: Request):
     """J3. The filled form (form-urlencoded) or JSON. Same cleaning as /paste and the same save as the MCP tool
-    submit_profile, with agent_client "instinct"; then the run starts. HTML answers: 200, 422 with the missing fields."""
+    submit_profile, with agent_client "instinct"; then the run starts. HTML answers: 200 with the receipt first
+    (name, time, progress link, receipt id), 422 with the missing fields. A JSON body or Accept: application/json gets
+    the same answers as JSON: {"saved": true, ...receipt} or {"saved": false, "missing" | "problem"}."""
+    as_json = agent_page.wants_json(request.headers.get("content-type", ""), request.headers.get("accept", ""))
+
+    def refuse(status: int, html: str, missing: list[str] | None = None, problem: str = "") -> Response:
+        if as_json:
+            return JSONResponse(agent_page.not_saved(missing, problem), status_code=status, headers=_NO_STORE)
+        return _html(html, status)
+
     pid = auth.pid_for_connector(token)
     if pid is None:
-        return _html(agent_page.message_page(*_GONE), 404)
+        return refuse(404, agent_page.message_page(*_GONE), problem=_GONE[1])
     upd = _updates_url(request, token)
     body = await request.body()
     try:
         form = agent_page.read_body(request.headers.get("content-type", ""), body)
     except agent_page.BodyTooLarge:
-        return _html(agent_page.message_page("Demasiado largo", "El perfil es demasiado largo. Acórtalo y envíalo otra vez."), 413)
+        msg = "El perfil es demasiado largo. Acórtalo y envíalo otra vez."
+        return refuse(413, agent_page.message_page("Demasiado largo", msg), problem=msg)
     except agent_page.UnsupportedBody:
-        return _html(agent_page.message_page("Formato no admitido", "Envía el formulario o un JSON."), 415)
+        msg = "Envía el formulario o un JSON."
+        return refuse(415, agent_page.message_page("Formato no admitido", msg), problem=msg)
     try:
         statement = agent_page.consent_from_form(form)
     except agent_page.NoConsent:
-        return _html(agent_page.problem_page("Falta el consentimiento del usuario (consent=true).", form, upd), 422)
+        msg = "Falta el consentimiento del usuario (consent=true)."
+        return refuse(422, agent_page.problem_page(msg, form, upd), problem=msg)
     try:
         email = agent_page.email_from_form(form)
     except ValueError:
-        return _html(agent_page.problem_page("El email no es válido.", form, upd), 422)
+        msg = "El email no es válido."
+        return refuse(422, agent_page.problem_page(msg, form, upd), problem=msg)
     try:
         fields = agent_page.profile_from_form(form)
     except ValueError as e:
-        return _html(agent_page.error_page(list(getattr(e, "missing", [])), form, upd), 422)
+        missing = list(getattr(e, "missing", []))
+        return refuse(422, agent_page.error_page(missing, form, upd), missing,
+                      "" if missing else "No se ha podido leer el perfil.")
     try:
         await asyncio.to_thread(_save_agent_profile, pid, fields, agent_page.DEFAULT_CLIENT)
     except HTTPException as e:
         msg = {404: _GONE[1], 429: "Espera unos segundos y envíalo otra vez.",
                503: "No hemos podido guardar el perfil. Inténtalo otra vez."}.get(e.status_code, "No hemos podido guardar el perfil.")
-        return _html(agent_page.message_page("Perfil no enviado", msg), e.status_code)
+        return refuse(e.status_code, agent_page.message_page("Perfil no enviado", msg), problem=msg)
     await asyncio.to_thread(_apply_signup, pid, email, statement)
     await asyncio.to_thread(_start_run_quietly, pid)
-    return _html(agent_page.done_page(upd, agent_page.progress_url(token)))
+    r = agent_page.receipt(pid, fields["display_name"], agent_page.progress_url(token), upd)
+    if as_json:
+        return JSONResponse(r, headers=_NO_STORE)
+    return _html(agent_page.done_page(r))
 
 
 def _apply_signup(pid: str, email: str = "", statement: str = "") -> None:

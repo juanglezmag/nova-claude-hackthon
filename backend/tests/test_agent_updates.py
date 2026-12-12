@@ -222,4 +222,6 @@ def test_no_front_url_means_no_progress_link(client, monkeypatch):
     monkeypatch.delenv("FRONT_URL")
     _, token = shell(client)
     done = client.post(f"/a/{token}", data=FORM).text
-    assert "progress_url" not in done and "Perfil recibido" in done
+    assert "Ver progreso no disponible" in done and "href=\"\"" not in done and "Perfil recibido" in done
+    j = client.post(f"/a/{token}", json={**FORM, "consent": True}).json()
+    assert j["saved"] is True and j["progress_url"] is None and j["progress_note"] == "Ver progreso no disponible"
