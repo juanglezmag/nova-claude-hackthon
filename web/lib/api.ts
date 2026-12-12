@@ -34,6 +34,8 @@ export interface Attendee {
   in_nova?: boolean;
   /** Stand people only: a LinkedIn photo the organiser set with the company's permission. */
   photo?: string;
+  /** Stands only: the first three things the company's agent looks for (its public card). */
+  looks_for?: string[];
 }
 
 export interface AgentCard {

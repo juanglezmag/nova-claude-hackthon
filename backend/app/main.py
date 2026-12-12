@@ -112,8 +112,17 @@ def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
              **({"company": c} if p.id in stands and (c := _company(p, rec)) else {}),
              **({"in_nova": True} if p.id in stands and _in_nova(p, rec) else {}),
              **({"photo": i.photo} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.photo else {}),
-             **({"headline": i.title} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.title else {})}
+             **({"headline": i.title} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.title else {}),
+             **({"looks_for": w} if p.id in stands and (w := _looks_for(p.id)) else {})}
             for p in people_]
+
+
+def _looks_for(pid: str) -> list[str]:
+    """F1 (#283): what a stand's agent is looking for, its card's first three public `wants`, cleaned like any public
+    line. Stands only: a company agent's wants are public by design; an attendee's are not listed here."""
+    card = store.cards.get(pid)
+    out = [mcp_server.public_line(w, mcp_server.MAX_TEXT) for w in (card.wants if card else [])[:3]]
+    return [w for w in out if w]
 
 
 def _company(p, rec=None) -> str:
