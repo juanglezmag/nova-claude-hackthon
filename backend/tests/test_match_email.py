@@ -174,3 +174,52 @@ def test_preview_script_writes_html(tmp_path):
     out = tmp_path / "m.html"
     assert match_email.main(["--preview", str(out)]) == 0
     assert "Confirmar quedada" in out.read_text(encoding="utf-8")
+
+
+# ---------- The hook in POST /intros/{iid}/accept (Part 4) ----------
+
+def _request_then_accept(client):
+    setup()
+    store.intros.clear()
+    heads = {pid: {"X-Edit-Token": auth.new_token(pid)} for pid in ("ana", "bruno")}
+    iid = client.post("/matches/m1/request", json={"by": "ana"}, headers=heads["ana"]).json()["id"]
+    return client.post(f"/intros/{iid}/accept", json={"by": "bruno"}, headers=heads["bruno"]), iid
+
+
+@pytest.fixture
+def client():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    return TestClient(app)
+
+
+def test_accept_emails_both_sides_of_the_double_yes(client, net, monkeypatch):
+    calls, _ = net
+    monkeypatch.setattr(match_email, "notify_match", lambda intro: match_email.send_match(intro))   # inline
+    r, iid = _request_then_accept(client)
+    assert r.status_code == 200 and r.json()["status"] == "accepted"
+    assert sorted(kw["json"]["to"][0] for kw in calls) == [ANA_ADDR, BRUNO_ADDR]
+
+
+@pytest.mark.parametrize("fail", ["resend", "raise"])
+def test_accept_answers_200_when_the_email_fails(client, net, monkeypatch, fail):
+    _, answer = net
+    if fail == "resend":
+        answer(httpx.Response(500, json={}))
+        monkeypatch.setattr(match_email, "notify_match", lambda intro: match_email.send_match(intro))
+    else:
+        def boom(intro):
+            raise RuntimeError("boom")
+        monkeypatch.setattr(match_email, "notify_match", boom)
+    r, _ = _request_then_accept(client)
+    assert r.status_code == 200 and r.json()["status"] == "accepted"
+
+
+def test_notify_runs_in_a_thread_and_never_raises(monkeypatch):
+    import threading
+    seen = []
+    done = threading.Event()
+    monkeypatch.setattr(match_email, "send_match", lambda intro: (seen.append(threading.current_thread().name), done.set()))
+    match_email.notify_match("intro")
+    assert done.wait(2) and seen == ["match-email"]
