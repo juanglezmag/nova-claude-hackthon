@@ -199,12 +199,13 @@ function AgendaRow({ i, pid, clash, onDone }: { i: Scheduled; pid: string; clash
           <p className="text-[15px] text-neutral-600">
             <StandPlace place={m.place} />
           </p>
-          {bareQuestion(i.first_question) && <p className="mt-1 break-words text-[15px]">{askLabel(i.other_name)}: “{bareQuestion(i.first_question)}”</p>}
         </div>
         <Chip tone={m.status === "confirmed" ? "good" : "muted"}>
           {m.status === "confirmed" ? "Confirmed" : m.proposed_by_you ? "Waiting" : "Proposed"}
         </Chip>
       </div>
+      {/* full width: on a phone the column between the time and the chip left 3 words a line (iPhone 15 check) */}
+      {bareQuestion(i.first_question) && <p className="break-words text-[15px]">{askLabel(i.other_name)}: “{bareQuestion(i.first_question)}”</p>}
       <RouteNote intro={i} />
       {m.by_agents && <p className="text-sm text-neutral-500">Booked by your agents.</p>}
       {clash && <p className="text-[15px] text-red-800">Less than 30 minutes from another meeting. Move one of them.</p>}

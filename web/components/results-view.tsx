@@ -67,7 +67,7 @@ export function ResultsView({ pid }: { pid: string }) {
       <PageTitle
         title={
           total
-            ? `${total} ${total === 1 ? "person" : "people"} worth meeting`
+            ? `${total} worth meeting`
             : "No one worth meeting this time"
         }
       >
