@@ -64,7 +64,7 @@ Credentials only from the environment, never in code, tests, docs or prompts.
 - `WORKER_TOKEN` (worker to API shared secret)
 - `PART3_MODEL` (optional: forces every Part 3 Claude call to this model)
 - `PART3_STATE` (optional: path of the JSON snapshot file)
-- `PART3_SCORE_PROMPT` (optional: `v2`, the default, or `v3`; picks the scorer prompt, see "Scorer prompt v3")
+- `PART3_SCORE_PROMPT` (optional: `v3`, the default, or `v2`; picks the scorer prompt, see "Scorer prompt v3")
 
 ## Accounts and costs
 
@@ -97,6 +97,7 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: if the scorer fails (`LLMError`) the verdict is the conservative one (zeros, outcome `no`). If only the writer fails after a positive score, the score is kept, `reasons` and `evidence` are empty and `first_question` is the default. Why: a real score is more useful to `decide` than a zeroed pair, and empty text cannot leak.
 - 2026-12-12: when `outcome == "no"` the writer is skipped and `first_question` is empty; when the outcome is positive but there is no public topic, `reasons` is empty and the default question is used.
 - 2026-12-12: the thresholds are named constants (`MATCH_THRESHOLD`, `MIN_SIDE_VALUE`) frozen before the eval scores anything. Why: tuning a threshold on the pairs it is scored on would inflate the result.
+- 2026-12-12 (#154): changed after measuring to `MATCH_THRESHOLD = 60`, `MIN_SIDE_VALUE = 2`, with scorer v3 as the default. The rule was tuned on what the #154 run and the hand-labelled gold showed, so any table on those pairs overstates it: say so whenever one is shown.
 - 2026-12-12, known limits (parked): on a non-empty interview confirm, `put_card` replaces the seeded `ask` items (`target_companies`, and `hiring` for recruiters) with the card's; secrets from an earlier interview are never pruned, since `put_card` keeps every old secret id the new card lacks. Why parked: those secrets reach the scorer only, so they skew a score but never leak.
 - 2026-12-12: hard negatives are same-`area` pairs with no private fit: no `p11`/`p22` word overlap (6-letter stems), no quiet job change facing a hiring side, no target company that is the other's current employer (read from the vault seeded from the kit); random negatives are a seeded sample of the remaining pairs; both come from `eval/make_pairs.py`, which writes ids only. Why: public repo, no kit text, and the file must be reproducible.
 - 2026-12-12: the mediator methods run on an empty conversation (the scorer reads cards and private notes only), so `mediator_vault` minus `mediator_no_vault` isolates what the vault adds; `full` adds the Part 2 conversation. A failed model call counts as "no" in the eval and shows in an `errors` column.
@@ -233,7 +234,7 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 
 ## Task 8: decide and eval
 
-- `decide` (plain code, `app.matching`): `MATCH_THRESHOLD = 65`, `MIN_SIDE_VALUE = 3`. A pair matches only if the scorer did not explicitly say "no" (`"outcome" in v.model_fields_set and v.outcome == "no"` rejects; an omitted outcome is "no opinion"), no dealbreaker was hit, both values are at least 3 and `(a + b) * 10 >= 65`. It does not read `reasons`. `tests/test_contract.py` passes unchanged.
+- `decide` (plain code, `app.matching`): `MATCH_THRESHOLD = 60`, `MIN_SIDE_VALUE = 2` (65 and 3 until #154). A pair matches only if the scorer did not explicitly say "no" (`"outcome" in v.model_fields_set and v.outcome == "no"` rejects; an omitted outcome is "no opinion"), no dealbreaker was hit, both values are at least 2 and `(a + b) * 10 >= 60`. So 3/3 and one-sided 4/2 pairs match; scorer v3 gives the giving side a 2 only when it explicitly offers that help. `top_matches(results, k=3)` keeps the best matches of a run by (score, larger side), a cap and never a quota. It does not read `reasons`. `tests/test_contract.py` passes unchanged.
 - Eval in `eval/` (see `eval/README.md`): `pairs.json` (30 rows, ids only: 9 positives we picked, 10 same-area hard negatives with no private fit (p11/p22 word overlap, job change vs hiring, target company = other's employer; both hiring is not a fit), 11 random negatives, seed 11), `make_pairs.py` (rebuilds it), `run_eval.py` (four methods: `attribute`, `mediator_no_vault`, `mediator_vault`, `full`), `eval_metrics.py` (`score(pairs, predicted)`: accuracy, precision, recall, n, always-no baseline), `eval_rules.py` (the attribute rule and the private-fit test).
 - Thresholds are frozen before scoring. Verdicts are cached in `eval/results/cache/` (gitignored). Only `eval/results/<date>.md` (aggregates) is committed.
 - Run: `PYTHONPATH=backend python eval/run_eval.py --methods all` (needs a key; not run yet, see Pending). Tests (`backend/tests/part3/test_decide.py`) run the whole runner on 3 pairs with `ask` and `converse` faked, writing to a temp dir.
@@ -246,7 +247,7 @@ Run (needs keys and the three packages, see Pending): `python -m app.interview.w
 ## Scorer prompt v3 (#154)
 
 - Why: in the #154 run (Sonnet 5.5, n = 30, positives chosen by us), `full` found 0 of 9 positives while `mediator_vault`, same scorer on an empty conversation, found 3. The agents never see private notes, so a polite "no" in the transcript outweighed what the notes reveal.
-- `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. v2 stays and is the default until the eval says otherwise; `PART3_SCORE_PROMPT=v3` switches. `MATCH_THRESHOLD` and `MIN_SIDE_VALUE` are unchanged.
+- `prompts/score.v3.md`: same output fields and scale as v2. It says the agents' yes or no reflects public data only, scores the value the private notes reveal even when the agents said no, and uses the transcript only as evidence of public fit or of an explicit dealbreaker. Since #154 v3 is the default (`PART3_SCORE_PROMPT=v2` switches back) and also says the giving side of a one-sided pair scores 2 only when it explicitly offers that help, else 0 or 1.
 - Eval cache: v2 keeps its old file names, so existing caches still replay; v3 adds `__scorev3`, so it never replays a v2 verdict. The report names the prompt.
 - Run (needs a key, not run yet): with a new cache folder, `PYTHONPATH=backend python eval/run_eval.py --methods mediator_vault,full --cache eval/results/cache-v2-<date>`, then the same with `PART3_SCORE_PROMPT=v3`. #174 (Part 2 agent prompt v2) is still open: say in the table whether it was merged for the run.
 

@@ -189,17 +189,24 @@ def test_score_prompt_v3_is_chosen_by_env(monkeypatch, judge):
     assert "even when the agents said no" in system and "<debrief>" in system
 
 
-@pytest.mark.parametrize("value", [None, "v2", "V2 ", "v9", ""])
-def test_score_prompt_defaults_to_v2(monkeypatch, judge, value):
+@pytest.mark.parametrize("value, version", [(None, "v3"), ("", "v3"), ("v9", "v3"), ("v2", "v2"), ("V2 ", "v2")])
+def test_score_prompt_defaults_to_v3_and_v2_stays_selectable(monkeypatch, judge, value, version):
     from app.matching import mediator
     if value is None:
         monkeypatch.delenv("PART3_SCORE_PROMPT", raising=False)
     else:
         monkeypatch.setenv("PART3_SCORE_PROMPT", value)
-    assert mediator.score_prompt_version() == "v2"
+    assert mediator.score_prompt_version() == version
     fake = use(monkeypatch, Fake())
     judge(conv(), card("A1"), card("B1"))
-    assert "even when the agents said no" not in next(c for c in fake.calls if c[0] is Score)[1]
+    system = next(c for c in fake.calls if c[0] is Score)[1]
+    assert ("even when the agents said no" in system) == (version == "v3")
+
+
+def test_v3_ties_the_givers_two_to_an_explicit_offer():
+    from app.matching import mediator
+    text = (mediator.PROMPTS / "score.v3.md").read_text(encoding="utf-8")
+    assert "Score the giving side 2 only if that person explicitly offers this kind of help" in text
 
 
 def test_score_prompts_share_output_fields():
