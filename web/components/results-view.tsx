@@ -47,7 +47,7 @@ export function ResultsView({ pid }: { pid: string }) {
         <PageTitle title="Who to meet" />
         <Empty title="No results yet">
           If your agent is still meeting people, wait for it to finish.{" "}
-          <TextLink href={`/run/${pid}`}>Start a new run</TextLink>
+          <TextLink href={`/run/${pid}?new=1`}>Start a new run</TextLink>
         </Empty>
       </div>
     );
@@ -136,7 +136,7 @@ export function ResultsView({ pid }: { pid: string }) {
       <EmailBrief />
 
       <p className="text-[15px] text-neutral-600">
-        Want a fresh look? <TextLink href={`/run/${pid}`}>Run again</TextLink>
+        Want a fresh look? <TextLink href={`/run/${pid}?new=1`}>Run again</TextLink>
       </p>
     </div>
   );

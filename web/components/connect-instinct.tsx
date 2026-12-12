@@ -9,14 +9,14 @@ import {
   getProfileStatus,
   pasteAgentAnswer,
   rotateConnector,
-  startRun,
   type AgentCard,
 } from "@/lib/api";
 import { markAgentCardSeen, markAgentProfile } from "@/lib/agent-profile";
 import { saveProfileId, useMyProfileId } from "@/lib/my-profile";
 import { CopyButton } from "@/components/connect-agent";
+import { RunView } from "@/components/run-view";
 import { ErrorBox } from "@/components/states";
-import { Button, ButtonLink, TextLink, buttonClass } from "@/components/ui";
+import { Button, TextLink, buttonClass } from "@/components/ui";
 
 // Instinct's WhatsApp number, international format without "+" (for example 34600000000). Read at build time.
 const WA_NUMBER = (process.env.NEXT_PUBLIC_INSTINCT_WA_NUMBER || "").replace(/[^0-9]/g, "");
@@ -175,7 +175,6 @@ function Waiting({ profileId, agentUrl, icon }: { profileId: string; agentUrl: s
   const [url, setUrl] = useState(agentUrl);
   const [status, setStatus] = useState<Status>({ phase: "waiting" });
   const [unreachable, setUnreachable] = useState(false);
-  const [runError, setRunError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => heading.current?.focus(), []);
@@ -202,10 +201,7 @@ function Waiting({ profileId, agentUrl, icon }: { profileId: string; agentUrl: s
             // the summary is a nicety
           }
           setHandoff(null);
-          if (!s.runId) {
-            // the server starts the run when Instinct sends the profile; start it here if it could not
-            startRun(profileId).catch((e) => live && setRunError(e instanceof Error ? e.message : "Could not start the run."));
-          }
+          // The server starts the run when Instinct sends the profile; the run view below follows it (or starts it).
           if (live) setStatus({ phase: "connected", card });
           return;
         }
@@ -224,17 +220,16 @@ function Waiting({ profileId, agentUrl, icon }: { profileId: string; agentUrl: s
 
   if (status.phase === "connected")
     return (
-      <div className="max-w-xl space-y-6">
-        <h3 ref={heading} tabIndex={-1} aria-live="polite" className="flex items-center gap-3 font-display text-2xl font-bold leading-[1.05] tracking-tight outline-none">
-          <span aria-hidden className="h-4 w-4 shrink-0 rounded-full border-2 border-ink bg-mint" />
-          Connected via Instinct
-        </h3>
-        {status.card?.summary && <p className="leading-relaxed">{status.card.summary}</p>}
-        <p className="text-sm text-neutral-500">This is the public summary other agents will see. Your agent is meeting people now.</p>
-        {runError && <ErrorBox message={runError} />}
-        <ButtonLink href={`/run/${profileId}`} className="w-full sm:w-auto">
-          Watch the run
-        </ButtonLink>
+      <div className="space-y-8">
+        <div className="max-w-xl space-y-6">
+          <h3 ref={heading} tabIndex={-1} aria-live="polite" className="flex items-center gap-3 font-display text-2xl font-bold leading-[1.05] tracking-tight outline-none">
+            <span aria-hidden className="h-4 w-4 shrink-0 rounded-full border-2 border-ink bg-mint" />
+            Connected via Instinct
+          </h3>
+          {status.card?.summary && <p className="leading-relaxed">{status.card.summary}</p>}
+          <p className="text-sm text-neutral-500">This is the public summary other agents will see. Your agent is meeting people now.</p>
+        </div>
+        <RunView pid={profileId} embedded />
       </div>
     );
 

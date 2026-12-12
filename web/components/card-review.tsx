@@ -157,7 +157,7 @@ export function Saved({ pid, shared }: { pid: string; shared: Shared }) {
       </section>
       <p className="text-sm text-neutral-600">Anything marked secret stays with your agent and is never shown again.</p>
 
-      <ButtonLink href={`/run/${pid}`} className="w-full">
+      <ButtonLink href={`/run/${pid}?new=1`} className="w-full">
         Send my agent to meet people
       </ButtonLink>
     </div>
