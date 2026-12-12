@@ -19,6 +19,8 @@ GENERIC_WHY = "Shared professional interests"
 MAX_RECRUITERS = 2
 MAX_WHY = 160
 MAX_FIELD = 500
+RESERVED_SLOTS = 2  # of the k slots, kept for deterministic kit picks so one model call cannot drop them
+BIG_POOL, BIG_POOL_K = 50, 8  # a pool larger than BIG_POOL gets at least BIG_POOL_K slots
 _STOP = {"the", "and", "for", "with", "that", "this", "from", "into", "con", "los", "las", "una", "uno", "para", "por", "del", "que"}
 
 
@@ -166,6 +168,54 @@ def heuristic_shortlist(me: AgentCard, pool: list[AgentCard], k: int) -> list[Ca
     return _cap(scored, k)
 
 
+# ---- deterministic picks from kit facts (both directions) ----
+
+_RULE_STOP = _STOP | {"algun", "alguna", "alguien", "gente", "personas", "persona", "como", "pero", "este", "esta",
+                      "estos", "haya", "hayan", "sepa", "tengan", "madrid", "empresa", "empresas", "trabajo", "sobre"}
+TARGET_POINTS, TOPIC_POINTS, HIRING_POINTS = 100, 10, 5
+MIN_TOPIC_WORDS = 2
+
+
+def _stems(text: str) -> set[str]:
+    """Content words cut to 6 letters, so "entrevistas" meets "entrevista" and "prepare" meets "preparar"."""
+    return {w[:6] for w in re.findall(r"\w+", normalize(text)) if len(w) > 3 and w not in _RULE_STOP}
+
+
+def rule_score(me_id: str, other_id: str) -> int:
+    """0 unless both are kit people. Highest first: one side's target company (p26) is the other's current employer;
+    one side's p11 shares at least two words with the other's p22 mentoring topic; one side hires and the other
+    wants a job change at the same level. Symmetric."""
+    a, b = kit.facts(me_id), kit.facts(other_id)
+    if a is None or b is None:
+        return 0
+    score = 0
+    if a.target_ids & b.employer_ids or b.target_ids & a.employer_ids:
+        score += TARGET_POINTS
+    topic = max(len(_stems(a.wants_text) & _stems(b.mentoring_text)), len(_stems(b.wants_text) & _stems(a.mentoring_text)))
+    if topic >= MIN_TOPIC_WORDS:
+        score += TOPIC_POINTS * topic
+    if a.seniority and a.seniority == b.seniority and ((a.hiring and b.job_change) or (b.hiring and a.job_change)):
+        score += HIRING_POINTS
+    return score
+
+
+def rule_picks(me: AgentCard, eligible: list[AgentCard], n: int = RESERVED_SLOTS) -> list[Candidate]:
+    """The n eligible people with the highest rule_score above 0, best first (pool order breaks ties)."""
+    scored = [(rule_score(me.person_id, c.person_id), i, c) for i, c in enumerate(eligible)]
+    best = sorted((t for t in scored if t[0] > 0), key=lambda t: (-t[0], t[1]))[:max(0, n)]
+    return [Candidate(person_id=c.person_id, prefilter_score=1.0, why=GENERIC_WHY) for _, _, c in best]
+
+
+def slots(k: int, pool_size: int) -> int:
+    return max(k, BIG_POOL_K) if pool_size > BIG_POOL and k > 0 else k
+
+
+def _merge(reserved: list[Candidate], rest: list[Candidate], k: int) -> list[Candidate]:
+    """Reserved picks first, then the others without repeats; the recruiter cap still applies."""
+    ids = {c.person_id for c in reserved}
+    return _cap(reserved + [c for c in rest if c.person_id not in ids], k)
+
+
 def _card_line(c: AgentCard) -> str:
     e = vault.get(c.person_id)
     private = "; ".join(i.text for i in e.secrets) if e else ""
@@ -179,10 +229,13 @@ def _clamp(x: float) -> float:
 
 
 def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidate]:
-    """Pick the k most promising counterparts: hard exclusions, one Haiku call, at most 2 recruiters. Falls back to word overlap."""
+    """Pick the k most promising counterparts: hard exclusions, RESERVED_SLOTS deterministic kit picks, one Haiku call
+    for the rest, at most 2 recruiters. k grows to BIG_POOL_K for a pool over BIG_POOL. Falls back to word overlap."""
+    k = slots(k, len(pool))
     eligible = _eligible(me, pool)
     if not eligible or k <= 0:
         return []
+    reserved = rule_picks(me, eligible, min(RESERVED_SLOTS, k))
     by_id = {c.person_id: c for c in eligible}
     user = "\n".join([
         f"Return at most {k} picks.", "", "Me:", _card_line(me), "", "Candidates:", *(_card_line(c) for c in eligible),
@@ -191,7 +244,7 @@ def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidat
         result = claude_client.ask(claude_client.HAIKU, _system_prompt(), user, Picks, max_tokens=2000)
     except claude_client.LLMError as exc:
         log.warning("shortlist model call failed (%s), using the heuristic", exc)
-        return heuristic_shortlist(me, pool, k)
+        return _merge(reserved, heuristic_shortlist(me, pool, len(pool)), k)
     entries = [e for e in (vault.get(me.person_id), *(vault.get(i) for i in by_id)) if e is not None]
     cands: list[Candidate] = []
     seen: set[str] = set()
@@ -203,7 +256,7 @@ def shortlist(me: AgentCard, pool: list[AgentCard], k: int = 5) -> list[Candidat
         why = " ".join(kept[0].split())[:MAX_WHY] if kept else ""
         why = why or GENERIC_WHY
         cands.append(Candidate(person_id=p.person_id, prefilter_score=_clamp(p.score), why=why))
-    out = _cap(cands, k)
+    out = _merge(reserved, cands, k)
     if len(out) < k:  # top up from the heuristic, skipping ids already chosen; the cap still applies
         chosen = {c.person_id for c in out}
         extra = [c for c in heuristic_shortlist(me, pool, len(pool)) if c.person_id not in chosen]
