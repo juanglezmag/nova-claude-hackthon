@@ -49,16 +49,16 @@ export function IntrosView({ pid }: { pid: string }) {
           <SectionTitle aside={accepted.length}>Introductions</SectionTitle>
           <ul className="space-y-4">
             {accepted.map((i) => (
-              <li key={i.id} className="overflow-hidden rounded-xl border border-ink">
-                <div className="flex items-center justify-between gap-3 bg-mint px-5 py-3">
+              <li key={i.id} className="overflow-hidden rounded-xl border border-cobalt">
+                <div className="flex items-center justify-between gap-3 bg-cobalt px-5 py-3 text-white">
                   <span className="font-medium">You both said yes</span>
-                  {typeof i.score === "number" && <span className="font-display text-lg font-bold tabular-nums">{i.score}</span>}
+                  {typeof i.score === "number" && <span className="font-display text-lg font-semibold tabular-nums">{i.score}</span>}
                 </div>
                 <div className="space-y-4 px-5 py-5">
                   <div className="flex items-center gap-3">
                     <Avatar name={i.other_name} lit />
                     <div className="min-w-0">
-                      <p className="truncate font-display text-lg font-bold leading-tight">{i.other_name}</p>
+                      <p className="truncate font-display text-lg font-semibold leading-tight">{i.other_name}</p>
                       {i.headline && <p className="truncate text-sm text-neutral-500">{i.headline}</p>}
                     </div>
                   </div>
@@ -267,7 +267,7 @@ function PrepSection({ intro }: { intro: Intro }) {
           {answers.map((a, n) => (
             <li key={n} className="space-y-1">
               <p className="text-sm text-neutral-500">{a.question}</p>
-              <blockquote className="border-l-2 border-ink pl-3 text-[15px] leading-snug">“{a.answer}”</blockquote>
+              <blockquote className="border-l-2 border-cobalt pl-3 text-[15px] leading-snug">“{a.answer}”</blockquote>
             </li>
           ))}
         </ul>

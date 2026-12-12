@@ -1,12 +1,14 @@
 import Link from "next/link";
 
-type Variant = "primary" | "secondary";
+type Variant = "primary" | "secondary" | "onDark";
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt disabled:cursor-not-allowed disabled:opacity-50";
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-neutral-800",
+  primary: "bg-cobalt text-white shadow-sm hover:bg-cobalt-deep",
   secondary: "border border-ink/15 bg-white text-ink hover:border-ink/40",
+  // The quiet second action on an ink hero.
+  onDark: "border border-white/25 text-white hover:border-white/60 focus-visible:outline-white",
 };
 
 export function buttonClass(variant: Variant = "primary", extra = "") {
@@ -31,7 +33,7 @@ export function ButtonLink({ href, variant = "primary", className = "", children
 
 export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+    <Link href={href} className="font-medium underline decoration-current/30 underline-offset-4 hover:decoration-current">
       {children}
     </Link>
   );
@@ -40,7 +42,7 @@ export function TextLink({ href, children }: { href: string; children: React.Rea
 export function PageTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <h1 className="font-display text-[32px] font-bold leading-[1.05] tracking-tight text-balance sm:text-[40px]">{title}</h1>
+      <h1 className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-balance sm:text-[40px]">{title}</h1>
       {children && <div className="max-w-[60ch] text-neutral-600">{children}</div>}
     </div>
   );
@@ -48,8 +50,8 @@ export function PageTitle({ title, children }: { title: string; children?: React
 
 export function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-ink pb-2">
-      <h2 className="font-display text-lg font-bold tracking-tight">{children}</h2>
+    <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
+      <h2 className="font-display text-lg font-semibold tracking-tight">{children}</h2>
       {aside && <span className="text-sm text-neutral-500 tabular-nums">{aside}</span>}
     </div>
   );
@@ -62,11 +64,11 @@ export function initials(name: string) {
   return ((parts[0][0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
-/** Initials in a circle. `you` fills it black; `lit` fills it mint (a match). */
+/** Initials in a circle. `you` fills it black; `lit` fills it cobalt (a match). */
 export function Avatar({ name, you = false, lit = false }: { name: string; you?: boolean; lit?: boolean }) {
-  const look = you ? "bg-ink text-white" : lit ? "bg-mint text-ink" : "border border-ink/15 bg-white text-ink";
+  const look = you ? "bg-ink text-white" : lit ? "bg-cobalt text-white" : "border border-ink/15 bg-white text-ink";
   return (
-    <span aria-hidden className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold ${look}`}>
+    <span aria-hidden className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold ${look}`}>
       {initials(name)}
     </span>
   );
