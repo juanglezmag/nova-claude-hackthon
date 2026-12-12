@@ -34,7 +34,11 @@
     "simulation_only": {
       "private_motivation": "Ganar autonomía técnica y ownership"
     },
-    "bio": "AI Engineer en Consultoría tecnológica. Me interesa agentes, LLMOps, evaluación. En este hackathon quiero explorar oportunidades de pasar a una empresa de producto."
+    "bio": "AI Engineer en Consultoría tecnológica. Me interesa agentes, LLMOps, evaluación. En este hackathon quiero explorar oportunidades de pasar a una empresa de producto.",
+    "hobbies": [
+      "Escalada en el rocódromo los martes",
+      "Ha probado más de 40 croquetas distintas en Madrid"
+    ]
   },
   {
     "id": "persona_002",
@@ -69,7 +73,11 @@
     "simulation_only": {
       "private_motivation": "Complementar un equipo demasiado técnico"
     },
-    "bio": "Cofundador técnico en Fintech. Me interesa open banking, agentes, cumplimiento. En este hackathon quiero encontrar un colaborador con experiencia comercial en banca."
+    "bio": "Cofundador técnico en Fintech. Me interesa open banking, agentes, cumplimiento. En este hackathon quiero encontrar un colaborador con experiencia comercial en banca.",
+    "hobbies": [
+      "Toca el ukelele fatal pero con entusiasmo",
+      "Escalada en el rocódromo los martes"
+    ]
   },
   {
     "id": "persona_003",
@@ -106,7 +114,11 @@
     "simulation_only": {
       "private_motivation": "Aprender IA sin abandonar ingeniería de calidad"
     },
-    "bio": "Backend Engineer en SaaS. Me interesa agentes durables, fiabilidad, developer tools. En este hackathon quiero encontrar un reto técnico y colaboradores para un side project."
+    "bio": "Backend Engineer en SaaS. Me interesa agentes durables, fiabilidad, developer tools. En este hackathon quiero encontrar un reto técnico y colaboradores para un side project.",
+    "hobbies": [
+      "Tiene un huerto urbano con tomates que bautiza",
+      "Corre carreras populares disfrazado"
+    ]
   },
   {
     "id": "persona_004",
@@ -142,7 +154,11 @@
     "simulation_only": {
       "private_motivation": "Transformar procesos completos y no pantallas aisladas"
     },
-    "bio": "Diseñadora de servicios en Consultoría. Me interesa transformación digital, inclusión, IA. En este hackathon quiero conocer un equipo para probar un flujo humano-agente."
+    "bio": "Diseñadora de servicios en Consultoría. Me interesa transformación digital, inclusión, IA. En este hackathon quiero conocer un equipo para probar un flujo humano-agente.",
+    "hobbies": [
+      "Juegos de mesa: tiene más de 80 en casa",
+      "Fermenta su propia kombucha"
+    ]
   },
   {
     "id": "persona_005",
@@ -178,7 +194,11 @@
     "simulation_only": {
       "private_motivation": "Liberar tiempo del equipo sin perder control"
     },
-    "bio": "Responsable de operaciones en Logística. Me interesa agentes de voz, integración, eficiencia. En este hackathon quiero explorar automatización de tareas repetitivas."
+    "bio": "Responsable de operaciones en Logística. Me interesa agentes de voz, integración, eficiencia. En este hackathon quiero explorar automatización de tareas repetitivas.",
+    "hobbies": [
+      "Colecciona cactus, va por el número 63",
+      "Juegos de mesa: tiene más de 80 en casa"
+    ]
   },
   {
     "id": "persona_006",
@@ -214,7 +234,11 @@
     "simulation_only": {
       "private_motivation": "Influir en seguridad desde el diseño"
     },
-    "bio": "Security Engineer en Ciberseguridad. Me interesa prompt injection, privacidad, agentes. En este hackathon quiero compartir buenas prácticas y evaluar riesgos de prototipos."
+    "bio": "Security Engineer en Ciberseguridad. Me interesa prompt injection, privacidad, agentes. En este hackathon quiero compartir buenas prácticas y evaluar riesgos de prototipos.",
+    "hobbies": [
+      "Canta en un coro de góspel",
+      "Aprende japonés con anime"
+    ]
   },
   {
     "id": "persona_007",
@@ -251,7 +275,11 @@
     "simulation_only": {
       "private_motivation": "Conseguir trabajo recurrente con alcance manejable"
     },
-    "bio": "Desarrollador freelance en Servicios tecnológicos. Me interesa MCP, automatización, open source. En este hackathon quiero encontrar clientes pequeños o socios para proyectos."
+    "bio": "Desarrollador freelance en Servicios tecnológicos. Me interesa MCP, automatización, open source. En este hackathon quiero encontrar clientes pequeños o socios para proyectos.",
+    "hobbies": [
+      "Pádel los domingos a las 9, llueva o no",
+      "Hace pan de masa madre; la masa se llama Pepa"
+    ]
   },
   {
     "id": "persona_008",
@@ -287,7 +315,11 @@
     "simulation_only": {
       "private_motivation": "Descubrir un canal de adquisición repetible"
     },
-    "bio": "Growth Product Manager en Marketplace. Me interesa matching, referral, marketplace liquidity. En este hackathon quiero encontrar ideas para mejorar activación de comunidades."
+    "bio": "Growth Product Manager en Marketplace. Me interesa matching, referral, marketplace liquidity. En este hackathon quiero encontrar ideas para mejorar activación de comunidades.",
+    "hobbies": [
+      "Hace pan de masa madre; la masa se llama Pepa",
+      "Ajedrez online, 1.600 de ELO"
+    ]
   },
   {
     "id": "persona_009",
@@ -322,7 +354,11 @@
     "simulation_only": {
       "private_motivation": "Escalar captación sin depender de anuncios"
     },
-    "bio": "CEO de startup early-stage en HR tech. Me interesa matching, skills, comunidades. En este hackathon quiero descubrir socios de distribución y diseño."
+    "bio": "CEO de startup early-stage en HR tech. Me interesa matching, skills, comunidades. En este hackathon quiero descubrir socios de distribución y diseño.",
+    "hobbies": [
+      "Surf en Asturias cada verano",
+      "Ve todas las películas de terror de los 80"
+    ]
   },
   {
     "id": "persona_010",
@@ -357,7 +393,11 @@
     "simulation_only": {
       "private_motivation": "Generar nuevas oportunidades sin vender humo"
     },
-    "bio": "Business Development Manager en Tecnología B2B. Me interesa enterprise AI, agentes, distribución. En este hackathon quiero encontrar soluciones que pueda llevar a clientes."
+    "bio": "Business Development Manager en Tecnología B2B. Me interesa enterprise AI, agentes, distribución. En este hackathon quiero encontrar soluciones que pueda llevar a clientes.",
+    "hobbies": [
+      "Monta puzzles de 3.000 piezas",
+      "Surf en Asturias cada verano"
+    ]
   },
   {
     "id": "persona_011",
@@ -394,7 +434,11 @@
     "simulation_only": {
       "private_motivation": "Ampliar experiencia en productos nativos de IA"
     },
-    "bio": "Product Manager en SaaS B2B. Me interesa IA aplicada, adopción, experimentación. En este hackathon quiero identificar un problema de networking que merezca un MVP."
+    "bio": "Product Manager en SaaS B2B. Me interesa IA aplicada, adopción, experimentación. En este hackathon quiero identificar un problema de networking que merezca un MVP.",
+    "hobbies": [
+      "Baila salsa los jueves",
+      "Construye teclados mecánicos"
+    ]
   },
   {
     "id": "persona_012",
@@ -431,7 +475,11 @@
     "simulation_only": {
       "private_motivation": "Aplicar conocimientos a problemas de mayor impacto"
     },
-    "bio": "ML Engineer en Fintech. Me interesa evaluación, fraude, IA responsable. En este hackathon quiero conectar con equipos que trabajen ML en producción."
+    "bio": "ML Engineer en Fintech. Me interesa evaluación, fraude, IA responsable. En este hackathon quiero conectar con equipos que trabajen ML en producción.",
+    "hobbies": [
+      "Construye teclados mecánicos",
+      "Pesca con mosca en el Pirineo"
+    ]
   },
   {
     "id": "persona_013",
@@ -467,7 +515,11 @@
     "simulation_only": {
       "private_motivation": "Descubrir una especialización profesional"
     },
-    "bio": "Estudiante de telecomunicaciones en Universidad. Me interesa edge AI, robótica, seguridad. En este hackathon quiero unirse a un proyecto técnico extracurricular."
+    "bio": "Estudiante de telecomunicaciones en Universidad. Me interesa edge AI, robótica, seguridad. En este hackathon quiero unirse a un proyecto técnico extracurricular.",
+    "hobbies": [
+      "Juega al rol: máster de Dungeons & Dragons",
+      "Cocina ramen desde cero, caldo de 12 horas"
+    ]
   },
   {
     "id": "persona_014",
@@ -505,7 +557,11 @@
     "simulation_only": {
       "private_motivation": "Combinar ingeniería y responsabilidad sobre resultados"
     },
-    "bio": "Solutions Engineer en Software B2B. Me interesa FDE, agentes, arquitectura empresarial. En este hackathon quiero explorar un rol con más construcción y contacto con clientes."
+    "bio": "Solutions Engineer en Software B2B. Me interesa FDE, agentes, arquitectura empresarial. En este hackathon quiero explorar un rol con más construcción y contacto con clientes.",
+    "hobbies": [
+      "Cocina ramen desde cero, caldo de 12 horas",
+      "Hace yoga con su perro"
+    ]
   },
   {
     "id": "persona_015",
@@ -541,7 +597,11 @@
     "simulation_only": {
       "private_motivation": "Expandir su portafolio hacia IA aplicada"
     },
-    "bio": "Frontend Engineer en Producto digital. Me interesa interfaces conversacionales, streaming, diseño. En este hackathon quiero encontrar un proyecto open source de IA con buena UX."
+    "bio": "Frontend Engineer en Producto digital. Me interesa interfaces conversacionales, streaming, diseño. En este hackathon quiero encontrar un proyecto open source de IA con buena UX.",
+    "hobbies": [
+      "Ha visitado 31 países con mochila",
+      "Escribe haikus en el metro"
+    ]
   },
   {
     "id": "persona_016",
@@ -577,7 +637,11 @@
     "simulation_only": {
       "private_motivation": "Evitar productos de IA que ignoren al usuario"
     },
-    "bio": "UX Researcher en Servicios digitales. Me interesa networking, comportamiento, confianza. En este hackathon quiero conocer equipos que integren investigación en IA."
+    "bio": "UX Researcher en Servicios digitales. Me interesa networking, comportamiento, confianza. En este hackathon quiero conocer equipos que integren investigación en IA.",
+    "hobbies": [
+      "Escribe haikus en el metro",
+      "Toca la batería en un grupo de versiones"
+    ]
   },
   {
     "id": "persona_017",
@@ -613,7 +677,11 @@
     "simulation_only": {
       "private_motivation": "Identificar propuestas viables más allá de la demo"
     },
-    "bio": "Consultor de innovación en Banca y seguros. Me interesa fintech, insurtech, automatización. En este hackathon quiero encontrar casos de IA que puedan pilotarse en entornos regulados."
+    "bio": "Consultor de innovación en Banca y seguros. Me interesa fintech, insurtech, automatización. En este hackathon quiero encontrar casos de IA que puedan pilotarse en entornos regulados.",
+    "hobbies": [
+      "Toca la batería en un grupo de versiones",
+      "Colecciona vinilos de jazz"
+    ]
   },
   {
     "id": "persona_018",
@@ -650,7 +718,11 @@
     "simulation_only": {
       "private_motivation": "Mejorar conexiones útiles entre miembros"
     },
-    "bio": "Community Lead en Comunidades tecnológicas. Me interesa networking, developer communities, educación. En este hackathon quiero encontrar ponentes y colaboradores para futuros eventos."
+    "bio": "Community Lead en Comunidades tecnológicas. Me interesa networking, developer communities, educación. En este hackathon quiero encontrar ponentes y colaboradores para futuros eventos.",
+    "hobbies": [
+      "Colecciona vinilos de jazz",
+      "Pádel los domingos a las 9, llueva o no"
+    ]
   },
   {
     "id": "persona_019",
@@ -687,7 +759,11 @@
     "simulation_only": {
       "private_motivation": "Descubrir si emprender tras graduarse"
     },
-    "bio": "Estudiante de negocio y tecnología en Universidad. Me interesa startups, fintech, go-to-market. En este hackathon quiero aprender a validar una startup junto a perfiles técnicos."
+    "bio": "Estudiante de negocio y tecnología en Universidad. Me interesa startups, fintech, go-to-market. En este hackathon quiero aprender a validar una startup junto a perfiles técnicos.",
+    "hobbies": [
+      "Hace triatlones y se queja de todos",
+      "Cultiva bonsáis"
+    ]
   },
   {
     "id": "persona_020",
@@ -723,7 +799,11 @@
     "simulation_only": {
       "private_motivation": "Reducir deuda técnica y fallos recurrentes"
     },
-    "bio": "Data Engineer en Servicios financieros. Me interesa data contracts, RAG, gobernanza. En este hackathon quiero descubrir herramientas para mejorar pipelines de IA."
+    "bio": "Data Engineer en Servicios financieros. Me interesa data contracts, RAG, gobernanza. En este hackathon quiero descubrir herramientas para mejorar pipelines de IA.",
+    "hobbies": [
+      "Cultiva bonsáis",
+      "Ve Fórmula 1 con mantita"
+    ]
   },
   {
     "id": "persona_021",
@@ -760,7 +840,11 @@
     "simulation_only": {
       "private_motivation": "Construir un caso de estudio de IA con evidencia"
     },
-    "bio": "Product Designer en Consumer tech. Me interesa interfaces IA, confianza, accesibilidad. En este hackathon quiero colaborar con ingenieros para probar una experiencia novedosa."
+    "bio": "Product Designer en Consumer tech. Me interesa interfaces IA, confianza, accesibilidad. En este hackathon quiero colaborar con ingenieros para probar una experiencia novedosa.",
+    "hobbies": [
+      "Bouldering y café de especialidad",
+      "Monta muebles de IKEA sin instrucciones"
+    ]
   },
   {
     "id": "persona_022",
@@ -796,7 +880,11 @@
     "simulation_only": {
       "private_motivation": "Especializarse en calidad de sistemas no deterministas"
     },
-    "bio": "QA Automation Engineer en Software B2B. Me interesa evaluación de agentes, regresiones, simulación. En este hackathon quiero encontrar un equipo que necesite pruebas de agentes."
+    "bio": "QA Automation Engineer en Software B2B. Me interesa evaluación de agentes, regresiones, simulación. En este hackathon quiero encontrar un equipo que necesite pruebas de agentes.",
+    "hobbies": [
+      "Monta muebles de IKEA sin instrucciones",
+      "Hace cerámica en un taller del barrio"
+    ]
   },
   {
     "id": "persona_023",
@@ -833,7 +921,11 @@
     "simulation_only": {
       "private_motivation": "Aprender a convertir teoría en producto"
     },
-    "bio": "Estudiante de ciencia de datos en Universidad. Me interesa recomendadores, grafos, experimentos. En este hackathon quiero encontrar un mentor para un proyecto de matching."
+    "bio": "Estudiante de ciencia de datos en Universidad. Me interesa recomendadores, grafos, experimentos. En este hackathon quiero encontrar un mentor para un proyecto de matching.",
+    "hobbies": [
+      "Hace cerámica en un taller del barrio",
+      "Escalada en el rocódromo los martes"
+    ]
   },
   {
     "id": "persona_024",
@@ -869,7 +961,11 @@
     "simulation_only": {
       "private_motivation": "Construir conocimiento de nuevas categorías"
     },
-    "bio": "Analista de inversión early-stage en Venture capital. Me interesa infra IA, SaaS B2B, modelos de negocio. En este hackathon quiero conocer proyectos tempranos para seguimiento."
+    "bio": "Analista de inversión early-stage en Venture capital. Me interesa infra IA, SaaS B2B, modelos de negocio. En este hackathon quiero conocer proyectos tempranos para seguimiento.",
+    "hobbies": [
+      "Ha corrido tres maratones y prometió no correr más",
+      "Juegos de mesa: tiene más de 80 en casa"
+    ]
   },
   {
     "id": "persona_025",
@@ -906,7 +1002,11 @@
     "simulation_only": {
       "private_motivation": "Conseguir experiencia colaborativa fuera del aula"
     },
-    "bio": "Estudiante de diseño en Universidad. Me interesa interfaces IA, comunicación, accesibilidad. En este hackathon quiero hacer un proyecto interdisciplinar para su portafolio."
+    "bio": "Estudiante de diseño en Universidad. Me interesa interfaces IA, comunicación, accesibilidad. En este hackathon quiero hacer un proyecto interdisciplinar para su portafolio.",
+    "hobbies": [
+      "Aprende a hacer malabares con tres pelotas",
+      "Cocina ramen desde cero, caldo de 12 horas"
+    ]
   },
   {
     "id": "persona_026",
@@ -944,7 +1044,11 @@
     "simulation_only": {
       "private_motivation": "Encontrar retos de alto nivel y posibles colaboraciones"
     },
-    "bio": "Applied AI Engineer en Software empresarial. Me interesa MCP, agentes, enterprise AI. En este hackathon quiero conocer equipos que construyan productos técnicamente sólidos."
+    "bio": "Applied AI Engineer en Software empresarial. Me interesa MCP, agentes, enterprise AI. En este hackathon quiero conocer equipos que construyan productos técnicamente sólidos.",
+    "hobbies": [
+      "Fotografía analógica con una cámara de su abuela",
+      "Baila salsa los jueves"
+    ]
   },
   {
     "id": "persona_027",
@@ -980,7 +1084,11 @@
     "simulation_only": {
       "private_motivation": "Pasar de análisis a productos evaluables"
     },
-    "bio": "Data Scientist en Insurtech. Me interesa pricing, fairness, evaluación LLM. En este hackathon quiero aprender a evaluar agentes con criterios cuantitativos."
+    "bio": "Data Scientist en Insurtech. Me interesa pricing, fairness, evaluación LLM. En este hackathon quiero aprender a evaluar agentes con criterios cuantitativos.",
+    "hobbies": [
+      "Monta en bici a la oficina, 14 km",
+      "Hace pan de masa madre; la masa se llama Pepa"
+    ]
   },
   {
     "id": "persona_028",
@@ -1016,7 +1124,11 @@
     "simulation_only": {
       "private_motivation": "Publicar trabajo útil y reproducible"
     },
-    "bio": "Investigador independiente de IA en Investigación aplicada. Me interesa agentes, grafos, simulación. En este hackathon quiero encontrar colaboradores para un benchmark abierto."
+    "bio": "Investigador independiente de IA en Investigación aplicada. Me interesa agentes, grafos, simulación. En este hackathon quiero encontrar colaboradores para un benchmark abierto.",
+    "hobbies": [
+      "Ve documentales de pulpos",
+      "Toca el ukelele fatal pero con entusiasmo"
+    ]
   },
   {
     "id": "persona_029",
@@ -1052,7 +1164,11 @@
     "simulation_only": {
       "private_motivation": "Construir relaciones antes de abrir vacantes"
     },
-    "bio": "Talent Partner en Tecnología. Me interesa AI engineering, comunidades, skills. En este hackathon quiero conocer talento técnico para futuras posiciones."
+    "bio": "Talent Partner en Tecnología. Me interesa AI engineering, comunidades, skills. En este hackathon quiero conocer talento técnico para futuras posiciones.",
+    "hobbies": [
+      "Teatro de improvisación los viernes",
+      "Colecciona cactus, va por el número 63"
+    ]
   },
   {
     "id": "persona_030",
@@ -1089,7 +1205,11 @@
     "simulation_only": {
       "private_motivation": "Acercar la investigación a problemas empresariales"
     },
-    "bio": "Estudiante de máster en IA en Universidad. Me interesa LLMs, retrieval, agentes. En este hackathon quiero encontrar prácticas de ML aplicado o un colaborador de investigación."
+    "bio": "Estudiante de máster en IA en Universidad. Me interesa LLMs, retrieval, agentes. En este hackathon quiero encontrar prácticas de ML aplicado o un colaborador de investigación.",
+    "hobbies": [
+      "Hace senderismo por la sierra de Guadarrama",
+      "Ajedrez online, 1.600 de ELO"
+    ]
   },
   {
     "id": "persona_031",
@@ -1124,7 +1244,11 @@
     "simulation_only": {
       "private_motivation": "Validar demanda antes de ampliar plantilla"
     },
-    "bio": "Cofundadora CEO en SaaS B2B. Me interesa IA empresarial, automatización, go-to-market. En este hackathon quiero conseguir dos empresas dispuestas a probar un piloto."
+    "bio": "Cofundadora CEO en SaaS B2B. Me interesa IA empresarial, automatización, go-to-market. En este hackathon quiero conseguir dos empresas dispuestas a probar un piloto.",
+    "hobbies": [
+      "Juega al voley playa en invierno",
+      "Fotografía analógica con una cámara de su abuela"
+    ]
   },
   {
     "id": "persona_032",
@@ -1160,7 +1284,11 @@
     "simulation_only": {
       "private_motivation": "Evitar construir algo sin demanda"
     },
-    "bio": "Fundadora de producto en Consumer tech. Me interesa networking, comunidades, onboarding. En este hackathon quiero probar una hipótesis de producto con usuarios reales."
+    "bio": "Fundadora de producto en Consumer tech. Me interesa networking, comunidades, onboarding. En este hackathon quiero probar una hipótesis de producto con usuarios reales.",
+    "hobbies": [
+      "Pinta miniaturas de Warhammer",
+      "Juega al rol: máster de Dungeons & Dragons"
+    ]
   },
   {
     "id": "persona_033",
@@ -1197,7 +1325,11 @@
     "simulation_only": {
       "private_motivation": "Obtener experiencia demostrable antes de graduarse"
     },
-    "bio": "Estudiante de ingeniería en Universidad. Me interesa Claude, full stack, hackathons. En este hackathon quiero conseguir prácticas y un proyecto para el portafolio."
+    "bio": "Estudiante de ingeniería en Universidad. Me interesa Claude, full stack, hackathons. En este hackathon quiero conseguir prácticas y un proyecto para el portafolio.",
+    "hobbies": [
+      "Cocina paella los domingos para doce",
+      "Surf en Asturias cada verano"
+    ]
   },
   {
     "id": "persona_034",
@@ -1234,7 +1366,11 @@
     "simulation_only": {
       "private_motivation": "Conseguir ingresos repetibles sin levantar capital"
     },
-    "bio": "Indie hacker en Micro-SaaS. Me interesa Claude, herramientas developer, productividad. En este hackathon quiero encontrar primeros usuarios de pago."
+    "bio": "Indie hacker en Micro-SaaS. Me interesa Claude, herramientas developer, productividad. En este hackathon quiero encontrar primeros usuarios de pago.",
+    "hobbies": [
+      "Aprende a tocar el theremín",
+      "Ve todas las películas de terror de los 80"
+    ]
   },
   {
     "id": "persona_035",
@@ -1270,7 +1406,11 @@
     "simulation_only": {
       "private_motivation": "Reducir trabajo manual antes de crecer"
     },
-    "bio": "Cofundadora COO en Servicios tecnológicos. Me interesa agentes de voz, eficiencia operativa, IA aplicada. En este hackathon quiero descubrir soluciones para automatizar operaciones."
+    "bio": "Cofundadora COO en Servicios tecnológicos. Me interesa agentes de voz, eficiencia operativa, IA aplicada. En este hackathon quiero descubrir soluciones para automatizar operaciones.",
+    "hobbies": [
+      "Kayak en el embalse de San Juan",
+      "Hace senderismo por la sierra de Guadarrama"
+    ]
   },
   {
     "id": "persona_036",
@@ -1306,7 +1446,11 @@
     "simulation_only": {
       "private_motivation": "Mejorar fiabilidad antes de escalar"
     },
-    "bio": "Cofundadora de plataforma en Edtech. Me interesa tutores IA, evaluación, aprendizaje. En este hackathon quiero encontrar un especialista en evaluación de LLMs."
+    "bio": "Cofundadora de plataforma en Edtech. Me interesa tutores IA, evaluación, aprendizaje. En este hackathon quiero encontrar un especialista en evaluación de LLMs.",
+    "hobbies": [
+      "Hace crucigramas en papel, con boli",
+      "Cultiva bonsáis"
+    ]
   },
   {
     "id": "persona_037",
@@ -1342,7 +1486,11 @@
     "simulation_only": {
       "private_motivation": "Ganar confianza profesional y referencias"
     },
-    "bio": "Full-stack Engineer en Startup. Me interesa Claude, MCP, prototipado. En este hackathon quiero encontrar mentores y demostrar capacidad de construir."
+    "bio": "Full-stack Engineer en Startup. Me interesa Claude, MCP, prototipado. En este hackathon quiero encontrar mentores y demostrar capacidad de construir.",
+    "hobbies": [
+      "Tiene un podcast con 37 oyentes fieles",
+      "Bouldering y café de especialidad"
+    ]
   },
   {
     "id": "persona_038",
@@ -1378,7 +1526,11 @@
     "simulation_only": {
       "private_motivation": "Aprender sobre aislamiento y costes de agentes"
     },
-    "bio": "Cloud Engineer en Cloud y plataforma. Me interesa sandboxing, observabilidad, costes. En este hackathon quiero conectar con equipos que desplieguen agentes de forma robusta."
+    "bio": "Cloud Engineer en Cloud y plataforma. Me interesa sandboxing, observabilidad, costes. En este hackathon quiero conectar con equipos que desplieguen agentes de forma robusta.",
+    "hobbies": [
+      "Ha visto Star Wars en el orden machete",
+      "Construye teclados mecánicos"
+    ]
   },
   {
     "id": "persona_039",
@@ -1413,7 +1565,11 @@
     "simulation_only": {
       "private_motivation": "Lanzar un proyecto personal con alcance controlado"
     },
-    "bio": "Mobile Engineer en Consumer tech. Me interesa IA multimodal, apps móviles, privacidad. En este hackathon quiero buscar un colaborador para una app de networking."
+    "bio": "Mobile Engineer en Consumer tech. Me interesa IA multimodal, apps móviles, privacidad. En este hackathon quiero buscar un colaborador para una app de networking.",
+    "hobbies": [
+      "Patina sobre ruedas por Madrid Río",
+      "Baila salsa los jueves"
+    ]
   },
   {
     "id": "persona_040",
@@ -1448,7 +1604,11 @@
     "simulation_only": {
       "private_motivation": "Reducir dependencia de su propio trabajo técnico"
     },
-    "bio": "Cofundador CTO en Infraestructura IA. Me interesa agentes, observabilidad, costes de inferencia. En este hackathon quiero encontrar un ingeniero con criterio de sistemas."
+    "bio": "Cofundador CTO en Infraestructura IA. Me interesa agentes, observabilidad, costes de inferencia. En este hackathon quiero encontrar un ingeniero con criterio de sistemas.",
+    "hobbies": [
+      "Hace cócteles sin alcohol con nombres de librerías de Python",
+      "Teatro de improvisación los viernes"
+    ]
   },
   {
     "id": "persona_041",
@@ -1483,7 +1643,11 @@
     "simulation_only": {
       "private_motivation": "Convertir una capacidad técnica en una propuesta vendible"
     },
-    "bio": "Fundador técnico en Robótica. Me interesa robótica, multimodalidad, agentes. En este hackathon quiero encontrar un socio de producto o de negocio."
+    "bio": "Fundador técnico en Robótica. Me interesa robótica, multimodalidad, agentes. En este hackathon quiero encontrar un socio de producto o de negocio.",
+    "hobbies": [
+      "Entrena para subir el Aneto",
+      "Kayak en el embalse de San Juan"
+    ]
   },
   {
     "id": "persona_042",
@@ -1519,6 +1683,10 @@
     "simulation_only": {
       "private_motivation": "Trabajar en proyectos con capacidad de ejecución"
     },
-    "bio": "Consultora de producto independiente en Producto digital. Me interesa IA aplicada, experimentos, startups. En este hackathon quiero encontrar founders para sesiones de producto y colaboración."
+    "bio": "Consultora de producto independiente en Producto digital. Me interesa IA aplicada, experimentos, startups. En este hackathon quiero encontrar founders para sesiones de producto y colaboración.",
+    "hobbies": [
+      "Tiene una gata llamada Kubernetes",
+      "Juegos de mesa: tiene más de 80 en casa"
+    ]
   }
 ]

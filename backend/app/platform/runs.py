@@ -52,6 +52,15 @@ def public_data(type_: str, data: dict) -> dict:
 REDACTED = "redacted"
 
 
+def _warm_beer(person_id: str) -> None:
+    """BEER (#337): the 🍺 tab's highlights are made after the run, not on the first open. Never breaks a run."""
+    try:
+        from app.people.highlights import warm
+        warm(person_id)
+    except Exception:
+        log.warning("beer highlights warm-up failed for %s", person_id, exc_info=True)
+
+
 def redacted(at=None) -> RunEvent:
     """An event emptied by a delete, kept in the same position so every `seq` and every reader's counter stays aligned.
     The type is not in the contracts' Literal (Part 4 may not edit contracts.py), so it is built without validation.
@@ -228,6 +237,8 @@ class RunManager:
         try:
             pipeline.run(state.person_id, emit=state.emit, k=k, with_nova=with_nova, run_id=state.id,
                          cancel=self._cancels.get(state.id))
+            threading.Thread(target=_warm_beer, args=(state.person_id,), daemon=True,
+                             name=state.id + "-beer").start()
         except Exception:                            # same shape as before: a generic error, then done closes the stream
             log.exception("run %s failed", state.id)
             status = "error"
