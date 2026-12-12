@@ -14,7 +14,7 @@ mode stays on for the rest of the talk, and once both sides have decided under i
 Forced mode never starts before turn 3 (one slow opener must not cut the talk short); the hard deadline still holds.
 A turn replaced by the neutral line counts as "undecided": it never ends the talk.
 How each talk ended (decided, max_turns, failure, deadline) is kept per conversation id: `end_reason(conv_id)`.
-Logs carry only model, counts, tokens and seconds; never card text, turn text or the private goal.
+Logs carry only model, prompt version, counts, tokens and seconds; never card text, turn text or the private goal.
 
 CLI: `python -m app.agents.conversation R151 R153 [--max-turns 8] [--env-file .env]`.
 """
@@ -57,13 +57,6 @@ NEUTRAL_LINE = "I'd rather not go into that here."        # replaces a leaking t
 NEUTRAL_LINE_ES = "Prefiero no entrar en eso aquí."          # same, for Spanish talks
 NEUTRAL_LINES = (NEUTRAL_LINE, NEUTRAL_LINE_ES)
 STARTER = "The other attendee's agent is here. Open the conversation."
-def _prompt_path() -> Path:
-    """v2 (default) is less biased towards "no" (#154). PART2_AGENT_PROMPT=v1 brings back the first version."""
-    name = "agent.v1.md" if os.environ.get("PART2_AGENT_PROMPT", "").strip().lower() == "v1" else "agent.v2.md"
-    return Path(__file__).parent / "prompts" / name
-
-
-PROMPT_PATH = _prompt_path()   # read at import
 
 PHASE_BY_TURN = {1: "opener", 2: "opener", 3: "question", 4: "question", 5: "constraint", 6: "constraint",
                  7: "ask", 8: "close"}
@@ -105,9 +98,16 @@ class TurnFailed(Exception):
 
 # ---- prompt --------------------------------------------------------------------------------------
 
+def _prompt_path() -> Path:
+    """v2 (default) is less biased towards "no" (#154). PART2_AGENT_PROMPT=v1 brings back the first version. Read on
+    each call, not at import: the CLIs load their --env-file after importing this module."""
+    name = "agent.v1.md" if os.environ.get("PART2_AGENT_PROMPT", "").strip().lower() == "v1" else "agent.v2.md"
+    return Path(__file__).parent / "prompts" / name
+
+
 def _prompt_parts() -> tuple[str, dict[str, str]]:
     """The prompt file: first line is a header, then the template, then '## Phases' with '- key: text' lines."""
-    raw = PROMPT_PATH.read_text(encoding="utf-8").split("\n", 1)[1]
+    raw = _prompt_path().read_text(encoding="utf-8").split("\n", 1)[1]
     template, _, phases_raw = raw.partition("\n## Phases\n")
     phases = {}
     for line in phases_raw.splitlines():
@@ -417,10 +417,10 @@ def converse(a: AgentCard, b: AgentCard, max_turns: int = 8, on_turn: OnTurn | N
     _record_end(conv.id, end)
     if ground != "off":
         grounding.record(conv.id, flags)
-    log.info("converse model=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s end=%s "
-             "leak_hits=%d grounding=%s grounding_flags=%d grounding_regens=%d retries=%d forced_decide=%d", model,
-             len(conv.turns), seconds, conv.input_tokens, conv.output_tokens, end == "decided", end, leak_hits, ground,
-             flags, regens, retries, forced)
+    log.info("converse model=%s prompt=%s turns=%d seconds=%.1f input_tokens=%d output_tokens=%d stopped_early=%s "
+             "end=%s leak_hits=%d grounding=%s grounding_flags=%d grounding_regens=%d retries=%d forced_decide=%d",
+             model, _prompt_path().stem, len(conv.turns), seconds, conv.input_tokens, conv.output_tokens,
+             end == "decided", end, leak_hits, ground, flags, regens, retries, forced)
     if end in ("failure", "deadline") and len(conv.turns) < MIN_TURNS:
         raise RuntimeError(f"converse ended with {len(conv.turns)} turns ({end})")
     _run_debrief(conv, a, b, deadline - (_clock() - started))
