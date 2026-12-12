@@ -24,9 +24,9 @@ function formatDates(starts: string, ends: string): string {
 }
 
 const STEPS = [
-  { title: "Join in two minutes", body: "Your CV or your own AI agent." },
-  { title: "Agents talk first", body: "Yours meets every company's." },
-  { title: "Only a double yes", body: "Then a time at their stand." },
+  { title: "Tell it who you are", body: "Upload your CV, or connect Claude, ChatGPT or Instinct." },
+  { title: "Your agent talks to every company", body: "Before you arrive, it has a short chat with each stand's agent." },
+  { title: "You meet when both want to", body: "If you and the company both say yes, you get a time at their stand and notes on what to talk about." },
 ];
 
 export function EventView() {
