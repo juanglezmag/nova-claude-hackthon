@@ -2,16 +2,31 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError, createProfile, getPastePrompt, pasteAgentAnswer, splitList, type CreatedProfile } from "@/lib/api";
+import {
+  ApiError,
+  createProfile,
+  getLinkedInPrefill,
+  getLinkedInStatus,
+  getPastePrompt,
+  linkedInStartUrl,
+  pasteAgentAnswer,
+  splitList,
+  type CreatedProfile,
+  type LinkedInPrefill,
+} from "@/lib/api";
 import { saveProfileId } from "@/lib/my-profile";
 import { ErrorBox, Loading } from "@/components/states";
-import { Button } from "@/components/ui";
+import { Button, Field, buttonClass } from "@/components/ui";
 import { CopyButton, extractJsonObject } from "@/components/connect-agent";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
-const field =
-  "w-full rounded-lg border border-ink/20 bg-white px-3.5 py-2.5 text-base outline-hidden transition-colors placeholder:text-neutral-500 focus:border-ink focus:ring-1 focus:ring-ink";
+const field = "field"; // globals.css
+
+// The messages that belong to one control: that control is marked, not only the box above the button.
+const NO_NAME = "Add your name.";
+const NO_CONTENT = "Add a CV, or at least what you are looking for and what you offer.";
+const NO_CONSENT = "Tick the box so your agent can talk to other attendees' agents for you.";
 
 /**
  * The sign-up form, inside a box on /join (the box gives the heading). `pasteOnly` keeps only the "Bring your agent"
@@ -34,6 +49,30 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedProfile | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  // Read from the URL directly (not useSearchParams): this form is also a Suspense fallback. Both values only show
+  // after a fetch resolves, so the server render and the first client render agree.
+  const [li] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("li") ?? ""));
+  const [linkedInFailed] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("li_error") === "1");
+  const [linkedIn, setLinkedIn] = useState<LinkedInPrefill | null>(null);
+  const [linkedInOn, setLinkedInOn] = useState(false);
+
+  // Join with LinkedIn: the button only when the API has the app keys; back from LinkedIn, prefill name and email.
+  useEffect(() => {
+    if (pasteOnly) return;
+    getLinkedInStatus().then((s) => setLinkedInOn(s.enabled), () => setLinkedInOn(false));
+  }, [pasteOnly]);
+  useEffect(() => {
+    if (!li || pasteOnly) return;
+    getLinkedInPrefill(li).then(
+      (p) => {
+        setLinkedIn(p);
+        setName((n) => n || p.name);
+        setEmail((e) => e || p.email);
+      },
+      () => setError("Your LinkedIn sign-in expired. Continue with LinkedIn again, or fill in the form."),
+    );
+  }, [li, pasteOnly]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,15 +83,15 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
       if (!preview.complete) return setError("The answer is missing a name, a headline, a summary, what you look for or what you offer.");
     }
     const shown = name.trim() || preview?.displayName || "";
-    if (!shown) return setError("Add your name.");
+    if (!shown) return setError(NO_NAME);
     if (cvMode === "pdf" && cvFile) {
       if (cvFile.type && cvFile.type !== "application/pdf") return setError("The CV must be a PDF.");
       if (cvFile.size > MAX_PDF_BYTES) return setError("The PDF is larger than 10 MB.");
     }
     const hasCv = cvMode === "pdf" ? !!cvFile : cvMode === "text" ? !!cvText.trim() : true;
     if (!hasCv && !splitList(interests).length && !splitList(offers).length)
-      return setError("Add a CV, or at least what you are looking for and what you offer.");
-    if (!consent) return setError("Tick the box so your agent can talk to other attendees' agents for you.");
+      return setError(NO_CONTENT);
+    if (!consent) return setError(NO_CONSENT);
     setSubmitting(true);
     try {
       if (cvMode === "agent" && preview) {
@@ -74,6 +113,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
         cvText: cvMode === "text" ? cvText : "",
         cvFile: cvMode === "pdf" ? cvFile : null,
         event,
+        li: linkedIn ? li : undefined,
       });
       saveProfileId(res.profileId, res.editToken);
       setShownName(shown);
@@ -91,124 +131,196 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
 
   return (
     <div className={pasteOnly ? "" : "grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] lg:gap-16"}>
-      <form onSubmit={onSubmit} className="max-w-xl space-y-7" noValidate>
+      <form onSubmit={onSubmit} className="max-w-xl" noValidate>
+        {!pasteOnly && linkedIn && (
+          <div className="enter mb-7 flex items-center gap-3 border-y border-line py-3.5">
+            {linkedIn.photo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={linkedIn.photo} alt="" referrerPolicy="no-referrer" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+            ) : null}
+            <p className="min-w-0 text-[15px] leading-snug">
+              <span className="font-medium">Signed in with LinkedIn.</span>{" "}
+              <span className="text-neutral-600">Your name, email and photo are filled in. Add what you look for and offer.</span>
+            </p>
+          </div>
+        )}
+        {!pasteOnly && !linkedIn && linkedInOn && (
+          <div className="enter mb-7 space-y-2">
+            <a href={linkedInStartUrl(event)} className={buttonClass("secondary", "w-full gap-2.5")}>
+              <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 fill-[#0a66c2]">
+                <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z" />
+              </svg>
+              Continue with LinkedIn
+            </a>
+            <p className="text-sm text-neutral-500">
+              {linkedInFailed ? "LinkedIn sign-in did not finish. Try again, or fill in the form." : "Fills in your name, email and photo. Nothing is posted."}
+            </p>
+            <p aria-hidden className="flex items-center gap-3 pt-3 text-sm text-neutral-500 before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+              or fill it in
+            </p>
+          </div>
+        )}
 
-        <label className="block space-y-1.5">
-          <span className="text-[15px] font-medium">Your name</span>
-          <input id={`${uid}-name`} className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
-        </label>
+        <div className="space-y-5">
+          <Field label="Your name" error={error === NO_NAME ? "We need a name to show the stands." : null}>
+            <input
+              id={`${uid}-name`}
+              className={field}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+              autoCapitalize="words"
+              enterKeyHint="next"
+              aria-invalid={error === NO_NAME || undefined}
+              required
+            />
+          </Field>
 
-        <label className="block space-y-1.5">
-          <span className="text-[15px] font-medium">Email (te enviamos tu brief)</span>
-          <input id={`${uid}-email`} type="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" />
-        </label>
+          <Field label="Email" hint="We send your brief here.">
+            <input
+              id={`${uid}-email`}
+              type="email"
+              className={field}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="next"
+            />
+          </Field>
+        </div>
 
-        <fieldset className="space-y-2.5">
-          <legend className={pasteOnly ? "sr-only" : "mb-2.5 text-[15px] font-medium"}>{pasteOnly ? "Your assistant's answer" : "CV"}</legend>
-          <div role="group" aria-label="How to add your CV" hidden={pasteOnly} className="inline-flex rounded-lg bg-neutral-100 p-1 text-sm">
+        <fieldset className={pasteOnly ? "mt-5" : "mt-8 border-t border-line pt-6"}>
+          <legend className={pasteOnly ? "sr-only" : "float-left mb-3 w-full text-[15px] font-medium"}>{pasteOnly ? "Your assistant's answer" : "Your CV"}</legend>
+          <div role="group" aria-label="How to add your CV" hidden={pasteOnly} className="clear-both grid grid-cols-3 gap-1 rounded-[10px] bg-neutral-100 p-1 text-[15px] [&[hidden]]:hidden">
             {(["pdf", "text", "agent"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setCvMode(m)}
                 aria-pressed={cvMode === m}
-                className={`min-h-11 rounded-md px-3.5 font-medium transition-colors ${cvMode === m ? "bg-white text-ink shadow-sm" : "text-neutral-500 hover:text-ink"}`}
+                className={`min-h-11 whitespace-nowrap rounded-[7px] px-2 font-medium transition-[color,background-color,box-shadow] duration-150 ${cvMode === m ? "bg-white text-ink shadow-[0_1px_2px_rgb(11_13_18/0.12)]" : "text-neutral-600 hover:text-ink"}`}
               >
-                {m === "pdf" ? "Upload PDF" : m === "text" ? "Paste text" : "Bring your agent"}
+                {m === "pdf" ? "Upload PDF" : m === "text" ? "Paste text" : "My agent"}
               </button>
             ))}
           </div>
-          {cvMode === "agent" ? (
-            <PasteFromAgent answer={answer} onAnswer={setAnswer} />
-          ) : cvMode === "pdf" ? (
-            <div
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                const f = e.dataTransfer.files?.[0];
-                if (f) setCvFile(f);
-              }}
-              className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-4 ${cvFile ? "border-ink" : "border-ink/25"}`}
-            >
-              <div className="min-w-0">
-                <p className="truncate text-[15px] font-medium">{cvFile ? cvFile.name : "Drop your CV here"}</p>
-                <p className="text-sm text-neutral-500">{cvFile ? `${Math.max(1, Math.round(cvFile.size / 1024))} KB` : "PDF, up to 10 MB"}</p>
+          <div className={pasteOnly ? "" : "mt-3"}>
+            {cvMode === "agent" ? (
+              <PasteFromAgent answer={answer} onAnswer={setAnswer} />
+            ) : cvMode === "pdf" ? (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragging(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) setCvFile(f);
+                }}
+                className={`flex items-center gap-3 rounded-[10px] border px-4 py-3.5 transition-colors duration-150 ${
+                  cvFile ? "border-ink/30 bg-white" : dragging ? "border-ink bg-neutral-50" : error === NO_CONTENT ? "border-dashed border-[#b42318]" : "border-dashed border-ink/30"
+                }`}
+              >
+                <svg aria-hidden viewBox="0 0 20 20" className="h-5 w-5 shrink-0 fill-none stroke-current stroke-[1.5] text-neutral-500 [stroke-linecap:round] [stroke-linejoin:round]">
+                  {cvFile ? <path d="M4.5 10.5 8 14l7.5-8" className="text-ink" stroke="currentColor" /> : <path d="M11.5 2.5h-6v15h9v-12zM11.5 2.5v3h3M7.5 10h5M7.5 13h5" />}
+                </svg>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-medium">{cvFile ? cvFile.name : "Your CV as a PDF"}</p>
+                  <p className="text-sm text-neutral-500 tabular-nums">{cvFile ? `${Math.max(1, Math.round(cvFile.size / 1024))} KB, ready to send` : "Up to 10 MB, optional"}</p>
+                </div>
+                <Button type="button" variant="secondary" aria-label={cvFile ? "Change CV file" : "Choose CV file"} onClick={() => fileInput.current?.click()} className="min-h-11 shrink-0 px-4 text-[15px]">
+                  {cvFile ? "Change" : "Choose file"}
+                </Button>
+                <input
+                  id={`${uid}-cv-file`}
+                  ref={fileInput}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden
+                  onChange={(e) => setCvFile(e.target.files?.[0] ?? null)}
+                />
               </div>
-              <Button type="button" variant="secondary" aria-label={cvFile ? "Change CV file" : "Choose CV file"} onClick={() => fileInput.current?.click()}>
-                {cvFile ? "Change file" : "Choose file"}
-              </Button>
-              <input
-                id={`${uid}-cv-file`}
-                ref={fileInput}
-                type="file"
-                accept="application/pdf,.pdf"
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
-                onChange={(e) => setCvFile(e.target.files?.[0] ?? null)}
+            ) : (
+              <textarea
+                id={`${uid}-cv-text`}
+                className={`${field} min-h-40 leading-relaxed`}
+                value={cvText}
+                onChange={(e) => setCvText(e.target.value)}
+                placeholder="Paste your CV or a short career summary"
+                aria-label="CV as text"
               />
-            </div>
-          ) : (
-            <textarea
-              id={`${uid}-cv-text`}
-              className={`${field} min-h-40 leading-relaxed`}
-              value={cvText}
-              onChange={(e) => setCvText(e.target.value)}
-              placeholder="Paste your CV or a short career summary"
-              aria-label="CV as text"
-            />
-          )}
+            )}
+          </div>
         </fieldset>
 
         {cvMode !== "agent" && (
-          <>
-            <label className="block space-y-1.5">
-              <span className="text-[15px] font-medium">What are you looking for?</span>
+          <div className="mt-8 space-y-5 border-t border-line pt-6">
+            <Field label="What are you looking for?" hint={<span id={`${uid}-hint-commas`}>Separate several with commas.</span>}>
               <input
                 id={`${uid}-interests`}
                 className={field}
                 value={interests}
                 onChange={(e) => setInterests(e.target.value)}
-                placeholder="A cofounder, AI agents, a backend job"
+                placeholder="A backend job, a data team, an internship"
                 aria-describedby={`${uid}-hint-commas`}
+                aria-invalid={error === NO_CONTENT || undefined}
+                enterKeyHint="next"
               />
-            </label>
+            </Field>
 
-            <label className="block space-y-1.5">
-              <span className="text-[15px] font-medium">What can you offer?</span>
+            <Field label="What can you offer?">
               <input
                 id={`${uid}-offers`}
                 className={field}
                 value={offers}
                 onChange={(e) => setOffers(e.target.value)}
-                placeholder="Python, product feedback, intros to investors"
+                placeholder="Python, three years of data pipelines"
                 aria-describedby={`${uid}-hint-commas`}
+                aria-invalid={error === NO_CONTENT || undefined}
+                enterKeyHint="done"
               />
-            </label>
-            <p id={`${uid}-hint-commas`} className="-mt-4 text-sm text-neutral-500">
-              Separate several with commas.
-            </p>
-          </>
+            </Field>
+          </div>
         )}
 
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-snug">
+        <label className={`mt-8 flex cursor-pointer items-start gap-3 border-t pt-6 ${error === NO_CONSENT ? "border-[#b42318]" : "border-line"}`}>
           <input
             id={`${uid}-consent`}
             type="checkbox"
             checked={consent}
             onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
+            aria-invalid={error === NO_CONSENT || undefined}
+            className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-ink"
           />
-          <span>
-            My agent may talk to other attendees&apos; agents for me, using my CV and what I write here. The organisers can read those conversations. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+          <span className="text-[15px] leading-snug">
+            <span className="font-medium">My agent may talk to other attendees&apos; agents for me,</span> using my CV and what I write here.{" "}
+            <span className="text-neutral-600">
+              The organisers can read those conversations. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+            </span>
           </span>
         </label>
 
-        {error && <ErrorBox message={error} />}
-
-        <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
-          {submitting ? "Building your agent…" : "Create my agent"}
-        </Button>
+        {/* On a phone the button stays in reach while you fill in the form, and an error shows right above it. */}
+        <div
+          className={
+            pasteOnly
+              ? "mt-6 space-y-3"
+              : "sticky bottom-0 z-[1] -mx-4 mt-6 space-y-3 border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:static sm:mx-0 sm:border-0 sm:p-0"
+          }
+        >
+          {error && <ErrorBox message={error} />}
+          <Button type="submit" disabled={submitting} aria-busy={submitting} className="w-full sm:w-auto sm:min-w-48">
+            {submitting ? "Building your agent…" : "Create my agent"}
+          </Button>
+        </div>
       </form>
 
       {!pasteOnly && <HowItWorks />}
@@ -265,7 +377,7 @@ function PasteFromAgent({ answer, onAnswer }: { answer: string; onAnswer: (v: st
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <CopyButton text={prompt} label="Copy the prompt" />
-        <button type="button" className="min-h-11 text-sm text-neutral-500 underline hover:text-ink" onClick={() => setLang(lang === "es" ? "en" : "es")}>
+        <button type="button" className="min-h-11 text-[15px] text-neutral-600 underline decoration-ink/30 underline-offset-4 hover:text-ink" onClick={() => setLang(lang === "es" ? "en" : "es")}>
           {lang === "es" ? "Prompt in English" : "Prompt en español"}
         </button>
       </div>
@@ -273,7 +385,7 @@ function PasteFromAgent({ answer, onAnswer }: { answer: string; onAnswer: (v: st
         <p className="text-sm text-neutral-500">Could not load the prompt. Check your connection and try again.</p>
       ) : (
         <details className="text-sm">
-          <summary className="cursor-pointer text-neutral-500">Read the prompt</summary>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-[15px] text-neutral-600 underline decoration-ink/30 underline-offset-4 hover:text-ink">Read the prompt</summary>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-neutral-100 p-3 text-[13px]">{prompt}</pre>
         </details>
       )}
@@ -309,13 +421,13 @@ function PasteFromAgent({ answer, onAnswer }: { answer: string; onAnswer: (v: st
 function HowItWorks() {
   const steps = [
     { title: "Your agent", text: "Built from your CV, what you look for and what you offer." },
-    { title: "A shortlist", text: "The people at the event most worth your time." },
+    { title: "A shortlist", text: "The stands and people most worth your time." },
     { title: "Short conversations", text: "Your agent talks to each of theirs, and you can read every word." },
-    { title: "Match or no match", text: "With the reason and the first question to ask." },
+    { title: "A yes or a no", text: "With the reason, the first question to ask and, on a double yes, a time to meet." },
   ];
   return (
-    <aside aria-label="What happens next" className="self-start border-t border-ink pt-4 lg:sticky lg:top-24 lg:border-t-0 lg:pt-0">
-      <p className="mb-5 font-display text-lg font-bold">What happens next</p>
+    <aside aria-label="What happens next" className="self-start border-t border-line pt-6 lg:sticky lg:top-24 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+      <p className="mb-5 font-display text-lg font-semibold tracking-tight">What happens next</p>
       <ol className="space-y-0">
         {steps.map((s, i) => {
           const last = i === steps.length - 1;
@@ -342,7 +454,7 @@ function Tags({ title, items }: { title: string; items: string[] }) {
       {items.length ? (
         <ul className="flex flex-wrap gap-1.5">
           {items.map((x) => (
-            <li key={x} className="rounded-full border border-ink/15 px-3 py-1 text-sm">
+            <li key={x} className="rounded-md border border-line bg-neutral-50 px-2.5 py-1 text-sm">
               {x}
             </li>
           ))}

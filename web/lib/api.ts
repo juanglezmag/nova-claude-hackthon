@@ -28,6 +28,12 @@ export interface Attendee {
   is_stand?: boolean;
   /** Stands only, when known: the company they recruit for. People of one company share a stand. */
   company?: string;
+  /** Kind of person for the fair cards: student, hr, engineering, data, product, design, sales, founder, or "". */
+  kind?: string;
+  /** Stands only: in Nova's network (the Nova fast track). Never sent for candidates. */
+  in_nova?: boolean;
+  /** Stand people only: a LinkedIn photo the organiser set with the company's permission. */
+  photo?: string;
 }
 
 export interface AgentCard {
@@ -47,6 +53,28 @@ export interface CreateProfileInput {
   email?: string;
   /** Slug of the event to join (POST /events/{slug}/profiles). Without it, the default event. */
   event?: string;
+  /** Join with LinkedIn ticket: the sign-up takes the LinkedIn email and photo. */
+  li?: string;
+}
+
+export interface LinkedInPrefill {
+  name: string;
+  email: string;
+  photo: string;
+}
+
+/** Whether Join with LinkedIn is on (the app keys are set on the API). */
+export function getLinkedInStatus(): Promise<{ enabled: boolean }> {
+  return request<{ enabled: boolean }>("/auth/linkedin/status");
+}
+
+export function getLinkedInPrefill(ticket: string): Promise<LinkedInPrefill> {
+  return request<LinkedInPrefill>(`/auth/linkedin/ticket/${encodeURIComponent(ticket)}`);
+}
+
+/** Full-page link to LinkedIn's consent screen, back to /join?event=…&li=… */
+export function linkedInStartUrl(event?: string): string {
+  return `${API_URL}/auth/linkedin/start${event ? `?event=${encodeURIComponent(event)}` : ""}`;
 }
 
 export interface CreatedProfile {
@@ -294,6 +322,7 @@ export async function createProfile(input: CreateProfileInput): Promise<CreatedP
   form.append("interests", input.interests.join(", "));
   form.append("offers", input.offers.join(", "));
   if (input.email) form.append("email", input.email);
+  if (input.li) form.append("li", input.li);
   if (input.cvFile) form.append("cv", input.cvFile);
   else form.append("cv_text", input.cvText ?? "");
   const path = input.event ? `/events/${encodeURIComponent(input.event)}/profiles` : "/profiles";

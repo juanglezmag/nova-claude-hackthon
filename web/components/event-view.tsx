@@ -79,7 +79,11 @@ export function EventView() {
 
       <Steps />
 
-      <FairCompanies stands={attendees.filter((a) => a.is_stand)} people={attendees.filter((a) => !a.is_stand).length} />
+      <FairCompanies
+        stands={attendees.filter((a) => a.is_stand)}
+        people={attendees.filter((a) => !a.is_stand).length}
+        candidates={attendees.filter((a) => !a.is_stand)}
+      />
     </div>
   );
 }
@@ -90,10 +94,10 @@ export function Meeting() {
     <div
       role="img"
       aria-label="Example of a brief after a double yes: a reserved time at the stand, why you fit and a question to ask"
-      className="hidden rounded-2xl bg-white p-5 text-ink shadow-2xl shadow-black/40 ring-1 ring-white/10 lg:block"
+      className="hidden rounded-xl bg-white p-5 text-ink lg:block"
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-cobalt px-2.5 py-0.5 text-[13px] font-medium text-white">
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-cobalt px-2 py-0.5 text-[13px] font-medium text-white">
           Double yes
         </span>
         <span className="text-[13px] text-neutral-500">Example brief</span>

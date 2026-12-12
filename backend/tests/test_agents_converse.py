@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import random
 import sys
 import types
 from types import SimpleNamespace
@@ -71,8 +72,12 @@ def api_error():
     return anthropic.APIConnectionError(request=REQUEST)
 
 
-def status_error(cls, code: int):
-    return cls(f"{code}", response=httpx.Response(code, request=REQUEST), body=None)
+def status_error(cls, code: int, headers=None):
+    return cls(f"{code}", response=httpx.Response(code, request=REQUEST, headers=headers), body=None)
+
+
+def busy(retry_after=None):
+    return status_error(anthropic.RateLimitError, 429, {"retry-after": retry_after} if retry_after else None)
 
 
 @pytest.fixture(autouse=True)
@@ -86,6 +91,7 @@ def sleeps(monkeypatch):
     """The retry wait never really sleeps in tests; the list records each wait."""
     waits: list[float] = []
     monkeypatch.setattr(conversation, "_sleep", waits.append)
+    monkeypatch.setattr(conversation, "_jitter", lambda low, high: low)
     return waits
 
 
@@ -206,17 +212,91 @@ def test_api_error_midway_returns_partial_turns():
     assert len(conv.turns) == 3 and len(client.calls) == 5
 
 
-@pytest.mark.parametrize("transient", [api_error, lambda: anthropic.APITimeoutError(request=REQUEST),
-                                       lambda: status_error(anthropic.RateLimitError, 429),
-                                       lambda: status_error(anthropic.InternalServerError, 500),
-                                       lambda: status_error(anthropic.OverloadedError, 529)])
-def test_transient_error_is_retried_once_then_succeeds(transient, sleeps, caplog):
+@pytest.mark.parametrize("transient, wait", [
+    (api_error, conversation.RETRY_WAIT_S),
+    (lambda: anthropic.APITimeoutError(request=REQUEST), conversation.RETRY_WAIT_S),
+    (lambda: status_error(anthropic.InternalServerError, 500), conversation.RETRY_WAIT_S),
+    (busy, conversation.BUSY_WAIT_S),
+    (lambda: status_error(anthropic.OverloadedError, 529), conversation.BUSY_WAIT_S)])
+def test_transient_error_is_retried_then_succeeds(transient, wait, sleeps, caplog):
     caplog.set_level("INFO", logger="app.agents.conversation")
     conv, client = run([reply(), transient(), reply()], max_turns=3)
     assert len(conv.turns) == 3 and len(client.calls) == 4
     assert client.calls[1] == client.calls[2]          # the same request again
-    assert sleeps == [conversation.RETRY_WAIT_S]
+    assert sleeps == [wait]
     assert "retries=1" in caplog.text
+
+
+def test_busy_api_gets_three_growing_waits_then_the_talk_goes_on(sleeps, caplog):
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    conv, client = run([reply(), busy(), busy(), busy(), reply()], max_turns=2)
+    assert len(conv.turns) == 2 and len(client.calls) == 5
+    assert sleeps == [2.0, 4.0, 8.0]
+    assert "retries=3" in caplog.text
+
+
+def test_busy_api_gives_up_after_three_retries(sleeps, caplog):
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    conv, client = run([reply(), reply(), busy(), busy(), busy(), busy(), reply()])
+    assert len(conv.turns) == 2 and len(client.calls) == 6 and len(sleeps) == 3
+    assert "retries=3" in caplog.text
+
+
+def test_a_timeout_after_a_429_still_gets_its_own_retry(sleeps):
+    conv, _ = run([reply(), busy(), api_error(), busy(), reply()], max_turns=2)
+    assert len(conv.turns) == 2 and sleeps == [2.0, conversation.RETRY_WAIT_S, 4.0]
+
+
+def test_tokens_of_a_retry_that_then_fails_are_counted(sleeps, caplog):
+    caplog.set_level("INFO", logger="app.agents.conversation")
+    conv, _ = run([reply(), reply(), busy(), reply(stop="refusal", tin=50, tout=5)])
+    assert len(conv.turns) == 2 and (conv.input_tokens, conv.output_tokens) == (250, 45)
+    assert "retries=1" in caplog.text
+
+
+def test_retry_after_header_sets_the_wait(sleeps):
+    conv, _ = run([reply(), busy("7"), reply()], max_turns=2)
+    assert len(conv.turns) == 2 and sleeps == [7.0]
+
+
+@pytest.mark.parametrize("header", ["Sun, 13 Dec 2026 12:00:00 GMT", "nan", "inf", "-5", "soon"])
+def test_unusable_retry_after_falls_back_to_our_wait(header, sleeps):
+    conv, _ = run([reply(), busy(header), reply()], max_turns=2)
+    assert len(conv.turns) == 2 and sleeps == [conversation.BUSY_WAIT_S]
+
+
+def test_no_pointless_wait_when_retry_after_is_longer_than_the_time_left(sleeps):
+    conv, client = run([reply(), reply(), busy("60"), reply()])
+    assert len(conv.turns) == 2 and len(client.calls) == 3 and sleeps == []
+
+
+def test_waits_count_against_the_deadline(monkeypatch):
+    clock = {"t": 0.0}
+    waits = []
+
+    def sleep(s):
+        waits.append(s)
+        clock["t"] += s
+
+    monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
+    monkeypatch.setattr(conversation, "_sleep", sleep)
+    conv, _ = run([reply(), reply(), busy("12"), busy("12"), busy("12"), reply()])   # 45 - 24 - 12 = 9 s: too little
+    assert len(conv.turns) == 2 and waits == [12.0, 12.0]
+
+
+def test_parallel_talks_spread_their_retries_and_never_come_back_early(monkeypatch):
+    monkeypatch.setattr(conversation, "_jitter", random.Random(1).uniform)
+    exc = conversation.TurnFailed("RateLimitError", retryable=True, busy=True, retry_after=6.0)
+    waits = [conversation._retry_wait_s(exc, 0, 45.0) for _ in range(50)]
+    assert min(waits) >= 6.0 and max(waits) <= 9.0 and max(waits) - min(waits) > 1.0
+
+
+def test_the_random_spread_never_costs_a_retry_that_fits(monkeypatch):
+    monkeypatch.setattr(conversation, "_jitter", lambda low, high: high)
+    exc = conversation.TurnFailed("RateLimitError", retryable=True, busy=True, retry_after=6.0)
+    assert conversation._retry_wait_s(exc, 0, 21.0) == 7.0       # 14 s must remain: 1 s of spread, not 3
+    assert conversation._retry_wait_s(exc, 0, 20.0) == 6.0
+    assert conversation._retry_wait_s(exc, 0, 19.9) is None
 
 
 def test_no_retry_with_little_time_left(monkeypatch, sleeps):
@@ -224,7 +304,7 @@ def test_no_retry_with_little_time_left(monkeypatch, sleeps):
     monkeypatch.setattr(conversation, "_clock", lambda: clock["t"])
 
     def late_failure(kwargs):
-        clock["t"] = 31.0                               # 14 s of 45 left: under the 15 s a retry needs
+        clock["t"] = 31.0                               # 14 s of 45 left: under 14 s after the wait
         return status_error(anthropic.OverloadedError, 529)
 
     conv, client = run([reply(), reply(), late_failure, reply()])
@@ -236,7 +316,7 @@ def test_no_retry_on_a_400(sleeps):
     assert len(conv.turns) == 2 and len(client.calls) == 3 and sleeps == []
 
 
-def test_retry_only_once_and_tokens_of_both_attempts_count(sleeps):
+def test_connection_error_is_retried_only_once_and_tokens_count(sleeps):
     conv, client = run([reply(tin=100, tout=20), reply(tin=100, tout=20), api_error(), api_error(), reply()])
     assert len(conv.turns) == 2 and len(client.calls) == 4 and sleeps == [conversation.RETRY_WAIT_S]
     assert (conv.input_tokens, conv.output_tokens) == (200, 40)

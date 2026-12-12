@@ -4,9 +4,18 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.contracts import Event
+
+
+class StandInfo(BaseModel):
+    """What the organiser says about one person at a stand: the company they staff, and whether they are in Nova's network."""
+    company: str = Field(default="", max_length=80)
+    in_nova: bool = False
+    # Public photo of a stand person, set by the organiser with the company's permission. LinkedIn's CDN only.
+    photo: str = Field(default="", max_length=2000, pattern=r"^(https://media\.licdn\.com/.*)?$")
+    title: str = Field(default="", max_length=160)   # their job title as shown at the stand
 
 
 class EventRecord(BaseModel):
@@ -16,6 +25,7 @@ class EventRecord(BaseModel):
     join_open: bool = True       # false: POST /events/{slug}/profiles answers 403
     seeded: bool = True          # true: the fictional seed attendees are in this event
     stands: list[str] | None = None  # person ids marked as stands (a company that recruits); None: the default suggestion
+    stand_info: dict[str, StandInfo] = {}  # person id to company and Nova network, set by the organiser
     created_at: datetime
 
 

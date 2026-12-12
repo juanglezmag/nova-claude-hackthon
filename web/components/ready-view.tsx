@@ -15,7 +15,7 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
   const [busy, setBusy] = useState(false);
 
   if (error) return <ErrorBox message={error} onRetry={retry} />;
-  if (!data) return <Loading label="Loading your agent…" />;
+  if (!data) return <Loading label="Loading your agent…" shape="hero" />;
   const shown = card ?? data;
 
   return (
@@ -31,7 +31,7 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
               A two-minute interview, by voice or text: what you want, what you&rsquo;re best at, what to say no to.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <ButtonLink href={`/interview/${pid}`}>Start the interview</ButtonLink>
+              <ButtonLink href={`/interview/${pid}`} className="w-full sm:w-auto">Start the interview</ButtonLink>
               {busy ? (
                 <span className="text-[15px] text-white/70">Finish your intro first</span>
               ) : (
@@ -44,7 +44,7 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
       </section>
 
       <details className="group mx-auto mt-10 max-w-2xl rounded-xl border border-line bg-white">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-medium">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 font-medium [&::-webkit-details-marker]:hidden">
           Or record a one-minute intro
           <span aria-hidden className="text-neutral-500 transition-transform group-open:rotate-45">+</span>
         </summary>
@@ -59,7 +59,7 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
 /** The agent so far, shaped like an event badge. */
 function Badge({ name, card }: { name: string; card: AgentCard }) {
   return (
-    <article className="overflow-hidden rounded-2xl bg-white text-ink shadow-2xl shadow-black/40 ring-1 ring-white/10">
+    <article className="overflow-hidden rounded-xl bg-white text-ink">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
         <p className="text-sm font-medium">Your agent so far</p>
         <span aria-hidden className="h-2 w-2 rounded-full bg-cobalt" />
@@ -86,7 +86,7 @@ function Tags({ title, items }: { title: string; items: string[] }) {
       <p className="text-sm font-medium text-neutral-500">{title}</p>
       <ul className="flex flex-wrap gap-1.5">
         {items.slice(0, 6).map((t) => (
-          <li key={t} className="rounded-full border border-line bg-neutral-50 px-2.5 py-1 text-sm">
+          <li key={t} className="rounded-md border border-line bg-neutral-50 px-2.5 py-1 text-sm">
             {t}
           </li>
         ))}

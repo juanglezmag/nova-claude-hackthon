@@ -10,11 +10,12 @@ import re
 import threading
 import time
 import uuid
+from urllib.parse import urlencode
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -22,7 +23,7 @@ from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
 from app.people import agent_page, agent_updates
-from app.platform import admin, auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
+from app.platform import admin, auth, cache, erase, events, intros, linkedin, mcp_server, parts, pipeline, roles, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -100,16 +101,28 @@ def event():
 
 
 def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
-    stands = set(events.stand_ids(events.get(slug)))
+    rec = events.get(slug)
+    stands = set(events.stand_ids(rec))
     return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
-             "is_stand": p.id in stands, **({"company": c} if p.id in stands and (c := _company(p)) else {})}
+             "is_stand": p.id in stands, "kind": roles.kind(p.headline, p.extra),
+             **({"company": c} if p.id in stands and (c := _company(p, rec)) else {}),
+             **({"in_nova": True} if p.id in stands and _in_nova(p, rec) else {}),
+             **({"photo": i.photo} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.photo else {}),
+             **({"headline": i.title} if p.id in stands and (i := rec.stand_info.get(p.id)) and i.title else {})}
             for p in people_]
 
 
-def _company(p) -> str:
-    """The company a stand works for (Person.extra.company, set by the dataset or the organiser). Plain text, clipped."""
-    c = (p.extra or {}).get("company")
+def _company(p, rec=None) -> str:
+    """The company a stand works for: what the organiser set, else Person.extra.company from the dataset. Clipped."""
+    info = rec.stand_info.get(p.id) if rec else None
+    c = info.company if info and info.company else (p.extra or {}).get("company")
     return c.strip()[:80] if isinstance(c, str) else ""
+
+
+def _in_nova(p, rec=None) -> bool:
+    """In Nova's network: the organiser marked this stand person, or the dataset says so (Person.extra.in_nova)."""
+    info = rec.stand_info.get(p.id) if rec else None
+    return bool((info and info.in_nova) or (p.extra or {}).get("in_nova") is True)
 
 
 @app.get("/event/attendees")
@@ -174,14 +187,20 @@ def create_profile(response: Response, name: str = Form(...), interests: str = F
 @app.post("/events/{slug}/profiles")
 def create_event_profile(slug: str, response: Response, name: str = Form(...), interests: str = Form(""),
                          offers: str = Form(""), cv_text: str = Form(""), cv: UploadFile | None = File(None),
-                         email: str = Form("")):
-    """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups."""
-    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email)
+                         email: str = Form(""), li: str = Form("", max_length=64)):
+    """Join one event. Same fields and answer as POST /profiles; 403 join_closed when the organiser closed sign-ups.
+    `li`: a Join with LinkedIn ticket; its email (unless one was typed) and photo go on the person."""
+    return _create_profile(response, slug, name, interests, offers, cv_text, cv, email, li)
 
 
 def _create_profile(response: Response, slug: str, name: str, interests: str, offers: str, cv_text: str,
-                    cv: UploadFile | None, email: str = "") -> dict:
+                    cv: UploadFile | None, email: str = "", li: str = "") -> dict:
     rec = events.get(slug)
+    from_li = linkedin.take(li) if li else None
+    if li and from_li is None:
+        raise HTTPException(422, detail={"code": "linkedin_expired", "message": "Your LinkedIn sign-in expired. Try again."})
+    if from_li and not email.strip():
+        email = from_li["email"]
     if not rec.join_open:
         raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
     if not name.strip():
@@ -206,6 +225,9 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
     p = people.person_from_upload(pid, name.strip(), text, split(interests), split(offers))
     p = p.model_copy(update={"email": email}) if email else p
+    if from_li:
+        p = p.model_copy(update={"extra": {**(p.extra or {}), "via_linkedin": True,
+                                           **({"photo": from_li["photo"]} if from_li["photo"] else {})}})
     try:
         card_ = agents.build_card(p)
     except Exception:
@@ -221,6 +243,56 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
         livefeed.live.joined()
     response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": token, "card": card_}
+
+
+@app.get("/auth/linkedin/status")
+def linkedin_status():
+    """Whether Join with LinkedIn is on (the web shows the button only then)."""
+    return {"enabled": linkedin.enabled()}
+
+
+def _linkedin_redirect(request: Request) -> str:
+    return f"{_public_base(request)}/auth/linkedin/callback"
+
+
+@app.get("/auth/linkedin/start")
+def linkedin_start(request: Request, event: str = Query(DEFAULT_EVENT.id, max_length=40)):
+    """Join with LinkedIn: off (404) until the app keys are set. Sends the attendee to LinkedIn's consent page."""
+    if not linkedin.enabled():
+        raise HTTPException(404, "Join with LinkedIn is not set up")
+    rec = events.get(event)
+    if not rec.join_open:
+        raise HTTPException(403, detail={"code": "join_closed", "message": "This event is not taking sign-ups."})
+    try:
+        return RedirectResponse(linkedin.start_url(rec.event.id, _linkedin_redirect(request)), status_code=302)
+    except linkedin.LinkedInError:
+        raise HTTPException(503, "Too many sign-ins in progress, try again in a minute")
+
+
+@app.get("/auth/linkedin/callback")
+def linkedin_callback(request: Request, code: str = Query("", max_length=2000), state: str = Query("", max_length=200),
+                      error: str = Query("", max_length=200)):
+    """LinkedIn sends the attendee back here. Never shows the code or the token; back to the web either way."""
+    slug = linkedin.take_state(state) if state else None
+    back = f"{linkedin.web_url()}/join?" + urlencode({"event": slug or DEFAULT_EVENT.id})
+    if slug is None or error or not code or not linkedin.enabled():
+        return RedirectResponse(back + "&li_error=1#about", status_code=302)
+    try:
+        ticket = linkedin.new_ticket(linkedin.exchange(code, _linkedin_redirect(request)))
+    except linkedin.LinkedInError as e:
+        logger.warning("linkedin sign-in failed: %s", e)
+        return RedirectResponse(back + "&li_error=1#about", status_code=302)
+    return RedirectResponse(back + "&" + urlencode({"li": ticket}) + "#about", status_code=302)   # opens the form box
+
+
+@app.get("/auth/linkedin/ticket/{ticket}")
+def linkedin_ticket(ticket: str, response: Response):
+    """The form prefill for a LinkedIn sign-in: name, email, photo. 404 when unknown or expired (10 minutes)."""
+    info = linkedin.peek(ticket[:64])
+    if info is None:
+        raise HTTPException(404, "expired")
+    response.headers["Cache-Control"] = "no-store"
+    return info
 
 
 def _connector_url(request: Request, token: str) -> str:
