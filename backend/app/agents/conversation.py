@@ -8,9 +8,11 @@ user messages, wrapped in <other_agent> tags and treated as untrusted data.
 Every generated turn goes through a leak check against the speaker's `private_goal` before `on_turn` sees it, then
 through the grounding check (app.agents.grounding): claims not backed by the speaker's card or the other side's words
 are counted, and with PART2_GROUNDING=regen the turn is regenerated once.
-A turn's call is retried once on a transient API error (429, 5xx / 529 overloaded, connection or timeout) when at least
-15 s of the deadline remain. When the time left looks like two turns or fewer, the next turns must decide; that forced
-mode stays on for the rest of the talk, and once both sides have decided under it the talk ends, even before turn 4 / 6.
+A turn's call is retried on a transient API error while the deadline allows it: up to 3 times when the API is busy (429
+rate limit, 529 overloaded), waiting what its `retry-after` header asks or 2, 4, 8 s, plus a random spread so parallel
+talks do not come back together; once, after about 1 s, on another 5xx, a connection error or a timeout.
+When the time left looks like two turns or fewer, the next turns must decide; that forced mode stays on for the rest of
+the talk, and once both sides have decided under it the talk ends, even before turn 4 / 6.
 Forced mode never starts before turn 3 (one slow opener must not cut the talk short); the hard deadline still holds.
 A turn replaced by the neutral line counts as "undecided": it never ends the talk.
 How each talk ended (decided, max_turns, failure, deadline) is kept per conversation id: `end_reason(conv_id)`.
@@ -22,7 +24,9 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
+import random
 import re
 import threading
 import time
@@ -47,8 +51,11 @@ DEFAULT_DEADLINE_S = 45.0         # PART2_CONVERSE_TIMEOUT_S; the pipeline gives
 DEADLINE_MARGIN_S = 7.0           # no new turn starts in the last 7 s (38 s with the default)
 DEBRIEF_MIN_LEFT_S = 8.0
 REGEN_MIN_LEFT_S = 10.0           # a grounding regeneration needs at least this much of the deadline left
-RETRY_MIN_LEFT_S = 15.0           # a retry after a transient API error needs at least this much of the deadline left
-RETRY_WAIT_S = 1.0
+RETRY_MIN_LEFT_S = 14.0           # deadline left AFTER the wait for a retry to be worth it (one call takes up to 12 s)
+RETRY_WAIT_S = 1.0                # wait before the one retry of a 5xx, connection error or timeout
+BUSY_STATUS = (429, 529)          # rate limit, overloaded: the API asks callers to slow down
+BUSY_RETRIES = 3
+BUSY_WAIT_S = 2.0                 # first wait without a retry-after header; doubles on each retry
 DECIDE_AVG_TURNS = 2.0            # fewer average turns than this left before the margin: the turn must decide
 MIN_TURNS = 2                     # a cut-short conversation with fewer turns is an error, not a result
 FORCED_MIN_TURN = 3               # forced mode never starts before this turn (the opener and its reply run normally)
@@ -89,10 +96,13 @@ class TurnOut(BaseModel):
 class TurnFailed(Exception):
     """A turn produced nothing usable: API error, refusal, max_tokens, no parsed output or empty text."""
 
-    def __init__(self, reason: str, tokens: tuple[int, int] = (0, 0), retryable: bool = False):
+    def __init__(self, reason: str, tokens: tuple[int, int] = (0, 0), retryable: bool = False, busy: bool = False,
+                 retry_after: float | None = None):
         super().__init__(reason)
         self.tokens = tokens
         self.retryable = retryable   # transient API error: rate limit, 5xx / overloaded, connection or timeout
+        self.busy = busy             # 429 or 529: worth more than one retry, with longer waits
+        self.retry_after = retry_after   # seconds the API asked to wait, if it said so
         self.retries = 0             # retries spent before giving up
 
 
@@ -255,6 +265,16 @@ def make_client():
         raise TurnFailed(type(exc).__name__) from exc
 
 
+def _retry_after_s(exc: Exception) -> float | None:
+    """Seconds in the `retry-after` header of an API error; None if it is missing, a date or not a usable number."""
+    headers = getattr(getattr(exc, "response", None), "headers", None)
+    try:
+        v = float(headers.get("retry-after", "")) if headers is not None else -1.0
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and v >= 0 else None
+
+
 def _call(client, model: str, system: str, messages: list[dict]) -> tuple[TurnOut, int, int]:
     """One turn. Returns (output, input_tokens, output_tokens); raises TurnFailed with the tokens spent so far."""
     import anthropic
@@ -262,7 +282,9 @@ def _call(client, model: str, system: str, messages: list[dict]) -> tuple[TurnOu
         response = client.messages.parse(model=model, max_tokens=MAX_TOKENS, system=system, messages=messages,
                                          output_format=TurnOut, output_config={"effort": "low"})
     except (anthropic.RateLimitError, anthropic.InternalServerError, anthropic.APIConnectionError) as exc:
-        raise TurnFailed(type(exc).__name__, retryable=True) from exc   # APITimeoutError is an APIConnectionError
+        raise TurnFailed(type(exc).__name__, retryable=True,            # APITimeoutError is an APIConnectionError
+                         busy=getattr(exc, "status_code", None) in BUSY_STATUS,
+                         retry_after=_retry_after_s(exc)) from exc
     except (anthropic.AnthropicError, pydantic.ValidationError) as exc:
         raise TurnFailed(type(exc).__name__) from exc
     usage = getattr(response, "usage", None)
@@ -274,23 +296,38 @@ def _call(client, model: str, system: str, messages: list[dict]) -> tuple[TurnOu
     return parsed, tin, tout
 
 
+def _retry_wait_s(exc: TurnFailed, done: int, left: float) -> float | None:
+    """Seconds to wait before the next retry, after `done` retries of this kind in this turn and with `left` s of the deadline; None
+    when it must not be retried or RETRY_MIN_LEFT_S would not remain after the wait. Never less than the API asked for.
+    The random part spreads the talks refused at the same moment; it never costs a retry that would fit without it."""
+    if not exc.retryable or done >= (BUSY_RETRIES if exc.busy else 1):
+        return None
+    if not exc.busy:
+        wait, spread = RETRY_WAIT_S, RETRY_WAIT_S / 2
+    else:
+        wait = BUSY_WAIT_S * 2 ** done if exc.retry_after is None else exc.retry_after
+        spread = max(1.0, wait / 2)
+    room = left - RETRY_MIN_LEFT_S - wait
+    return None if room < 0 else wait + _jitter(0.0, min(spread, room))
+
+
 def _call_retrying(client, model: str, system: str, messages: list[dict], left_s) -> tuple[TurnOut, int, int, int]:
-    """_call, retried once after a short wait on a transient error when left_s() >= RETRY_MIN_LEFT_S.
+    """_call, retried on transient errors (see _retry_wait_s) while the deadline allows it.
     Returns (output, input_tokens, output_tokens, retries); a TurnFailed carries the tokens of every attempt."""
-    try:
-        return (*_call(client, model, system, messages), 0)
-    except TurnFailed as exc:
-        if not exc.retryable or left_s() < RETRY_MIN_LEFT_S:
-            raise
-        spent = exc.tokens
-    _sleep(RETRY_WAIT_S)
-    try:
-        out, tin, tout = _call(client, model, system, messages)
-    except TurnFailed as exc:
-        exc.tokens = (exc.tokens[0] + spent[0], exc.tokens[1] + spent[1])
-        exc.retries = 1
-        raise
-    return out, tin + spent[0], tout + spent[1], 1
+    tin = tout = 0
+    done = {True: 0, False: 0}      # retries by kind (busy or not), so a 429 does not use up the retry of a timeout
+    while True:
+        try:
+            out, i, o = _call(client, model, system, messages)
+            return out, tin + i, tout + o, sum(done.values())
+        except TurnFailed as exc:
+            tin, tout = tin + exc.tokens[0], tout + exc.tokens[1]
+            wait, kind = _retry_wait_s(exc, done[exc.busy], left_s()), exc.busy
+            if wait is None:
+                exc.tokens, exc.retries = (tin, tout), sum(done.values())
+                raise
+        _sleep(wait)
+        done[kind] += 1
 
 
 def _clip(text: str) -> str:
@@ -318,6 +355,7 @@ def _deadline_s() -> float:
 
 _clock = time.monotonic   # tests replace it
 _sleep = time.sleep       # tests replace it
+_jitter = random.uniform  # tests replace it
 
 _ends_lock = threading.Lock()
 _ends: OrderedDict[str, str] = OrderedDict()
