@@ -22,7 +22,7 @@ from app import agents, interview, people
 from app.contracts import DEFAULT_EVENT
 from app.interview.card import InterviewCard
 from app.people import agent_page
-from app.platform import auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
+from app.platform import admin, auth, cache, erase, events, intros, mcp_server, parts, pipeline, tombstone
 from app.platform import live as livefeed
 from app.platform import runs as runlog
 from app.platform.runs import ProfileGone, RunBusy, runs
@@ -99,8 +99,10 @@ def event():
     return DEFAULT_EVENT
 
 
-def _attendee_rows(people_: list) -> list[dict]:
-    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source} for p in people_]
+def _attendee_rows(people_: list, slug: str = DEFAULT_EVENT.id) -> list[dict]:
+    stands = set(events.stand_ids(events.get(slug)))
+    return [{"id": p.id, "name": p.display_name, "headline": p.headline, "city": p.city, "source": p.source,
+             "is_stand": p.id in stands} for p in people_]
 
 
 @app.get("/event/attendees")
@@ -116,7 +118,7 @@ def event_by_slug(slug: str):
 
 @app.get("/events/{slug}/attendees")
 def event_attendees(slug: str):
-    return _attendee_rows(events.members(slug))
+    return _attendee_rows(events.members(slug), slug)
 
 
 @app.get("/event/live")
@@ -547,6 +549,7 @@ def interview_confirm(iid: str, card_in: InterviewCard, x_edit_token: str | None
 from app.interview.routes import router as interview_router  # noqa: E402  (Part 3: the package no longer re-exports it)
 
 app.include_router(interview_router)
+app.include_router(admin.router)       # /admin/* (needs ADMIN_TOKEN) and /events/{slug}/stats
 
 
 def _check_runnable(pid: str) -> None:
@@ -666,6 +669,10 @@ def _row(i: intros.Intro, pid: str) -> dict:
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
                                                  "proposed_by_you": m.proposed_by == pid}
+        if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
+            from app.platform import karumi
+            row["prep_status"] = karumi.status_of(i)
+            row["prep"] = [{"question": x.question, "answer": x.answer, "source": x.source} for x in i.prep]
     elif sent and i.status == "requested":
         row["match_id"] = i.match_id
     return row

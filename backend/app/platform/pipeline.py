@@ -200,6 +200,34 @@ def _public_result(r) -> dict:
             "conversation_id": r.conversation_id, "verdict": _public_verdict(r.verdict)}
 
 
+MAX_STANDS = 4                                   # stands added to a candidate's shortlist, outside k (run time grows with each)
+
+
+def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:
+    """Job fair: the stands of the runner's event that have an agent in the pool. Only an event whose organiser listed
+    its stands (EventRecord.stands set) counts; the default list of seeded recruiters is not used here, so events
+    without stands run exactly as before. A stand gets no stands."""
+    try:
+        rec = events.record(events.event_of(person_id))
+    except Exception:
+        logger.warning("could not read the event of %s; no stands", person_id, exc_info=True)
+        return []
+    if rec is None or rec.stands is None or person_id in rec.stands:
+        return []
+    in_pool = {c.person_id for c in pool}
+    return [s for s in rec.stands if s in in_pool][:MAX_STANDS]
+
+
+def _add_stands(cands: list, stands: list[str], person_id: str) -> list:
+    """With the shortlist mocked: the stands go after the picks, the same way Part 3's shortlist_with_stands puts them."""
+    if not stands:
+        return cands
+    from app.contracts import Candidate
+    have = {c.person_id for c in cands}
+    return cands + [Candidate(person_id=s, prefilter_score=0.5, why="A stand at this event")
+                    for s in stands if s not in have and s != person_id]
+
+
 NOVA_OUTSIDE = 3                                 # people from Nova shown outside the room, per run
 
 
@@ -367,7 +395,12 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     try:
         pool = [c for pid, c in list(store.cards.items())          # only people from the runner's own event
                 if pid != person_id and _has_agent(pid) and events.same_event(person_id, pid)]
-        cands, u = _call_part(matching.shortlist, part_t(), me, pool, k=k)
+        stands = _event_stands(person_id, pool)
+        if stands and "shortlist" not in settings.mock_parts():
+            cands, u = _call_part(matching.shortlist_with_stands, part_t(), me, pool, k=k, stands=stands)
+        else:
+            cands, u = _call_part(matching.shortlist, part_t(), me, pool, k=k)
+            cands = _add_stands(cands, stands, person_id)
         log(runlog.stage, "shortlist", _ms(t0), model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
     except Exception as e:
         log(runlog.stage, "shortlist", _ms(t0), ok=False, error=type(e).__name__)
