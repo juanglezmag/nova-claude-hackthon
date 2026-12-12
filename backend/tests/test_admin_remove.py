@@ -52,7 +52,8 @@ def test_refuses_seeded_and_unknown(admin_on):
 
 def test_a_failed_erase_answers_500(admin_on, monkeypatch):
     pid = _live()
+    real = erase.erase_profile
     monkeypatch.setattr(erase, "erase_profile", lambda p: (_ for _ in ()).throw(RuntimeError("disk")))
     assert client.delete(f"/admin/profiles/{pid}", headers=ADMIN).status_code == 500
-    monkeypatch.undo()
+    monkeypatch.setattr(erase, "erase_profile", real)                 # (undo() would also drop ADMIN_TOKEN)
     assert client.delete(f"/admin/profiles/{pid}", headers=ADMIN).status_code == 204   # a retry finishes the job
