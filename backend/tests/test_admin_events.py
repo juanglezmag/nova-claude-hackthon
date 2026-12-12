@@ -152,7 +152,8 @@ def test_stand_counters_numbers_only(admin):
     store.intros["i-s1"] = intro("i-s1", c1, stand)
     r = client.get("/admin/events/ad-one/stands", headers=AUTH)
     assert r.status_code == 200
-    assert r.json() == [{"person_id": stand, "name": "Empresa Stand", "conversations": 2, "matches": 1, "double_yes": 1, "company": "", "in_nova": False}]
+    assert r.json() == [{"person_id": stand, "name": "Empresa Stand", "conversations": 2, "matches": 1, "double_yes": 1, "company": "", "in_nova": False,
+                         "role": ""}]
     blob = json.dumps(r.json())
     assert "Candidata" not in blob and "Candidato" not in blob and c1 not in blob and c2 not in blob
     assert client.get("/admin/events/ad-two/stands", headers=AUTH).json() == []

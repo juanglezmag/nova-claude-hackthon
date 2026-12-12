@@ -4,10 +4,9 @@ A company has a hiring agent ("Karumi · Hiring") and team agents ("Karumi · En
 candidate talks only to the hiring agent, one per company. When it fits, the hiring agent names the team it passes the
 candidate to; the meeting is booked with that team agent (intros.book with a route).
 
-Which stand is which comes from the company agents' own profiles (docs/company-agents/company_agents.json): a hiring
-agent's `offers` list its teams by their display name. A stand whose offers name another stand of its company fronts
-that company; the company's other stands are its teams. A company whose stands name nobody has no teams: all its stands
-front it and nobody is routed. Nothing here calls a model: names are matched in text.
+Which stand is which comes only from the organiser's StandInfo (company and role), never from an agent's own text: a
+stand owner edits that text, so it must not decide who fronts a company. A company with no "hiring" stand is fronted by
+its stands without a role, as before routing existed. Team names are matched in the hiring agent's closing turn, in code.
 """
 from __future__ import annotations
 
@@ -35,19 +34,16 @@ def _name(pid: str) -> str:
 
 
 def company_of(rec: EventRecord | None, pid: str) -> str:
-    """The organiser's company for the stand, else Person.extra.company, else the lead of "Karumi · Hiring". A stand with
-    none of these is its own company. Lower case, trimmed."""
+    """The organiser's company for the stand (StandInfo.company), lower case and trimmed. None set: its own company."""
     info = rec.stand_info.get(pid) if rec is not None else None
-    if info is not None and info.company.strip():
-        return info.company.strip().lower()
-    p = store.people.get(pid)
-    c = (p.extra or {}).get("company") if p else None
-    if isinstance(c, str) and c.strip():
-        return c.strip().lower()
-    name = _name(pid)
-    if "·" in name and name.split("·")[0].strip():
-        return name.split("·")[0].strip().lower()
-    return pid
+    company = info.company.strip().lower() if info is not None else ""
+    return company or pid
+
+
+def role_of(rec: EventRecord | None, pid: str) -> str:
+    """The organiser's role for the stand: "hiring", "team" or "" (none set)."""
+    info = rec.stand_info.get(pid) if rec is not None else None
+    return info.role if info is not None else ""
 
 
 def _full(name: str) -> re.Pattern | None:
@@ -66,27 +62,17 @@ def _suffix(name: str) -> re.Pattern | None:
     return re.compile(r"(?<!\w)" + re.escape(tail) + r"(?!\w)", re.IGNORECASE) if tail else None
 
 
-def _offers_text(pid: str) -> str:
-    p = store.people.get(pid)
-    return "\n".join(p.offers) if p else ""
-
-
 def companies(rec: EventRecord | None, stand_ids: list[str]) -> list[Company]:
-    """The stands grouped by company, in the order given, each split into fronts (hiring) and teams."""
+    """The stands grouped by the organiser's company, in the order given. Fronts: the "hiring" stands, or the stands
+    without a role when the company has no hiring stand. Teams: the "team" stands."""
     groups: dict[str, list[str]] = {}
     for s in stand_ids:
         groups.setdefault(company_of(rec, s), []).append(s)
     out = []
     for key, group in groups.items():
-        fronts = []
-        for s in group:
-            text = _offers_text(s)
-            if any(t != s and (pat := _full(_name(t))) and pat.search(text) for t in group):
-                fronts.append(s)
-        if not fronts:
-            out.append(Company(key, fronts=list(group)))
-        else:
-            out.append(Company(key, fronts=fronts, teams=[s for s in group if s not in fronts]))
+        hiring = [s for s in group if role_of(rec, s) == "hiring"]
+        fronts = hiring or [s for s in group if role_of(rec, s) == ""]
+        out.append(Company(key, fronts=fronts, teams=[s for s in group if role_of(rec, s) == "team"]))
     return out
 
 
@@ -107,32 +93,29 @@ def _sentence(text: str, at: int) -> str:
     return s if len(s) <= REASON_MAX else s[: REASON_MAX - 1].rstrip() + "…"
 
 
-def _named(text: str, teams: list[str]) -> tuple[str, int] | None:
-    """The team a turn names, and where: the whole name first, then the team part alone; the earliest one wins."""
-    for make in (_full, _suffix):
-        hits = []
-        for t in teams:
+def _named(text: str, teams: list[str]) -> list[tuple[int, str]]:
+    """Every team a turn names, with where: by its whole name, or by the team part alone ("Engineering")."""
+    hits = {}
+    for t in teams:
+        for make in (_full, _suffix):
             pat = make(_name(t))
             if pat and (m := pat.search(text)):
-                hits.append((m.start(), t))
-        if hits:
-            at, t = min(hits)
-            return t, at
-    return None
+                hits[t] = min(hits.get(t, m.start()), m.start())
+    return sorted((at, t) for t, at in hits.items())
 
 
 def route(rec: EventRecord | None, front_id: str, conv: Conversation | None) -> tuple[str, str] | None:
     """(team agent id, reason) when `front_id` is a company's hiring agent with teams; None keeps the meeting with it.
-    The team is the one the hiring agent named in its latest turn that names one, the reason that sentence. If it named
-    none and the company has a single team, that team (no reason). Several teams and no name: None."""
+    Only the hiring agent's closing turn (its last one) decides: if it names exactly one team, that team, and the reason
+    is that sentence. If it names none or several, the company's only team (no reason); with several teams, None."""
     if rec is None or not rec.stands or front_id not in rec.stands:
         return None
     comp = next((c for c in companies(rec, rec.stands) if front_id in c.fronts), None)
     if comp is None or not comp.teams:
         return None
-    turns = [t.text for t in (conv.turns if conv else []) if t.speaker == front_id and isinstance(t.text, str)]
-    for text in reversed(turns):
-        if hit := _named(text, comp.teams):
-            team, at = hit
-            return team, _sentence(text, at)
+    mine = [t.text for t in (conv.turns if conv else []) if t.speaker == front_id and isinstance(t.text, str)]
+    named = _named(mine[-1], comp.teams) if mine else []
+    if len(named) == 1:
+        at, team = named[0]
+        return team, _sentence(mine[-1], at)
     return (comp.teams[0], "") if len(comp.teams) == 1 else None

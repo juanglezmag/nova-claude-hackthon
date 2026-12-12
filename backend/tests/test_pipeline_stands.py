@@ -112,13 +112,11 @@ def test_full_run_at_a_fair_talks_to_the_stands(monkeypatch):
         store.events.pop("st-fair", None)
 
 
-def test_one_stand_per_company_first_listed(monkeypatch, fair):
-    """Company route (#214): one stand per company. Stands of a company that name no team all front it: the first wins."""
-    from app.contracts import Person
-    from app.platform.store import store
-    ppl = {pid: Person(id=pid, display_name=pid, source="live", extra={"company": comp})
-           for pid, comp in [("a1", "Lumen"), ("a2", "Lumen"), ("b1", "Vela"), ("b2", "vela "), ("c1", "Norte")]}
-    ppl["d1"] = Person(id="d1", display_name="d1", source="live")
-    monkeypatch.setattr(store, "people", ppl)
+def test_one_stand_per_company_first_listed(fair, monkeypatch):
+    """Company route (#214): one stand per company, the company from the organiser's StandInfo only. Stands of a
+    company with no role set all front it: the first listed wins. A stand with no company is its own."""
+    from app.platform.models import StandInfo
     fair.stands[:] = ["a1", "a2", "b1", "b2", "c1", "d1"]
+    monkeypatch.setattr(fair, "stand_info", {pid: StandInfo(company=comp) for pid, comp in
+                        [("a1", "Lumen"), ("a2", "Lumen"), ("b1", "Vela"), ("b2", "vela "), ("c1", "Norte")]})
     assert pipeline._event_stands("me", _cards(*fair.stands)) == ["a1", "b1", "c1", "d1"]

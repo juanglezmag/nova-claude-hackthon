@@ -1,5 +1,6 @@
 """Part 4. Company route (#214): at a fair the candidate talks only to each company's hiring agent, which routes them to a
 team agent; the meeting (C10) is booked with that team. Stubs only: no Claude, no Nova."""
+import json
 from datetime import datetime, timezone
 
 import pytest
@@ -21,6 +22,7 @@ OFFERS = {KH: ["Open roles: Product Engineer", "Teams we pass you to: Karumi · 
           PH: ["Teams we pass you to: Prosper AI · Engineering, Prosper AI · Product"],
           KE: ["Hard technical problems"], PE: ["Voice agents"], PX: ["Roadmaps"], NH: ["No open roles today"]}
 COMPANY = {KH: "Karumi", KE: "Karumi", PH: "Prosper", PE: "Prosper", PX: "Prosper", NH: "Nova"}
+ROLE = {KH: "hiring", KE: "team", PH: "hiring", PE: "team", PX: "team", NH: "hiring"}
 
 
 @pytest.fixture(autouse=True)
@@ -30,7 +32,7 @@ def fair(monkeypatch):
     monkeypatch.setattr(people, "notify_match", lambda intro: None, raising=False)
     monkeypatch.setattr(intros.karumi, "prepare_soon", lambda iid: None)
     rec = EventRecord(event=events.DEFAULT_EVENT.model_copy(update={"id": SLUG, "name": "Route fair"}), stands=list(NAMES), seeded=False,
-                      stand_info={s: StandInfo(company=c) for s, c in COMPANY.items()}, created_at=datetime.now(timezone.utc))
+                      stand_info={s: StandInfo(company=c, role=ROLE[s]) for s, c in COMPANY.items()}, created_at=datetime.now(timezone.utc))
     store.events[SLUG] = rec
     for pid, name in NAMES.items():
         store.people[pid] = Person(id=pid, source="live", display_name=name, offers=OFFERS[pid])
@@ -62,12 +64,24 @@ def end_of_run(results):
     return intros.book_matches("me", matched, pipeline._routes("me", matched))
 
 
-def test_roles_come_from_the_hiring_agents_offers(fair):
+def test_roles_come_from_the_organisers_stand_info(fair):
     comps = {c.key: c for c in company_route.companies(fair, fair.stands)}
     assert (comps["karumi"].fronts, comps["karumi"].teams) == ([KH], [KE])
     assert (comps["prosper"].fronts, comps["prosper"].teams) == ([PH], [PE, PX])
     assert (comps["nova"].fronts, comps["nova"].teams) == ([NH], [])
     assert company_route.team_ids(fair) == {KE, PE, PX}
+
+
+def test_an_agents_own_text_never_makes_it_a_front(fair):
+    """#309 review (Emilio 7): a stand owner edits its offers and name; only the organiser's StandInfo decides."""
+    store.people["BYO"] = Person(id="BYO", source="live", display_name="Karumi · Hiring Team",
+                                 offers=["Teams we pass you to: Karumi · Engineering"])
+    store.event_of["BYO"] = SLUG
+    fair.stands.append("BYO")
+    store.people[KH] = store.people[KH].model_copy(update={"offers": ["Nothing about teams"]})
+    comps = {c.key: c for c in company_route.companies(fair, fair.stands)}
+    assert (comps["karumi"].fronts, comps["karumi"].teams) == ([KH], [KE])
+    assert comps["BYO"].fronts == ["BYO"] and comps["BYO"].teams == []        # no company set: its own, no routing
 
 
 def test_the_candidate_talks_only_to_hiring_agents(fair):
@@ -77,8 +91,9 @@ def test_the_candidate_talks_only_to_hiring_agents(fair):
     assert pipeline._event_stands(KH, pool) == [] and pipeline._team_agents(KH) == set()     # a stand gets no stands
 
 
-def test_company_without_named_teams_keeps_one_stand(fair):
-    store.people[KH] = store.people[KH].model_copy(update={"offers": ["Open roles: Product Engineer"]})
+def test_company_without_roles_keeps_one_stand(fair):
+    for s in (KH, KE):
+        fair.stand_info[s] = StandInfo(company="Karumi")                   # the organiser set no role
     assert pipeline._event_stands("me", [card(p) for p in NAMES]) == [KH, PH, NH]   # KE is a second front, not talked to
     assert KE not in pipeline._team_agents("me")
 
@@ -94,12 +109,27 @@ def test_hiring_agent_naming_engineering_books_the_team_agent(fair):
     assert (i.a_id, i.b_id) == ("me", PE)
 
 
-def test_full_name_wins_and_latest_turn_decides(fair):
+def test_the_closing_turn_decides(fair):
     conv("c1", PH, "Hi", "Engineering is busy; maybe Prosper AI · Product.", "ok",
          "On reflection, Prosper AI · Engineering is the team for you.")
     end_of_run([match(PH, "c1")])
     [i] = store.intros.values()
     assert i.to_id == PE and "Prosper AI · Engineering" in i.route_reason
+
+
+def test_closing_turn_naming_several_teams_does_not_pick_the_first(fair):
+    """#309 review (Emilio 7): listing the teams is not choosing one. Several teams and no single name: no routing."""
+    conv("c1", PH, "Hi", "We have Prosper AI · Engineering and Prosper AI · Product. Both are hiring.")
+    end_of_run([match(PH, "c1")])
+    [i] = store.intros.values()
+    assert (i.to_id, i.routed_from) == (PH, "")
+
+
+def test_a_name_only_in_an_earlier_turn_does_not_route(fair):
+    conv("c1", PH, "Hi", "Prosper AI · Product builds the roadmap.", "ok", "Thanks, we will be in touch.")
+    end_of_run([match(PH, "c1")])
+    [i] = store.intros.values()
+    assert (i.to_id, i.routed_from) == (PH, "")
 
 
 def test_no_name_and_one_team_goes_to_that_team(fair):
@@ -160,8 +190,8 @@ def test_full_run_talks_to_hiring_and_books_the_team(fair):
         talked = {e.data["with"] for e in got if e.type == "result"}
         assert talked == {KH, PH, NH}
         booked = {i.to_id: i for i in store.intros.values()}
-        assert booked[KE].routed_from == KH and "Karumi · Engineering" in booked[KE].route_reason
-        assert booked[PE].routed_from == PH                       # the fake names both; the first named wins
+        assert booked[KE].routed_from == KH                       # its only team
+        assert PE not in booked and booked[PH].routed_from == ""   # two teams, the fake's closing turn names none
         assert booked[NH].routed_from == ""
         n = len(store.intros)
         pipeline.run("me", lambda e: None, k=5, with_nova=False)
@@ -172,21 +202,29 @@ def test_full_run_talks_to_hiring_and_books_the_team(fair):
 
 
 def test_the_company_agents_file_gives_each_company_its_hiring_front_and_teams(fair):
-    """docs/company-agents/company_agents.json, as the script puts it on the stands: roles come out as written there."""
-    import json
+    """docs/company-agents/company_agents.json through the script's StandInfo (--event): roles as written there."""
+    import importlib.util
     import pathlib
 
-    root = pathlib.Path(__file__).resolve().parents[2]                 # same as tests/test_company_agents.py
-    data = json.loads((root / "docs" / "company-agents" / "company_agents.json").read_text())["companies"]
+    root = pathlib.Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("company_agents", root / "backend" / "scripts" / "company_agents.py")
+    ca = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ca)
+    data = json.loads(ca.DATA.read_text())["companies"]
     store.people.clear()
-    ids, role = [], {}
+    stands = []
     for comp in data:
         for n, ag in enumerate(comp["agents"]):
             pid = f"{comp['company'][:3]}{n}"
-            store.people[pid] = Person(id=pid, source="live", display_name=ag["display_name"], offers=ag["offers"],
-                                       extra={"company": comp["company"]})
-            ids.append(pid)
-            role[pid] = ag["role"]
-    rec = fair.model_copy(update={"stands": ids, "stand_info": {}})
-    for c in company_route.companies(rec, ids):
-        assert [role[p] for p in c.fronts] == ["hiring"] and c.teams and all(role[t] == "team" for t in c.teams)
+            store.people[pid] = Person(id=pid, source="live", display_name=ag["display_name"], offers=ag["offers"])
+            stands.append({"company": comp["company"], "pid": pid, "token": "t"})
+    pairs, problems = ca.plan(stands, data)
+    assert problems == []
+    info = {pid: StandInfo(**i) for pid, i in ca.stand_info(pairs).items()}
+    ids = [s["pid"] for s in stands]
+    rec = fair.model_copy(update={"stands": ids, "stand_info": info})
+    roles = {s["pid"]: ag["role"] for s, ag in pairs}
+    comps = company_route.companies(rec, ids)
+    assert len(comps) == len(data)
+    for c in comps:
+        assert [roles[p] for p in c.fronts] == ["hiring"] and c.teams and all(roles[t] == "team" for t in c.teams)

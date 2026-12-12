@@ -122,7 +122,8 @@ def stand_counts(rec: EventRecord) -> list[dict]:
         out.append({"person_id": sid, "name": store.people[sid].display_name, "conversations": len(mine),
                     "matches": sum(1 for c in mine if c[2]),
                     "double_yes": sum(1 for i in yes if sid in (i.from_id, i.to_id)),
-                    "company": info.company if info else "", "in_nova": bool(info and info.in_nova)})
+                    "company": info.company if info else "", "in_nova": bool(info and info.in_nova),
+                    "role": info.role if info else ""})
     return out
 
 
@@ -246,7 +247,8 @@ def patch_event(slug: str, body: EventPatch):
             merged[pid] = StandInfo(company=(i.company if "company" in sent else old.company).strip(),
                                     in_nova=i.in_nova if "in_nova" in sent else old.in_nova,
                                     photo=i.photo if "photo" in sent else old.photo,
-                                    title=" ".join((i.title if "title" in sent else old.title).split()))
+                                    title=" ".join((i.title if "title" in sent else old.title).split()),
+                                    role=i.role if "role" in sent else old.role)
         upd["stand_info"] = merged
     if "stands" in upd or "stand_info" in upd:            # no stale photo or title for someone who is no longer a stand
         keep = set(upd["stands"]) if "stands" in upd else set(events.stand_ids(rec))
