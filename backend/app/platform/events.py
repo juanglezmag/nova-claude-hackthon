@@ -118,6 +118,15 @@ def same_event(me: str, other: str) -> bool:
     return in_event(p, rec)
 
 
+def apart(a: str, b: str) -> bool:
+    """True only when a and b are known to be in different events. Nova members belong to no event (they never get
+    an agent), and unknown ids give no evidence: both answer False, so callers keep their own checks for those."""
+    pa, pb = store.people.get(a), store.people.get(b)
+    if pa is None or pb is None or "nova" in (pa.source, pb.source):
+        return False
+    return not (same_event(a, b) and same_event(b, a))
+
+
 def on_room_screen(pid: str) -> bool:
     """The room screen shows the default event only."""
     return event_of(pid) == DEFAULT_EVENT.id

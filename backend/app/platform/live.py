@@ -58,7 +58,7 @@ class LiveHub:
         from app.platform import events
         people = events.members(DEFAULT_EVENT.id)              # the room screen shows the default event only
         return {"people": len(people), "people_live": sum(1 for p in people if p.source == "live"),
-                "runs_active": runs.active_count(), "talking": len(self._talking), "conversations_done": self._done,
+                "runs_active": runs.active_count(room_only=True), "talking": len(self._talking), "conversations_done": self._done,
                 "said_no": self._said_no, "double_yes": self._double_yes}
 
     def snapshot(self) -> dict:

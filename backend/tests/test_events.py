@@ -8,6 +8,7 @@ from app.platform import events
 from app.platform.store import store
 
 client = TestClient(app)
+TOKENS: dict[str, str] = {}                         # edit token of each profile a test created
 
 
 @pytest.fixture
@@ -30,6 +31,7 @@ def join(slug: str | None, name: str) -> str:
     path = f"/events/{slug}/profiles" if slug else "/profiles"
     r = client.post(path, data={"name": name, "interests": "AI", "offers": "Python", "cv_text": "Engineer."})
     assert r.status_code == 200, r.text
+    TOKENS[r.json()["profile_id"]] = r.json()["edit_token"]
     return r.json()["profile_id"]
 
 
@@ -166,7 +168,7 @@ def test_a_run_only_meets_people_from_its_own_event(two_events):
     demo = candidates_of(d1)
     assert demo <= seeded and not (demo & {t1, t2, o1})               # demo event: the seed, nobody from elsewhere
     default = candidates_of(o1)
-    assert not (default & {t1, t2, d1})
+    assert default & seeded and not (default & {t1, t2, d1})   # the seed is there, nobody from elsewhere
 
 
 def test_room_screen_counts_only_the_default_event(two_events):
@@ -176,3 +178,57 @@ def test_room_screen_counts_only_the_default_event(two_events):
     assert live.snapshot()["people"] == before
     join(None, "On Screen")
     assert live.snapshot()["people"] == before + 1
+
+
+def _match(a: str, b: str, mid: str):
+    from app.contracts import MatchResult, Verdict
+    v = Verdict(a_id=a, b_id=b, value_for_a=4, value_for_b=4, dealbreaker_hit=False, evidence=["q"],
+                first_question="What now?", reasons=["fit"])
+    store.results.setdefault(a, []).append(MatchResult(a_id=a, b_id=b, is_match=True, score=80, verdict=v,
+                                                       conversation_id=mid))
+
+
+def test_an_old_match_across_events_cannot_become_an_intro(two_events):
+    t1, d1 = join("ev-test", "Test Asker"), join("ev-demo", "Demo Target")
+    _match(t1, d1, "m-across")                     # a result left from before runs were scoped
+    try:
+        r = client.post("/matches/m-across/request", json={"by": t1}, headers={"X-Edit-Token": _token(t1)})
+        assert r.status_code == 404, r.text
+    finally:
+        store.results.pop(t1, None)
+
+
+def test_a_match_inside_one_event_still_becomes_an_intro(two_events):
+    t1, t2 = join("ev-test", "Test Asker"), join("ev-test", "Test Target")
+    _match(t1, t2, "m-inside")
+    try:
+        r = client.post("/matches/m-inside/request", json={"by": t1}, headers={"X-Edit-Token": _token(t1)})
+        assert r.status_code == 200, r.text
+    finally:
+        store.results.pop(t1, None)
+        for iid in [i for i, x in store.intros.items() if t1 in (x.from_id, x.to_id)]:
+            store.intros.pop(iid, None)
+
+
+def _token(pid: str) -> str:
+    return TOKENS[pid]
+
+
+def test_other_events_leave_the_room_screen_alone(two_events, monkeypatch):
+    """Joins, run events, active runs and double yeses from a test event do not move the room screen."""
+    from app.platform import intros
+    from app.platform.live import live
+    from app.platform.runs import RunState, runs
+    t1, t2 = join("ev-test", "Quiet One"), join("ev-test", "Quiet Two")
+    before = live.snapshot()
+    ticker = len(before["ticker"])
+    from app.contracts import RunEvent
+    state = RunState("run_offscreen", t1)
+    state.emit(RunEvent(type="turn", data={"with": t2, "speaker": t1, "text": "hi"}))
+    state.emit(RunEvent(type="result", data={"with": t2, "is_match": False}))
+    intros._double_yes(t1)
+    after = live.snapshot()
+    for key in ("people", "talking", "conversations_done", "said_no", "double_yes"):
+        assert after[key] == before[key], key
+    assert len(after["ticker"]) == ticker              # not even "someone just joined"
+    assert runs.active_count(room_only=True) <= runs.active_count()

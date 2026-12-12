@@ -54,6 +54,8 @@ def request(match_id: str, by: str) -> Intro:
     if not m.is_match:
         raise IntroError("not_a_match", "This pair is not a match.", 409)
     to_id = m.b_id if by == m.a_id else m.a_id
+    if events.apart(by, to_id):                        # an old result from before runs were scoped per event
+        raise IntroError("not_found", "Match not found.", 404)
     with _lock:
         pair = {by, to_id}
         existing = [i for i in store.intros.values() if {i.from_id, i.to_id} == pair]
