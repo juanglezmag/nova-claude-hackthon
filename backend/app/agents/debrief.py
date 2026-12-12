@@ -66,11 +66,15 @@ class DebriefError(RuntimeError):
 _lock = threading.Lock()
 _store: OrderedDict[str, dict[str, dict]] = OrderedDict()
 _usage: OrderedDict[str, tuple[int, int]] = OrderedDict()
+_sides: OrderedDict[str, tuple[str, str]] = OrderedDict()   # conv_id -> (a_id, b_id), so forget() finds both sides
 
 
-def _remember(conv_id: str, debriefs: dict[str, dict], usage: tuple[int, int]) -> None:
+def _remember(conv_id: str, debriefs: dict[str, dict], usage: tuple[int, int], sides: tuple[str, str]) -> None:
+    from app.platform import tombstone  # a side deleted while the debrief ran must not be written back (D7)
+    if any(tombstone.is_erased(pid) for pid in sides):
+        return
     with _lock:
-        for d, value in ((_store, debriefs), (_usage, usage)):
+        for d, value in ((_store, debriefs), (_usage, usage), (_sides, sides)):
             d[conv_id] = value
             d.move_to_end(conv_id)
             while len(d) > STORE_MAX:
@@ -89,10 +93,23 @@ def last_usage(conv_id: str) -> tuple[int, int]:
         return _usage.get(conv_id, (0, 0))
 
 
+def forget(pid: str) -> int:
+    """Delete my profile (D7): drop every stored debrief of a conversation `pid` took part in, both sides, since the
+    other side's debrief is about them. Returns how many conversations were dropped. Safe to repeat."""
+    with _lock:
+        gone = [cid for cid, sides in _sides.items() if pid in sides]
+        gone += [cid for cid, d in _store.items() if pid in d and cid not in gone]
+        for cid in gone:
+            for d in (_store, _usage, _sides):
+                d.pop(cid, None)
+    return len(gone)
+
+
 def clear() -> None:
     with _lock:
         _store.clear()
         _usage.clear()
+        _sides.clear()
 
 
 # ---- prompt ------------------------------------------------------------------------------------
@@ -228,7 +245,7 @@ def run_for(conv: Conversation, a: AgentCard, b: AgentCard, client=None) -> dict
             continue
         out[futures[fut]] = result.model_dump()
         tin, tout = tin + i, tout + o
-    _remember(conv.id, out, (tin, tout))
+    _remember(conv.id, out, (tin, tout), (conv.a_id, conv.b_id))
     log.info("debrief run done=%d failed=%d timed_out=%d input_tokens=%d output_tokens=%d seconds=%.2f",
              len(out), failed, len(pending), tin, tout, time.monotonic() - started)
     return out
