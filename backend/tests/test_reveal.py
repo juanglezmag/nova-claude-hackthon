@@ -68,6 +68,7 @@ def test_reveal_after_double_yes_shows_only_the_chosen_item_to_the_other_side():
     assert [x["text"] for x in seen_by_b["revealed_by_them"]] == ["Leaving my job in March"]
     assert "Selling my company" not in str(client.get("/profiles/B/intros", headers=h("B")).json())
     assert [x["id"] for x in _row("A", iid)["revealed_by_you"]] == ["a1"]
+    assert _row("A", iid)["can_reveal"] is True and _row("B", iid)["can_reveal"] is True
     assert _row("A", iid)["revealed_by_them"] == []
 
 
@@ -113,6 +114,7 @@ def test_no_reveal_to_an_attendee_nobody_answers_for(monkeypatch):
     assert store.intros[iid].status == "accepted"
     r = client.post(f"/intros/{iid}/reveal", json={"by": "A", "revealed_item_ids": ["a1"]}, headers=h("A"))
     assert r.status_code == 409 and r.json()["detail"]["code"] == "no_person"
+    assert _row("A", iid)["can_reveal"] is False
 
 
 def test_declined_and_pending_are_409_for_both_sides():

@@ -275,6 +275,7 @@ def _row(i: intros.Intro, pid: str) -> dict:
         row.update(match_id=i.match_id, headline=p.headline if p else None, score=i.score)
         if pid == i.a_id:
             row["first_question"] = i.first_question
+        row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
         row["revealed_by_you"] = _revealed(pid, i.id)
         row["revealed_by_them"] = _revealed(other, i.id)
     elif sent and i.status == "requested":
