@@ -19,6 +19,8 @@ import { ErrorBox } from "@/components/states";
 import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { partnerFor } from "@/lib/partners";
 import { FloorPlanSheet } from "@/components/floor-plan";
+import { PinIcon, planStands } from "@/components/stand-place";
+import { byCompany } from "@/lib/stands";
 
 /** First clause of the headline: "Hiring data engineers, Madrid" gives "Hiring data engineers". */
 function short(headline: string) {
@@ -36,17 +38,6 @@ const KIND_LABEL: Record<string, [string, string, string]> = {
   sales: ["Sales", "in sales", "in sales"],
   founder: ["Founder", "founder", "founders"],
 };
-
-/** Stands grouped by company, in the order the organiser listed them. A stand with no company is its own. */
-function byCompany(stands: Attendee[]): [string, Attendee[]][] {
-  const groups = new Map<string, Attendee[]>();
-  const ordered = [...stands].sort((a, b) => (a.stand_order ?? 1e9) - (b.stand_order ?? 1e9));
-  for (const s of ordered) {
-    const key = s.company?.trim().toLowerCase() || `id:${s.id}`; // as the server: case-blind company, else the stand itself
-    groups.set(key, [...(groups.get(key) ?? []), s]);
-  }
-  return [...groups.values()].map((team) => [team[0].company?.trim() || team[0].name, team]);
-}
 
 function NovaSeal({ compact = false }: { compact?: boolean }) {
   return (
@@ -85,8 +76,11 @@ function BookStand({ standId, others, company, booking }: { standId: string; oth
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<Intro | null>(null);
-  const existing = booking.intros.find((i) => (i.other_id === standId || others.includes(i.other_id)) && bookedMeeting(i)) ?? (made && bookedMeeting(made) ? made : undefined);
-  if (existing) return <MeetingBooked intro={existing} pid={booking.pid} name={company} />;
+  const mine = (i: Intro) => (i.other_id === standId || others.includes(i.other_id)) && i.status === "accepted" && !!i.meeting;
+  const existing = booking.intros.find(mine) ?? (made && mine(made) ? made : undefined);
+  if (existing && bookedMeeting(existing)) return <MeetingBooked intro={existing} pid={booking.pid} name={company} />;
+  // Cancelling is final (#309): a cancelled meeting stays cancelled, it is not booked again.
+  if (existing) return <p className="text-[15px] text-neutral-600">Meeting cancelled.</p>;
 
   async function book() {
     setBusy(true);
@@ -136,7 +130,7 @@ function Companies({
   booking: Booking | null;
 }) {
   const companies = byCompany(stands);
-  const plan = companies.map(([company], i) => ({ n: i + 1, name: partnerFor(company)?.name ?? company }));
+  const plan = planStands(stands);
   const [mapOpen, setMapOpen] = useState(false);
   const [mapStand, setMapStand] = useState<number | null>(null);
   const showMap = (n: number | null) => {
@@ -306,15 +300,6 @@ function MapIcon() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth={2} strokeLinejoin="round">
       <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
-    </svg>
-  );
-}
-
-function PinIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-none stroke-current" strokeWidth={2.2}>
-      <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
-      <circle cx="12" cy="10" r="2.5" />
     </svg>
   );
 }

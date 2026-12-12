@@ -322,16 +322,19 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
               Can&apos;t make it
             </button>
           )}
-          <button
-            onClick={() => setEditing((v) => !v)}
-            aria-expanded={editing}
-            className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
-          >
-            {editing ? "Cancel" : mustConfirm || cancelled ? "Suggest another time" : "Change"}
-          </button>
+          {/* Cancelling is final (#309): a cancelled meeting gets no new time. */}
+          {!cancelled && (
+            <button
+              onClick={() => setEditing((v) => !v)}
+              aria-expanded={editing}
+              className="inline-flex min-h-11 items-center text-[15px] underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
+            >
+              {editing ? "Keep this time" : mustConfirm ? "Suggest another time" : "Change"}
+            </button>
+          )}
         </div>
       )}
-      {(!m || editing) && (
+      {(!m || (editing && !cancelled)) && (
         <ProposeForm
           id={r.id}
           meeting={m}
