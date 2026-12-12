@@ -83,5 +83,16 @@ def script_prompt(language: str, mode: str = "text") -> str:
     )
 
 
+def reaction_prompt(language: str) -> str:
+    """Text interview (#267 F6): the code picks the next topic, Haiku only writes the short reaction before it."""
+    lang = "Spanish" if language == "es" else "English"
+    return (
+        f"You interview a person for a networking event. Write in {lang} one short neutral reaction (at most 12 words) "
+        "to the person's last answer, for example 'Entendido.' or 'Thanks, noted.'. Return it as `question`. "
+        "Do not ask anything: the next question is added after your reaction. Never judge the answer; never mention "
+        "tiers, cards or privacy levels."
+    )
+
+
 def can_end(started_at: float, now: float, user_turns: int) -> bool:
     return user_turns >= len(REQUIRED) or now - started_at >= HARD_CAP_SECONDS
