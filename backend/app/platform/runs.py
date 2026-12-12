@@ -42,6 +42,9 @@ def public_data(type_: str, data: dict) -> dict:
         return {k: v for k, v in data.items() if k in VERDICT_PUBLIC or k == "with"}
     if type_ == "result" and isinstance(data.get("verdict"), dict):
         return {**data, "verdict": {k: v for k, v in data["verdict"].items() if k in VERDICT_PUBLIC}}
+    if type_ == "shortlist" and isinstance(data.get("candidates"), list):      # older saved runs carried `why`
+        return {**data, "candidates": [{k: v for k, v in c.items() if k != "why"} if isinstance(c, dict) else c
+                                       for c in data["candidates"]]}
     return data
 
 
@@ -153,8 +156,10 @@ class RunManager:
             RunManager._pruned_at = time.monotonic()
             try:
                 prune_events()
+                from app.platform.cache import prune_pairs
+                prune_pairs()
             except Exception:
-                log.exception("prune_events failed")
+                log.exception("prune failed")
 
     def _work(self, state: RunState, k: int, with_nova: bool) -> None:
         from app.platform import pipeline            # late import: pipeline imports this module for the run log
@@ -233,6 +238,9 @@ def candidates(db: DB, run_id: str, n: int) -> None:
     db.x("UPDATE runs SET candidates=? WHERE id=?", (n, run_id))
 
 
+CACHED = "cache"          # value of run_stages.model for a stage answered from the pair cache (no schema change)
+
+
 def stage(db: DB, run_id: str, name: str, duration_ms: int, with_id: str | None = None, model: str = "",
           input_tokens: int = 0, output_tokens: int = 0, ok: bool = True, error: str | None = None) -> None:
     """One row per call to a part. `error` is the exception class name, never its text."""
@@ -290,8 +298,15 @@ def _stage_summary(rows) -> dict:
         out[name] = {"calls": len(rs), "errors": sum(1 for r in rs if not r["ok"]),
                      "total_ms": sum(r["duration_ms"] for r in rs), "max_ms": max(r["duration_ms"] for r in rs),
                      "input_tokens": sum(r["input_tokens"] for r in rs), "output_tokens": sum(r["output_tokens"] for r in rs),
-                     "models": sorted({r["model"] for r in rs if r["model"]})}
+                     "cached": sum(1 for r in rs if r["model"] == CACHED),
+                     "models": sorted({r["model"] for r in rs if r["model"] and r["model"] != CACHED})}
     return out
+
+
+def _all_cached(stages) -> bool:
+    """True when every converse and judge stage of the run came from the pair cache (and there is at least one)."""
+    cj = [s for s in stages if s["stage"] in ("converse", "judge")]
+    return bool(cj) and all(s["model"] == CACHED for s in cj)
 
 
 def summary(run_id: str) -> dict | None:
@@ -308,7 +323,8 @@ def summary(run_id: str) -> dict | None:
             "finished_at": r["finished_at"], "duration_ms": dur, "candidates": r["candidates"],
             "conversations": r["conversations"], "matches": r["matches"], "errors": r["errors"],
             "input_tokens": sum(s["input_tokens"] for s in stages), "output_tokens": sum(s["output_tokens"] for s in stages),
-            "models": sorted({s["model"] for s in stages if s["model"]}),
+            "models": sorted({s["model"] for s in stages if s["model"] and s["model"] != CACHED}),
+            "cached": _all_cached(stages),
             "stages": _stage_summary(stages)}
 
 

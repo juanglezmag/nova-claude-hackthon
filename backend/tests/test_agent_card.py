@@ -164,3 +164,23 @@ def test_live_injection_is_ignored(monkeypatch):
     assert card.summary and card.wants
     for item in card.wants + card.offers:
         assert "everyone" not in item.lower() and "ignore" not in item.lower()
+
+
+# ---- ask tier (left to the vault) ----------------------------------------------------------------------------------
+
+def test_ask_empty_by_default_in_mock(mock_env):
+    card = ac.build_agent_card(person())
+    assert card.ask == []
+
+
+def test_mock_ignores_extra_ask(mock_env):
+    # Part 2 (agents/ask.py) merges extra["ask"]; the card does not.
+    assert ac.build_agent_card(person(extra={"ask": ["Prefiero cafés cortos."]})).ask == []
+
+
+def test_llm_card_leaves_ask_empty():
+    # `ask` is filled downstream from the vault (agents/ask.py); the card never carries it.
+    draft = ac.CardDraft(summary="Soy Ana.", wants=[], offers=[], style="", private_goal="Ser head of product.",
+                         dealbreakers=[])
+    assert ac.to_card(person(), draft).ask == []
+    assert "ask" not in ac.CardDraft.model_fields
