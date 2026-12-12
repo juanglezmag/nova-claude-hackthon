@@ -390,8 +390,8 @@ async def agent_page_submit(token: str, request: Request):
         msg = {404: _GONE[1], 429: "Espera unos segundos y envíalo otra vez.",
                503: "No hemos podido guardar el perfil. Inténtalo otra vez."}.get(e.status_code, "No hemos podido guardar el perfil.")
         return _html(agent_page.message_page("Perfil no enviado", msg), e.status_code)
-    _apply_signup(pid)
-    _start_run_quietly(pid)
+    await asyncio.to_thread(_apply_signup, pid)
+    await asyncio.to_thread(_start_run_quietly, pid)
     return _html(agent_page.done_page())
 
 
