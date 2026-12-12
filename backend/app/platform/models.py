@@ -28,6 +28,14 @@ class Meeting(BaseModel):
     updated_at: datetime
 
 
+class PrepAnswer(BaseModel):
+    """K1: what the stand's own agent (Karumi) answered before the meeting. Third-party text, shown quoted."""
+    question: str
+    answer: str
+    source: str
+    at: datetime
+
+
 class Intro(BaseModel):
     id: str                      # opaque (uuid4 hex); used by accept and decline
     match_id: str                # conversation_id of the match it was requested from
@@ -41,6 +49,8 @@ class Intro(BaseModel):
     created_at: datetime
     decided_at: datetime | None = None
     meeting: Meeting | None = None   # only after a double yes
+    prep: list[PrepAnswer] = []      # K1: the stand agent's answers, after a double yes
+    prep_status: Literal["none", "pending", "done", "failed"] = "none"
 
 
 class IntroError(Exception):
