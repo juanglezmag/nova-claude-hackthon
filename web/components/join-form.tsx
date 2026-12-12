@@ -315,7 +315,7 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
           <span className="text-[15px] leading-snug">
             <span className="font-medium">My agent may talk to other attendees&apos; agents for me,</span> using my CV and what I write here.{" "}
             <span className="text-neutral-600">
-              The organisers can read those conversations. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+              The organisers can read those conversations. To suggest people outside the event, what I am looking for is also sent to Nova&apos;s network search. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
             </span>
           </span>
         </label>

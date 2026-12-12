@@ -33,6 +33,10 @@ export default function Page() {
             choose to share with them. They do not see your agent&apos;s conversations. After the meeting they get your email, and you get the
             verified work email of the person from their team who handled it.
           </li>
+          <li>
+            To suggest people outside the event, what you are looking for is sent to Nova&apos;s network search. Nothing else from your profile is
+            sent there. Deleting your profile does not undo a search already made.
+          </li>
           <li>If an assistant (such as Instinct) joins for you, it sends only what you allow, and the date of your consent is kept.</li>
         </ul>
       </section>
