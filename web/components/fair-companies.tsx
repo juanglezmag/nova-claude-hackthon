@@ -200,7 +200,7 @@ function loadFair(slug?: string): Promise<[EventInfo, Attendee[]]> {
     ? Promise.all([getEventPublic(slug), getEventAttendees(slug)])
     : Promise.all([getEvent(), getAttendees()]);
   fairLoads.set(key, { at: Date.now(), p });
-  p.catch(() => fairLoads.delete(key)); // a failed load is not shared: retry fetches again
+  p.catch(() => fairLoads.get(key)?.p === p && fairLoads.delete(key)); // not shared when it fails; a newer load stays
   return p;
 }
 

@@ -5,7 +5,6 @@ import { ButtonLink } from "@/components/ui";
 import { FairCompanies, useFair } from "@/components/fair-companies";
 import { Meeting, Steps } from "@/components/event-view";
 
-
 /** The short context a phone sees after the QR: where you are, what your agent does, which companies are here. */
 export function FairIntro({ slug, join = false, part = "all" }: { slug: string; join?: boolean; part?: "all" | "top" | "companies" }) {
   const { data, error, retry } = useFair(slug);
@@ -66,5 +65,3 @@ export function FairIntro({ slug, join = false, part = "all" }: { slug: string; 
     </div>
   );
 }
-
-/** On /join: the fair's context above the form, only when the link names an event (`?event=<slug>`). */
