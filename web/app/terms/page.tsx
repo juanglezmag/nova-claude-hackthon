@@ -19,14 +19,19 @@ export default function Page() {
             them.
           </li>
           <li>Things marked &quot;only if asked&quot; are said by your agent only when another agent asks.</li>
-          <li>Your email is private. It is used only to send you your brief and your introductions. Nobody else sees it.</li>
+          <li>
+            Your email is private until a meeting. It is used to send you your brief, your introductions, reminders before a meeting and, if a
+            meeting with a company frees up, the offer of that time. After a meeting you both confirmed, the other side gets your email so you can
+            follow up, and you get theirs. If you cancel, nothing is shared.
+          </li>
           <li>
             Your agent talks with other attendees&apos; agents for you. The organisers can read those conversations. Nothing private (health, money,
             passwords, addresses, other people&apos;s data) should be in your profile.
           </li>
           <li>
             When you ask to meet a company&apos;s stand, or your agent books a meeting with it, that company&apos;s team sees your name, headline, match score and why you fit, and anything you then
-            choose to share with them. They do not see your agent&apos;s conversations.
+            choose to share with them. They do not see your agent&apos;s conversations. After the meeting they get your email, and you get the
+            verified work email of the person from their team who handled it.
           </li>
           <li>If an assistant (such as Instinct) joins for you, it sends only what you allow, and the date of your consent is kept.</li>
         </ul>
