@@ -372,11 +372,6 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
         nonlocal closed
         with lock:
             results = sorted(got.values(), key=lambda r: (r.is_match, r.score), reverse=True)
-            # #267: at most matching.top_matches() of them stay matches (Part 3's cap and order); the rest keep their
-            # verdict and score as "not a match", so /matches, the brief and done all agree.
-            top = {id(r) for r in matching.top_matches(results)}
-            results = [r if (not r.is_match or id(r) in top) else r.model_copy(update={"is_match": False}) for r in results]
-            results.sort(key=lambda r: (r.is_match, r.score), reverse=True)
             errors = errors_base + sum(1 for v in outcome.values() if v == "error")
 
             def save() -> None:

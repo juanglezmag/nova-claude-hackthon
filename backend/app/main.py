@@ -842,11 +842,11 @@ def _row(i: intros.Intro, pid: str) -> dict:
     other = i.to_id if i.from_id == pid else i.from_id
     p = store.people.get(other)
     sent = i.from_id == pid
-    row = {"id": i.id, "other_id": other, "other_name": p.display_name if p else other,
+    row = {"id": i.id, "other_id": other, "other_name": (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee") if p else other,
            "direction": "sent" if sent else "received", "status": i.status,
            "created_at": i.created_at, "decided_at": i.decided_at}
     if i.status == "accepted":
-        row.update(match_id=i.match_id, headline=p.headline if p else None, score=i.score)
+        row.update(match_id=i.match_id, headline=mcp_server.public_line(p.headline, mcp_server.MAX_TEXT) if p else None, score=i.score)
         if pid == i.a_id:
             row["first_question"] = i.first_question
         row["can_reveal"] = auth.has_owner(other)     # false for seeded or simulated attendees (no person to read it)
