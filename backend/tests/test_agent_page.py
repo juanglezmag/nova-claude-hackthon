@@ -2,6 +2,7 @@
 Mocked parts: no Claude, no Nova. The run start is recorded, not run."""
 import json
 import logging
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -187,3 +188,63 @@ def test_page_no_longer_asks_the_assistant_to_poll_or_relay(client):
     for order in ("cada 20", "vuelve a abrir", "[fin]", "mándale", "cuéntale cómo va", "resúmele", "?after="):
         assert order not in html
     assert "progress_url" in html and "solo lectura" in html
+    assert "confirmación" in html and "no hace falta comprobar nada más" in html
+
+
+# ---------------------------------------------------------------- the receipt in one answer (Instinct feedback)
+
+RECEIPT_KEYS = {"saved", "display_name", "saved_at", "receipt", "progress_url", "status_url"}
+
+
+def test_form_receipt_opens_with_name_time_progress_link_and_receipt(client, monkeypatch):
+    monkeypatch.setenv("FRONT_URL", "https://front.example")
+    _, _, token = shell(client, email="lucia@example.com")
+    html = client.post(f"/a/{token}", data={**FORM, "email": "lucia@example.com"}).text
+    body = html.split("<body>", 1)[1]
+    first = body.split("</div>", 1)[0]
+    assert body.startswith('<div id="receipt"><h1>Perfil guardado: Lucía Martín · ')
+    assert f'href="https://front.example/progress#{token}"' in first and "Ver progreso" in first
+    receipt_id = re.search(r"Recibo: <code>(r-[0-9a-f]{8})</code>", first).group(1)
+    assert receipt_id
+    assert "lucia@example.com" not in html and "open to a new job" not in html     # no email, no private ask
+
+
+def test_json_body_and_accept_json_answer_the_receipt_in_json(client, monkeypatch):
+    monkeypatch.setenv("FRONT_URL", "https://front.example")
+    _, _, token = shell(client)
+    for r in (client.post(f"/a/{token}", json={**PROFILE, "email": "lucia@example.com"}),
+              client.post(f"/a/{token}", data=FORM, headers={"Accept": "application/json"})):
+        assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
+        assert r.headers["cache-control"] == "no-store"
+        j = r.json()
+        assert RECEIPT_KEYS <= set(j) and j["saved"] is True and j["display_name"] == "Lucía Martín"
+        assert j["progress_url"] == f"https://front.example/progress#{token}"
+        assert j["status_url"].endswith(f"/a/{token}/updates") and re.fullmatch(r"r-[0-9a-f]{8}", j["receipt"])
+        assert "lucia@example.com" not in r.text and "open to a new job" not in r.text
+
+
+def test_json_errors_answer_saved_false(client):
+    _, _, token = shell(client)
+    r = client.post(f"/a/{token}", json={**PROFILE, "headline": "", "wants": []})
+    assert r.status_code == 422 and r.json() == {"saved": False, "missing": ["headline", "wants"]}
+    r = client.post(f"/a/{token}", json={**PROFILE, "consent": False})
+    assert r.status_code == 422 and r.json()["saved"] is False and "consent" in r.json()["problem"]
+    r = client.post("/a/not-a-token", data=FORM, headers={"Accept": "application/json"})
+    assert r.status_code == 404 and r.json()["saved"] is False
+
+
+def test_receipt_id_differs_per_send_and_hides_nothing_private():
+    from datetime import datetime, timezone
+    t1, t2 = datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc), datetime(2026, 12, 12, 10, 1, tzinfo=timezone.utc)
+    a, b = agent_page.receipt("p1", "Ana", "https://f/progress#t", "", t1), agent_page.receipt("p1", "Ana", "", "", t2)
+    assert a["receipt"] != b["receipt"] and a["saved_at"] == "2026-12-12T10:00:00Z"
+    assert "progress_note" not in a and b["progress_note"] == agent_page.NO_PROGRESS and b["progress_url"] is None
+    assert "Perfil guardado: Ana · 10:00 UTC" in agent_page.done_page(a)
+    assert 'href=""' not in agent_page.done_page(b) and agent_page.NO_PROGRESS in agent_page.done_page(b)
+
+
+def test_missing_front_url_is_warned_at_start(monkeypatch, caplog):
+    monkeypatch.delenv("FRONT_URL", raising=False)
+    with caplog.at_level(logging.WARNING, logger="app.people.agent_page"):
+        agent_page.warn_if_no_front_url()
+    assert "FRONT_URL" in caplog.text
