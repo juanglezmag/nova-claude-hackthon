@@ -165,3 +165,18 @@ def test_rows_saved_in_spanish_load_from_disk(tmp_path):
     again = Store(path)
     assert {i.id: i.meeting.place for i in again.intros.values()} == {"i1": BAR, "i2": "Stand 2"}
     assert again.highlights["c1"] == OLD_ROW
+
+class CutOff:
+    """A client whose reply is cut off mid-JSON: messages.parse raises pydantic's ValidationError (seen in production)."""
+
+    def __init__(self):
+        self.messages = self
+
+    def parse(self, **kw):
+        hl._Draft.model_validate_json('{"highlights":[{"kind":"funny","text":"Los dos')
+
+
+def test_a_reply_cut_off_mid_json_gives_fixed_highlights_not_an_error():
+    a, b = cards()
+    out = hl.highlights(conv("c4"), a, b, client=CutOff())
+    assert len(out) >= 3 and "c4" not in store.highlights   # the fixed lines, not cached: the next open tries again

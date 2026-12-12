@@ -313,13 +313,13 @@ def _llm(conversation: Conversation, cards: list[AgentCard], client=None) -> lis
     try:
         response = client.messages.parse(
             model=MODEL,
-            max_tokens=800,
+            max_tokens=1500,   # 800 cut some replies mid-JSON in production
             system=PROMPT_PATH.read_text(encoding="utf-8"),
             messages=[{"role": "user", "content": user_message(conversation, cards)}],
             output_format=_Draft,
         )
-    except anthropic.APIError as exc:
-        log.warning("highlights llm call failed (%s); fixed highlights, not cached", type(exc).__name__)
+    except Exception as exc:   # an API error, or a reply cut off mid-JSON (pydantic ValidationError): never a 500 for the tab
+        log.warning("highlights llm call failed (%s); fixed highlights, not cached", type(exc).__name__, exc_info=True)
         return None
     draft = getattr(response, "parsed_output", None)
     usage = getattr(response, "usage", None)
