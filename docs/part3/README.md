@@ -85,6 +85,10 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 - 2026-12-12: `livekit` is not installed, so it will be imported lazily inside functions and tests will inject fakes. Why: Dockerfile and requirements belong to Part 4.
 - 2026-12-12: SDK check, `anthropic==2.20.0`: `Messages.parse` accepts `output_format` and `output_config`; `OutputConfigParam` has `effort` (`low` to `max`) and `format`; `ParsedMessage` has `parsed_output` and `stop_reason`. Read from the installed source, not from a real call. So the fallback to `messages.create` with a JSON schema is not needed.
 - 2026-12-12: the people seed (Part 1) does not exist on `main` (`people/__init__.py` has 3 stub fixtures), so the vault's default seed ids are the demo cluster plus `R023`, a fallback. Revisit when Part 1 lands a seed list. Why: the brief says "every id in the people seed" and there is none to read.
+- 2026-12-12: the interview router refuses `simulated` and `nova` people with 422 and falls back to scripted questions when Haiku fails. Why: they never get a vault entry, and text mode must never break.
+- 2026-12-12: `confirm` always re-validates the owner's edited card against the stored user turns, so an owner cannot demote a sensitive item to `public`. Why: tier forcing lives in code, not in the UI.
+- 2026-12-12: the router code lives in `interview/routes.py`, not the plan's `router.py`, because re-exporting `router` in the package shadowed the submodule. Task 7 adds `/voice` there.
+- 2026-12-12: interview endpoints check the owner token (403) before the source rule (422), `/finish` returns 503 when the card writer fails (an empty card would let the owner confirm and wipe the vault), turns are capped at `MAX_USER_TURNS`, and the interview is purged after `/confirm`. Why: no oracle on who is refused, no secret wipe, bounded cost and storage, no secrets left in memory or the snapshot.
 - 2026-12-12: if the scorer fails (`LLMError`) the verdict is the conservative one (zeros, outcome `no`). If only the writer fails after a positive score, the score is kept, `reasons` and `evidence` are empty and `first_question` is the default. Why: a real score is more useful to `decide` than a zeroed pair, and empty text cannot leak.
 - 2026-12-12: when `outcome == "no"` the writer is skipped and `first_question` is empty; when the outcome is positive but there is no public topic, `reasons` is empty and the default question is used.
 - 2026-12-12: the thresholds are named constants (`MATCH_THRESHOLD`, `MIN_SIDE_VALUE`) frozen before the eval scores anything. Why: tuning a threshold on the pairs it is scored on would inflate the result.
@@ -109,6 +113,10 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 | Part 2 | Agents never verbalise `private_goal` or `dealbreakers` (the leak filter only covers vault markers) | Part 2 issue |
 | Front / Part 4 | Tolerate empty `Verdict.reasons` | Part 4 issue |
 | Part 4 | Point `PART3_STATE` at the Railway volume | persistence across redeploys |
+| Part 4 (#7) | `app.include_router(interview.router)` in `main.py` | Task 6 |
+| Part 4 (#7) | After `/confirm`: write the returned `public` items into `Person.interests/offers`, the `ask` items into `Person.extra["ask"]`, rebuild the agent card. Do not use `/profiles/{pid}/intro` for this flow (it would put the full transcript, secrets included, into `intro_transcript`) | Task 6 |
+| Emilio (B3 #25) | Interview screen: LiveKit JS with the token from `/voice`, mic, captions, a "switch to text" button using `/turns` | Task 6/7 |
+| Emilio (B4 #26) | Card review screen: three tiers, one toggle per item, then `/confirm`; retry `/finish` on 503 | Task 6 |
 
 ## Task 1: Claude helper
 
@@ -175,7 +183,16 @@ None yet (no keys at the time of writing). Measure per-call latency on the first
 
 ## Task 6: Text interview
 
-Not built yet.
+`backend/app/interview/script.py`, `writer.py`, `routes.py`, `prompts/card_writer.v1.md`, `eval/persona_interview.py`.
+
+- How to run: the router is not in `main.py` yet; tests mount it on a small app. With a key and Part 4 wiring: `POST /interviews`, then `/turns` per answer, `/finish`, `/confirm`. Persona regression (key needed, run by Álvaro): `PYTHONPATH=backend python eval/persona_interview.py R153`. Its output contains secrets derived from the kit row: never commit it.
+- Script: five topics (`goal_now`, `timing`, `who_must_not_know`, `what_you_offer`, `how_to_approach`), ES and EN, plus `OPENING` (says the person reviews the card before anything is saved) and `CLOSING`. Env: `INTERVIEW_SECONDS` (default 360, hard cap +60 s; invalid values fall back to 360 with a warning), `INTERVIEW_TOPICS` (comma list, default all five; unknown names are logged and ignored). Demo profile: `INTERVIEW_SECONDS=75 INTERVIEW_TOPICS=goal_now,who_must_not_know`. `can_end` is true after one non-blank answer per required topic or at the hard cap. `script_prompt(language, mode)`: `voice` tells the model to call `end_interview`, `text` to end with the closing line.
+- API (`router`, prefix `/interviews`, NOT included in `main.py`): `POST /interviews` (start; a new one replaces the person's open one), `/{id}/turns` (text mode: Haiku asks the next question, falls back to the scripted question or the closing line on `LLMError`; past `MAX_USER_TURNS = 2 * required + 6` answers it returns the closing line with `can_end` true without calling the model), `/{id}/transcript` (voice worker, header `X-Worker-Token` equal to env `WORKER_TOKEN`, 401 otherwise, also when the env is unset), `/{id}/finish` (Sonnet writes the card, code validates it; 503 on `LLMError` so the UI can retry; no answers gives 200 with no items), `/{id}/confirm` (bounded body: at most 40 items, text 500 characters, 10 markers of 80; re-validates against the stored turns, `vault.put_card`, returns only `id`, `category`, `text` of non-secret items as `{"public": [...], "ask": [...]}`). After a successful confirm the interview is deleted from memory and the snapshot, because transcripts hold secrets.
+- Owner check on start, turns, finish and confirm: header `X-Edit-Token` against `store.edit_tokens` (403). Starting for a person whose source is `simulated` or `nova` returns 422 (they never get a vault entry); the owner check runs first, so an unknown person gets 403.
+- Limits: 4000 characters per turn or transcript text (422). Interviews live in a dict keyed by `uuid4().hex`, persisted to the `interviews` section of the `PART3_STATE` snapshot after every turn and loaded lazily; a failed snapshot write is logged (exception type only) and never fails the request.
+- `confirm` `public_text`: the existing vault entry's `public_text` if any, else only the validated public items' text, never the headline (the leak filter ignores markers found in public text, so a model-written headline could switch protection off). An empty card never overwrites an existing vault entry.
+- The card writer prompt requires literal evidence quotes and `markers` on secret items (the leak filter needs them).
+- Tests: `backend/tests/part3/test_script.py`, `test_interview_api.py`, `test_persona_eval.py` (the harness with `ask` faked).
 
 ## Task 7: Voice worker
 

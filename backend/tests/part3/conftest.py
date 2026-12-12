@@ -9,3 +9,12 @@ def fresh_vault(monkeypatch):
     vault._reset()
     yield
     vault._reset()
+
+
+@pytest.fixture(autouse=True)
+def fresh_interviews():
+    from app.interview import routes as router
+
+    router._reset()
+    yield
+    router._reset()
