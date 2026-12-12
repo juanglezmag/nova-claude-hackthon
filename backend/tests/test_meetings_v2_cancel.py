@@ -51,7 +51,7 @@ def fair(monkeypatch):
         "stands": ["Mh", "Me", "Mp"], "stand_info": {"Mh": StandInfo(company="Karumi"), "Me": StandInfo(company="Karumi")}})
     for pid, name in (("C1", "Ana Ruiz"), ("C2", "Bea Gil"), ("C3", "Cleo Vega"), ("C4", "Dani Roca"),
                       ("C5", "Eva Mir"), ("C6", "Fran Sol")):
-        person(pid, name, email=CAND_EMAIL if pid == "C1" else "")
+        person(pid, name, email=CAND_EMAIL if pid == "C1" else f"{pid.lower()}@mail.example")
     yield
     for t, keys in before.items():
         table = getattr(store, t)
@@ -429,3 +429,29 @@ def test_the_lifespan_loop_is_off_with_meeting_clock_0_and_never_blocks_startup(
         assert c.get("/health").status_code == 200
         assert [t for t in threading.enumerate() if t.name == "meeting-clock"]
     assert not [t for t in threading.enumerate() if t.name == "meeting-clock" and t.is_alive()]
+
+
+def test_a_candidate_without_an_email_is_skipped_on_the_waitlist():
+    person("C7", "Gil Paz", email="")                                    # joined without an address: would never see it
+    i = meet("C1", "Mh")
+    waiting(("C7", 99, True), ("C3", 60, True))
+    cand_cancel(i.id, "C1")
+    assert offers()[-1].candidate_id == "C3"
+
+
+def test_cancel_does_not_wait_for_resend(monkeypatch):
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow(*_a):
+        started.set()
+        release.wait(5)
+
+    monkeypatch.setenv("RESEND_API_KEY", "re_test_not_real")
+    monkeypatch.setattr(people, "send_cancelled", slow, raising=False)
+    i = meet("C1", "Mh")
+    try:
+        assert cand_cancel(i.id, "C1").status_code == 200                # returned while the send is still blocked
+        assert started.wait(2)
+    finally:
+        release.set()

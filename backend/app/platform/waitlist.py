@@ -5,7 +5,7 @@ for OFFER_TTL (a SlotOffer). The candidate claims one of the offered slots, decl
 expiry pass the spot to the next candidate, and `skipped` keeps the chain of who was already offered. A recruiter
 cancelling, or a meeting between two candidates, never starts a waitlist.
 
-Waitlist: every live candidate (has an owner, not a stand, not erased, in the event) with a MatchResult against any stand
+Waitlist: every live candidate (has an owner and an email, not a stand, not erased, in the event) with a MatchResult against any stand
 of the company. Left out: the canceller, anyone with a live meeting with the company, any declined pair, anyone already
 offered this spot. Order: is_match first, then score (high first), then the earliest result.
 Lock order: waitlist._lock, then intros._lock. Nothing here holds a lock while it sends an email.
@@ -86,7 +86,8 @@ def ranked(slug: str, stands: list[str], canceller: str, skipped: list[str]) -> 
     for cand, (key, m) in sorted(best.items(), key=lambda kv: kv[1][0]):
         p = store.people.get(cand)
         if (p is None or cand in all_stands or cand == canceller or cand in skipped or tombstone.is_erased(cand)
-                or not auth.has_owner(cand) or events.event_of(cand) != slug):
+                or not auth.has_owner(cand) or events.event_of(cand) != slug
+                or not (p.email or "").strip()):           # no address: the offer would sit unseen for 15 minutes
             continue
         out.append((cand, m))
     taken = set()
@@ -123,13 +124,7 @@ def _offer_next(template: SlotOffer, now: datetime, chain: list[str]) -> SlotOff
 
 
 def _send_offer(offer: SlotOffer) -> None:
-    try:
-        from app import people
-        send = getattr(people, "send_spot_offer", None)
-        if callable(send):
-            send(offer)
-    except Exception:
-        logger.warning("spot offer email not sent for offer %s", offer.id, exc_info=True)
+    intros.send_later("send_spot_offer", offer)       # never waits for Resend while holding the waitlist lock
 
 
 def on_cancel(intro: Intro, by: str, now: datetime | None = None) -> SlotOffer | None:

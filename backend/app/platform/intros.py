@@ -9,6 +9,7 @@ accept and decline use the intro id and never look at store.results.
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -216,6 +217,26 @@ def _with_email(email: str) -> dict:
     return {"recruiter_email": email} if email else {}
 
 
+def send_later(name: str, *args) -> None:
+    """Calls people.<name>(*args) without making the caller wait for Resend: in a daemon thread when a Resend key is set
+    (a real send can take seconds), inline otherwise (nothing goes out, and tests stay deterministic). Never raises."""
+    def go() -> None:
+        try:
+            from app import people
+            fn = getattr(people, name, None)
+            if callable(fn):
+                fn(*args)
+        except Exception:
+            logging.getLogger(__name__).warning("%s not sent", name, exc_info=True)
+    if os.getenv("RESEND_API_KEY", "").strip():
+        try:
+            threading.Thread(target=go, name=name, daemon=True).start()
+            return
+        except Exception:
+            logging.getLogger(__name__).warning("%s thread did not start", name, exc_info=True)
+    go()
+
+
 def cancel_meeting(intro_id: str, by: str, email: str = "", now: datetime | None = None) -> Intro:
     """Either side cancels (a proposed or a confirmed meeting). Cancelling twice is fine. The slot is free again.
     When a candidate cancels a meeting with a company stand, the next candidate on the waitlist is offered the spot
@@ -232,13 +253,7 @@ def cancel_meeting(intro_id: str, by: str, email: str = "", now: datetime | None
                                                                         "updated_at": when}), **_with_email(email)})
         store.intros[intro_id] = intro
     log = logging.getLogger(__name__)
-    try:
-        from app import people
-        send = getattr(people, "send_cancelled", None)
-        if callable(send):
-            send(intro, by)
-    except Exception:
-        log.warning("cancel email not sent for intro %s", intro_id, exc_info=True)
+    send_later("send_cancelled", intro, by)
     try:
         from app.platform import waitlist         # here: waitlist imports this module
         waitlist.on_cancel(intro, by, when)
