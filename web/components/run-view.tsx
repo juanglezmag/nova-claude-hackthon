@@ -288,7 +288,7 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
   const title =
     state.phase === "done"
       ? matches > 0
-        ? `${matches} ${matches === 1 ? "person" : "people"} worth meeting`
+        ? `${matches} worth meeting`
         : "No one worth meeting this time"
       : state.phase === "lost"
         ? state.busy
