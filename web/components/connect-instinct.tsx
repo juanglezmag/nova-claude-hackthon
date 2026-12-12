@@ -268,7 +268,7 @@ function Waiting({
     <div className="max-w-xl space-y-8">
       <div className="space-y-2">
         <h3 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold leading-[1.05] tracking-tight outline-none">
-          Pulsa Enviar en WhatsApp. Instinct se encarga del resto.
+          Press Send in WhatsApp. Instinct does the rest.
         </h3>
         <p className="text-neutral-600">Instinct fills in your profile with what it knows about you, asks you on WhatsApp only what is missing, and tells you when you are in.</p>
       </div>
@@ -279,7 +279,7 @@ function Waiting({
             <InstinctMark icon={icon} />
             Open WhatsApp
           </a>
-          <p className="text-[15px] text-neutral-600">{WA_NUMBER ? "Pulsa Enviar en WhatsApp." : "Elige el chat de Instinct y pulsa Enviar."}</p>
+          <p className="text-[15px] text-neutral-600">{WA_NUMBER ? "Press Send in WhatsApp." : "Pick the Instinct chat and press Send."}</p>
           <details className="text-sm">
             <summary className="cursor-pointer text-neutral-500">See or copy the message</summary>
             <p className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-neutral-100 p-3 text-[14px]">{message}</p>

@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <div className="max-w-2xl space-y-8">
       <PageTitle title="Terms">
-        <p>What joining this networking event means for your data. Condiciones: lo que se comparte y cómo se borra.</p>
+        <p>What joining this networking event means for your data: what is shared and how it is deleted.</p>
       </PageTitle>
 
       <section className="space-y-3">

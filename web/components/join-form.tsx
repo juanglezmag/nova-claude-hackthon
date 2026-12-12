@@ -305,7 +305,10 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
             id={`${uid}-consent`}
             type="checkbox"
             checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
+            onChange={(e) => {
+              setConsent(e.target.checked);
+              if (e.target.checked && error === NO_CONSENT) setError(null); // the hint goes once the box is ticked
+            }}
             aria-invalid={error === NO_CONSENT || undefined}
             className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-ink"
           />

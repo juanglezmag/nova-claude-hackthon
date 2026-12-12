@@ -271,12 +271,29 @@ def _grid_near(at: datetime, within: timedelta) -> list[datetime]:
     return out
 
 
+def stand_place(pid: str) -> str | None:
+    """"Stand N" for a company's agent: N is its company's place in the organiser's order, the number the fair page and
+    its floor plan show. None for anyone who is not a stand, or when the event cannot be read."""
+    try:
+        from app.platform import company_route
+        rec = events.get(events.event_of(pid))
+        ids = list(events.stand_ids(rec))
+        if pid not in ids:
+            return None
+        keys = [c.key for c in company_route.companies(rec, ids)]
+        return f"Stand {keys.index(company_route.company_of(rec, pid)) + 1}"
+    except Exception:
+        logging.getLogger(__name__).warning("no stand number for %s", pid, exc_info=True)
+        return None
+
+
 def _agents_meeting(intro: Intro, by: str, now: datetime) -> Meeting:
     """The first free place and slot from now on, never one another live meeting already holds. Caller holds _lock."""
     from app.people.meeting import spots_for, suggest_meeting
     live_ = [i for i in store.intros.values()
              if i.id != intro.id and i.meeting is not None and i.meeting.status != "cancelled"]
-    spots = spots_for()
+    stand = stand_place(intro.to_id) or stand_place(intro.from_id)
+    spots = [stand] if stand else spots_for()            # a company meets you at its own stand, on the floor plan
     # #309 review (Codex): compare intervals, not start times. A meeting may start off the grid (a person typed 12:01):
     # every grid slot whose 15 minutes overlap it is taken at its place, and every slot closer than BOOK_GAP to it is
     # taken everywhere for its two people (neither can be in two places).
@@ -392,13 +409,25 @@ def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro
     return out[0]
 
 
+def _at_a_fair(pid: str) -> bool:
+    """The event has company stands: the agents book only meetings with companies there."""
+    try:
+        return bool(list(events.stand_ids(events.get(events.event_of(pid)))))
+    except Exception:
+        return False
+
+
 def book_matches(person_id: str, results: list[MatchResult], routes: dict[str, tuple[str, str]] | None = None) -> int:
     """End of a run: book every match. One failure never stops the others. Returns how many intros have a meeting.
     `routes`: match id to (team agent id, reason), for matches with a company's hiring agent (#214)."""
     n = 0
+    fair = _at_a_fair(person_id)
     for r in results:
         if not r.is_match:
             continue
+        other = r.b_id if r.a_id == person_id else r.a_id
+        if fair and not is_stand(other):               # at a fair the agents book companies; a person stays a match
+            continue                                   # you can ask for an intro (the double yes still applies)
         try:
             if (i := book(r, person_id, (routes or {}).get(r.conversation_id))) is not None and i.meeting is not None:
                 n += 1

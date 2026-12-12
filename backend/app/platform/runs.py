@@ -57,6 +57,8 @@ def redacted(at=None) -> RunEvent:
     The type is not in the contracts' Literal (Part 4 may not edit contracts.py), so it is built without validation.
     The front counts it (it has a listener that ignores it); a SSE comment would not reach EventSource and would
     desynchronise the `after` it sends on reconnect, and a real type (turn, error) would be drawn."""
+    if isinstance(at, str):                            # model_construct skips validation: a time read back from the db
+        at = datetime.fromisoformat(at)                  # is text, and a second delete would fail on .isoformat()
     return RunEvent.model_construct(type=REDACTED, data={}, at=at or now())
 
 

@@ -386,3 +386,25 @@ def test_r2_an_order_at_the_start_of_the_reason_is_cleaned(fair):
     end_of_run([m])
     [i] = store.intros.values()
     assert "\n" not in i.route_reason
+
+
+# ---- polish (Part 4): meetings at the company's stand; at a fair only companies are booked by the agents ----------
+
+def test_polish_a_company_meeting_is_at_its_numbered_stand(fair):
+    conv("c1", PH, "hi", "Prosper AI · Engineering will take it from here.")
+    end_of_run([match(PH, "c1")])
+    [i] = store.intros.values()
+    order = [c.key for c in company_route.companies(fair, fair.stands)]
+    assert i.meeting.place == f"Stand {order.index(company_route.company_of(fair, PH)) + 1}"
+
+
+def test_polish_at_a_fair_a_person_match_is_not_booked(fair):
+    store.people["x1"] = Person(id="x1", source="live", display_name="Another Candidate")
+    store.event_of["x1"] = SLUG
+    auth.new_token("x1")
+    v = Verdict(a_id="me", b_id="x1", value_for_a=4, value_for_b=4, dealbreaker_hit=False, evidence=[],
+                first_question="q", reasons=["fit"])
+    person_match = MatchResult(a_id="me", b_id="x1", is_match=True, score=80, verdict=v, conversation_id="cx")
+    conv("c1", NH, "hi", "ok")
+    end_of_run([person_match, match(NH, "c1")])
+    assert {i.to_id for i in store.intros.values()} == {NH}

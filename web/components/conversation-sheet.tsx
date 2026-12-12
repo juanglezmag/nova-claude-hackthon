@@ -115,7 +115,7 @@ export function ConversationSheet({
         aria-modal="true"
         aria-label={th ? `Conversation with ${th.name}` : "Conversation"}
         inert={!open}
-        className={`fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-xl border-t border-line bg-white motion-safe:transition-transform motion-reduce:transition-opacity ${open ? OPEN : `${CLOSE} motion-reduce:opacity-0`} sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[min(560px,100%)] sm:rounded-none sm:border-l sm:border-t-0 ${
+        className={`fixed inset-x-0 bottom-0 z-50 flex h-[88dvh] flex-col rounded-t-xl border-t border-line bg-white motion-safe:transition-[transform,visibility] motion-reduce:transition-opacity ${open ? `visible ${OPEN}` : `invisible ${CLOSE} motion-reduce:opacity-0`} sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[min(560px,100%)] sm:rounded-none sm:border-l sm:border-t-0 ${
           open ? "translate-x-0 translate-y-0" : "translate-y-full sm:translate-x-full sm:translate-y-0"
         }`}
       >
