@@ -111,19 +111,20 @@ def test_replay_of_an_empty_cache_counts_missing_and_calls_nothing(stubbed, tmp_
 
 
 def test_live_vault_variant_has_its_own_cache_and_seed(stubbed, tmp_path, monkeypatch):
-    pairs = [{"a": "R004", "b": "R021", "label": True, "kind": "gold", "shape": "one_sided", "why": "x", "label_blind": None}]
+    # R001 is in the kit but is neither an event attendee nor in DEMO_IDS: only the eval variant seeds it.
+    pairs = [{"a": "R001", "b": "R004", "label": True, "kind": "gold", "shape": "one_sided", "why": "x", "label_blind": None}]
     seen = {}
     real = run_eval.scored_entry
 
     def spy(method, a, b, cache, replay=False, vault_mode="eval"):
-        seen[vault_mode] = vault.get("R021") is not None  # R021 is outside DEMO_IDS
+        seen[vault_mode] = vault.get("R001") is not None
         return real(method, a, b, cache, replay, vault_mode)
 
     monkeypatch.setattr(run_eval, "scored_entry", spy)
     assert run_eval.main(_args(tmp_path, pairs=pairs)) == 0
     assert run_eval.main(_args(tmp_path, "--vault", "live", pairs=pairs)) == 0
     assert seen["eval"] is True
-    assert seen["live"] is False  # the platform's default seed (DEMO_IDS, or Part 1's attendees: fakes in tests)
+    assert seen["live"] is False  # the platform's default seed does not hold R001
     names = sorted(p.name for p in (tmp_path / "cache").iterdir())
     assert len(names) == 2 and sum("__vaultlive" in n for n in names) == 1
     assert (tmp_path / "out" / "2026-12-12-gold_pairs-live.md").exists()
