@@ -488,9 +488,9 @@ def _updates_url(request: Request, token: str) -> str:
 
 @app.get("/a/{token}/updates")
 def agent_page_updates(token: str, request: Request, after: int = Query(0, ge=0, le=1_000_000)):
-    """J6 (#162). The run of this profile told as short numbered lines, for the user's assistant to pass on in their
-    chat: plain text (`#N sentence` per line), JSON with Accept: application/json. Lines after `after` only. Same
-    connector token as /a/<token>; public fields only (app.people.agent_updates). Never in the access log."""
+    """J6 (#162). This profile's progress as status data (four fixed states, app.people.agent_updates): plain text,
+    JSON with Accept: application/json. States after `after` only. Same connector token as /a/<token>; it reads only
+    its own profile. Never in the access log."""
     pid = auth.pid_for_connector(token)
     if pid is None:
         return _html(agent_page.message_page(*_GONE), 404)
@@ -499,6 +499,23 @@ def agent_page_updates(token: str, request: Request, after: int = Query(0, ge=0,
     if "application/json" in request.headers.get("accept", ""):
         return JSONResponse(feed.as_json(), headers=headers)
     return Response(feed.text(), media_type="text/plain; charset=utf-8", headers=headers)
+
+
+class NotifyBody(BaseModel):
+    notify: bool
+
+
+@app.post("/a/{token}/notify")
+def agent_page_notify(token: str, body: NotifyBody, response: Response):
+    """J6 (#162). The participant's switch on their progress view: whether their assistant should tell them about it
+    (the feed's `notify`). Same token as /a/<token>; 409 until the profile has arrived. Never in the access log."""
+    pid = auth.pid_for_connector(token)
+    if pid is None:
+        raise HTTPException(404, "not found")
+    if not agent_updates.set_notify(pid, body.notify):
+        raise HTTPException(409, "the profile has not arrived yet")
+    response.headers["Cache-Control"] = "no-store"
+    return {"notify": body.notify}
 
 
 @app.post("/a/{token}")
@@ -536,7 +553,7 @@ async def agent_page_submit(token: str, request: Request):
         return _html(agent_page.message_page("Perfil no enviado", msg), e.status_code)
     await asyncio.to_thread(_apply_signup, pid, email, statement)
     await asyncio.to_thread(_start_run_quietly, pid)
-    return _html(agent_page.done_page(upd))
+    return _html(agent_page.done_page(upd, agent_page.progress_url(token)))
 
 
 def _apply_signup(pid: str, email: str = "", statement: str = "") -> None:

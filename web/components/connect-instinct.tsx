@@ -8,6 +8,7 @@ import {
   getPastePrompt,
   getProfileStatus,
   pasteAgentAnswer,
+  progressPath,
   rotateConnector,
   type AgentCard,
 } from "@/lib/api";
@@ -39,7 +40,7 @@ export function instinctMessage(url: string, terms: string = termsUrl()): string
     `Acepto compartir mi perfil con el evento según sus condiciones: ${terms}. ` +
     `Abre ${url}, crea mi perfil con lo que ya sabes de mí (nombre, email, a qué me dedico, a quién quiero conocer y qué puedo ofrecer), sin nada privado. ` +
     "Si te falta algo importante, pregúntamelo aquí antes de enviarlo. " +
-    "Después, cuéntame por aquí cómo va mientras mi agente habla con la gente, y resúmeme mi brief al final."
+    "Cuando lo envíes, pásame el enlace «Ver progreso» del recibo: ahí sigo cómo va mi agente."
   );
 }
 
@@ -59,6 +60,12 @@ function subscribeHandoff(l: () => void) {
 /** WhatsApp with the text written: to Instinct's number, or the chat picker when there is none. */
 function whatsAppLink(message: string): string {
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+/** The connector token in an agent page URL (/a/<token>), or null. */
+function tokenOf(agentUrl: string | null): string | null {
+  const m = agentUrl?.match(/\/a\/([^/?#]+)\/?$/);
+  return m ? decodeURIComponent(m[1]) : null;
 }
 
 /** Agent page URL from a connector URL (same secret): /mcp/a/<t> -> /a/<t>. */
@@ -233,7 +240,8 @@ function Waiting({
     };
   }, [profileId, onConnected]);
 
-  if (status.phase === "connected")
+  if (status.phase === "connected") {
+    const token = tokenOf(url);
     return (
       <div className="space-y-8">
         <div className="max-w-xl space-y-6">
@@ -243,10 +251,16 @@ function Waiting({
           </h3>
           {status.card?.summary && <p className="leading-relaxed">{status.card.summary}</p>}
           <p className="text-sm text-neutral-500">This is the public summary other agents will see. Your agent is meeting people now.</p>
+          {token && (
+            <a href={progressPath(token)} data-testid="instinct-progress" className={buttonClass("secondary", "w-full sm:w-auto")}>
+              Ver progreso
+            </a>
+          )}
         </div>
         <RunView pid={profileId} embedded />
       </div>
     );
+  }
 
   const message = url ? instinctMessage(url) : null;
 
