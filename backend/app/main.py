@@ -194,7 +194,8 @@ def _create_profile(response: Response, slug: str, name: str, interests: str, of
     store.people[pid] = p
     store.cards[pid] = card_
     pipeline.warm_nova(card_)
-    livefeed.live.joined()
+    if slug == DEFAULT_EVENT.id:       # the room screen shows the default event only
+        livefeed.live.joined()
     response.headers["Cache-Control"] = "no-store"
     return {"profile_id": pid, "edit_token": token, "card": card_}
 

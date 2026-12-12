@@ -74,6 +74,11 @@ def _without_erased(ev: RunEvent) -> RunEvent:
     return ev
 
 
+def _on_screen(pid: str) -> bool:
+    from app.platform import events                    # late: events imports store, as this module does
+    return events.on_room_screen(pid)
+
+
 class RunState:
     def __init__(self, run_id: str, person_id: str, status: str = "running", events: list[RunEvent] | None = None,
                  db: DB | None = None) -> None:
@@ -103,7 +108,8 @@ class RunState:
                 log.exception("run %s: could not save event %s", self.id, seq)
             self.cond.notify_all()
         try:
-            livefeed.observe(self.id, ev.type, ev.data)      # counters only: the room screen never gets ids or text
+            if _on_screen(self.person_id):
+                livefeed.observe(self.id, ev.type, ev.data)      # counters only: the room screen never gets ids or text
         except Exception:
             log.exception("live feed failed")
 

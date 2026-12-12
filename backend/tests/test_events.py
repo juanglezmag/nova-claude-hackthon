@@ -145,3 +145,34 @@ def test_profile_of_a_vanished_event_falls_back_to_default(two_events):
     pid = join("ev-test", "Orphan Soon")
     store.events.pop("ev-test")
     assert pid in ids("/event/attendees")
+
+
+# ---- PR 2: runs and the room screen stay inside one event -----------------------------------------------------------
+
+def candidates_of(pid: str) -> set[str]:
+    from app.platform import pipeline
+    seen: list = []
+    pipeline.run(pid, emit=seen.append, k=50, with_nova=False)
+    sl = next(e for e in seen if e.type == "shortlist")
+    return {c["person_id"] for c in sl.data["candidates"]}
+
+
+def test_a_run_only_meets_people_from_its_own_event(two_events):
+    t1, t2 = join("ev-test", "Test One"), join("ev-test", "Test Two")
+    d1 = join("ev-demo", "Demo One")
+    o1 = join(None, "Default One")
+    seeded = {p.id for p in store.people.values() if p.source in ("dataset", "simulated")}
+    assert candidates_of(t1) == {t2}                                  # test event: no seed, only its own people
+    demo = candidates_of(d1)
+    assert demo <= seeded and not (demo & {t1, t2, o1})               # demo event: the seed, nobody from elsewhere
+    default = candidates_of(o1)
+    assert not (default & {t1, t2, d1})
+
+
+def test_room_screen_counts_only_the_default_event(two_events):
+    from app.platform.live import live
+    before = live.snapshot()["people"]
+    join("ev-test", "Off Screen")
+    assert live.snapshot()["people"] == before
+    join(None, "On Screen")
+    assert live.snapshot()["people"] == before + 1

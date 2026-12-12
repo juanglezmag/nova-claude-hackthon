@@ -54,8 +54,9 @@ class LiveHub:
 
     def _stats(self) -> dict:
         from app.platform.runs import runs                     # late: runs imports this module
-        from app.platform.store import store
-        people = [p for p in list(store.people.values()) if p.source != "nova"]
+        from app.contracts import DEFAULT_EVENT
+        from app.platform import events
+        people = events.members(DEFAULT_EVENT.id)              # the room screen shows the default event only
         return {"people": len(people), "people_live": sum(1 for p in people if p.source == "live"),
                 "runs_active": runs.active_count(), "talking": len(self._talking), "conversations_done": self._done,
                 "said_no": self._said_no, "double_yes": self._double_yes}

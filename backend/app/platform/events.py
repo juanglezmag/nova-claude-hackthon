@@ -12,8 +12,8 @@ exists is left as it is (an organiser may have changed it). Bad items are logged
 commas, so a name cannot contain one. City, dates and theme are copied from the default event for now (the admin form
 of PR 3 sets them).
 
-Until runs are scoped per event (PR 2), a live profile from any event can still be shortlisted by anyone, and the room
-screen counts everyone: do not set EVENTS in production before PR 2.
+Runs are scoped: a person's candidates come only from their own event (same_event). The room screen (/event/live)
+is the default event's: people, joins, conversations and double yeses of other events are not counted there.
 """
 from __future__ import annotations
 
@@ -60,11 +60,23 @@ def parse_env(value: str) -> list[EventRecord]:
     return out
 
 
+def _default_record() -> EventRecord:
+    return EventRecord(event=DEFAULT_EVENT, kind="default", seeded=True, created_at=now())
+
+
+def record(slug: str) -> EventRecord | None:
+    """The stored record; the default event always answers, even before ensure() or on a fresh store."""
+    r = store.events.get(slug)
+    if r is None and slug == DEFAULT_EVENT.id:
+        r = _default_record()
+    return r
+
+
 def ensure() -> None:
     """Create the default event and the EVENTS ones that are missing. Safe to repeat."""
     old = store.events.get(DEFAULT_EVENT.id)
     if old is None:
-        store.events[DEFAULT_EVENT.id] = EventRecord(event=DEFAULT_EVENT, kind="default", seeded=True, created_at=now())
+        store.events[DEFAULT_EVENT.id] = _default_record()
     elif old.event != DEFAULT_EVENT:                    # the contract's default changed: follow it, keep join_open
         store.events[DEFAULT_EVENT.id] = old.model_copy(update={"event": DEFAULT_EVENT})
     for r in parse_env(os.getenv("EVENTS", "")):
@@ -74,7 +86,7 @@ def ensure() -> None:
 
 def get(slug: str) -> EventRecord:
     """The event, or 404 with the same message whatever the slug looks like."""
-    r = store.events.get(slug) if valid_slug(slug) or slug == DEFAULT_EVENT.id else None
+    r = record(slug) if valid_slug(slug) or slug == DEFAULT_EVENT.id else None
     if r is None:
         raise HTTPException(404, detail={"code": "unknown_event", "message": "No event with that address."})
     return r
@@ -84,7 +96,7 @@ def event_of(pid: str) -> str:
     """The slug of the event a person is in. Seeded people answer the default event (they are in every seeded one).
     A live profile whose event no longer exists falls back to the default event instead of vanishing."""
     slug = store.event_of.get(pid, DEFAULT_EVENT.id)
-    return slug if slug in store.events else DEFAULT_EVENT.id
+    return slug if record(slug) is not None else DEFAULT_EVENT.id
 
 
 def in_event(p: Person, rec: EventRecord) -> bool:
@@ -93,6 +105,22 @@ def in_event(p: Person, rec: EventRecord) -> bool:
     if p.source == "live":
         return event_of(p.id) == rec.event.id
     return rec.seeded                                   # dataset and simulated: fictional, shared by seeded events
+
+
+def same_event(me: str, other: str) -> bool:
+    """True when `other` is in the event of `me` (where `me`'s run looks for candidates)."""
+    rec = record(event_of(me))
+    if rec is None:
+        return False
+    p = store.people.get(other)
+    if p is None:                                       # a card with no person record: as before, the default event's
+        return rec.event.id == DEFAULT_EVENT.id
+    return in_event(p, rec)
+
+
+def on_room_screen(pid: str) -> bool:
+    """The room screen shows the default event only."""
+    return event_of(pid) == DEFAULT_EVENT.id
 
 
 def members(slug: str) -> list[Person]:

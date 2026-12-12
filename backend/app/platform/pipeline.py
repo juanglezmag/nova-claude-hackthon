@@ -11,7 +11,7 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import cache, settings, tombstone, usage
+from app.platform import cache, events, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
 
@@ -345,7 +345,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             error(None, "nova", e)
     t0 = time.perf_counter()
     try:
-        pool = [c for pid, c in list(store.cards.items()) if pid != person_id and _has_agent(pid)]
+        pool = [c for pid, c in list(store.cards.items())          # only people from the runner's own event
+                if pid != person_id and _has_agent(pid) and events.same_event(person_id, pid)]
         cands, u = _call_part(matching.shortlist, part_t(), me, pool, k=k)
         log(runlog.stage, "shortlist", _ms(t0), model=u.model, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
     except Exception as e:
