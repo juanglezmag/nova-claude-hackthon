@@ -867,6 +867,11 @@ def _row(i: intros.Intro, pid: str) -> dict:
         m = i.meeting
         row["meeting"] = None if m is None else {"at": m.at, "place": m.place, "status": m.status,
                                                  "proposed_by_you": m.proposed_by == pid, "by_agents": m.by_agents}
+        if i.routed_from:                            # #214: a company's hiring agent passed the candidate to this team
+            via = store.people.get(i.routed_from)
+            row["routed_from"] = i.routed_from
+            row["routed_from_name"] = mcp_server.public_line(via.display_name, mcp_server.MAX_NAME) if via else ""
+            row["route_reason"] = mcp_server.public_line(i.route_reason, 300)
         if i.prep_status != "none":                  # K1: the stand agent's answers before the meeting (quoted data)
             from app.platform import karumi
             row["prep_status"] = karumi.status_of(i)

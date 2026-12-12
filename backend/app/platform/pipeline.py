@@ -11,7 +11,7 @@ from typing import Callable
 
 from app import agents, matching, people
 from app.contracts import DEFAULT_EVENT, AgentCard, MatchResult, Person, RunEvent
-from app.platform import cache, events, intros, settings, tombstone, usage
+from app.platform import cache, company_route, events, intros, settings, tombstone, usage
 from app.platform import runs as runlog
 from app.platform.store import store
 
@@ -203,33 +203,50 @@ def _public_result(r) -> dict:
 MAX_STANDS = 4                                   # stand people added to a candidate's shortlist, outside k (run time grows with each)
 
 
-def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:
-    """Job fair: the stands of the runner's event that have an agent in the pool. Only an event whose organiser listed
-    its stands (EventRecord.stands set) counts; the default list of seeded recruiters is not used here, so events
-    without stands run exactly as before. A stand gets no stands."""
+def _fair_record(person_id: str):
+    """The runner's event record when it is a job fair (EventRecord.stands set by the organiser) and the runner is not a
+    stand; else None. Events without stands run exactly as before."""
     try:
         rec = events.record(events.event_of(person_id))
     except Exception:
         logger.warning("could not read the event of %s; no stands", person_id, exc_info=True)
-        return []
+        return None
     if rec is None or rec.stands is None or person_id in rec.stands:
+        return None
+    return rec
+
+
+def _event_stands(person_id: str, pool: list[AgentCard]) -> list[str]:
+    """Job fair, company route (#214): one stand per company, its hiring agent (company_route), for the stands with an
+    agent in the pool, at most MAX_STANDS companies. Team agents are not talked to: the hiring agent routes to them.
+    The default list of seeded recruiters is not used here. A stand gets no stands."""
+    rec = _fair_record(person_id)
+    if rec is None:
         return []
     in_pool = {c.person_id for c in pool}
-    return _spread([s for s in rec.stands if s in in_pool])[:MAX_STANDS]
+    comps = company_route.companies(rec, [s for s in rec.stands if s in in_pool])
+    return [c.fronts[0] for c in comps if c.fronts][:MAX_STANDS]
 
 
-def _spread(stand_ids: list[str]) -> list[str]:
-    """One person per company first, then the second of each, and so on, so the cap reaches every company.
-    The company is Person.extra.company; a stand without one is its own company. Order within a company is kept."""
-    groups: dict[str, list[str]] = {}
-    for s in stand_ids:
-        p = store.people.get(s)
-        c = (p.extra or {}).get("company") if p else None
-        groups.setdefault(c.strip().lower() if isinstance(c, str) and c.strip() else s, []).append(s)
-    out, rank = [], 0
-    while len(out) < len(stand_ids):
-        out += [g[rank] for g in groups.values() if rank < len(g)]
-        rank += 1
+def _team_agents(person_id: str) -> set[str]:
+    """The fair's team agents, left out of a candidate's pool so no shortlist picks them (company route, #214)."""
+    rec = _fair_record(person_id)
+    return company_route.team_ids(rec) if rec is not None else set()
+
+
+def _routes(person_id: str, matches: list[MatchResult]) -> dict[str, tuple[str, str]]:
+    """Company route: for each match with a company's hiring agent, the team agent it named (and why), by match id."""
+    rec = _fair_record(person_id)
+    if rec is None:
+        return {}
+    out = {}
+    for r in matches:
+        other = r.b_id if r.a_id == person_id else r.a_id
+        try:
+            if (hit := company_route.route(rec, other, store.conversations.get(r.conversation_id))) is not None:
+                out[r.conversation_id] = hit
+        except Exception:
+            logger.exception("company route failed for a match of %s", person_id)
     return out
 
 
@@ -386,7 +403,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
             tombstone.write_unless_erased([person_id], save)      # a deleted profile gets no results back
             if not tombstone.is_erased(person_id):
                 try:      # C10: the agents book every match's meeting before done, so the screen shows it at once
-                    intros.book_matches(person_id, [r for r in results if r.is_match])
+                    matched = [r for r in results if r.is_match]      # a company's hiring agent books its team (#214)
+                    intros.book_matches(person_id, matched, _routes(person_id, matched))
                 except Exception:
                     logger.exception("booking meetings failed (run=%s)", run_id)
             matches = sum(r.is_match for r in results)
@@ -416,6 +434,8 @@ def run(person_id: str, emit: Emit = lambda e: None, k: int = 5, with_nova: bool
     try:
         pool = [c for pid, c in list(store.cards.items())          # only people from the runner's own event
                 if pid != person_id and _has_agent(pid) and events.same_event(person_id, pid)]
+        teams = _team_agents(person_id)
+        pool = [c for c in pool if c.person_id not in teams]      # company route: the hiring agent routes to them
         stands = _event_stands(person_id, pool)
         if stands and "shortlist" not in settings.mock_parts():
             cands, u = _call_part(matching.shortlist_with_stands, part_t(), me, pool, k=k, stands=stands)

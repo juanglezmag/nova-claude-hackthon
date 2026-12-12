@@ -11,6 +11,7 @@ yes; the other side's agent said yes in the match, and the person confirms the t
 nobody behind it (seeded, simulated) and a stand of the event (a company: the yes is given) confirm at once.
 A stand that did not match can still be booked from the fair (`book_stand`). The match email goes out when the meeting
 is confirmed, not when the intro is created. Repeating a run never adds a second intro or meeting for a pair.
+Company route (#214): with a company's hiring agent, the meeting is booked with the team agent it named (`book`, route).
 """
 from __future__ import annotations
 
@@ -290,34 +291,51 @@ def _after_booking(by: str, intro: Intro | None, accepted_now: bool, confirmed_n
         _notify_match(intro.id)
 
 
-def book(m: MatchResult, by: str) -> Intro | None:
+def book(m: MatchResult, by: str, route: tuple[str, str] | None = None) -> Intro | None:
     """C10: `by` ran and matched: their agents book the meeting. No request; None for a non-match, a pair from
-    different events or a pair one side declined. Idempotent: a second run of the same pair returns the same intro."""
+    different events or a pair one side declined. Idempotent: a second run of the same pair returns the same intro.
+    Company route (#214): `route` = (team agent id, reason) when the other side is a company's hiring agent that passed
+    `by` to one of its teams; the intro and the meeting are then with that team agent, and say who routed and why."""
     if not m.is_match or by not in (m.a_id, m.b_id):
         return None
-    to_id = m.b_id if by == m.a_id else m.a_id
-    if to_id == by or events.apart(by, to_id):
+    other = m.b_id if by == m.a_id else m.a_id
+    to_id, reason = route if route else (other, "")
+    routed_from = other if route else ""
+    if to_id == by or events.apart(by, to_id) or (route and to_id not in store.people):
         return None
 
     def new(now: datetime) -> Intro:
-        return Intro(id=uuid.uuid4().hex, match_id=m.conversation_id, a_id=m.a_id, b_id=m.b_id, score=m.score,
+        a_id, b_id = (to_id if x == other else x for x in (m.a_id, m.b_id))
+        return Intro(id=uuid.uuid4().hex, match_id=m.conversation_id, a_id=a_id, b_id=b_id, score=m.score,
                      first_question=m.verdict.first_question, from_id=by, to_id=to_id,
-                     status="accepted", created_at=now, decided_at=now)
+                     status="accepted", created_at=now, decided_at=now,
+                     routed_from=routed_from, route_reason=reason[:300])
 
     with _lock:
+        if routed_from:                                 # an earlier run already routed `by` from this hiring agent
+            done = next((i for i in store.intros.values()
+                         if i.routed_from == routed_from and by in (i.from_id, i.to_id)), None)
+            if done is not None:
+                return None if done.status == "declined" else done
         out = _book_pair(by, to_id, new)
+        intro = out[0]
+        if intro is not None and routed_from and not intro.routed_from:   # the pair met before, e.g. booked at the fair
+            intro = intro.model_copy(update={"routed_from": routed_from, "route_reason": reason[:300]})
+            store.intros[intro.id] = intro
+            out = (intro, *out[1:])
     _after_booking(by, *out)
     return out[0]
 
 
-def book_matches(person_id: str, results: list[MatchResult]) -> int:
-    """End of a run: book every match. One failure never stops the others. Returns how many intros have a meeting."""
+def book_matches(person_id: str, results: list[MatchResult], routes: dict[str, tuple[str, str]] | None = None) -> int:
+    """End of a run: book every match. One failure never stops the others. Returns how many intros have a meeting.
+    `routes`: match id to (team agent id, reason), for matches with a company's hiring agent (#214)."""
     n = 0
     for r in results:
         if not r.is_match:
             continue
         try:
-            if (i := book(r, person_id)) is not None and i.meeting is not None:
+            if (i := book(r, person_id, (routes or {}).get(r.conversation_id))) is not None and i.meeting is not None:
                 n += 1
         except Exception:
             logging.getLogger(__name__).warning("booking failed for a match of %s", person_id, exc_info=True)
