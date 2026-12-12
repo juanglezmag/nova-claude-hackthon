@@ -91,6 +91,15 @@ def _persist() -> None:
             log.warning("interviews snapshot not written (%s)", type(exc).__name__)
 
 
+def language_of(pid: str) -> str | None:
+    """The language ("es" or "en") of the person's latest interview, or None if they never started one (#287: the
+    brief follows the profile's language)."""
+    _ensure()
+    with _lock:
+        mine = [iv for iv in _interviews.values() if iv.person_id == pid]
+    return max(mine, key=lambda iv: iv.started_at).language if mine else None
+
+
 def forget(pid: str) -> None:
     """Drop every interview of `pid` from memory and from the snapshot (profile delete, #143).
     Loads the snapshot first, so a later lazy load cannot bring the deleted interviews back."""

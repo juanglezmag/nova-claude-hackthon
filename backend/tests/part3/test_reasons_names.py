@@ -50,12 +50,12 @@ def words(reasons, topic="Producto con IA", first_question="Lucía could ask Mar
     return Words(topic=topic, reasons=reasons, evidence=[], first_question=first_question)
 
 
-def test_writer_gets_first_names_and_the_v2_prompt(monkeypatch, judge):
+def test_writer_gets_first_names_and_the_v3_prompt(monkeypatch, judge):
     calls = fake(monkeypatch, score(), words(["Lucía busca un cofundador técnico"]))
     judge(CONV, PM, ENG)
     system, user = next((c[1], c[2]) for c in calls if c[0] is Words)
     assert "person: P1\nname: Lucía\n" in user and "person: P2\nname: Marco\n" in user
-    assert "Gómez" not in user and "write.v2" in system and "Never swap roles" in system
+    assert "Gómez" not in user and "write.v3" in system and "Never swap roles" in system
 
 
 def test_person_labels_become_names_with_the_right_roles(monkeypatch, judge):
@@ -64,7 +64,7 @@ def test_person_labels_become_names_with_the_right_roles(monkeypatch, judge):
         first_question="Person A could ask Person B: ¿qué construyes?"))
     v = judge(CONV, PM, ENG)
     assert v.reasons == ["Producto con IA", "Lucía es product manager y Marco es ingeniero de IA", "Lucía busca un cofundador técnico"]
-    assert v.first_question == "Lucía could ask Marco: ¿qué construyes?"
+    assert v.first_question == "¿qué construyes?"  # #287: only the question, the web adds "Ask <other>: "
     assert not any("Persona A" in t or "Person B" in t for t in [*v.reasons, v.first_question])
 
 
@@ -161,8 +161,10 @@ def test_display_label_falls_back_to_headline_then_id():
 
 
 def test_write_prompt_switch(monkeypatch):
+    assert mediator.write_prompt_version() == "v3"
+    monkeypatch.setenv("PART3_WRITE_PROMPT", "v2")
     assert mediator.write_prompt_version() == "v2"
     monkeypatch.setenv("PART3_WRITE_PROMPT", "v1")
     assert mediator.write_prompt_version() == "v1"
     monkeypatch.setenv("PART3_WRITE_PROMPT", "nope")
-    assert mediator.write_prompt_version() == "v2"
+    assert mediator.write_prompt_version() == "v3"

@@ -6,9 +6,9 @@ from app.matching import vault
 from app.matching.claude_client import LLMError
 from app.matching.leak import scrub
 from app.matching.shortlisting import Pick, Picks, hard_excluded, heuristic_shortlist, shortlist, shortlist_with_stands  # noqa: F401
-from app.matching.mediator import (MAX_ITEMS, Score, DEFAULT_QUESTION, card_public_text, conservative, default_question,  # noqa: F401
-                                   name_ids, name_labels, neutral_no_reason, pair_labels, quotes_in_transcript, score_pair,
-                                   write_pair)
+from app.matching.mediator import (MAX_ITEMS, Score, DEFAULT_QUESTION, brief_language, card_public_text,  # noqa: F401
+                                   conservative, default_question, name_ids, name_labels, neutral_no_reason, pair_labels,
+                                   quotes_in_transcript, score_pair, stand_of, strip_ask_prefix, write_pair)
 
 MATCH_THRESHOLD = 60  # was 65; lowered after measuring (#154): a 3/3 pair worth meeting scored 60 and was dropped
 MIN_SIDE_VALUE = 2  # was 3; a one-sided pair (4/2) can match when the giving side explicitly offers the help
@@ -16,7 +16,9 @@ MAX_MATCHES_PER_RUN = 3  # top_matches keeps at most this many per run
 
 
 def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
-    """Two calls. The scorer reads secrets and returns numbers; the writer sees public data only."""
+    """Two calls. The scorer reads secrets and returns numbers; the writer sees public data only.
+    #287: with a stand on one side, the first question goes from the candidate to the stand and the whole brief is in
+    the candidate's profile language; first_question is only the question (the web adds "Ask <other>: ")."""
     ids = (a.person_id, b.person_id)
     try:
         sc = score_pair(conv, a, b)
@@ -27,20 +29,25 @@ def judge(conv: Conversation, a: AgentCard, b: AgentCard) -> Verdict:
     names = pair_labels(a, b)
     by_id = (names, dict(zip(ids, names)))
     own = {a.person_id: card_public_text(a), b.person_id: card_public_text(b)}  # never scrub what a person made public
+    stand = stand_of(a, b)
+    lang = brief_language(conv, a, b, stand)
+    fixed = lang if stand else ""  # only a candidate-stand brief tells the writer its language; others follow the transcript
     if sc.outcome == "no":
-        fields["reasons"] = _no_reasons(conv, a, b, by_id, entries, own)
+        fields["reasons"] = _no_reasons(conv, a, b, by_id, entries, own, stand, lang, fixed)
         return build_verdict(*ids, fields, rejected=True)
-    fields["first_question"] = default_question(conv)
+    fallback = default_question(conv, lang, to_stand=stand is not None)
+    fields["first_question"] = fallback
     if not sc.has_public_topic:
         return build_verdict(*ids, fields)
     try:
-        words = write_pair(conv, a, b)
+        words = write_pair(conv, a, b, stand=stand, language=fixed)
     except LLMError:  # keep the score; no reasons, default question
         return build_verdict(*ids, fields)
     topic = scrub(_named([words.topic], by_id), entries, own)  # reasons[0] is the topic only if it survives
     fields["reasons"] = (topic + scrub(_named(words.reasons, by_id), entries, own))[:MAX_ITEMS]
     fields["evidence"] = scrub(quotes_in_transcript(words.evidence, conv), entries, own)[:MAX_ITEMS]
-    fields["first_question"] = (scrub(_named([words.first_question], by_id), entries, own) or [default_question(conv)])[0]
+    question = [q for q in map(strip_ask_prefix, _named([words.first_question], by_id)) if q]
+    fields["first_question"] = (scrub(question, entries, own) or [fallback])[0]
     return build_verdict(*ids, fields)
 
 
@@ -52,14 +59,15 @@ def _named(texts: list[str], by_id: tuple[tuple[str, str], dict[str, str]]) -> l
 
 
 def _no_reasons(conv: Conversation, a: AgentCard, b: AgentCard, by_id: tuple, entries: list,
-                own: dict[str, str]) -> list[str]:
+                own: dict[str, str], stand: str | None = None, lang: str | None = None,
+                fixed: str = "") -> list[str]:
     """A "no" always carries at least one reason (#203): public ones from the writer, after the leak filter, else a fixed
-    neutral line in the conversation's language. Haiku writes them. The writer still sees public data only; it learns the outcome, never the scorer's reasons."""
+    neutral line in the brief's language (#287), else the conversation's. Haiku writes them. The writer still sees public data only; it learns the outcome, never the scorer's reasons."""
     try:
-        words = write_pair(conv, a, b, outcome="no")
+        words = write_pair(conv, a, b, outcome="no", stand=stand, language=fixed)
     except LLMError:
-        return [neutral_no_reason(conv)]
-    return scrub(_named(words.reasons, by_id), entries, own)[:MAX_ITEMS] or [neutral_no_reason(conv)]
+        return [neutral_no_reason(conv, lang)]
+    return scrub(_named(words.reasons, by_id), entries, own)[:MAX_ITEMS] or [neutral_no_reason(conv, lang)]
 
 
 def score_fields(sc: Score) -> dict:
