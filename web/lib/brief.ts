@@ -6,7 +6,7 @@
 /** A name fit for "Ask <name> first": none for the placeholder or a raw profile id, so the copy falls back. */
 export function askName(name: string | undefined | null): string {
   const n = (name ?? "").trim();
-  if (!n || n === "Attendee" || /^[A-Z]?[0-9a-f]{6,}$/i.test(n)) return "";
+  if (!n || n === "Attendee" || (/^[A-Z]?[0-9a-f]{6,}$/i.test(n) && /\d/.test(n))) return ""; // an id has digits
   return n;
 }
 

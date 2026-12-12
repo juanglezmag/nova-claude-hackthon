@@ -8,6 +8,7 @@ test("askLabel names the person, falls back for placeholders and ids", () => {
   assert.equal(askLabel("L7938938f"), "Ask first");
   assert.equal(askLabel(""), "Ask first");
   assert.equal(askName(undefined), "");
+  assert.equal(askLabel("Deedee"), "Ask Deedee first");
 });
 
 test("bareQuestion strips the old prefix and quotes, keeps a plain question", () => {
