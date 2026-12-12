@@ -266,9 +266,14 @@ function AgentBadge({ created, name }: { created: CreatedProfile; name: string }
           Finish your intro first
         </Button>
       ) : (
-        <ButtonLink href={`/run/${profileId}`} className="w-full">
-          Send my agent to meet people
-        </ButtonLink>
+        <div className="space-y-3">
+          <ButtonLink href={`/run/${profileId}`} className="w-full">
+            Send my agent to meet people
+          </ButtonLink>
+          <ButtonLink href={`/interview/${profileId}`} variant="secondary" className="w-full">
+            Sharpen it with a short interview
+          </ButtonLink>
+        </div>
       )}
     </div>
   );

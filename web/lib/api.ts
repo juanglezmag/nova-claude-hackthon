@@ -129,6 +129,38 @@ export interface Intro {
   first_question?: string; // accepted, and only for the side the match was computed for
 }
 
+export type Tier = "public" | "ask" | "secret";
+export type ItemCategory = "goal" | "offer" | "constraint" | "exclusion" | "timing" | "contact" | "background" | "other";
+
+export interface CardItem {
+  id: string;
+  tier: Tier;
+  category: ItemCategory;
+  text: string;
+  markers: string[];
+  evidence: { quote: string }[];
+}
+
+/** What the interview wrote about a person. `secret` items exist only on the review screen. */
+export interface InterviewCard {
+  person_id: string;
+  language: "es" | "en";
+  headline: string;
+  items: CardItem[];
+}
+
+export interface VoiceSession {
+  url: string;
+  token: string;
+  room: string;
+}
+
+export interface SharedItem {
+  id: string;
+  category: ItemCategory;
+  text: string;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -231,6 +263,39 @@ export function getMatches(profileId: string): Promise<MatchResult[]> {
 
 export function getConversation(conversationId: string): Promise<Conversation> {
   return request<Conversation>(`/conversations/${encodeURIComponent(conversationId)}`);
+}
+
+// ---------- Interview ----------
+// All owner-only: `profileId` is the person being interviewed and sends its edit token.
+
+function postJson<T>(path: string, profileId: string, body?: unknown): Promise<T> {
+  return request<T>(path, asOwner(profileId, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }));
+}
+
+export function startInterview(profileId: string): Promise<{ interview_id: string; question: string }> {
+  return postJson("/interviews", profileId, { person_id: profileId, language: "en" });
+}
+
+export function sendTurn(profileId: string, iid: string, text: string): Promise<{ question: string; can_end: boolean }> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/turns`, profileId, { text });
+}
+
+/** A 503 means voice is not available: the caller falls back to text. */
+export function startVoice(profileId: string, iid: string): Promise<VoiceSession> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/voice`, profileId);
+}
+
+/** A 503 means the card writer failed and nothing was lost: call again. */
+export function finishInterview(profileId: string, iid: string): Promise<InterviewCard> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/finish`, profileId);
+}
+
+export function confirmInterview(profileId: string, iid: string, card: InterviewCard): Promise<{ public: SharedItem[]; ask: SharedItem[] }> {
+  return postJson(`/interviews/${encodeURIComponent(iid)}/confirm`, profileId, card);
 }
 
 // ---------- Double yes ----------
