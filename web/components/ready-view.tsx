@@ -21,7 +21,7 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
   return (
     <div>
       <section className="hero -mt-8 mx-[calc(50%-50vw)] sm:-mt-10">
-        <div className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
             <p className="text-sm font-medium text-white/70">Your agent is ready</p>
             <h1 className="mt-4 max-w-[15ch] font-display text-[40px] font-semibold leading-none tracking-[-0.04em] text-balance sm:text-[60px]">

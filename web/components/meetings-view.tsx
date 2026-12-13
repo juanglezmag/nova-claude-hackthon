@@ -143,7 +143,7 @@ export function MeetingsView({ pid }: { pid: string }) {
               After the event
             </span>
           </SectionTitle>
-          <p className="text-[15px] text-neutral-600">Beers at the bar, once the fair is over. Not part of your agenda.</p>
+          <p className="text-[15px] text-neutral-600">Afterwork: a beer at the bar once the fair is over. Not part of your agenda.</p>
           <ul className="divide-y divide-line">
             {byTime(beers).map((i) => (
               <BeerRow key={i.id} i={i} pid={pid} onDone={refresh} />
@@ -204,7 +204,7 @@ function BeerRow({ i, pid, onDone }: { i: Intro; pid: string; onDone: () => void
         </div>
         <Chip tone="muted">
           <BeerIcon className="h-3.5 w-3.5" />
-          {off ? "Cancelled" : "Beer"}
+          {off ? "Cancelled" : "Afterwork"}
         </Chip>
       </div>
       {!m && <p className="text-[15px] text-neutral-600">Finding a time at the bar…</p>}

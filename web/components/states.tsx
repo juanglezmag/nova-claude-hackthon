@@ -9,7 +9,7 @@ export function Loading({ label = "Loading…", rows = 4, shape = "list" }: { la
     return (
       <div role="status" aria-live="polite" className="hero -mt-8 mx-[calc(50%-50vw)] sm:-mt-10">
         <span className="sr-only">{label}</span>
-        <div className="mx-auto max-w-5xl space-y-5 px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 py-12 sm:px-6 sm:py-16">
           <div className="h-4 w-40 rounded bg-white/10" />
           <div className="h-10 w-4/5 max-w-md rounded bg-white/10 sm:h-14" />
           <div className="h-10 w-3/5 max-w-sm rounded bg-white/10 sm:h-14" />
