@@ -31,9 +31,9 @@ import { SAMPLE_PID, SAMPLE_RUN, SAMPLE_STAR, sampleCaption, type Timed } from "
 import { karumiDemoUrl } from "@/lib/features";
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle, buttonClass } from "@/components/ui";
 
-/** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
 /** Karumi's demo agent showing Beforehand, offered while every agent is busy (NEXT_PUBLIC_KARUMI_DEMO_URL). */
 const KARUMI_DEMO = karumiDemoUrl();
+/** F2 (#284): a busy server (429) is tried again by itself, waiting longer each time (about ten minutes in all). */
 const BUSY_RETRY_MS = 6000; // the first wait; later ones grow to 15 s, with a little jitter so phones spread out
 const BUSY_AUTO_TRIES = 40; // about ten minutes with the growing wait: a fair queue, while the sample run plays
 /** The sample run plays a little faster than it ran. */
