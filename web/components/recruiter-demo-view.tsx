@@ -51,7 +51,8 @@ export function DemoStand({ state }: { state: DemoState }) {
     <div className="mx-auto max-w-2xl space-y-8">
       <div className="space-y-4">
         <p className="inline-flex min-h-8 items-center rounded-md bg-ink px-3 text-sm font-medium text-white">Demo · invented candidates</p>
-        <PageTitle title={state.company}>
+        <PageTitle title="Demo stand">
+          <p className="mb-1 break-words font-medium text-ink">{state.company}</p>
           <p>
             A practice stand. Everyone here is made up, and nothing leaves this tab. Sample role: {DEMO_ROLE}. You have {sched.length} meeting slots of 15 minutes.
           </p>

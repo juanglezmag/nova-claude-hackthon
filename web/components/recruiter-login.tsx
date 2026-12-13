@@ -14,7 +14,7 @@ import { Button, ButtonLink, Field } from "@/components/ui";
 export function RecruiterLogin({ message }: { message?: string }) {
   const router = useRouter();
   const session = useRecruiterSession();
-  const [mode, setMode] = useState<"demo" | "code">(message ? "code" : "demo");
+  const [mode, setMode] = useState<"demo" | "code">("code"); // a real stand first: the live demo uses its company code
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,8 +66,8 @@ export function RecruiterLogin({ message }: { message?: string }) {
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
           {(
             [
-              ["demo", "Try a demo stand"],
               ["code", "I have a company code"],
+              ["demo", "Try a demo stand"],
             ] as const
           ).map(([id, label]) => (
             <label
@@ -122,7 +122,13 @@ export function RecruiterLogin({ message }: { message?: string }) {
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">
         {busy ? "Opening…" : "Open my stand"}
       </Button>
-      <p className="text-sm text-neutral-600">No code? Ask the organiser of the event.</p>
+      <p className="text-sm text-neutral-600">
+        No code? Ask the organiser of the event, or{" "}
+        <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => setMode("demo")}>
+          try a demo stand
+        </button>
+        .
+      </p>
     </form>
     );
   }
