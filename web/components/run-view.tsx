@@ -27,11 +27,11 @@ import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
 import { RunSteps, WhatsHappening } from "@/components/run-steps";
 import { isLive, narratorVisible, runSummary, stageOf } from "@/lib/run-carousel";
-import { SAMPLE_RUN, type Timed } from "@/lib/sample-run";
+import { SAMPLE_PID, SAMPLE_RUN, type Timed } from "@/lib/sample-run";
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 
 /** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
-const BUSY_RETRY_MS = 6000;
+const BUSY_RETRY_MS = 6000; // the first wait; later ones grow to 15 s, with a little jitter so phones spread out
 const BUSY_AUTO_TRIES = 100; // about ten minutes: a fair queue, while the sample run plays (#wait)
 /** The sample run plays a little faster than it ran. */
 const REPLAY_SPEED = 1.3;
@@ -160,12 +160,16 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
     const t = setTimeout(() => {
       setBusy({ pid, tries: busyTries + 1 });
       setAttempt((n) => n + 1);
-    }, BUSY_RETRY_MS);
+    }, Math.min(BUSY_RETRY_MS + busyTries * 1000, 15000) + Math.random() * 2000);
     return () => clearTimeout(t);
   }, [state.phase, state.busy, busyGaveUp, busyTries, pid, replay]);
   // Waiting for a free agent: busy now, or trying again after being busy. Kept true across the retries so the sample
   // run below plays on instead of starting over every few seconds; a real run's first event ends it.
-  const waitingForSlot = (state.phase === "lost" && state.busy) || (state.phase === "connecting" && busyTries > 0);
+  // sawBusy survives Retry and Start again (they reset the counter), and ends with the real run's first event.
+  const [sawBusy, setSawBusy] = useState(false);
+  if (state.phase === "lost" && state.busy && !sawBusy) setSawBusy(true);
+  if (sawBusy && (state.phase === "running" || state.phase === "done")) setSawBusy(false);
+  const waitingForSlot = sawBusy && ((state.phase === "lost" && state.busy) || state.phase === "connecting");
   const { byId, refresh } = useAttendees();
   // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
   const run = useRef<{ pid: string; id: string; received: number; autoRetries: number } | null>(null);
@@ -320,7 +324,7 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
     <div className={`space-y-8 ${embedded ? "[contain:inline-size]" : ""}`}>
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <Heading title={title} embedded={embedded}>
-          <p aria-live="polite" className="max-w-[60ch]">
+          <p aria-live={replay ? "off" : "polite"} className="max-w-[60ch]">
             {runSummary(state.phase, { total, matches, busy: state.busy })}
           </p>
           <WhatsHappening />
@@ -350,7 +354,7 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
           message={
             state.busy
               ? busyGaveUp
-                ? "Still busy. Press Retry to try again."
+                ? "Still busy. Press Try again."
                 : "Lots of agents are starting right now. Yours starts by itself in a few seconds."
               : "The live connection dropped before the run finished."
           }
@@ -364,7 +368,8 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
         <section aria-label="While you wait" className="space-y-4 rounded-2xl border border-line bg-wash/60 p-4 sm:p-6">
           <p className="text-[15px] text-neutral-700">
             <span className="font-medium text-ink">While you wait:</span> this is a run from earlier today, for an
-            invented candidate, Lucía. Yours looks like this and starts by itself as soon as an agent is free.
+            invented candidate, Lucía.{" "}
+            {busyGaveUp ? "Yours starts when you press Try again." : "Yours looks like this and starts by itself as soon as an agent is free."}
           </p>
           <RunView pid={pid} replay={SAMPLE_RUN} embedded />
         </section>
@@ -384,7 +389,8 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
 
       {total > 0 && (
         <RunLive
-          pid={pid}
+          pid={replay ? SAMPLE_PID : pid}
+          pageLinks={!replay}
           threads={state.order.map((id) => ({
             id,
             name: nameOf(byId, id),
@@ -505,12 +511,14 @@ function RunLive({
   showNarrator,
   connected,
   onRetry,
+  pageLinks = true,
 }: {
   pid: string;
   threads: CarouselThread[];
   showNarrator: boolean;
   connected: boolean;
   onRetry: () => void;
+  pageLinks?: boolean;
 }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -533,6 +541,7 @@ function RunLive({
         onClose={() => setOpenId(null)}
         connected={connected}
         onRetry={onRetry}
+        pageLinks={pageLinks}
         onMove={(id) => {
           setOpenId(id);
           setFocusId(id);

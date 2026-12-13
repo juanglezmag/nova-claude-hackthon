@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SAMPLE_RUN, toEvent } from "./sample-run.ts";
+import { SAMPLE_PID, SAMPLE_RUN, toEvent } from "./sample-run.ts";
 
 test("the sample run plays a whole run, in order, with nobody from outside the room", () => {
   assert.equal(SAMPLE_RUN[0].ev.type, "shortlist");
@@ -15,4 +15,14 @@ test("raw events map like the live stream, unknown ones are skipped", () => {
   assert.deepEqual(toEvent({ at: 0, event: "verdict", data: { b_id: "x" } })?.type, "verdict");
   assert.equal((toEvent({ at: 0, event: "result", data: { b_id: "x" } }) as { with: string }).with, "x");
   assert.equal(toEvent({ at: 0, event: "redacted", data: {} }), null);
+});
+
+test("the sample run holds only the fair's stands, simulated attendees and the invented Lucía", () => {
+  const stands = new Set(["L6a255539", "Lf6214295", "L4728edba", "L8b25d858"]);
+  const ok = (id: string) => stands.has(id) || /^H\d+$/.test(id) || id === SAMPLE_PID;
+  for (const { ev } of SAMPLE_RUN) {
+    if (ev.type === "shortlist") ev.candidates.forEach((c) => assert.ok(ok(c.person_id), c.person_id));
+    if (ev.type === "turn") assert.ok(ok(ev.turn.speaker) && ok(ev.with), ev.turn.speaker);
+    if (ev.type === "verdict" || ev.type === "result") assert.ok(ok(ev.with), ev.with);
+  }
 });
