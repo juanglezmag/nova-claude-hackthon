@@ -61,7 +61,7 @@ function Scene() {
 
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative isolate min-h-full overflow-x-clip text-white">
+    <div className="relative isolate flow-root min-h-full overflow-x-clip text-white">
       <Scene />
       {children}
     </div>
@@ -143,7 +143,6 @@ function Results({ data, go }: ScreenProps) {
       <Header
         title={`${seeker.matches.length} worth meeting`}
         sub={`Your agent had ${seeker.conversations} conversations at ${data.event}.`}
-        side={<button onClick={() => go("shortlist")} className={`${SECONDARY} text-sm`}>Recruiter view</button>}
       />
       <div className="grid gap-4 px-3 pb-6 pt-4 @2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] @2xl:px-6 @2xl:pt-6">
         <ul className="space-y-3">
@@ -222,7 +221,6 @@ function Shortlist({ data, go }: ScreenProps) {
       <Header
         title={r.company}
         sub={`${r.role} · ${data.event}`}
-        side={<button onClick={() => go("results")} className={`${SECONDARY} text-sm`}>Job seeker view</button>}
       />
       <div className="space-y-4 px-3 pb-6 pt-4 @2xl:px-6 @2xl:pt-6">
         <dl className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">

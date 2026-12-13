@@ -68,7 +68,7 @@ function Results({ data, go }: ScreenProps) {
         <ul className="space-y-2">
           {rest.map((x) => (
             <li key={x.id}>
-              <button onClick={() => go("match")} className={`group grid min-h-11 w-full gap-y-1 py-3 text-left @2xl:grid-cols-[minmax(0,1fr)_11rem] @2xl:gap-x-8 ${focus}`}>
+              <button onClick={() => go("match")} className={`group grid min-h-11 w-full gap-y-1 py-3 text-left @2xl:grid-cols-[minmax(0,1fr)_16rem] @2xl:gap-x-8 ${focus}`}>
                 <span className="min-w-0">
                   <span className={`font-semibold ${link}`}>{x.company}</span>
                   <span className="block text-neutral-600">{x.role}</span>

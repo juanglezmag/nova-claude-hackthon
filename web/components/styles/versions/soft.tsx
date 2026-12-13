@@ -55,7 +55,7 @@ function fitWord(n: number) {
 }
 
 function Score({ n }: { n: number }) {
-  return <span className="shrink-0 rounded-[14px] bg-[#D5EBDD] px-3 py-1.5 text-center text-[#17492F]"><span className="block text-sm font-semibold leading-tight">{fitWord(n)}</span><span className="block text-xs font-medium tabular-nums">{n} out of 100</span></span>;
+  return <span className="inline-block shrink-0 rounded-[14px] bg-[#D5EBDD] px-3 py-1.5 text-center text-[#17492F]"><span className="block text-sm font-semibold leading-tight">{fitWord(n)}</span><span className="block text-xs font-medium tabular-nums">{n} out of 100</span></span>;
 }
 
 function Dots({ label, n }: { label: string; n: number }) {
@@ -100,7 +100,7 @@ function Results({ data, go }: ScreenProps) {
   return (
     <Shell>
       <header className="space-y-2">
-        <h3 className="text-3xl font-bold leading-tight tracking-tight @2xl:text-4xl">{first}, {seeker.matches.length} people are worth meeting</h3>
+        <h3 className="text-3xl font-bold leading-tight tracking-tight @2xl:text-4xl">{first}, {seeker.matches.length} companies are worth meeting</h3>
         <p className={`text-lg ${T.soft}`}>Your agent had {seeker.conversations} conversations at {data.event}. Here is what it found.</p>
       </header>
       <div className="grid gap-6 @2xl:grid-cols-[minmax(0,1fr)_19rem] @2xl:items-start">
@@ -200,8 +200,8 @@ function Brief({ data, go }: ScreenProps) {
         <div className="grid gap-6 @2xl:grid-cols-2">
           <Why title="Why they fit" items={c.why} />
           <div className="space-y-4">
-            <section className="space-y-2 rounded-[20px] bg-[#FAE8C8] p-4 text-[#6A4310]"><h4 className="text-sm font-bold">Worth checking, gently</h4><p className="text-[15px]">{c.check}</p></section>
-            <Question title="A kind first question">{c.ask}</Question>
+            <section className="space-y-2 rounded-[20px] bg-[#FAE8C8] p-4 text-[#6A4310]"><h4 className="text-sm font-bold">Worth checking</h4><p className="text-[15px]">{c.check}</p></section>
+            <Question title="A first question">{c.ask}</Question>
           </div>
         </div>
         <div className="flex flex-col gap-3 @2xl:flex-row">

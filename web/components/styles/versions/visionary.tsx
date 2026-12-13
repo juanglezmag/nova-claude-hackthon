@@ -25,7 +25,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function Back({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`${BTN} -ml-2 px-3 underline decoration-2 underline-offset-4 hover:bg-[#0B2A2A]/10`}><span aria-hidden="true">←</span> {children}</button>;
+  return <button onClick={onClick} className={`${BTN} -ml-5 underline decoration-2 underline-offset-4 hover:bg-[#0B2A2A]/10`}><span aria-hidden="true">←</span> {children}</button>;
 }
 
 /** Two circles. Each circle grows with its own score; the dark lens grows with how much they agree. */
@@ -120,9 +120,9 @@ function Results({ data, go }: ScreenProps) {
                 <li key={m.id} className="relative">
                   <span aria-hidden="true" className="absolute -left-[31px] top-5 h-4 w-4 rounded-full border-4 border-[#0B2A2A] bg-[#E3EDE8]" />
                   <button onClick={() => go("match")} className={`flex w-full items-center gap-3 rounded-3xl border-2 border-[#0B2A2A]/40 p-3 text-left transition-colors hover:border-[#0B2A2A] hover:bg-[#F3F8F5] ${FOCUS}`}>
-                    <Venn gy={m.goodForYou} gt={m.goodForThem} className="w-20 shrink-0 @2xl:w-24" />
+                    <span className="block w-20 shrink-0 @2xl:w-24"><Venn gy={m.goodForYou} gt={m.goodForThem} /></span>
                     <span className="min-w-0 flex-1 space-y-0.5">
-                      <span className="block font-display text-2xl font-black leading-none tabular-nums">{m.meeting ? m.meeting.time : "No time yet"}</span>
+                      <span className="block font-display text-2xl font-black leading-none tabular-nums">{m.meeting ? m.meeting.time : "Open"}</span>
                       {m.meeting && <span className="block text-[13px] text-[#2F4A47]">{m.meeting.day} · {m.meeting.place}</span>}
                       <span className="block font-semibold">{m.company}</span>
                       <span className="block text-[14px] leading-snug text-[#2F4A47]">{m.role}</span>
@@ -158,8 +158,8 @@ function Match({ data, go }: ScreenProps) {
         <Score n={m.score} />
       </header>
       <div className="grid gap-6 @2xl:grid-cols-2 @2xl:gap-10">
-        <div className="space-y-5 rounded-[2rem] border-2 border-[#0B2A2A] bg-[#F3F8F5] p-5 @2xl:p-8">
-          <div className="flex items-end justify-between gap-3"><BigTime m={m} /><Status m={m} /></div>
+        <div className="min-w-0 space-y-5 rounded-[2rem] border-2 border-[#0B2A2A] bg-[#F3F8F5] p-5 @2xl:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-3"><BigTime m={m} /><Status m={m} /></div>
           <Venn gy={m.goodForYou} gt={m.goodForThem} className="mx-auto max-w-md" />
           <Legend gy={m.goodForYou} gt={m.goodForThem} />
         </div>

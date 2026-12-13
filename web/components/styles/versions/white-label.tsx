@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import type { Screen, ScreenProps, StyleVersion } from "../types";
+import type { ScreenProps, StyleVersion } from "../types";
 import type { SampleMatch, SampleCandidate } from "../sample";
 
 // White label: one layout, any brand. A brand is one small object (about ten values). The component code never names a brand:
@@ -83,19 +83,19 @@ const BRANDS: Brand[] = [
     font: 'Georgia, "Times New Roman", serif', upper: false, track: "0", weight: 700, h1: "2.25rem", head: "band", center: false,
   },
   {
-    label: "Tech fair", name: "Voltmark Tech Fair",
+    label: "Tech", name: "Voltmark Tech Fair",
     mark: "M16 2 28 9v14l-12 7L4 23V9l12-7Zm0 7-6 3.5v7L16 23l6-3.5v-7L16 9Z",
     bg: "#0A0F1A", card: "#121A2B", ink: "#E4ECF8", accent: "#35E0A1", radius: 0, pad: 0.875,
     font: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', upper: true, track: "0.04em", weight: 700, h1: "1.75rem", head: "plain", center: false,
   },
   {
-    label: "City fair", name: "Ciudad Abierta Empleo",
+    label: "City", name: "Ciudad Abierta Empleo",
     mark: "M4 20a12 12 0 0 1 24 0H4Zm0 3h5v6H4v-6Zm7 0h5v6h-5v-6Zm7 0h5v6h-5v-6Zm7 0h3v6h-3v-6Z",
     bg: "#FFF3DC", card: "#FFFFFF", ink: "#2B1B12", accent: "#D2410F", radius: 20, pad: 1.25,
     font: 'ui-rounded, "Trebuchet MS", "Segoe UI", sans-serif', upper: false, track: "-0.01em", weight: 800, h1: "2.5rem", head: "ink", center: false,
   },
   {
-    label: "Hotel group", name: "Maison Verrier Hospitality",
+    label: "Hotel", name: "Maison Verrier Hospitality",
     mark: "M16 2 28 16 16 30 4 16 16 2Zm0 7L9.5 16 16 23l6.5-7L16 9Z",
     bg: "#15110E", card: "#1E1814", ink: "#F2E9DA", accent: "#C8A15A", radius: 2, pad: 1.75,
     font: 'Georgia, "Times New Roman", serif', upper: true, track: "0.16em", weight: 400, h1: "1.875rem", head: "plain", center: true,
@@ -134,7 +134,7 @@ function cssVars(b: Brand): CSSProperties {
 // ---------- the small store: the chosen brand survives moving between screens ----------
 
 interface Choice { index: number; color: string }
-const INITIAL: Choice = { index: 0, color: "#7B3FE4" };
+const INITIAL: Choice = { index: 0, color: "#B3195E" };
 let choice: Choice = INITIAL;
 const listeners = new Set<() => void>();
 function setChoice(next: Partial<Choice>) {
@@ -164,7 +164,7 @@ function Switcher({ brand }: { brand: Choice }) {
   return (
     <div className="border-b border-[color:var(--line)] bg-[var(--card)]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 @2xl:px-6">
-        <span className="text-sm font-semibold text-[color:var(--mute)]">Brand:</span>
+        <span className="sr-only text-sm font-semibold text-[color:var(--mute)] @2xl:not-sr-only">Brand:</span>
         {all.map((label, i) => {
           const on = brand.index === i;
           return (
@@ -173,14 +173,14 @@ function Switcher({ brand }: { brand: Choice }) {
               type="button"
               aria-pressed={on}
               onClick={() => setChoice({ index: i })}
-              className={`min-h-11 rounded-full border-2 px-4 text-sm font-semibold ${motion} ${focus} ${on ? "border-[color:var(--ac)] bg-[var(--ac)] text-[color:var(--on)]" : "border-[color:var(--line)] bg-transparent text-[color:var(--ink)] hover:border-[color:var(--ink)]"}`}
+              className={`min-h-11 rounded-full border-2 px-3 text-sm font-semibold ${motion} ${focus} ${on ? "border-[color:var(--ac)] bg-[var(--ac)] text-[color:var(--on)]" : "border-[color:var(--line)] bg-transparent text-[color:var(--ink)] hover:border-[color:var(--ink)]"}`}
             >
               {label}
             </button>
           );
         })}
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-          <span>Pick a colour</span>
+          <span className="sr-only @2xl:not-sr-only">Pick a colour</span>
           <input
             type="color"
             value={brand.color}
@@ -193,14 +193,7 @@ function Switcher({ brand }: { brand: Choice }) {
   );
 }
 
-const NAV: { id: Screen; label: string }[] = [
-  { id: "results", label: "Results" },
-  { id: "match", label: "One match" },
-  { id: "shortlist", label: "Shortlist" },
-  { id: "brief", label: "Brief" },
-];
-
-function Frame({ here, go, event, children }: { here: Screen; go: (s: Screen) => void; event: string; children: ReactNode }) {
+function Frame({ event, children }: { event: string; children: ReactNode }) {
   const c = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const b = c.index < BRANDS.length ? BRANDS[c.index] : customBrand(c.color);
   return (
@@ -215,20 +208,7 @@ function Frame({ here, go, event, children }: { here: Screen; go: (s: Screen) =>
           </div>
         </div>
       </header>
-      <nav aria-label="Screens" className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 pt-4 @2xl:px-6">
-        {NAV.map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            onClick={() => go(n.id)}
-            aria-current={n.id === here ? "page" : undefined}
-            className={`min-h-11 rounded-[var(--r)] border px-4 text-sm font-semibold ${motion} ${focus} ${n.id === here ? "border-[color:var(--ac)] bg-[var(--ac)] text-[color:var(--on)]" : "border-[color:var(--line)] bg-[var(--card)] text-[color:var(--ink)] hover:border-[color:var(--ink)]"}`}
-          >
-            {n.label}
-          </button>
-        ))}
-      </nav>
-      <main className="mx-auto max-w-6xl space-y-[var(--g)] px-4 py-[var(--g)] @2xl:px-6 @2xl:py-[var(--p)]">{children}</main>
+      <div className="mx-auto max-w-6xl space-y-[var(--g)] px-4 py-[var(--p)] @2xl:px-6">{children}</div>
       <footer className="mx-auto max-w-6xl px-4 pb-6 pt-2 text-xs text-[color:var(--mute)] @2xl:px-6">Powered by Beforehand</footer>
     </div>
   );
@@ -296,7 +276,7 @@ function Meeting({ m, big }: { m: NonNullable<SampleMatch["meeting"]>; big?: boo
 function Results({ data, go }: ScreenProps) {
   const { seeker } = data;
   return (
-    <Frame here="results" go={go} event={data.event}>
+    <Frame event={data.event}>
       <H1 sub={`${seeker.name}: your agent had ${seeker.conversations} conversations at ${data.event}.`}>{seeker.matches.length} worth meeting</H1>
       <ul className="grid gap-[var(--g)] @2xl:grid-cols-3">
         {seeker.matches.map((m) => (
@@ -331,7 +311,7 @@ function Results({ data, go }: ScreenProps) {
 function Match({ data, go }: ScreenProps) {
   const m = data.seeker.matches[0];
   return (
-    <Frame here="match" go={go} event={data.event}>
+    <Frame event={data.event}>
       <Back onClick={() => go("results")}>Back to results</Back>
       <div className="grid gap-[var(--g)] @2xl:grid-cols-5">
         <section className={`${card} space-y-4 @2xl:col-span-2`}>
@@ -359,7 +339,7 @@ function Stat({ n, label }: { n: number; label: string }) {
 function Shortlist({ data, go }: ScreenProps) {
   const r = data.recruiter;
   return (
-    <Frame here="shortlist" go={go} event={data.event}>
+    <Frame event={data.event}>
       <H1 sub={`${r.name} · ${r.role} · ${data.event}`}>{r.company}</H1>
       <dl className="grid grid-cols-2 gap-[var(--g)] @2xl:grid-cols-4">
         <Stat n={r.talked} label="Candidates talked to" /><Stat n={r.goodFits} label="Good fits" /><Stat n={r.meetings} label="Meetings" /><Stat n={r.waiting} label="Waiting for you" />
@@ -386,7 +366,7 @@ function Shortlist({ data, go }: ScreenProps) {
 function Brief({ data, go }: ScreenProps) {
   const c: SampleCandidate = data.recruiter.candidates[1];
   return (
-    <Frame here="brief" go={go} event={data.event}>
+    <Frame event={data.event}>
       <Back onClick={() => go("shortlist")}>Back to the list</Back>
       <div className="grid gap-[var(--g)] @2xl:grid-cols-5">
         <section className={`${card} space-y-4 @2xl:col-span-2`}>
