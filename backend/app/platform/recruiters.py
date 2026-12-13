@@ -263,7 +263,7 @@ def _freed(r: "Recruiter") -> list[dict]:
     for o in store.slot_offers.values():
         if o.slug == r.slug and o.stand_id in r.stands:
             cur = latest.get(o.freed_from)
-            if cur is None or o.created_at > cur.created_at:
+            if cur is None or (o.created_at, len(o.skipped)) > (cur.created_at, len(cur.skipped)):   # later in the chain wins a tie
                 latest[o.freed_from] = o
     t = now()
     rows = []
@@ -283,8 +283,8 @@ def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
            "score": i.score, "why": _why(i, m), "status": i.status, "can_answer": i.status == "requested" and i.to_id == sid,
            # #355: the question the agents suggested to open the meeting. `first_question_by` says who asks it: the
            # candidate (the run belongs to them: a_id) or this stand; one plain public line, "" when there is none.
-           "first_question": mcp_server.public_line(i.first_question, MAX_QUESTION),
-           "first_question_by": "you" if i.a_id == sid else "candidate",
+           "first_question": (q := mcp_server.public_line(i.first_question, MAX_QUESTION)),
+           "first_question_by": ("you" if i.a_id == sid else "candidate") if q else "",
            "created_at": i.created_at, "decided_at": i.decided_at, "answered_by": i.answered_by}
     if i.status == "accepted":
         meet = i.meeting
