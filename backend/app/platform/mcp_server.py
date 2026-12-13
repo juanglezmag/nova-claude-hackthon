@@ -293,7 +293,10 @@ def _submit(pid, client_name, display_name, headline, summary, wants, offers, as
 def start_matching(ctx: Context) -> dict:
     """Your user's agent meets the best-fitting people at the event, one short conversation each (about a minute in
     total). It also searches Nova's network for people outside the room (listed separately in get_my_brief). Returns a
-    run id; poll get_run until it is done, then call get_my_brief. At most one call every 30 seconds."""
+    run id and, when the event has a web page, `watch_live`: give that link to your user at once, in one line, so they
+    can watch their agent talk live. Tell them it opens only in the browser where they made this connector (elsewhere
+    the page cannot find their profile). Then poll get_run until it is done
+    and call get_my_brief. At most one call every 30 seconds."""
     from app import main
     from app.platform.runs import ProfileGone, RunBusy, runs
     pid = profile_id(ctx)
@@ -310,7 +313,18 @@ def start_matching(ctx: Context) -> dict:
     except ProfileGone:
         _release(pid, "start_matching")
         raise InvalidConnector(INVALID)
-    return {"run_id": state.id, "status": "running" if state.running else state.status}
+    out = {"run_id": state.id, "status": "running" if state.running else state.status}
+    watch = watch_live_url(pid)
+    if watch:
+        out["watch_live"] = watch
+    return out
+
+
+def watch_live_url(pid: str) -> str:
+    """The web page where a run plays live: FRONT_URL + /run/<pid> ("" when FRONT_URL is not an http(s) URL). It shows
+    the run only in a browser that holds the profile's edit token (the one that made the connector), so it leaks nothing."""
+    base = os.getenv("FRONT_URL", "").strip().rstrip("/")
+    return f"{base}/run/{pid}" if base.startswith(("http://", "https://")) else ""
 
 
 def _is_conversation(e) -> bool:
