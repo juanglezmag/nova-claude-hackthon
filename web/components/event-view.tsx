@@ -45,13 +45,13 @@ export function EventView() {
     <div className="space-y-12">
       {/* Full-bleed ink field. The promise leads; the event is the context. */}
       <section className="hero -mt-8 mx-[calc(50%-50vw)] sm:-mt-10">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:px-10 sm:py-20 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:px-10 sm:py-20 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="text-sm font-medium text-white/70">
               {event.name.split(":")[0]}, {event.city},{" "}
               {formatDates(event.starts, event.ends)}
             </p>
-            <h1 className="mt-4 max-w-[14ch] font-display text-[44px] font-semibold leading-none tracking-[-0.04em] text-balance sm:text-[68px]">
+            <h1 className="mt-4 max-w-[14ch] font-display text-[44px] font-semibold leading-none tracking-[-0.04em] text-balance sm:text-[68px] xl:text-[84px] 2xl:text-[100px]">
               Agents meet before you do.
             </h1>
             <p className="mt-6 max-w-[44ch] text-lg leading-snug text-white/80">
@@ -94,7 +94,7 @@ export function Meeting() {
     <div
       role="img"
       aria-label="Example of a brief after a double yes: a reserved time at the stand, why you fit and a question to ask"
-      className="hidden rounded-xl bg-white p-5 text-ink lg:block"
+      className="@container hidden rounded-xl bg-white p-5 text-ink lg:block"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-md bg-cobalt px-2 py-0.5 text-[13px] font-medium text-white">
@@ -108,7 +108,7 @@ export function Meeting() {
       <p className="mt-1 text-sm tabular-nums text-neutral-600">
         Stand 1 · 11:40, reserved for you
       </p>
-      <dl className="mt-4 space-y-3 border-t border-line pt-4 text-[15px] leading-snug">
+      <dl className="mt-4 grid gap-3 border-t border-line pt-4 text-[15px] leading-snug @lg:grid-cols-2 @lg:gap-6">
         <div>
           <dt className="text-[13px] font-medium text-neutral-500">Why you fit</dt>
           <dd className="mt-0.5">Three years of data pipelines. They are hiring for exactly that.</dd>

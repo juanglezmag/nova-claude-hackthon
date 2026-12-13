@@ -33,13 +33,13 @@ export function FairIntro({ slug, join = false, part = "all" }: { slug: string; 
   return (
     <div>
       <section className="hero -mt-8 mx-[calc(50%-50vw)] sm:-mt-10">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:px-10 sm:py-16 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:px-10 sm:py-16 lg:grid-cols-2 lg:gap-16">
           <div>
           <p className="text-sm font-medium text-white/70">
             {event.name}
             {event.city ? `, ${event.city}` : ""}
           </p>
-          <h1 className="mt-3 max-w-[18ch] font-display text-[40px] font-semibold leading-none tracking-[-0.04em] text-balance sm:text-[60px]">
+          <h1 className="mt-3 max-w-[18ch] font-display text-[40px] font-semibold leading-none tracking-[-0.04em] text-balance sm:text-[60px] xl:text-[84px] 2xl:text-[100px]">
             Skip the queue.
           </h1>
           <p className="mt-5 max-w-[42ch] text-lg leading-snug text-white/80">
