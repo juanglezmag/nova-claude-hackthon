@@ -74,25 +74,3 @@ export function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
 }
-
-/** How far a drag must go to count as a swipe, and how much the card tilts. */
-export const SWIPE_AT = 110;
-export function tiltOf(dx: number): number {
-  return Math.max(-18, Math.min(18, dx / 14));
-}
-export function swipeOf(dx: number): "cheers" | "pass" | null {
-  return dx >= SWIPE_AT ? "cheers" : dx <= -SWIPE_AT ? "pass" : null;
-}
-
-/** Passes stay on this device only: nobody is told, and the card can come back with undo (#352). */
-export function passKey(pid: string): string {
-  return `beer.passed.${pid}`;
-}
-export function readPassed(raw: string | null): string[] {
-  try {
-    const v = JSON.parse(raw ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}

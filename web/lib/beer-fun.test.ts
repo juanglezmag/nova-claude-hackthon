@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emojiOf, gradientFor, hobbyEmoji, initialsOf, readPassed, swipeOf, tiltOf } from "./beer-fun.ts";
+import { emojiOf, gradientFor, hobbyEmoji, initialsOf } from "./beer-fun.ts";
 
 test("hobbies get an emoji, accents and case ignored, 🎯 by default", () => {
   assert.equal(hobbyEmoji("Escalada en el rocódromo los martes"), "🧗");
@@ -20,18 +20,8 @@ test("a person always gets the same gradient", () => {
   assert.deepEqual(gradientFor("H001"), gradientFor("H001"));
 });
 
-test("initials, swipe threshold and tilt", () => {
+test("initials", () => {
   assert.equal(initialsOf("Lucía Zabaleta Irigoyen"), "LI");
   assert.equal(initialsOf("李"), "李");
   assert.equal(initialsOf(" "), "?");
-  assert.equal(swipeOf(150), "cheers");
-  assert.equal(swipeOf(-150), "pass");
-  assert.equal(swipeOf(40), null);
-  assert.equal(tiltOf(1000), 18);
-});
-
-test("passed ids read safely", () => {
-  assert.deepEqual(readPassed('["a","b"]'), ["a", "b"]);
-  assert.deepEqual(readPassed("nope"), []);
-  assert.deepEqual(readPassed(null), []);
 });

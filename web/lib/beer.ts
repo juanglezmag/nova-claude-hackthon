@@ -93,7 +93,8 @@ function seed(pid: string): BeerCard[] {
         { kind: "curious", text: "He keeps a spreadsheet of every croqueta he has tried in Madrid." },
         { kind: "common", text: "Same favourite podcast about startups that failed." },
       ],
-      cheers: "none",
+      cheers: "received", // BEER6: Marco already sent you his card
+      intro_id: "mock-i2",
       meeting: null,
       interests: ["Ha probado más de 40 croquetas distintas en Madrid", "Corre los domingos en Casa de Campo"],
     },
@@ -149,7 +150,7 @@ export const mockBeer = {
   },
   async cheers(pid: string, cid: string): Promise<{ status: string; meeting: Meeting | null }> {
     await wait(300);
-    // Seeded people answer at once in the demo (#337), so a right swipe is an instant "It's a Cheers!".
+    // Seeded people answer at once in the demo (#337), so sending your card is an instant swap.
     const meeting = nextSlot(pid);
     update(pid, cid, { cheers: "accepted", meeting });
     return { status: "accepted", meeting };

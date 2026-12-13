@@ -880,9 +880,12 @@ def _row(i: intros.Intro, pid: str) -> dict:
     other = i.to_id if i.from_id == pid else i.from_id
     p = store.people.get(other)
     sent = i.from_id == pid
+    status, decided = i.status, i.decided_at
+    if i.kind == "beer" and sent and status == "declined":   # BEER6: "Not now" is not told: your card still reads as sent
+        status, decided = "requested", None
     row = {"id": i.id, "other_id": other, "other_name": (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee") if p else other,
-           "direction": "sent" if sent else "received", "status": i.status,
-           "created_at": i.created_at, "decided_at": i.decided_at}
+           "direction": "sent" if sent else "received", "status": status,
+           "created_at": i.created_at, "decided_at": decided}
     if i.kind == "beer":
         row["kind"] = i.kind
     if i.status == "accepted":
@@ -951,8 +954,10 @@ def beer(pid: str, x_edit_token: str | None = Header(None)):
         if not i and not highlights.is_fun(found):
             continue                            # BEER5 (#352): only the conversations with something fun (a Cheers stays)
         state = i.status if i else "none"
-        if state == "requested":                # BEER5 (#352): blind, like a swipe. A Cheers you did not answer yet
-            state = "sent" if i.from_id == pid else "none"   # looks like no Cheers; your own Cheers makes it a double yes
+        if state == "requested":                # BEER6: business cards, not blind. A card sent to you shows at once
+            state = "sent" if i.from_id == pid else "received"   # "Send yours back" (accept or your own card) swaps them
+        elif state == "declined" and i.from_id == pid:
+            state = "sent"                      # "Not now" is not told to the sender
         cards.append(BeerCard(
             conversation_id=cid, person_id=other, matched=results[cid].is_match,
             display_name=mcp_server.public_line(person.display_name, mcp_server.MAX_NAME) or "Attendee",
@@ -1110,6 +1115,5 @@ def reveal(iid: str, body: RevealBody, x_edit_token: str | None = Header(None)):
 def profile_intros(pid: str, x_edit_token: str | None = Header(None)):
     """Who asked whom is private: owner only."""
     auth.require_owner(pid, x_edit_token)
-    # BEER5 (#352): a Cheers you have not answered stays blind; your own Cheers on the 🍺 tab makes the double yes.
-    return [_row(i, pid) for i in intros.for_person(pid)
-            if not (i.kind == "beer" and i.status == "requested" and i.to_id == pid)]
+    # BEER6: a business card sent to you is visible here too (it was blind in BEER5); answering it swaps the cards.
+    return [_row(i, pid) for i in intros.for_person(pid)]
