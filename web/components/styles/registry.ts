@@ -6,10 +6,11 @@ import minimal from "./versions/minimal";
 import soft from "./versions/soft";
 import dark from "./versions/dark";
 import glass from "./versions/glass";
+import liquidGlass from "./versions/liquid-glass";
 import whiteLabel from "./versions/white-label";
 import eventBadge from "./versions/event-badge";
 import editorial from "./versions/editorial";
 import playful from "./versions/playful";
 import highContrast from "./versions/high-contrast";
 
-export const VERSIONS: StyleVersion[] = [today, visionary, minimal, soft, dark, glass, whiteLabel, eventBadge, editorial, playful, highContrast];
+export const VERSIONS: StyleVersion[] = [today, visionary, minimal, soft, dark, glass, liquidGlass, whiteLabel, eventBadge, editorial, playful, highContrast];
