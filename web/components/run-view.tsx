@@ -39,6 +39,37 @@ const BUSY_AUTO_TRIES = 40; // about ten minutes with the growing wait: a fair q
 /** The sample run plays a little faster than it ran. */
 const REPLAY_SPEED = 1.3;
 
+/** The 1-minute demo video (web/public/demo), offered while every agent is busy. Loads only when opened. */
+function DemoVideo() {
+  const [open, setOpen] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (open) video.current?.focus();
+  }, [open]);
+  if (!open) {
+    return (
+      <Button type="button" onClick={() => setOpen(true)} className="w-full sm:w-auto" data-testid="demo-video-open">
+        ▶ Watch the 1-minute demo
+      </Button>
+    );
+  }
+  return (
+    <video
+      ref={video}
+      tabIndex={-1}
+      aria-label="Beforehand, 1-minute demo"
+      src="/demo/beforehand-1min.mp4"
+      poster="/demo/beforehand-1min.jpg"
+      controls
+      autoPlay
+      playsInline
+      preload="auto"
+      data-testid="demo-video"
+      className="aspect-video w-full basis-full rounded-xl border border-ink/10 bg-ink"
+    />
+  );
+}
+
 interface Thread {
   candidate: Candidate;
   turns: Turn[];
@@ -374,16 +405,19 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
             invented candidate, Lucía.{" "}
             {busyGaveUp ? "Yours starts when you press Try again." : "Yours looks like this and starts by itself as soon as an agent is free."}
           </p>
-          {KARUMI_DEMO && (
-            <a
-              href={KARUMI_DEMO}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonClass("primary", "w-full sm:w-auto")}
-            >
-              Let Karumi&apos;s AI agent show you Beforehand, live ↗
-            </a>
-          )}
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <DemoVideo />
+            {KARUMI_DEMO && (
+              <a
+                href={KARUMI_DEMO}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClass("secondary", "w-full sm:w-auto")}
+              >
+                Let Karumi&apos;s AI agent show you Beforehand, live ↗
+              </a>
+            )}
+          </div>
           <RunView pid={pid} replay={SAMPLE_RUN} embedded />
         </section>
       )}
