@@ -19,6 +19,7 @@ export function ConversationSheet({
   onMove,
   connected = true,
   onRetry,
+  pageLinks = true,
 }: {
   pid: string;
   threads: CarouselThread[];
@@ -27,6 +28,7 @@ export function ConversationSheet({
   onMove: (id: string) => void;
   connected?: boolean;
   onRetry?: () => void;
+  pageLinks?: boolean; // false in the sample run: its conversations are not the visitor's
 }) {
   const open = openId !== null;
   // Keep showing the last conversation while the sheet slides out.
@@ -179,12 +181,12 @@ export function ConversationSheet({
                       ))}
                     </ul>
                   )}
-                  <Link
+                  {pageLinks && <Link
                     href={`/conversations/${result.conversation_id}`}
                     className="mt-3 inline-flex min-h-11 items-center text-[14px] font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                   >
                     Open as a page →
-                  </Link>
+                  </Link>}
                 </div>
               )}
             </div>
