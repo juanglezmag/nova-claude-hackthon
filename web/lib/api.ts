@@ -594,11 +594,6 @@ export function cancelMeeting(introId: string, by: string): Promise<Intro> {
   return introCall(`/intros/${encodeURIComponent(introId)}/meeting/cancel`, by);
 }
 
-/** Fair demo: book a meeting with a company stand of your event, matched or not. The company's yes is given. */
-export function bookStandMeeting(standId: string, by: string): Promise<Intro> {
-  return introCall(`/stands/${encodeURIComponent(standId)}/meeting`, by);
-}
-
 export function getIntros(profileId: string): Promise<Intro[]> {
   return request<Intro[]>(`/profiles/${encodeURIComponent(profileId)}/intros`, asOwner(profileId));
 }
