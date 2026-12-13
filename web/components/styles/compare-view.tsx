@@ -44,7 +44,7 @@ export function CompareView() {
 
       {/* Wider than the page column, so several frames fit next to each other. */}
       <div className="relative left-1/2 w-screen -translate-x-1/2">
-        <ul className={size === "phone" ? "flex snap-x gap-6 overflow-x-auto px-4 pb-6 sm:px-6" : "mx-auto max-w-[1180px] space-y-12 px-4 sm:px-6"}>
+        <ul className={size === "phone" ? "flex snap-x scroll-px-4 gap-6 overflow-x-auto px-4 pb-6 sm:scroll-px-6 sm:px-6" : "mx-auto max-w-[1180px] space-y-12 px-4 sm:px-6"}>
           {shown.map((v) => <Frame key={`${v.slug}-${screen}`} v={v} start={screen} size={size} />)}
         </ul>
       </div>
