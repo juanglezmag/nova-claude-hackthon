@@ -27,13 +27,13 @@ import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
 import { RunSteps, WhatsHappening } from "@/components/run-steps";
 import { isLive, narratorVisible, runSummary, stageOf } from "@/lib/run-carousel";
-import { SAMPLE_PID, SAMPLE_RUN, SAMPLE_STAR, type Timed } from "@/lib/sample-run";
+import { SAMPLE_PID, SAMPLE_RUN, SAMPLE_STAR, sampleCaption, type Timed } from "@/lib/sample-run";
 import { karumiDemoUrl } from "@/lib/features";
-
-const KARUMI_DEMO = karumiDemoUrl();
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle, buttonClass } from "@/components/ui";
 
 /** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
+/** Karumi's demo agent showing Beforehand, offered while every agent is busy (NEXT_PUBLIC_KARUMI_DEMO_URL). */
+const KARUMI_DEMO = karumiDemoUrl();
 const BUSY_RETRY_MS = 6000; // the first wait; later ones grow to 15 s, with a little jitter so phones spread out
 const BUSY_AUTO_TRIES = 40; // about ten minutes with the growing wait: a fair queue, while the sample run plays
 /** The sample run plays a little faster than it ran. */
@@ -596,17 +596,15 @@ function AgentNotSentYet({ onCheck }: { onCheck: () => void }) {
 /** The sample run's narrator: one line that says what Lucía's agent is doing now. */
 function SampleCaption({ state }: { state: State }) {
   const star = state.threads[SAMPLE_STAR];
-  const line =
-    state.phase === "done"
-      ? "Both agents said yes: Karumi is Lucía's best fit."
-      : state.order.length === 0
-        ? "Lucía's agent reads her profile and picks who is worth meeting at the fair."
-        : star && !star.result
-          ? "Now Lucía's agent is talking to Karumi's hiring agent: the role, the team, what she would ask."
-          : `Her agent talks to ${state.order.length} agents at once: the stands and people at the fair.`;
+  const line = sampleCaption({
+    phase: state.phase,
+    picked: state.order.length,
+    starTalking: !!star && star.turns.length > 0 && !star.result,
+    starResult: star?.result ? (star.result.is_match ? "match" : "no") : null,
+  });
   return (
     <p aria-live="off" className="flex max-w-[60ch] items-start gap-2 text-[15px] font-medium text-cobalt">
-      <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-cobalt" />
+      <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 motion-safe:animate-pulse rounded-full bg-cobalt" />
       {line}
     </p>
   );
@@ -614,8 +612,9 @@ function SampleCaption({ state }: { state: State }) {
 
 /** The end of the sample run: the match with Karumi, with the reasons and the first question the agents agreed on. */
 function SampleMatch({ result, logo }: { result: MatchResult | null; logo?: string }) {
-  if (!result) return null;
+  if (!result?.is_match) return null;
   const v = result.verdict;
+  const reasons = v?.reasons ?? [];
   return (
     <section aria-label="Lucía meets Karumi" className="space-y-4 rounded-2xl border-2 border-cobalt bg-white p-5 sm:p-6">
       <div className="flex items-center gap-4">
@@ -626,11 +625,11 @@ function SampleMatch({ result, logo }: { result: MatchResult | null; logo?: stri
         </div>
       </div>
       <ul className="list-disc space-y-1.5 pl-5 text-[15px] text-neutral-800">
-        {v.reasons.slice(0, 2).map((r, i) => (
+        {reasons.slice(0, 2).map((r, i) => (
           <li key={i}>{r}</li>
         ))}
       </ul>
-      {v.first_question && (
+      {v?.first_question && (
         <p className="rounded-xl bg-wash px-4 py-3 text-[15px]">
           <span className="font-medium">She opens with:</span> {v.first_question}
         </p>

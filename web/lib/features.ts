@@ -13,5 +13,5 @@ export const SHOW_CONVERSATIONS = process.env.NEXT_PUBLIC_SHOW_CONVERSATIONS !==
  */
 export function karumiDemoUrl(raw = process.env.NEXT_PUBLIC_KARUMI_DEMO_URL): string | null {
   const u = (raw ?? "").trim();
-  return /^https:\/\/([a-z0-9-]+\.)*karumi\.ai\//.test(u) ? u : null;
+  return /^https:\/\/([a-z0-9-]+\.)*karumi\.ai(\/|$)/i.test(u) ? u : null;
 }

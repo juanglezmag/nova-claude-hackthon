@@ -21,6 +21,8 @@ cd web && npm install && npm run dev   # http://localhost:3000
 
 `NEXT_PUBLIC_SHOW_CONVERSATIONS=0` hides every link to the agents' full conversation (results and requests pages). The brief stays complete without them: name, role, score, why and the first question. Read at build time.
 
+`NEXT_PUBLIC_KARUMI_DEMO_URL` (an https karumi.ai link) adds a button to the run page while every agent is busy: Karumi's demo agent shows Beforehand live. Unset, no button. Read at build time: set it in Vercel before deploying.
+
 ## Where things are
 
 - `lib/api.ts`: every backend call and its types. When the API routes change, change this file only.

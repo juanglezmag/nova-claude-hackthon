@@ -10,6 +10,15 @@ export const SAMPLE_PID = "L91828dda";
 /** Karumi's hiring stand: Lucia's best match in the recording (90 out of 100, both agents said yes). */
 export const SAMPLE_STAR = "Lf6214295";
 
+/** The narrator of the sample run: one line for what Lucía's agent is doing now. */
+export function sampleCaption(s: { phase: string; picked: number; starTalking: boolean; starResult: "match" | "no" | null }): string {
+  if (s.phase === "done") return s.starResult === "match" ? "Both agents said yes: Karumi is Lucía's best fit." : "Lucía's agent is done: she sees who is worth meeting.";
+  if (s.picked === 0) return "Lucía's agent reads her profile and picks who is worth meeting at the fair.";
+  if (s.starTalking) return "Now Lucía's agent is talking to Karumi's hiring agent: the role, the team, what she would ask.";
+  if (s.starResult === "match") return "Karumi's agent said yes. The other conversations are finishing.";
+  return `Her agent talks to ${s.picked} agents at once: the stands and people at the fair.`;
+}
+
 export interface Timed {
   at: number; // ms from the start of the run
   ev: RunEvent;

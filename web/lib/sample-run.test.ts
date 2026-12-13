@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SAMPLE_PID, SAMPLE_RUN, toEvent } from "./sample-run.ts";
+import { SAMPLE_PID, SAMPLE_RUN, SAMPLE_STAR, sampleCaption, toEvent } from "./sample-run.ts";
 
 test("the sample run plays a whole run, in order, with nobody from outside the room", () => {
   assert.equal(SAMPLE_RUN[0].ev.type, "shortlist");
@@ -25,4 +25,21 @@ test("the sample run holds only the fair's stands, simulated attendees and the i
     if (ev.type === "turn") assert.ok(ok(ev.turn.speaker) && ok(ev.with), ev.turn.speaker);
     if (ev.type === "verdict" || ev.type === "result") assert.ok(ok(ev.with), ev.with);
   }
+});
+
+test("the star of the sample run is a match with reasons and a first question", () => {
+  const r = SAMPLE_RUN.find((t) => t.ev.type === "result" && t.ev.with === SAMPLE_STAR)?.ev;
+  assert.ok(r && r.type === "result" && r.result.is_match);
+  assert.ok(r.result.verdict.reasons.length >= 2 && r.result.verdict.first_question);
+});
+
+test("the narrator follows the run in order", () => {
+  const at = (o: Partial<Parameters<typeof sampleCaption>[0]>) =>
+    sampleCaption({ phase: "running", picked: 12, starTalking: false, starResult: null, ...o });
+  assert.match(at({ phase: "connecting", picked: 0 }), /reads her profile/);
+  assert.match(at({}), /talks to 12 agents/);
+  assert.match(at({ starTalking: true }), /talking to Karumi/);
+  assert.match(at({ starResult: "match" }), /said yes\. The other/);
+  assert.match(at({ phase: "done", starResult: "match" }), /Both agents said yes/);
+  assert.doesNotMatch(at({ phase: "done", starResult: null }), /said yes/);
 });
