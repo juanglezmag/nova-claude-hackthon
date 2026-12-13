@@ -15,4 +15,5 @@ test("no face for what is not a person's name", () => {
   assert.equal(photoFor("Karumi · Hiring"), null);
   assert.equal(photoFor("H001"), null);
   assert.equal(photoFor("Lf6214295"), null);
+  assert.match(photoFor("Edda") ?? "", /^\/people\//);
 });
