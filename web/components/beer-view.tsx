@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { answerCheers, barLine, firstName, getBeer, orderHighlights, sendCheers, type BeerCard, type Highlight } from "@/lib/beer";
-import { emojiOf, gradientFor, hobbyEmoji } from "@/lib/beer-fun";
+import { gradientFor } from "@/lib/beer-fun";
+import { Logo } from "@/components/logo";
 import type { Meeting } from "@/lib/api";
 import { SHOW_CONVERSATIONS } from "@/lib/features";
 import { BeerIcon } from "@/components/beer-icons";
@@ -19,7 +20,6 @@ import { Portrait } from "@/components/portrait";
  */
 
 const POLL_MS = 5000;
-const KIND_EMOJI: Record<Highlight["kind"], string> = { funny: "😂", common: "🤝", curious: "💡" };
 const KIND_LABEL: Record<Highlight["kind"], string> = { funny: "Funny", common: "In common", curious: "Curious" };
 
 function useBeer(pid: string) {
@@ -125,7 +125,7 @@ export function BeerView({ pid }: { pid: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-10">
       <PageTitle title="Afterwork">
-        <p>Your agent met these people. Send your card to the ones you like; if they send theirs back, it&apos;s a beer at the bar after the event 🍻.</p>
+        <p>Your agent met these people. Send your card to the ones you like; if they send theirs back, it&apos;s a beer at the bar after the event.</p>
       </PageTitle>
       {error && <ErrorBox message={error} onRetry={refresh} />}
       {failed && <ErrorBox message={failed} />}
@@ -194,19 +194,12 @@ export function BeerView({ pid }: { pid: string }) {
 
 // ---------- the card ----------
 
-const SPOTS = [
-  { top: "12%", left: "8%", size: "text-3xl", delay: "0s" },
-  { top: "14%", left: "78%", size: "text-4xl", delay: "-1.2s" },
-  { top: "58%", left: "10%", size: "text-4xl", delay: "-2.1s" },
-  { top: "54%", left: "80%", size: "text-3xl", delay: "-0.6s" },
-];
 
 /** A collectible business card: the person's colour as the frame, a photo in the art window, hobbies as
  * chips and the best bits of your agents' conversation. The action goes in `children`. */
 function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: string; children: React.ReactNode }) {
   const [g0, g1] = gradientFor(card.person_id);
   const all = card.interests ?? [];
-  const emoji = emojiOf(all);
   const highlights = orderHighlights(card.highlights).slice(0, 2);
   // A hobby already told by a highlight is not repeated as a chip.
   const interests = all.filter((i) => !highlights.some((h) => h.text.toLowerCase().includes(i.toLowerCase().replace(/\.$/, "").slice(1, 40)))).slice(0, 3);
@@ -220,14 +213,9 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
       <div className="flex h-full flex-col overflow-hidden rounded-[18px] bg-white">
         <header className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3">
           <h3 className="min-w-0 truncate font-display text-[19px] font-semibold tracking-tight">{card.display_name}</h3>
-          {card.matched && <span className="shrink-0 text-xs font-semibold text-cobalt">✨ Match</span>}
+          {card.matched && <span className="shrink-0 text-xs font-semibold text-cobalt">Match</span>}
         </header>
         <div className="relative mx-3 h-36 overflow-hidden rounded-xl" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
-          {emoji.map((em, i) => (
-            <span key={i} aria-hidden className={`beer-float absolute ${SPOTS[i].size} drop-shadow-md`} style={{ top: SPOTS[i].top, left: SPOTS[i].left, animationDelay: SPOTS[i].delay }}>
-              {em}
-            </span>
-          ))}
           <Portrait
             name={card.display_name}
             className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-white/60"
@@ -241,7 +229,6 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
           <ul className="mx-4 mt-3 flex flex-wrap gap-1.5" aria-label="Hobbies">
             {interests.map((h) => (
               <li key={h} className="inline-flex max-w-full items-center gap-1 rounded-full bg-wash px-2.5 py-1 text-[13px] font-medium text-ink">
-                <span aria-hidden>{hobbyEmoji(h)}</span>
                 <span className="truncate">{h}</span>
               </li>
             ))}
@@ -251,8 +238,7 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
           {highlights.length ? (
             highlights.map((h, n) => (
               <p key={n} className="text-[15px] leading-snug">
-                <span aria-hidden className="mr-1.5">{KIND_EMOJI[h.kind]}</span>
-                <span className="sr-only">{KIND_LABEL[h.kind]}: </span>
+                <span className="mr-1.5 text-[12px] font-semibold uppercase tracking-wide text-cobalt">{KIND_LABEL[h.kind]}</span>
                 {h.text}
               </p>
             ))
@@ -324,7 +310,7 @@ function CheersMoment({ moment, pid, onClose }: { moment: Moment; pid: string; o
         <p className="text-lg text-white/85">You and {firstName(card.display_name)} sent each other your cards.</p>
         <div aria-hidden className="flex items-center justify-center">
           <span className="beer-left flex h-24 w-24 items-center justify-center rounded-full bg-white font-display text-2xl font-semibold text-ink ring-4 ring-white/30">You</span>
-          <span className="beer-clink z-10 -mx-3 text-5xl">🍻</span>
+          <span className="beer-clink z-10 -mx-3 flex h-12 w-12 items-center justify-center rounded-full bg-cobalt"><Logo className="h-5 w-auto" accent="#ffffff" /></span>
           <span className="beer-right h-24 w-24 rounded-full p-1 ring-4 ring-white/30" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
             <Portrait name={card.display_name} className="h-full w-full rounded-full bg-white" />
           </span>
