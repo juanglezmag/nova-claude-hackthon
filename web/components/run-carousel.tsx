@@ -365,7 +365,9 @@ export function RunCarousel({
         onPointerDown={(e) => {
           swipe.current = { x: e.clientX, t: e.timeStamp };
           dragged.current = false;
-          e.currentTarget.setPointerCapture(e.pointerId);
+          // No setPointerCapture here: it retargets the click to this track, so "Read all" and the side cards
+          // never got their clicks. Touch is captured implicitly by the browser, and a mouse drag that leaves
+          // the track is simply not a swipe.
         }}
         onPointerUp={(e) => {
           const s = swipe.current;
