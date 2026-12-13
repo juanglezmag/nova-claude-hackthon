@@ -144,7 +144,7 @@ export function BeerView({ pid }: { pid: string }) {
               <li key={c.conversation_id}>
                 <PersonCard card={c} ribbon={`${firstName(c.display_name)} sent you their card`}>
                   <div className="grid grid-cols-[1fr_auto] gap-2">
-                    <button type="button" aria-label={`Send your card back to ${c.display_name}`} disabled={!!busy} onClick={() => answer(c, true)} className={buttonClass("primary", "w-full")}>
+                    <button type="button" aria-label={`Send yours back to ${c.display_name}`} disabled={!!busy} onClick={() => answer(c, true)} className={buttonClass("primary", "w-full")}>
                       {busy === c.conversation_id ? "Sending…" : "Send yours back"}
                     </button>
                     <button type="button" aria-label={`Not now for ${c.display_name}`} disabled={!!busy} onClick={() => answer(c, false)} className={buttonClass("secondary")}>
