@@ -45,7 +45,7 @@ export function EventView() {
     <div className="space-y-12">
       {/* Full-bleed ink field. The promise leads; the event is the context. */}
       <section className="hero -mt-8 mx-[calc(50%-50vw)] sm:-mt-10">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:px-10 sm:py-20 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
             <p className="text-sm font-medium text-white/70">
               {event.name.split(":")[0]}, {event.city},{" "}

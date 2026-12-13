@@ -89,7 +89,7 @@ export function ResultsView({ pid }: { pid: string }) {
             event.
           </Empty>
         ) : (
-          <ul id="worth-meeting" className="stagger space-y-4">
+          <ul id="worth-meeting" className="stagger grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
             {shown.map((m) => (
               <MatchCard
                 key={m.conversation_id}
@@ -123,7 +123,7 @@ export function ResultsView({ pid }: { pid: string }) {
             Conversations that would have gone nowhere. You do not have to have
             them.
           </p>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line lg:grid lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line">
             {no.map((m) => (
               <li
                 key={m.conversation_id}

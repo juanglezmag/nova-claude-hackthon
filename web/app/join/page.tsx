@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ConnectAgent } from "@/components/connect-agent";
 import { ConnectInstinct, InstinctMark } from "@/components/connect-instinct";
+import { Meeting } from "@/components/event-view";
 import { FairIntro } from "@/components/fair-intro";
 import { JoinBoxes } from "@/components/join-boxes";
 import { JoinRole } from "@/components/join-role";
@@ -31,6 +32,7 @@ async function JoinPage({ searchParams }: { searchParams: Params }) {
     <div className="space-y-8">
       {slug && <FairIntro slug={slug} part="top" />}
       <JoinRole initial={as === "recruiter" ? "recruiter" : "job"}>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
       <JoinBoxes
         boxes={[
           {
@@ -85,6 +87,11 @@ async function JoinPage({ searchParams }: { searchParams: Params }) {
           },
         ]}
       />
+      {/* Laptops: what you get at the end, next to the ways to join. */}
+      <div className="hidden rounded-xl border border-ink/20 lg:block">
+        <Meeting />
+      </div>
+      </div>
       {/* From the fair's QR: who is at the stands, after the ways to join, so the action is on the first screen. */}
       {slug && <FairIntro slug={slug} part="companies" />}
       </JoinRole>

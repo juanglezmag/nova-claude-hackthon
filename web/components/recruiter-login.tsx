@@ -60,10 +60,10 @@ export function RecruiterLogin({ message }: { message?: string }) {
   }
 
   return (
-    <div className="max-w-md space-y-6">
+    <div className="max-w-md space-y-6 lg:max-w-none">
       <fieldset>
         <legend className="sr-only">How do you want to start?</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+        <div className="grid max-w-md grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
           {(
             [
               ["code", "I have a company code"],
@@ -88,6 +88,7 @@ export function RecruiterLogin({ message }: { message?: string }) {
     return (
     <form onSubmit={submit} className="space-y-5">
       {message && <p className="text-[15px] text-neutral-600">{message}</p>}
+      <div className="grid gap-5 lg:grid-cols-3 lg:items-end">
       <Field label="Company code" hint="From the organiser. Your whole team uses the same one.">
         <input
           className="field uppercase placeholder:normal-case"
@@ -118,6 +119,7 @@ export function RecruiterLogin({ message }: { message?: string }) {
           maxLength={120}
         />
       </Field>
+      </div>
       {error && <ErrorBox message={error} />}
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">
         {busy ? "Opening…" : "Open my stand"}
@@ -150,12 +152,14 @@ function DemoStart({ onStart }: { onStart: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-5">
       <p className="text-[15px] text-neutral-600">A practice stand with invented candidates. Nothing is sent anywhere, and you accept every meeting yourself.</p>
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-end">
       <Field label="Company name" hint="Any name. It is only shown on this screen.">
         <input className="field" value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="off" maxLength={60} />
       </Field>
       <Field label="Your name">
         <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40} />
       </Field>
+      </div>
       {error && <ErrorBox message={error} />}
       <Button type="submit" className="w-full sm:w-auto">
         Open the demo stand

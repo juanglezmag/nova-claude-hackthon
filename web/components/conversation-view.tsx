@@ -22,7 +22,8 @@ export function ConversationView({ cid }: { cid: string }) {
   const who = (id: string) => (id === myId ? "Your agent" : `${nameOf(byId, id)}'s agent`);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-x-16 lg:space-y-0">
+      <div className="space-y-8 lg:sticky lg:top-24">
       <button onClick={() => history.back()} className="min-h-11 text-[15px] text-neutral-500 hover:text-ink">
         ← Back
       </button>
@@ -36,6 +37,7 @@ export function ConversationView({ cid }: { cid: string }) {
       <p className="-mt-4 text-[15px] text-neutral-600">
         The full conversation between their two agents, word for word.
       </p>
+      </div>
 
       {conv.turns.length === 0 ? (
         <Empty>This conversation has no messages.</Empty>
@@ -47,7 +49,7 @@ export function ConversationView({ cid }: { cid: string }) {
                 <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${t.speaker === conv.a_id ? "bg-ink" : "border border-ink/40"}`} />
                 {who(t.speaker)}
               </p>
-              <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed">{t.text}</p>
+              <p className="max-w-[80ch] whitespace-pre-wrap break-words text-[16px] leading-relaxed">{t.text}</p>
             </li>
           ))}
         </ol>
