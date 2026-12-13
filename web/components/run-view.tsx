@@ -27,8 +27,11 @@ import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
 import { RunSteps, WhatsHappening } from "@/components/run-steps";
 import { isLive, narratorVisible, runSummary, stageOf } from "@/lib/run-carousel";
-import { SAMPLE_PID, SAMPLE_RUN, type Timed } from "@/lib/sample-run";
-import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
+import { SAMPLE_PID, SAMPLE_RUN, SAMPLE_STAR, type Timed } from "@/lib/sample-run";
+import { karumiDemoUrl } from "@/lib/features";
+
+const KARUMI_DEMO = karumiDemoUrl();
+import { Avatar, Button, ButtonLink, PageTitle, SectionTitle, buttonClass } from "@/components/ui";
 
 /** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
 const BUSY_RETRY_MS = 6000; // the first wait; later ones grow to 15 s, with a little jitter so phones spread out
@@ -327,7 +330,7 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
           <p aria-live={replay ? "off" : "polite"} className="max-w-[60ch]">
             {runSummary(state.phase, { total, matches, busy: state.busy })}
           </p>
-          <WhatsHappening />
+          {replay ? <SampleCaption state={state} /> : <WhatsHappening />}
         </Heading>
         {state.phase === "done" && !replay && (
           <div className="flex w-full flex-wrap gap-3 sm:w-auto">
@@ -371,6 +374,16 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
             invented candidate, Lucía.{" "}
             {busyGaveUp ? "Yours starts when you press Try again." : "Yours looks like this and starts by itself as soon as an agent is free."}
           </p>
+          {KARUMI_DEMO && (
+            <a
+              href={KARUMI_DEMO}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass("primary", "w-full sm:w-auto")}
+            >
+              Let Karumi&apos;s AI agent show you Beforehand, live ↗
+            </a>
+          )}
           <RunView pid={pid} replay={SAMPLE_RUN} embedded />
         </section>
       )}
@@ -405,9 +418,7 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
       )}
 
       {state.phase === "done" && total > 0 && replay && (
-        <p className="border-t border-line pt-6 text-[15px] text-neutral-700">
-          Lucía&apos;s agents booked a meeting with each match. Your own run starts as soon as an agent is free.
-        </p>
+        <SampleMatch result={state.threads[SAMPLE_STAR]?.result ?? null} logo={standLogo(byId[SAMPLE_STAR])} />
       )}
       {state.phase === "done" && total > 0 && !replay && (
         <div className="space-y-4 border-t border-line pt-6">
@@ -579,5 +590,55 @@ function AgentNotSentYet({ onCheck }: { onCheck: () => void }) {
         <Button variant="secondary" onClick={onCheck}>Check again</Button>
       </div>
     </div>
+  );
+}
+
+/** The sample run's narrator: one line that says what Lucía's agent is doing now. */
+function SampleCaption({ state }: { state: State }) {
+  const star = state.threads[SAMPLE_STAR];
+  const line =
+    state.phase === "done"
+      ? "Both agents said yes: Karumi is Lucía's best fit."
+      : state.order.length === 0
+        ? "Lucía's agent reads her profile and picks who is worth meeting at the fair."
+        : star && !star.result
+          ? "Now Lucía's agent is talking to Karumi's hiring agent: the role, the team, what she would ask."
+          : `Her agent talks to ${state.order.length} agents at once: the stands and people at the fair.`;
+  return (
+    <p aria-live="off" className="flex max-w-[60ch] items-start gap-2 text-[15px] font-medium text-cobalt">
+      <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-cobalt" />
+      {line}
+    </p>
+  );
+}
+
+/** The end of the sample run: the match with Karumi, with the reasons and the first question the agents agreed on. */
+function SampleMatch({ result, logo }: { result: MatchResult | null; logo?: string }) {
+  if (!result) return null;
+  const v = result.verdict;
+  return (
+    <section aria-label="Lucía meets Karumi" className="space-y-4 rounded-2xl border-2 border-cobalt bg-white p-5 sm:p-6">
+      <div className="flex items-center gap-4">
+        <AgentFace name="Karumi" logo={logo} lit />
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-cobalt">Both agents said yes · {result.score} out of 100</p>
+          <h3 className="font-display text-2xl font-semibold tracking-tight">Lucía meets Karumi</h3>
+        </div>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-5 text-[15px] text-neutral-800">
+        {v.reasons.slice(0, 2).map((r, i) => (
+          <li key={i}>{r}</li>
+        ))}
+      </ul>
+      {v.first_question && (
+        <p className="rounded-xl bg-wash px-4 py-3 text-[15px]">
+          <span className="font-medium">She opens with:</span> {v.first_question}
+        </p>
+      )}
+      <p className="text-[15px] text-neutral-700">
+        Next, their agents book a time at Karumi&apos;s stand and Lucía confirms it on her phone. Your own run starts as
+        soon as an agent is free.
+      </p>
+    </section>
   );
 }

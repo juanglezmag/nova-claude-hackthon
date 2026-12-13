@@ -7,6 +7,8 @@ import type { Candidate, MatchResult, OutsideItem, RunEvent, Verdict } from "./a
  */
 /** Lucía, the invented candidate of the recording: her turns are "mine" in the replay. */
 export const SAMPLE_PID = "L91828dda";
+/** Karumi's hiring stand: Lucia's best match in the recording (90 out of 100, both agents said yes). */
+export const SAMPLE_STAR = "Lf6214295";
 
 export interface Timed {
   at: number; // ms from the start of the run
