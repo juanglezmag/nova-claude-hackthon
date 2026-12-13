@@ -18,15 +18,21 @@ import {
 import { dayLabel, timeLabel } from "@/lib/meetings";
 import { CancelMeeting, CancelledNote, ProposeForm } from "@/components/meetings-view";
 import { EmailBanner, RecruiterLogin } from "@/components/recruiter-login";
+import { DemoStand } from "@/components/recruiter-demo-view";
+import { Announce, BriefShell, CandidateRow, StatRow, TabBar, useBrief, type TabId } from "@/components/stand-board";
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
-import { Avatar, Button, PageTitle, SectionTitle } from "@/components/ui";
+import { Avatar, Button, PageTitle } from "@/components/ui";
+import { GOOD_FIT } from "@/lib/recruiter-demo";
+import { useDemo } from "@/lib/recruiter-demo-store";
 
 const POLL_MS = 5000;
 
 export function RecruiterView() {
   const session = useRecruiterSession();
+  const demo = useDemo(); // a typed-name demo stand: local only, never the real session
   const [ended, setEnded] = useState(false);
-  if (session === undefined) return <Loading label="Loading your stand…" shape="cards" />;
+  if (demo) return <DemoStand state={demo} />;
+  if (session === undefined || demo === undefined) return <Loading label="Loading your stand…" shape="cards" />;
   if (!session)
     return (
       <div className="space-y-8">
@@ -57,6 +63,10 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [stand, setStand] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabId>("shortlist");
+  const [now, setNow] = useState(() => Date.now());
+  const [note, setNote] = useState("");
+  const brief = useBrief();
   const refresh = useCallback(() => setTick((n) => n + 1), []);
 
   useEffect(() => {
@@ -66,6 +76,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
         (d) => {
           if (!live) return;
           setData(d);
+          setNow(Date.now());
           setError(null);
         },
         (e) => {
@@ -96,9 +107,23 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
   const toConfirm = list.filter(unconfirmed).sort((a, b) => Date.parse(a.meeting!.at) - Date.parse(b.meeting!.at));
   const declined = list.filter((r) => r.status === "declined");
   const several = data.stands.length > 1;
+  const standOf = (r: RecruiterRequest) => (several ? team(r.stand_name) : "");
+
+  // Only what the inbox returns. The shortlist is everyone not declined, best first; the waitlist is the ones
+  // still waiting for an answer (the server's own waitlist offers are not visible to the company).
+  const shortlist = list.filter((r) => r.status !== "declined").sort((a, b) => b.score - a.score);
+  const scheduled = [...toConfirm, ...accepted].filter((r) => r.meeting && r.meeting.status !== "cancelled").sort((a, b) => Date.parse(a.meeting!.at) - Date.parse(b.meeting!.at));
+  const nextId = scheduled.find((r) => Date.parse(r.meeting!.at) >= now)?.id;
+  const open = brief.openId ? list.find((r) => r.id === brief.openId) : undefined;
+
+  const chip = (r: RecruiterRequest) =>
+    r.can_answer ? <Chip>Needs your answer</Chip> : unconfirmed(r) ? <Chip>To confirm</Chip> : r.status === "accepted" ? <Chip tone="good">Accepted</Chip> : r.status === "declined" ? <Chip tone="muted">Declined</Chip> : <Chip tone="muted">Requested</Chip>;
+  const row = (r: RecruiterRequest, extra?: React.ReactNode) => (
+    <CandidateRow key={r.id} id={r.id} name={r.name} headline={r.headline} score={r.score} sub={standOf(r) ? `For ${standOf(r)}` : undefined} right={extra ?? chip(r)} lit={r.status === "accepted"} onOpen={brief.open} />
+  );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-10">
+    <div className="mx-auto max-w-2xl space-y-8">
       <div className="space-y-4">
         <PageTitle title={data.company}>
           <p>
@@ -137,56 +162,100 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
       {data.email_status === "pending" && <EmailBanner token={token} onDone={refresh} />}
       {data.stands.length === 0 && <ErrorBox message="Your company has no stand at this event any more. Ask the organiser." />}
 
+      {data.stands.length > 0 && (
+        <StatRow
+          items={[
+            { label: "Candidates talked to", value: data.candidates_talked },
+            { label: `Good fits (${GOOD_FIT}+)`, value: list.filter((r) => r.score >= GOOD_FIT).length },
+            { label: "Meetings", value: scheduled.length },
+            { label: "Waiting for you", value: waiting.length },
+          ]}
+        />
+      )}
+      <Announce text={note} />
+
       {list.length === 0 && data.stands.length > 0 && (
         <Empty title="Nobody yet">This page updates by itself. Candidates appear here when they match or ask to meet you.</Empty>
       )}
 
-      {waiting.length > 0 && (
-        <section className="space-y-4">
-          <SectionTitle aside={waiting.length}>Asked to meet you</SectionTitle>
-          <ul className="space-y-3">
-            {waiting.map((r) => (
-              <WaitingCard key={r.id} r={r} token={token} stand={several ? team(r.stand_name) : ""} onDone={refresh} />
-            ))}
-          </ul>
-        </section>
+      {list.length > 0 && open && (
+        <BriefShell title={open.name} onBack={brief.close}>
+          {open.can_answer ? (
+            <ul>
+              <WaitingCard r={open} token={token} stand={standOf(open)} onDone={refresh} onAnswered={(k) => setNote(k === "accept" ? `${open.name} accepted.` : `${open.name} moved to Not this time.`)} />
+            </ul>
+          ) : open.status === "accepted" ? (
+            <ul>
+              <AcceptedCard r={open} token={token} stand={standOf(open)} onDone={refresh} />
+            </ul>
+          ) : (
+            <div className="space-y-4 rounded-xl border border-ink/20 p-5">
+              <Head r={open} stand={standOf(open)} />
+              <Why r={open} />
+              <p className="text-sm text-neutral-600">{open.answered_by ? `Declined by ${open.answered_by}` : open.status === "declined" ? "Declined" : "Waiting for an answer from your company."}</p>
+            </div>
+          )}
+        </BriefShell>
       )}
 
-      {toConfirm.length > 0 && (
-        <section className="space-y-4">
-          <SectionTitle aside={toConfirm.length}>To confirm</SectionTitle>
-          <ul className="space-y-3">
-            {toConfirm.map((r) => (
-              <AcceptedCard key={r.id} r={r} token={token} stand={several ? team(r.stand_name) : ""} onDone={refresh} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {accepted.length > 0 && (
-        <section className="space-y-4">
-          <SectionTitle aside={accepted.length}>Your meetings</SectionTitle>
-          <ul className="space-y-3">
-            {accepted.map((r) => (
-              <AcceptedCard key={r.id} r={r} token={token} stand={several ? team(r.stand_name) : ""} onDone={refresh} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {declined.length > 0 && (
-        <section className="space-y-2">
-          <SectionTitle aside={declined.length}>Not this time</SectionTitle>
-          <ul className="divide-y divide-line">
-            {declined.map((r) => (
-              <li key={r.id} className="flex items-center gap-3 py-3 text-neutral-500">
-                <Avatar name={r.name} />
-                <p className="min-w-0 flex-1 truncate">{r.name}</p>
-                <span className="shrink-0 text-sm">{r.answered_by ? `Declined by ${r.answered_by}` : "Declined"}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {list.length > 0 && !open && (
+        <div className="space-y-5">
+          <TabBar
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: "shortlist", label: "Shortlist", count: shortlist.length },
+              { id: "waitlist", label: "Waitlist", count: waiting.length },
+              { id: "schedule", label: "Schedule", count: scheduled.length },
+              { id: "declined", label: "Not this time", count: declined.length },
+            ]}
+          />
+          {tab === "shortlist" && (
+            <section aria-label="Shortlist" className="space-y-3">
+              <p className="text-[15px] text-neutral-600">Everyone who matched or asked to meet you, best fit first.</p>
+              {shortlist.length === 0 ? <Empty>Nobody on the shortlist.</Empty> : <ul className="space-y-2">{shortlist.map((r) => row(r))}</ul>}
+            </section>
+          )}
+          {tab === "waitlist" && (
+            <section aria-label="Waitlist" className="space-y-3">
+              <p className="text-[15px] text-neutral-600">Candidates still waiting for your answer, best fit first.</p>
+              {waiting.length === 0 ? <Empty>Nobody is waiting for an answer.</Empty> : <ul className="space-y-2">{waiting.map((r) => row(r))}</ul>}
+            </section>
+          )}
+          {tab === "schedule" && (
+            <section aria-label="Schedule" className="space-y-3">
+              {scheduled.length === 0 ? (
+                <Empty>No meetings yet. Accept someone and agree a time.</Empty>
+              ) : (
+                <ul className="space-y-2">
+                  {scheduled.map((r) =>
+                    row(
+                      r,
+                      <span className="flex flex-col items-end gap-1">
+                        <span className="font-display text-lg font-bold tabular-nums">{timeLabel(r.meeting!.at)}</span>
+                        {r.id === nextId ? <Chip tone="good">Next</Chip> : unconfirmed(r) ? <Chip>To confirm</Chip> : null}
+                      </span>,
+                    ),
+                  )}
+                </ul>
+              )}
+              {accepted.some((r) => !r.meeting) && <p className="text-sm text-neutral-600">Accepted with no time yet: open them in the Shortlist to propose one.</p>}
+            </section>
+          )}
+          {tab === "declined" && (
+            <section aria-label="Not this time" className="space-y-3">
+              {declined.length === 0 ? (
+                <Empty>Nobody declined.</Empty>
+              ) : (
+                <ul className="space-y-2">
+                  {declined.map((r) =>
+                    row(r, <span className="text-sm text-neutral-500">{r.answered_by ? `Declined by ${r.answered_by}` : "Declined"}</span>),
+                  )}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
       )}
     </div>
   );
@@ -225,7 +294,7 @@ function Why({ r }: { r: RecruiterRequest }) {
   );
 }
 
-function WaitingCard({ r, token, stand, onDone }: { r: RecruiterRequest; token: string; stand: string; onDone: () => void }) {
+function WaitingCard({ r, token, stand, onDone, onAnswered }: { r: RecruiterRequest; token: string; stand: string; onDone: () => void; onAnswered?: (k: "accept" | "decline") => void }) {
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -234,6 +303,7 @@ function WaitingCard({ r, token, stand, onDone }: { r: RecruiterRequest; token: 
     setError(null);
     try {
       await answerRequest(token, r.id, kind); // stays busy: the refreshed list moves this card
+      onAnswered?.(kind);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not answer the request.");
       setBusy(null);

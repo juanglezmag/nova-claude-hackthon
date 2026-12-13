@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { resendRecruiterEmailCode, recruiterSignIn, useRecruiterSession, verifyRecruiterEmail } from "@/lib/recruiter";
+import { startDemo } from "@/lib/recruiter-demo";
+import { setDemo } from "@/lib/recruiter-demo-store";
 import { looksLikeEmail } from "@/lib/spot";
 import { ErrorBox } from "@/components/states";
 import { Button, ButtonLink, Field } from "@/components/ui";
@@ -12,6 +14,7 @@ import { Button, ButtonLink, Field } from "@/components/ui";
 export function RecruiterLogin({ message }: { message?: string }) {
   const router = useRouter();
   const session = useRecruiterSession();
+  const [mode, setMode] = useState<"demo" | "code">(message ? "code" : "demo");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -56,7 +59,33 @@ export function RecruiterLogin({ message }: { message?: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="max-w-md space-y-5">
+    <div className="max-w-md space-y-6">
+      <fieldset>
+        <legend className="sr-only">How do you want to start?</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
+          {(
+            [
+              ["demo", "Try a demo stand"],
+              ["code", "I have a company code"],
+            ] as const
+          ).map(([id, label]) => (
+            <label
+              key={id}
+              className="flex min-h-12 cursor-pointer select-none items-center justify-center rounded-[9px] px-2 text-center text-[15px] font-medium leading-tight text-neutral-600 transition-colors duration-150 hover:text-ink has-checked:bg-white has-checked:font-semibold has-checked:text-ink has-checked:ring-1 has-checked:ring-ink/15 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            >
+              <input type="radio" name="recruiter-entry" className="sr-only" checked={mode === id} onChange={() => setMode(id)} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {mode === "demo" ? <DemoStart onStart={() => router.push("/recruiter")} /> : codeForm()}
+    </div>
+  );
+
+  function codeForm() {
+    return (
+    <form onSubmit={submit} className="space-y-5">
       {message && <p className="text-[15px] text-neutral-600">{message}</p>}
       <Field label="Company code" hint="From the organiser. Your whole team uses the same one.">
         <input
@@ -93,6 +122,37 @@ export function RecruiterLogin({ message }: { message?: string }) {
         {busy ? "Opening…" : "Open my stand"}
       </Button>
       <p className="text-sm text-neutral-600">No code? Ask the organiser of the event.</p>
+    </form>
+    );
+  }
+}
+
+/** Demo stand: a company name and your name, no code. Makes no API call: the names stay in this tab. */
+function DemoStart({ onStart }: { onStart: () => void }) {
+  const [company, setCompany] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!company.trim() || !name.trim()) return setError("Type a company name and your name.");
+    setDemo(startDemo(company, name, new Date()));
+    onStart();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <p className="text-[15px] text-neutral-600">A practice stand with invented candidates. Nothing is sent anywhere, and you accept every meeting yourself.</p>
+      <Field label="Company name" hint="Any name. It is only shown on this screen.">
+        <input className="field" value={company} onChange={(e) => setCompany(e.target.value)} autoComplete="off" maxLength={60} />
+      </Field>
+      <Field label="Your name">
+        <input className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={40} />
+      </Field>
+      {error && <ErrorBox message={error} />}
+      <Button type="submit" className="w-full sm:w-auto">
+        Open the demo stand
+      </Button>
     </form>
   );
 }
