@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { answerCheers, barLine, firstName, getBeer, orderHighlights, sendCheers, type BeerCard, type Highlight } from "@/lib/beer";
-import { gradientFor } from "@/lib/beer-fun";
+import { gradientFor, noEmoji } from "@/lib/beer-fun";
 import { Logo } from "@/components/logo";
 import type { Meeting } from "@/lib/api";
 import { SHOW_CONVERSATIONS } from "@/lib/features";
@@ -14,8 +14,8 @@ import { PageTitle, TextLink, buttonClass } from "@/components/ui";
 import { Portrait } from "@/components/portrait";
 
 /**
- * The 🍺 tab (#337), as business cards (BEER6): one collectible card per person your agent talked to, with your
- * agents' best bits. "Send my card" sends yours at once, no match needed; the other person sees it on their 🍺 tab and
+ * The Afterwork tab (#337), as business cards (BEER6): one collectible card per person your agent talked to, with your
+ * agents' best bits. "Send my card" sends yours at once, no match needed; the other person sees it on their Afterwork tab and
  * can send theirs back. Swapping cards books a beer at the bar after the event.
  */
 
@@ -194,13 +194,15 @@ export function BeerView({ pid }: { pid: string }) {
 
 // ---------- the card ----------
 
-
 /** A collectible business card: the person's colour as the frame, a photo in the art window, hobbies as
  * chips and the best bits of your agents' conversation. The action goes in `children`. */
 function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: string; children: React.ReactNode }) {
   const [g0, g1] = gradientFor(card.person_id);
-  const all = card.interests ?? [];
-  const highlights = orderHighlights(card.highlights).slice(0, 2);
+  const all = (card.interests ?? []).map(noEmoji).filter(Boolean);
+  const highlights = orderHighlights(card.highlights)
+    .map((h) => ({ ...h, text: noEmoji(h.text) }))
+    .filter((h) => h.text)
+    .slice(0, 2);
   // A hobby already told by a highlight is not repeated as a chip.
   const interests = all.filter((i) => !highlights.some((h) => h.text.toLowerCase().includes(i.toLowerCase().replace(/\.$/, "").slice(1, 40)))).slice(0, 3);
 
@@ -224,7 +226,7 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
             <span className="absolute inset-x-0 bottom-0 bg-black/45 px-3 py-1.5 text-center text-[13px] font-medium text-white">{ribbon}</span>
           )}
         </div>
-        {card.headline && <p className="mx-4 mt-2 line-clamp-2 text-[14px] italic text-neutral-600">{card.headline}</p>}
+        {card.headline && noEmoji(card.headline) && <p className="mx-4 mt-2 line-clamp-2 text-[14px] italic text-neutral-600">{noEmoji(card.headline)}</p>}
         {interests.length > 0 && (
           <ul className="mx-4 mt-3 flex flex-wrap gap-1.5" aria-label="Hobbies">
             {interests.map((h) => (
@@ -238,7 +240,7 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
           {highlights.length ? (
             highlights.map((h, n) => (
               <p key={n} className="text-[15px] leading-snug">
-                <span className="mr-1.5 text-[12px] font-semibold uppercase tracking-wide text-cobalt">{KIND_LABEL[h.kind]}</span>
+                <span className="mr-1.5 text-[12px] font-semibold uppercase tracking-wide text-cobalt">{KIND_LABEL[h.kind]}:</span>
                 {h.text}
               </p>
             ))
@@ -310,7 +312,7 @@ function CheersMoment({ moment, pid, onClose }: { moment: Moment; pid: string; o
         <p className="text-lg text-white/85">You and {firstName(card.display_name)} sent each other your cards.</p>
         <div aria-hidden className="flex items-center justify-center">
           <span className="beer-left flex h-24 w-24 items-center justify-center rounded-full bg-white font-display text-2xl font-semibold text-ink ring-4 ring-white/30">You</span>
-          <span className="beer-clink z-10 -mx-3 flex h-12 w-12 items-center justify-center rounded-full bg-cobalt"><Logo className="h-5 w-auto" accent="#ffffff" /></span>
+          <span className="beer-clink z-10 -mx-3 flex h-14 w-14 items-center justify-center rounded-full bg-cobalt"><Logo className="h-6 w-auto" accent="#ffd200" /></span>
           <span className="beer-right h-24 w-24 rounded-full p-1 ring-4 ring-white/30" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
             <Portrait name={card.display_name} className="h-full w-full rounded-full bg-white" />
           </span>

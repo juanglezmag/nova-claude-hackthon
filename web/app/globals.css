@@ -277,12 +277,7 @@ dd {
   }
 }
 
-/* BEER5 (#352): the swipe deck. Hobby emoji float on the card; "It's a Cheers!" pops and the two faces clink. */
-@keyframes beer-float {
-  0%, 100% { transform: translateY(0) rotate(-6deg); }
-  50% { transform: translateY(-10px) rotate(6deg); }
-}
-.beer-float { animation: beer-float 4.5s ease-in-out infinite; }
+/* BEER5 (#352): "Cards swapped!" pops and the two faces clink. */
 @keyframes beer-pop {
   0% { transform: scale(0.6); opacity: 0; }
   60% { transform: scale(1.06); opacity: 1; }
@@ -301,5 +296,5 @@ dd {
 .beer-right { animation: beer-right 600ms var(--ease-out) 120ms both; }
 .beer-clink { animation: beer-clink 900ms var(--ease-out) 300ms both; }
 @media (prefers-reduced-motion: reduce) {
-  .beer-float, .beer-pop, .beer-left, .beer-right, .beer-clink { animation: none; }
+  .beer-pop, .beer-left, .beer-right, .beer-clink { animation: none; }
 }

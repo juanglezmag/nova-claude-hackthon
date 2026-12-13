@@ -25,48 +25,13 @@ export function gradientFor(id: string): [string, string] {
   return GRADIENTS[hashOf(id) % GRADIENTS.length];
 }
 
-/** Keyword (lower case, no accents) to emoji. First match wins, so the specific words go first. */
-const EMOJI: [string, string][] = [
-  // English (the seeded attendees' public fields are in English since #337 BEER4)
-  ["bagpipe", "🎶"], ["drum", "🥁"], ["ukulele", "🪕"], ["gospel", "🎤"], ["choir", "🎤"], ["theremin", "🎶"],
-  ["vinyl", "💿"], ["jazz", "🎷"], ["podcast", "🎙️"], ["sourdough", "🍞"], ["bread", "🍞"], ["ramen", "🍜"],
-  ["paella", "🥘"], ["croqueta", "🍤"], ["kombucha", "🫖"], ["cocktail", "🍹"], ["coffee", "☕"], ["tomato", "🍅"],
-  ["garden", "🍅"], ["cact", "🌵"], ["bonsai", "🪴"], ["cat ", "🐈"], ["dog", "🐕"], ["octopus", "🐙"], ["fishing", "🎣"],
-  ["chess", "♟️"], ["dungeon", "🐉"], ["role-playing", "🐉"], ["warhammer", "🖌️"], ["board game", "🎲"], ["mus ", "🃏"],
-  ["jigsaw", "🧩"], ["puzzle", "🧩"], ["escape room", "🔐"], ["crossword", "✏️"], ["haiku", "📝"], ["improv", "🎭"],
-  ["star wars", "🌌"], ["horror", "👻"], ["anime", "🎌"], ["japanese", "🎌"], ["formula 1", "🏎️"], ["keyboard", "⌨️"],
-  ["ikea", "🛠️"], ["juggl", "🤹"], ["pottery", "🏺"], ["sews", "🧵"], ["photograph", "📷"], ["countries", "🌍"],
-  ["camino", "🥾"], ["hike", "🥾"], ["aneto", "🏔️"], ["boulder", "🧗"], ["climbing", "🧗"], ["surf", "🏄"], ["kayak", "🛶"],
-  ["freediv", "🤿"], ["volleyball", "🏐"], ["padel", "🎾"], ["triathlon", "🏊"], ["marathon", "🏃"], ["fun run", "🏃"],
-  ["cycles", "🚲"], ["bike", "🚲"], ["roller", "🛼"], ["skate", "🛼"], ["yoga", "🧘"], ["salsa", "💃"], ["danc", "💃"],
-  // Spanish
-  ["boulder", "🧗"], ["escal", "🧗"], ["climb", "🧗"], ["aneto", "🏔️"], ["sierra", "🥾"], ["sender", "🥾"], ["hik", "🥾"],
-  ["camino de santiago", "🥾"], ["surf", "🏄"], ["kayak", "🛶"], ["apnea", "🤿"], ["voley", "🏐"], ["padel", "🎾"],
-  ["tenis", "🎾"], ["triatl", "🏊"], ["marat", "🏃"], ["corre", "🏃"], ["run", "🏃"], ["bici", "🚲"], ["patina", "🛼"],
-  ["yoga", "🧘"], ["baila", "💃"], ["salsa", "💃"], ["coro", "🎤"], ["canta", "🎤"], ["bateria", "🥁"], ["drum", "🥁"],
-  ["ukelele", "🪕"], ["gaita", "🎶"], ["theremin", "🎶"], ["vinilo", "💿"], ["jazz", "🎷"], ["podcast", "🎙️"],
-  ["masa madre", "🍞"], ["pan ", "🍞"], ["ramen", "🍜"], ["paella", "🥘"], ["croqueta", "🍤"], ["kombucha", "🫖"],
-  ["coctel", "🍹"], ["cafe", "☕"], ["cocina", "🍳"], ["huerto", "🍅"], ["cactus", "🌵"], ["bonsai", "🪴"],
-  ["gata", "🐈"], ["gato", "🐈"], ["perro", "🐕"], ["pulpo", "🐙"], ["pesca", "🎣"], ["ajedrez", "♟️"], ["chess", "♟️"],
-  ["dungeons", "🐉"], ["rol", "🐉"], ["warhammer", "🖌️"], ["juegos de mesa", "🎲"], ["mus", "🃏"], ["puzzle", "🧩"],
-  ["escape room", "🔐"], ["crucigrama", "✏️"], ["haiku", "📝"], ["teatro", "🎭"], ["impro", "🎭"], ["star wars", "🌌"],
-  ["terror", "👻"], ["pelicula", "🎬"], ["anime", "🎌"], ["japones", "🎌"], ["formula 1", "🏎️"], ["teclado", "⌨️"],
-  ["ikea", "🛠️"], ["malabar", "🤹"], ["ceramica", "🏺"], ["cose", "🧵"], ["fotograf", "📷"], ["pais", "🌍"],
-  ["viaj", "✈️"], ["travel", "✈️"],
-];
-
-const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-
-/** The emoji of a hobby, or 🎯 when no keyword matches. */
-export function hobbyEmoji(hobby: string): string {
-  const t = ` ${plain(hobby)} `;
-  return EMOJI.find(([k]) => t.includes(k))?.[1] ?? "🎯";
-}
-
-/** Distinct emoji of a person's hobbies, for the big visual (🍻 when they have none). */
-export function emojiOf(hobbies: string[]): string[] {
-  const out = [...new Set(hobbies.map(hobbyEmoji))];
-  return out.length ? out.slice(0, 4) : ["🍻"];
+/** Text without emoji (pictographs, flags, keycaps, joiners, variation selectors), spaces tidied. The agents'
+ * highlights and hobbies are model-written, and the Afterwork shows no emoji. */
+export function noEmoji(text: string): string {
+  return text
+    .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{FE0F}\u{200D}\u{20E3}\u{1F3FB}-\u{1F3FF}]/gu, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 /** Two letters for the big monogram. */
