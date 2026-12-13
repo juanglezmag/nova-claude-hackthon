@@ -21,7 +21,7 @@ export function NavLinks() {
               { href: `/results/${myId}`, label: "Results" },
               { href: `/intros/${myId}`, label: "Requests" },
               { href: `/meetings/${myId}`, label: "Meetings" },
-              { href: `/beer/${myId}`, label: "Beer", icon: "beer" as const }, // #337: the icon alone on phones, to fit the row
+              { href: `/beer/${myId}`, label: "Afterwork", icon: "beer" as const }, // #337: the icon alone, everywhere (Juan): the name is the page title
             ]),
         { href: "/me", label: "Profile", icon: "person" as const }, // an icon on phones too: measured to fit 375 and 393 px
       ]
@@ -44,7 +44,7 @@ export function NavLinks() {
             {"icon" in l && l.icon ? (
               <>
                 {l.icon === "beer" ? <BeerIcon className="h-5 w-5" /> : l.icon === "stand" ? <StandIcon className="h-5 w-5 shrink-0 sm:hidden" /> : <PersonIcon className="h-5 w-5 shrink-0 sm:hidden" />}
-                <span className={`sr-only sm:not-sr-only ${l.icon === "beer" ? "sm:ml-1.5" : ""}`}>{l.label}</span>
+                <span className={l.icon === "beer" ? "sr-only" : "sr-only sm:not-sr-only"}>{l.label}</span>
               </>
             ) : (
               l.label

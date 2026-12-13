@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { answerCheers, barLine, firstName, getBeer, orderHighlights, sendCheers, type BeerCard, type Highlight } from "@/lib/beer";
-import { emojiOf, gradientFor, hobbyEmoji, initialsOf } from "@/lib/beer-fun";
+import { emojiOf, gradientFor, hobbyEmoji } from "@/lib/beer-fun";
 import type { Meeting } from "@/lib/api";
 import { SHOW_CONVERSATIONS } from "@/lib/features";
 import { BeerIcon } from "@/components/beer-icons";
 import { Fireworks } from "@/components/fireworks";
 import { Empty, ErrorBox, Loading } from "@/components/states";
 import { PageTitle, TextLink, buttonClass } from "@/components/ui";
+import { Portrait } from "@/components/portrait";
 
 /**
  * The 🍺 tab (#337), as business cards (BEER6): one collectible card per person your agent talked to, with your
@@ -122,8 +123,8 @@ export function BeerView({ pid }: { pid: string }) {
   if (!cards) return <Loading label="Loading your cards…" shape="cards" />;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10">
-      <PageTitle title="Beer">
+    <div className="mx-auto max-w-6xl space-y-10">
+      <PageTitle title="Afterwork">
         <p>Your agent met these people. Send your card to the ones you like; if they send theirs back, it&apos;s a beer at the bar after the event 🍻.</p>
       </PageTitle>
       {error && <ErrorBox message={error} onRetry={refresh} />}
@@ -200,7 +201,7 @@ const SPOTS = [
   { top: "54%", left: "80%", size: "text-3xl", delay: "-0.6s" },
 ];
 
-/** A collectible business card: the person's colour as the frame, their initials in the art window, hobbies as
+/** A collectible business card: the person's colour as the frame, a drawn portrait in the art window, hobbies as
  * chips and the best bits of your agents' conversation. The action goes in `children`. */
 function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: string; children: React.ReactNode }) {
   const [g0, g1] = gradientFor(card.person_id);
@@ -227,9 +228,10 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
               {em}
             </span>
           ))}
-          <span aria-hidden className="absolute left-1/2 top-1/2 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/25 font-display text-3xl font-semibold text-white ring-4 ring-white/40">
-            {initialsOf(card.display_name)}
-          </span>
+          <Portrait
+            seed={card.person_id}
+            className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-white/60"
+          />
           {ribbon && (
             <span className="absolute inset-x-0 bottom-0 bg-black/45 px-3 py-1.5 text-center text-[13px] font-medium text-white">{ribbon}</span>
           )}
@@ -280,8 +282,8 @@ function Swapped({ cards, pid }: { cards: BeerCard[]; pid: string }) {
           const [g0, g1] = gradientFor(c.person_id);
           return (
             <li key={c.conversation_id} className="flex min-w-0 items-center gap-3 p-3">
-              <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold text-white" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
-                {initialsOf(c.display_name)}
+              <span aria-hidden className="h-11 w-11 shrink-0 rounded-full p-[2px]" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
+                <Portrait seed={c.person_id} className="h-full w-full rounded-full bg-white" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{c.display_name}</p>
@@ -323,8 +325,8 @@ function CheersMoment({ moment, pid, onClose }: { moment: Moment; pid: string; o
         <div aria-hidden className="flex items-center justify-center">
           <span className="beer-left flex h-24 w-24 items-center justify-center rounded-full bg-white font-display text-2xl font-semibold text-ink ring-4 ring-white/30">You</span>
           <span className="beer-clink z-10 -mx-3 text-5xl">🍻</span>
-          <span className="beer-right flex h-24 w-24 items-center justify-center rounded-full font-display text-3xl font-semibold ring-4 ring-white/30" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
-            {initialsOf(card.display_name)}
+          <span className="beer-right h-24 w-24 rounded-full p-1 ring-4 ring-white/30" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
+            <Portrait seed={card.person_id} className="h-full w-full rounded-full bg-white" />
           </span>
         </div>
         <p className="font-display text-2xl font-semibold">

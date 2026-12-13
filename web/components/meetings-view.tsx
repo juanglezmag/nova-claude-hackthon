@@ -204,7 +204,7 @@ function BeerRow({ i, pid, onDone }: { i: Intro; pid: string; onDone: () => void
         </div>
         <Chip tone="muted">
           <BeerIcon className="h-3.5 w-3.5" />
-          {off ? "Cancelled" : "Beer"}
+          {off ? "Cancelled" : "Afterwork"}
         </Chip>
       </div>
       {!m && <p className="text-[15px] text-neutral-600">Finding a time at the bar…</p>}

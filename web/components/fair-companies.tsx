@@ -140,7 +140,7 @@ function Companies({
   const closeMap = useCallback(() => setMapOpen(false), []);
   return (
     <section className="mx-[calc(50%-50vw)] border-t border-line pb-14 pt-10" aria-labelledby="companies-title">
-      <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
         <div className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">

@@ -15,7 +15,7 @@ export function FairIntro({ slug, join = false, part = "all" }: { slug: string; 
   if (part === "top")
     return (
       <section className="hero -mt-8 mx-[calc(50%-50vw)] sm:-mt-10">
-        <div className="mx-auto max-w-5xl px-4 py-9 sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
           <p className="text-sm font-medium text-white/70">
             {event.name}
             {event.city ? `, ${event.city}` : ""}
@@ -33,7 +33,7 @@ export function FairIntro({ slug, join = false, part = "all" }: { slug: string; 
   return (
     <div>
       <section className="hero -mt-8 mx-[calc(50%-50vw)] sm:-mt-10">
-        <div className="mx-auto grid max-w-5xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
           <p className="text-sm font-medium text-white/70">
             {event.name}
