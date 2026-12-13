@@ -313,12 +313,16 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
             className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-ink"
           />
           <span className="text-[15px] leading-snug">
-            <span className="font-medium">My agent may talk to other attendees&apos; agents for me,</span> using my CV and what I write here.{" "}
-            <span className="text-neutral-600">
-              The organisers can read those conversations. To suggest people outside the event, what I am looking for is also sent to Nova&apos;s network search. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
-            </span>
+            <span className="font-medium">My agent may talk to other attendees&apos; agents for me.</span>{" "}
+            <span className="text-neutral-600">I can delete it all from my profile.</span>
           </span>
         </label>
+        <details className="mt-1 pl-[34px] text-[15px] leading-snug text-neutral-600">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-ink underline decoration-ink/30 underline-offset-4">What this means</summary>
+          <span className="mt-1 block">
+            It uses my CV and what I write here. The organisers can read those conversations. To suggest people outside the event, what I am looking for is also sent to Nova&apos;s network search. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+          </span>
+        </details>
 
         {/* On a phone the button stays in reach while you fill in the form, and an error shows right above it. */}
         <div
@@ -438,7 +442,7 @@ function HowItWorks() {
     { title: "A yes or a no", text: "With the reason, the first question to ask and, on a double yes, a time to meet." },
   ];
   return (
-    <aside aria-label="What happens next" className="self-start border-t border-line pt-6 lg:sticky lg:top-24 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+    <aside aria-label="What happens next" className="hidden self-start border-t border-line pt-6 lg:sticky lg:top-24 lg:block lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
       <p className="mb-5 font-display text-lg font-semibold tracking-tight">What happens next</p>
       <ol className="space-y-0">
         {steps.map((s, i) => {

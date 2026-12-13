@@ -225,7 +225,7 @@ function Companies({
                           </ul>
                         </div>
                       )}
-                      <p className="pt-1 text-[13px] leading-snug text-neutral-500">
+                      <p className="hidden pt-1 text-[13px] sm:block leading-snug text-neutral-500">
                         {[p.sector, p.size, p.hq, p.stage].filter(Boolean).join(" · ")}
                       </p>
                       <a
@@ -240,7 +240,7 @@ function Companies({
                     </div>
                   )}
                   {lookingFor.length > 0 && (
-                    <div>
+                    <div className="hidden sm:block">
                       <p className="text-[13px] font-medium text-neutral-500">Their agent looks for</p>
                       <ul className="mt-1 space-y-1">
                         {lookingFor.map((w, k) => (
