@@ -25,7 +25,7 @@ from app.contracts import MatchResult, now
 from app.platform import admin as admin_mod
 from app.platform import company_route, events, intros, mcp_server
 from app.platform.auth import token_hash
-from app.platform.models import EventRecord, Intro, IntroError, RecruiterCode, RecruiterSession, is_double_yes
+from app.platform.models import EventRecord, Intro, IntroError, RecruiterCode, RecruiterSession, SlotOffer, is_double_yes
 from app.platform.store import store
 
 logger = logging.getLogger(__name__)
@@ -253,6 +253,27 @@ def _stand_name(sid: str) -> str:
     return (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) if p else "") or "Stand"
 
 
+MAX_QUESTION = 300                      # #355: one suggested opening question, as the candidate's brief shows it
+
+
+def _freed(r: "Recruiter") -> list[dict]:
+    """#355: the meeting places freed at this company's stands and offered to waitlisted candidates, one row per freed
+    place (its newest offer). Who is offered it stays private until they claim it: no candidate name or id here."""
+    latest: dict[str, SlotOffer] = {}
+    for o in store.slot_offers.values():
+        if o.slug == r.slug and o.stand_id in r.stands:
+            cur = latest.get(o.freed_from)
+            if cur is None or (o.created_at, len(o.skipped)) > (cur.created_at, len(cur.skipped)):   # later in the chain wins a tie
+                latest[o.freed_from] = o
+    t = now()
+    rows = []
+    for o in sorted(latest.values(), key=lambda o: o.at):
+        state = "taken" if o.status == "claimed" else ("waiting" if o.status == "open" and t < o.expires_at else "expired")
+        rows.append({"stand_id": o.stand_id, "stand_name": _stand_name(o.stand_id), "at": o.at,
+                     "place": mcp_server.public_line(o.place, mcp_server.MAX_TEXT), "status": state})
+    return rows
+
+
 def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
     other = i.from_id if i.to_id == sid else i.to_id
     p = store.people.get(other)
@@ -260,6 +281,10 @@ def _row(i: Intro, sid: str, m: MatchResult | None) -> dict:
            "name": (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) if p else "") or "Candidate",
            "headline": mcp_server.public_line(p.headline, mcp_server.MAX_TEXT) if p else "",
            "score": i.score, "why": _why(i, m), "status": i.status, "can_answer": i.status == "requested" and i.to_id == sid,
+           # #355: the question the agents suggested to open the meeting. `first_question_by` says who asks it: the
+           # candidate (the run belongs to them: a_id) or this stand; one plain public line, "" when there is none.
+           "first_question": (q := mcp_server.public_line(i.first_question, MAX_QUESTION)),
+           "first_question_by": ("you" if i.a_id == sid else "candidate") if q else "",
            "created_at": i.created_at, "decided_at": i.decided_at, "answered_by": i.answered_by}
     if i.status == "accepted":
         meet = i.meeting
@@ -352,7 +377,8 @@ def inbox(r: Recruiter = Depends(current)):
               if (a in r.stands) != (b in r.stands) and not (a in all_stands and b in all_stands)}
     return {"company": r.company, "name": r.name, "email_status": r.email_status, "event": {"id": r.slug, "name": events.get(r.slug).event.name},
             "stands": [{"id": s, "name": _stand_name(s)} for s in r.stands],
-            "candidates_talked": len(talked), "requests": [_row(i, sid, ix.matches.get(i.match_id)) for i, sid in mine]}
+            "candidates_talked": len(talked), "requests": [_row(i, sid, ix.matches.get(i.match_id)) for i, sid in mine],
+            "freed_slots": _freed(r)}
 
 
 def _act(iid: str, r: Recruiter, fn) -> dict:
