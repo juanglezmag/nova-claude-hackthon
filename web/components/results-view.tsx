@@ -229,7 +229,7 @@ function MatchCard({
         {bareQuestion(m.verdict.first_question) && (
           <div className="space-y-1.5 border-l-2 border-ink pl-4">
             <Label>{askLabel(name)}</Label>
-            <p className="font-display text-[21px] font-semibold leading-snug tracking-tight text-balance">
+            <p className="font-display text-[18px] font-semibold leading-snug tracking-tight text-balance sm:text-[21px]">
               “{bareQuestion(m.verdict.first_question)}”
             </p>
           </div>
@@ -248,7 +248,7 @@ function MatchCard({
             <Label>Why you fit</Label>
             <ul className="space-y-1.5 text-[17px] leading-snug sm:text-base">
               {m.verdict.reasons.map((r, i) => (
-                <li key={i}>{r}</li>
+                <li key={i} className={i > 0 ? "hidden sm:list-item" : undefined}>{r}</li>
               ))}
             </ul>
           </div>

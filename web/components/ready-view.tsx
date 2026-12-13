@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { getCard, type AgentCard } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { ErrorBox, Loading } from "@/components/states";
-import { Avatar, ButtonLink, TextLink } from "@/components/ui";
+import { Avatar, ButtonLink } from "@/components/ui";
 import { IntroRecorder } from "@/components/intro-recorder";
 
 /** After sign-up: one job on screen, the interview. The agent so far sits beside it; skipping is a quiet link. */
@@ -28,14 +28,14 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
               Now tell it what your CV can&rsquo;t.
             </h1>
             <p className="mt-6 max-w-[44ch] text-lg leading-snug text-white/80">
-              An interview of about five minutes, by voice or text: what you want, what you&rsquo;re best at, what to say no to.
+              Five minutes, by voice or text. Or send your agent now.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <ButtonLink href={`/interview/${pid}`} className="w-full sm:w-auto">Start the interview</ButtonLink>
               {busy ? (
                 <span className="text-[15px] text-white/70">Finish your intro first</span>
               ) : (
-                <TextLink href={`/run/${pid}`}>Skip, send my agent now</TextLink>
+                <ButtonLink href={`/run/${pid}`} variant="onDark" className="w-full sm:w-auto">Skip, send my agent now</ButtonLink>
               )}
             </div>
           </div>

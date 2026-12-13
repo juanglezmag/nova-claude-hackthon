@@ -120,7 +120,7 @@ export function ConnectAgent() {
       <div className="max-w-xl space-y-6">
         <p className="font-medium">You already have a profile on this device</p>
         <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
-          A new connector replaces it here. The old profile stays on the server, but this device would lose the key to open, change or delete it. Open it instead, or replace it only if you are sure.
+          A new one replaces it, and this device loses access to the old one.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <ButtonLink href="/me" className="w-full sm:w-auto">

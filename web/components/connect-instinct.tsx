@@ -165,7 +165,7 @@ export function ConnectInstinct({ icon = false }: { icon?: boolean }) {
       </p>
       {existing && (
         <p role="note" className="rounded-lg border border-ink/20 bg-neutral-50 px-3.5 py-3 text-[15px] leading-relaxed">
-          You already have a profile on this device. A new one replaces it here: this device would lose the key to the old one. <TextLink href="/me">Open my profile</TextLink> instead?
+          You already have a profile on this device. A new one replaces it. <TextLink href="/me">Open my profile</TextLink> instead?
         </p>
       )}
       {error && <ErrorBox message={error} />}
