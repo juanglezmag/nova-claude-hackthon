@@ -294,7 +294,8 @@ def start_matching(ctx: Context) -> dict:
     """Your user's agent meets the best-fitting people at the event, one short conversation each (about a minute in
     total). It also searches Nova's network for people outside the room (listed separately in get_my_brief). Returns a
     run id and, when the event has a web page, `watch_live`: give that link to your user at once, in one line, so they
-    can watch their agent talk live in the browser where they made this connector. Then poll get_run until it is done
+    can watch their agent talk live. Tell them it opens only in the browser where they made this connector (elsewhere
+    the page cannot find their profile). Then poll get_run until it is done
     and call get_my_brief. At most one call every 30 seconds."""
     from app import main
     from app.platform.runs import ProfileGone, RunBusy, runs

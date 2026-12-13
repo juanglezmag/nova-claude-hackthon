@@ -516,10 +516,20 @@ def test_start_matching_gives_the_watch_live_link(client, monkeypatch):
     wait_done(client, path, run["run_id"])
 
 
-def test_no_watch_live_link_without_a_front_url(client, monkeypatch):
-    monkeypatch.setenv("FRONT_URL", "not-a-url")
+@pytest.mark.parametrize("front", [None, "not-a-url", "javascript:alert(1)"])
+def test_no_watch_live_link_without_a_front_url(client, monkeypatch, front):
+    if front is None:
+        monkeypatch.delenv("FRONT_URL", raising=False)
+    else:
+        monkeypatch.setenv("FRONT_URL", front)
     _, _, path = new_profile(client)
     tool(client, path, "submit_profile", **PROFILE)
     err, run = tool(client, path, "start_matching")
     assert not err and "watch_live" not in run
     wait_done(client, path, run["run_id"])
+
+
+def test_start_matching_tells_the_assistant_to_share_the_link(client):
+    _, _, path = new_profile(client)
+    tools = {t["name"]: t for t in client.post(path, headers=HEADERS, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()["result"]["tools"]}
+    assert "watch_live" in tools["start_matching"]["description"] and "give that link" in tools["start_matching"]["description"]
