@@ -505,3 +505,21 @@ def test_one_line_and_multi_line():
     assert mcp_server.one_line("a\nb\r\n\tc\x00d\u202ee", 50) == "a b cde"
     assert mcp_server.one_line("x" * 100, 5) == "xxxxx" and mcp_server.one_line(None, 5) == ""
     assert mcp_server.multi_line("a\r\nb\x00\tc\x1b", 50) == "a\nb c"
+
+
+def test_start_matching_gives_the_watch_live_link(client, monkeypatch):
+    monkeypatch.setenv("FRONT_URL", "https://fair.example/")
+    pid, _, path = new_profile(client)
+    tool(client, path, "submit_profile", **PROFILE)
+    err, run = tool(client, path, "start_matching")
+    assert not err and run["watch_live"] == f"https://fair.example/run/{pid}"
+    wait_done(client, path, run["run_id"])
+
+
+def test_no_watch_live_link_without_a_front_url(client, monkeypatch):
+    monkeypatch.setenv("FRONT_URL", "not-a-url")
+    _, _, path = new_profile(client)
+    tool(client, path, "submit_profile", **PROFILE)
+    err, run = tool(client, path, "start_matching")
+    assert not err and "watch_live" not in run
+    wait_done(client, path, run["run_id"])
