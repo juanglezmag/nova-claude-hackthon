@@ -113,13 +113,18 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
   // still waiting for an answer (the server's own waitlist offers are not visible to the company).
   const shortlist = list.filter((r) => r.status !== "declined").sort((a, b) => b.score - a.score);
   const scheduled = [...toConfirm, ...accepted].filter((r) => r.meeting && r.meeting.status !== "cancelled").sort((a, b) => Date.parse(a.meeting!.at) - Date.parse(b.meeting!.at));
-  const nextId = scheduled.find((r) => Date.parse(r.meeting!.at) >= now)?.id;
+  const nextId = scheduled.find((r) => r.meeting!.status === "confirmed" && Date.parse(r.meeting!.at) >= now)?.id;
   const open = brief.openId ? list.find((r) => r.id === brief.openId) : undefined;
 
+  const openBrief: typeof brief.open = (...args) => {
+    setNote(""); // the last answer was about someone else
+    brief.open(...args);
+  };
+
   const chip = (r: RecruiterRequest) =>
-    r.can_answer ? <Chip>Needs your answer</Chip> : unconfirmed(r) ? <Chip>To confirm</Chip> : r.status === "accepted" ? <Chip tone="good">Accepted</Chip> : r.status === "declined" ? <Chip tone="muted">Declined</Chip> : <Chip tone="muted">Requested</Chip>;
+    r.can_answer ? <Chip>Needs your answer</Chip> : unconfirmed(r) ? <Chip>To confirm</Chip> : r.meeting?.status === "cancelled" ? <Chip tone="muted">Cancelled</Chip> : r.status === "accepted" ? <Chip tone="good">Accepted</Chip> : r.status === "declined" ? <Chip tone="muted">Declined</Chip> : <Chip tone="muted">Requested</Chip>;
   const row = (r: RecruiterRequest, extra?: React.ReactNode) => (
-    <CandidateRow key={r.id} id={r.id} name={r.name} headline={r.headline} score={r.score} sub={standOf(r) ? `For ${standOf(r)}` : undefined} right={extra ?? chip(r)} lit={r.status === "accepted"} onOpen={brief.open} />
+    <CandidateRow key={r.id} id={r.id} name={r.name} headline={r.headline} score={r.score} sub={standOf(r) ? `For ${standOf(r)}` : undefined} right={extra ?? chip(r)} lit={r.status === "accepted" && r.meeting?.status !== "cancelled"} onOpen={openBrief} />
   );
 
   return (
@@ -233,7 +238,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
                       r,
                       <span className="flex flex-col items-end gap-1">
                         <span className="font-display text-lg font-bold tabular-nums">{timeLabel(r.meeting!.at)}</span>
-                        {r.id === nextId ? <Chip tone="good">Next</Chip> : unconfirmed(r) ? <Chip>To confirm</Chip> : null}
+                        {r.id === nextId ? <Chip tone="good">Next</Chip> : unconfirmed(r) ? <Chip>To confirm</Chip> : r.meeting!.status === "proposed" ? <Chip tone="muted">Not confirmed yet</Chip> : null}
                       </span>,
                     ),
                   )}

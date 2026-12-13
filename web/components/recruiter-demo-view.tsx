@@ -220,7 +220,7 @@ function DemoBrief({ c, state, onBack, onAccept, onDecline, onUndo, onCancel }: 
           {st === "new" && (
             <>
               <Button onClick={onAccept} className="flex-1 sm:flex-none">
-                {full ? "Accept (join the waitlist)" : "Accept"}
+                {full ? "Add to waitlist" : "Accept"}
               </Button>
               <Button variant="secondary" onClick={onDecline} className="flex-1 sm:flex-none">
                 Decline

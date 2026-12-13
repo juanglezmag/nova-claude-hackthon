@@ -48,6 +48,7 @@ export function RecruiterLogin({ message }: { message?: string }) {
     setError(null);
     try {
       const s = await recruiterSignIn(code.trim(), name.trim(), email.trim() || undefined);
+      setDemo(null); // a demo stand left open in this tab must not cover the real one
       if (email.trim() && s.email_status === "pending") {
         setVerifying(s.token);
         setBusy(false);
