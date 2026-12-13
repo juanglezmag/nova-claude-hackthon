@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { photoFor } from "@/lib/people-photo";
 
 type Variant = "primary" | "secondary" | "onDark";
 
@@ -67,6 +68,12 @@ export function initials(name: string) {
 
 /** Initials in a circle. `you` fills it black; `lit` fills it cobalt (a match). */
 export function Avatar({ name, you = false, lit = false }: { name: string; you?: boolean; lit?: boolean }) {
+  // Other people get a stock photo (lib/people-photo.ts); you keep your initials, never a stranger's face.
+  if (!you && name.trim()) {
+    const ring = lit ? "ring-2 ring-cobalt ring-offset-1" : "border border-ink/15";
+    // eslint-disable-next-line @next/next/no-img-element -- small local JPEGs
+    return <img src={photoFor(name)} alt="" aria-hidden className={`h-10 w-10 shrink-0 rounded-full bg-wash object-cover ${ring}`} />;
+  }
   const look = you ? "bg-ink text-white" : lit ? "bg-cobalt text-white" : "border border-ink/15 bg-white text-ink";
   return (
     <span aria-hidden className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold ${look}`}>
