@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import type { Sample, SampleCandidate, SampleMatch } from "../sample";
 import type { ScreenProps, StyleVersion } from "../types";
 
@@ -28,13 +28,8 @@ function Back({ onClick, children }: { onClick: () => void; children: React.Reac
   return <button onClick={onClick} className={`${BTN} -ml-3 px-3! underline decoration-2 underline-offset-4 hover:bg-[#0B2A2A]/10`}><span aria-hidden="true">←</span> {children}</button>;
 }
 
-/** Two circles. Each circle grows with its own score; the dark lens grows with how much they agree. */
+/** The resting picture is the met one; the circles only slide in where the browser supports it. Two circles. Each circle grows with its own score; the dark lens grows with how much they agree. */
 function Venn({ gy, gt, className = "" }: { gy: number; gt: number; className?: string }) {
-  const [met, setMet] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setMet(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
   const r1 = 30 + gy * 9;
   const r2 = 30 + gt * 9;
   const depth = 2 * Math.min(r1, r2) * (Math.min(gy, gt) / 5) * 0.85;
@@ -49,9 +44,9 @@ function Venn({ gy, gt, className = "" }: { gy: number; gt: number; className?: 
   const move = "transition-transform duration-1000 ease-out motion-reduce:transition-none";
   return (
     <svg viewBox="0 0 320 170" role="img" aria-label={`Good for you ${gy} out of 5, good for them ${gt} out of 5. The dark middle is where you agree.`} className={`block h-auto w-full ${className}`}>
-      <g className={move} style={{ transform: `translateX(${met ? 0 : -40}px)` }}><circle cx={x1} cy={cy} r={r1} fill={YOU} /></g>
-      <g className={move} style={{ transform: `translateX(${met ? 0 : 40}px)` }}><circle cx={x2} cy={cy} r={r2} fill={THEM} /></g>
-      <path d={lens} fill={INK} stroke="#E3EDE8" strokeWidth="3" className="transition-opacity delay-700 duration-700 motion-reduce:transition-none" style={{ opacity: met ? 1 : 0 }} />
+      <g className={`${move} motion-safe:starting:-translate-x-10`}><circle cx={x1} cy={cy} r={r1} fill={YOU} /></g>
+      <g className={`${move} motion-safe:starting:translate-x-10`}><circle cx={x2} cy={cy} r={r2} fill={THEM} /></g>
+      <path d={lens} fill={INK} stroke="#E3EDE8" strokeWidth="3" className="transition-opacity delay-700 duration-700 motion-safe:starting:opacity-0 motion-reduce:transition-none" />
     </svg>
   );
 }
