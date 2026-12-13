@@ -25,7 +25,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function Back({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`${BTN} -ml-5 underline decoration-2 underline-offset-4 hover:bg-[#0B2A2A]/10`}><span aria-hidden="true">←</span> {children}</button>;
+  return <button onClick={onClick} className={`${BTN} -ml-3 px-3! underline decoration-2 underline-offset-4 hover:bg-[#0B2A2A]/10`}><span aria-hidden="true">←</span> {children}</button>;
 }
 
 /** Two circles. Each circle grows with its own score; the dark lens grows with how much they agree. */
