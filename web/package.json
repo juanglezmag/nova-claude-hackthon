@@ -10,8 +10,6 @@
     "test": "node --test 'lib/**/*.test.ts'"
   },
   "dependencies": {
-    "@dicebear/core": "9.4.3",
-    "@dicebear/notionists": "9.4.3",
     "livekit-client": "2.26.3",
     "next": "16.5.1",
     "qrcode": "1.5.4",

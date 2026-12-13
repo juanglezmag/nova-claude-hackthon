@@ -201,7 +201,7 @@ const SPOTS = [
   { top: "54%", left: "80%", size: "text-3xl", delay: "-0.6s" },
 ];
 
-/** A collectible business card: the person's colour as the frame, a drawn portrait in the art window, hobbies as
+/** A collectible business card: the person's colour as the frame, a photo in the art window, hobbies as
  * chips and the best bits of your agents' conversation. The action goes in `children`. */
 function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: string; children: React.ReactNode }) {
   const [g0, g1] = gradientFor(card.person_id);
@@ -229,7 +229,7 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
             </span>
           ))}
           <Portrait
-            seed={card.person_id}
+            name={card.display_name}
             className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white ring-4 ring-white/60"
           />
           {ribbon && (
@@ -283,7 +283,7 @@ function Swapped({ cards, pid }: { cards: BeerCard[]; pid: string }) {
           return (
             <li key={c.conversation_id} className="flex min-w-0 items-center gap-3 p-3">
               <span aria-hidden className="h-11 w-11 shrink-0 rounded-full p-[2px]" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
-                <Portrait seed={c.person_id} className="h-full w-full rounded-full bg-white" />
+                <Portrait name={c.display_name} className="h-full w-full rounded-full bg-white" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{c.display_name}</p>
@@ -326,7 +326,7 @@ function CheersMoment({ moment, pid, onClose }: { moment: Moment; pid: string; o
           <span className="beer-left flex h-24 w-24 items-center justify-center rounded-full bg-white font-display text-2xl font-semibold text-ink ring-4 ring-white/30">You</span>
           <span className="beer-clink z-10 -mx-3 text-5xl">🍻</span>
           <span className="beer-right h-24 w-24 rounded-full p-1 ring-4 ring-white/30" style={{ background: `linear-gradient(135deg, ${g0}, ${g1})` }}>
-            <Portrait seed={card.person_id} className="h-full w-full rounded-full bg-white" />
+            <Portrait name={card.display_name} className="h-full w-full rounded-full bg-white" />
           </span>
         </div>
         <p className="font-display text-2xl font-semibold">

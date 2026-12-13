@@ -338,7 +338,7 @@ export function useFair(slug?: string) {
 /** A stand person's LinkedIn photo; their initials when there is none or it fails to load (LinkedIn URLs expire). */
 function PersonPhoto({ name, photo }: { name: string; photo?: string }) {
   const [broken, setBroken] = useState(false);
-  if (!photo || broken) return <Avatar name={name} />;
+  if (!photo || broken) return <Avatar name={name} plain />; // a real person: initials, never a stranger's face
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={photo} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setBroken(true)} className="h-10 w-10 shrink-0 rounded-full object-cover" />

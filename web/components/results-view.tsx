@@ -205,7 +205,7 @@ function MatchCard({
       )}
       {/* Who, then the brief: the question to ask leads, the reasons follow, the score is a quiet number. */}
       <div className="flex items-start gap-3 px-5 pt-5">
-        <AgentFace name={name} logo={standLogo(byId[m.b_id])} you />
+        <AgentFace name={name} logo={standLogo(byId[m.b_id])} lit />
         <div className="min-w-0 flex-1">
           {/* Wrap rather than cut: on a phone the name and role are how you find the person in the room. */}
           <p className="break-words font-display text-xl font-semibold leading-tight tracking-tight">
