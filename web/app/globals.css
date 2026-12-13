@@ -11,6 +11,7 @@
   --color-cobalt-soft: #8c9bff; /* cobalt on ink backgrounds */
   --color-wash: #eef1ff; /* quiet cobalt tint for highlighted rows */
   --color-line: #e4e6eb;
+  --color-neutral-500: #62666f; /* a little darker than the default: small grey text also sits on glass */
   /* Legacy name, still used by a few files: now the cobalt accent. */
   --color-mint: #1f3bff;
 }
@@ -21,7 +22,7 @@
 
 html {
   /* Anchors and focused fields land below the sticky header. */
-  scroll-padding-top: 4.5rem;
+  scroll-padding-top: 5.25rem;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -301,4 +302,56 @@ dd {
 .beer-clink { animation: beer-clink 900ms var(--ease-out) 300ms both; }
 @media (prefers-reduced-motion: reduce) {
   .beer-float, .beer-pop, .beer-left, .beer-right, .beer-clink { animation: none; }
+}
+
+/* Liquid glass around today's look (components/glass.tsx, components/sides.tsx). The top bar is a floating capsule and the dark
+   heroes are a rounded block of the same width. Wide screens have empty sides: the logo's circles fill them and the page sits on
+   a pane of glass. Narrower screens have no empty sides, so the page stays plain white. */
+.topbar {
+  --gap: 0.5rem;
+  top: var(--gap);
+  margin: var(--gap) var(--gap) 0;
+}
+main .hero {
+  margin-top: -1.5rem;
+  margin-inline: -0.5rem;
+  border-radius: 1.75rem;
+}
+main :is(.rounded-xl, .rounded-2xl).border:not(.ring-1) {
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 14px 30px -22px rgb(31 59 255 / 0.45);
+}
+.sides {
+  display: none;
+}
+@media (min-width: 640px) {
+  main .hero {
+    margin-inline: -1rem;
+  }
+}
+@media (min-width: 1248px) {
+  .sides {
+    display: block;
+  }
+  .pane {
+    max-width: 75rem;
+  }
+  /* Pages with one narrow column get a narrow pane, so there is no empty white next to it. */
+  html:has(main > .mx-auto.max-w-2xl) .pane {
+    max-width: 50rem;
+  }
+  .topbar {
+    --gap: 0.75rem;
+    margin-inline: auto;
+    width: 72rem;
+  }
+  main .hero,
+  main section[aria-labelledby="companies-title"] {
+    margin-inline: -1.5rem;
+  }
+}
+/* The style comparison is wider than the page. */
+html:has(main .w-screen) .sides {
+  display: none;
 }

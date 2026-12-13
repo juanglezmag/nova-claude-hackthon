@@ -40,7 +40,7 @@ export function NavLinks() {
             href={l.href}
             aria-current={active ? "page" : undefined}
             title={"icon" in l && l.icon === "beer" ? l.label : undefined}
-            className={`${"wide" in l && l.wide ? "hidden sm:inline-flex" : "inline-flex"} relative min-w-11 shrink-0 items-center justify-center px-1.5 transition-colors duration-150 after:absolute after:inset-x-1.5 after:-bottom-px after:h-0.5 after:bg-ink after:transition-opacity after:duration-150 sm:px-2.5 sm:after:inset-x-2.5 ${active ? "font-medium text-ink after:opacity-100" : "text-neutral-500 after:opacity-0 hover:text-ink"}`}
+            className={`${"wide" in l && l.wide ? "hidden sm:inline-flex" : "inline-flex"} relative min-w-11 shrink-0 items-center justify-center px-1.5 transition-colors duration-150 after:absolute after:inset-x-1.5 after:-bottom-px after:h-0.5 after:bg-ink after:transition-opacity after:duration-150 sm:px-2.5 sm:after:inset-x-2.5 ${active ? "font-medium text-ink after:opacity-100" : "text-neutral-600 after:opacity-0 hover:text-ink"}`}
           >
             {"icon" in l && l.icon ? (
               <>
