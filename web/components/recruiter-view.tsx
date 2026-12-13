@@ -130,7 +130,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
   );
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="space-y-8">
       <div className="space-y-4">
         <PageTitle title={data.company}>
           <p>
@@ -220,13 +220,13 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
           {tab === "shortlist" && (
             <section aria-label="Shortlist" className="space-y-3">
               <p className="text-[15px] text-neutral-600">Everyone who matched or asked to meet you, best fit first.</p>
-              {shortlist.length === 0 ? <Empty>Nobody on the shortlist.</Empty> : <ul className="space-y-2">{shortlist.map((r) => row(r))}</ul>}
+              {shortlist.length === 0 ? <Empty>Nobody on the shortlist.</Empty> : <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">{shortlist.map((r) => row(r))}</ul>}
             </section>
           )}
           {tab === "waitlist" && (
             <section aria-label="Waitlist" className="space-y-3">
               <p className="text-[15px] text-neutral-600">Candidates still waiting for your answer, best fit first.</p>
-              {waiting.length === 0 ? <Empty>Nobody is waiting for an answer.</Empty> : <ul className="space-y-2">{waiting.map((r) => row(r))}</ul>}
+              {waiting.length === 0 ? <Empty>Nobody is waiting for an answer.</Empty> : <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">{waiting.map((r) => row(r))}</ul>}
               {freed.length > 0 && (
                 <div className="space-y-2 pt-4">
                   <h3 className="font-semibold">Freed slots</h3>
@@ -249,7 +249,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
               {scheduled.length === 0 ? (
                 <Empty>No meetings yet. Accept someone and agree a time.</Empty>
               ) : (
-                <ul className="space-y-2">
+                <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">
                   {scheduled.map((r) =>
                     row(
                       r,
@@ -269,7 +269,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
               {declined.length === 0 ? (
                 <Empty>Nobody declined.</Empty>
               ) : (
-                <ul className="space-y-2">
+                <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">
                   {declined.map((r) =>
                     row(r, <span className="text-sm text-neutral-500">{r.answered_by ? `Declined by ${r.answered_by}` : "Declined"}</span>),
                   )}

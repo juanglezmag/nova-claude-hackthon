@@ -103,6 +103,7 @@ function Profile({ pid }: { pid: string }) {
       <PageTitle title="Your profile">
         <p>What your agent says about you when it meets the others.</p>
       </PageTitle>
+      <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-x-16">
 
       {error ? <ErrorBox message={error} /> : loaded === "waiting" && lost ? (
         <section className="space-y-3" aria-labelledby="lost-h">
@@ -182,6 +183,7 @@ function Profile({ pid }: { pid: string }) {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

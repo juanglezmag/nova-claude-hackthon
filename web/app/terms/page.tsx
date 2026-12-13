@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms" };
 /** J4 (#162). The terms a user accepts when they (or their assistant, such as Instinct) join the event. Short on purpose. */
 export default function Page() {
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start lg:gap-x-16 lg:[&>:first-child]:col-span-2">
       <PageTitle title="Terms">
         <p>What joining this networking event means for your data: what is shared and how it is deleted.</p>
       </PageTitle>

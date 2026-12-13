@@ -140,7 +140,7 @@ function Companies({
   const closeMap = useCallback(() => setMapOpen(false), []);
   return (
     <section className="mx-[calc(50%-50vw)] border-t border-line pb-14 pt-10" aria-labelledby="companies-title">
-      <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6 lg:px-10">
         <div className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="companies-title" className="font-display text-xl font-semibold tracking-tight">
@@ -167,7 +167,7 @@ function Companies({
         {stands.length === 0 ? (
           <p className="text-[15px] text-neutral-500">Stands are being set up.</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             {companies.map(([company, team], i) => {
               const p = partnerFor(company);
               const viaNova = team.filter((t) => t.in_nova);

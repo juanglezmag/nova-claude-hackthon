@@ -11,6 +11,7 @@
   --color-cobalt-soft: #8c9bff; /* cobalt on ink backgrounds */
   --color-wash: #eef1ff; /* quiet cobalt tint for highlighted rows */
   --color-line: #e4e6eb;
+  --container-6xl: 112rem; /* the page width (max-w-6xl): wide, so laptops and big screens have no empty sides */
   /* Legacy name, still used by a few files: now the cobalt accent. */
   --color-mint: #1f3bff;
 }

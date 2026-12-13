@@ -48,7 +48,7 @@ export function DemoStand({ state }: { state: DemoState }) {
   const open = brief.openId ? find(brief.openId) : null;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
+    <div className="space-y-8">
       <div className="space-y-4">
         <p className="inline-flex min-h-8 items-center rounded-md bg-ink px-3 text-sm font-medium text-white">Demo · invented candidates</p>
         <PageTitle title="Demo stand">
@@ -115,7 +115,7 @@ export function DemoStand({ state }: { state: DemoState }) {
               {short.length === 0 ? (
                 <Empty title="All answered">Everyone has an answer. Check the schedule and the waitlist.</Empty>
               ) : (
-                <ul className="space-y-2">
+                <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">
                   {short.map((c) => (
                     <CandidateRow key={c.id} id={c.id} name={c.name} headline={c.headline} score={c.score} onOpen={brief.open} />
                   ))}
@@ -129,7 +129,7 @@ export function DemoStand({ state }: { state: DemoState }) {
               {wait.length === 0 ? (
                 <Empty title="Nobody waiting">Accept more than {sched.length} people and the extra ones wait here.</Empty>
               ) : (
-                <ul className="space-y-2">
+                <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">
                   {wait.map((c, i) => (
                     <CandidateRow key={c.id} id={c.id} name={c.name} headline={c.headline} score={c.score} right={<Chip>{`Number ${i + 1}`}</Chip>} onOpen={brief.open} />
                   ))}
@@ -140,7 +140,7 @@ export function DemoStand({ state }: { state: DemoState }) {
           {tab === "schedule" && (
             <section aria-label="Schedule" className="space-y-3">
               <SectionTitle aside={`${n.meetings} of ${sched.length} slots`}>Today</SectionTitle>
-              <ul className="space-y-2">
+              <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">
                 {sched.map((s, i) => {
                   const next = s.candidate && sched.findIndex((x) => x.candidate) === i;
                   return s.candidate ? (
@@ -160,7 +160,7 @@ export function DemoStand({ state }: { state: DemoState }) {
               {out.length === 0 ? (
                 <Empty title="Nobody here">People you decline, or whose meeting you cancel, show up here. You can undo.</Empty>
               ) : (
-                <ul className="space-y-2">
+                <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3">
                   {out.map((c) => (
                     <CandidateRow key={c.id} id={c.id} name={c.name} headline={c.headline} right={<Chip tone="muted">{state.status[c.id] === "cancelled" ? "Cancelled" : "Declined"}</Chip>} onOpen={brief.open} />
                   ))}

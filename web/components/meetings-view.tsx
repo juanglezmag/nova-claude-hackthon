@@ -105,7 +105,7 @@ export function MeetingsView({ pid }: { pid: string }) {
           {[...days].map(([day, list]) => (
             <div key={day} className="space-y-2">
               <h3 className="text-sm font-medium text-neutral-600">{day}</h3>
-              <ol className="divide-y divide-line rounded-xl border border-ink">
+              <ol className="divide-y divide-line rounded-xl border border-ink lg:grid lg:grid-cols-2 lg:gap-4 2xl:grid-cols-3 lg:divide-y-0 lg:border-0 lg:[&>li]:rounded-xl lg:[&>li]:border lg:[&>li]:border-ink">
                 {list.map((i) => (
                   <AgendaRow key={i.id} i={i} pid={pid} clash={clashes.has(i.id)} onDone={refresh} />
                 ))}
@@ -118,7 +118,7 @@ export function MeetingsView({ pid }: { pid: string }) {
       {unscheduled.length > 0 && (
         <section className="space-y-2">
           <SectionTitle aside={unscheduled.length}>Set a time</SectionTitle>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line lg:grid lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line">
             {unscheduled.map((i) => (
               <li key={i.id} className="space-y-3 py-4">
                 <div className="flex min-w-0 items-center gap-3">
@@ -144,7 +144,7 @@ export function MeetingsView({ pid }: { pid: string }) {
             </span>
           </SectionTitle>
           <p className="text-[15px] text-neutral-600">Afterwork: a beer at the bar once the fair is over. Not part of your agenda.</p>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line lg:grid lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line">
             {byTime(beers).map((i) => (
               <BeerRow key={i.id} i={i} pid={pid} onDone={refresh} />
             ))}
@@ -155,7 +155,7 @@ export function MeetingsView({ pid }: { pid: string }) {
       {cancelled.length > 0 && (
         <section className="space-y-2" aria-label="Cancelled">
           <SectionTitle aside={cancelled.length}>Cancelled</SectionTitle>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line lg:grid lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line">
             {cancelled.map((i) => (
               <li key={i.id} className="flex min-w-0 items-start gap-4 py-4 text-neutral-500">
                 <p className="w-14 shrink-0 font-display text-xl font-bold tabular-nums leading-tight line-through">{timeLabel(i.meeting.at)}</p>

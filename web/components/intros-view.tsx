@@ -22,7 +22,7 @@ export function IntrosView({ pid }: { pid: string }) {
   const declined = intros.filter((i) => i.status === "declined");
 
   return (
-    <div className="mx-auto max-w-2xl space-y-12">
+    <div className="space-y-12">
       <PageTitle title="Requests">
         <p>An introduction only happens when both of you say yes. A person gets at most four requests waiting at once; a company team answering at its stand can have more.</p>
       </PageTitle>
@@ -37,7 +37,7 @@ export function IntrosView({ pid }: { pid: string }) {
       {received.length > 0 && (
         <section className="space-y-4">
           <SectionTitle aside={received.length}>Asked to meet you</SectionTitle>
-          <ul className="space-y-3">
+          <ul className="grid gap-3 lg:grid-cols-2 lg:gap-4 2xl:grid-cols-3">
             {received.map((i) => (
               <ReceivedCard key={i.id} intro={i} pid={pid} onDone={refresh} />
             ))}
@@ -48,7 +48,7 @@ export function IntrosView({ pid }: { pid: string }) {
       {accepted.length > 0 && (
         <section className="space-y-4">
           <SectionTitle aside={accepted.length}>Introductions</SectionTitle>
-          <ul className="space-y-4">
+          <ul className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
             {accepted.map((i) => (
               <li key={i.id} className="overflow-hidden rounded-xl border border-cobalt">
                 <div className="flex items-center justify-between gap-3 bg-cobalt px-5 py-3 text-white">
@@ -91,7 +91,7 @@ export function IntrosView({ pid }: { pid: string }) {
       {sent.length > 0 && (
         <section className="space-y-2">
           <SectionTitle aside={sent.length}>Waiting for an answer</SectionTitle>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line lg:grid lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line">
             {sent.map((i) => (
               <li key={i.id} className="flex items-center gap-3 py-3">
                 <Avatar name={i.other_name} />
@@ -106,7 +106,7 @@ export function IntrosView({ pid }: { pid: string }) {
       {declined.length > 0 && (
         <section className="space-y-2">
           <SectionTitle aside={declined.length}>Not this time</SectionTitle>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line lg:grid lg:grid-cols-2 lg:gap-x-10 lg:divide-y-0 lg:[&>li]:border-b lg:[&>li]:border-line">
             {declined.map((i) => (
               <li key={i.id} className="flex items-center gap-3 py-3 text-neutral-500">
                 <Avatar name={i.other_name} />
