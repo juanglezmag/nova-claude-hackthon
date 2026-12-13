@@ -14,7 +14,8 @@ import {
 import { markAgentCardSeen, markAgentProfile, serverLostProfile } from "@/lib/agent-profile";
 import { removeProfileFromDevice, saveProfileId, useMyProfileId } from "@/lib/my-profile";
 import { ErrorBox } from "@/components/states";
-import { Button, ButtonLink, SectionTitle } from "@/components/ui";
+import { Button, ButtonLink, SectionTitle, buttonClass } from "@/components/ui";
+import { claudeAddConnectorUrl } from "@/lib/claude-connector";
 
 const POLL_MS = 5000;
 const SLOW_POLL_MS = 15000;
@@ -302,8 +303,8 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
     tabs.current[id]?.focus();
   }
 
-  const command = `claude mcp add --transport http nova-event ${url}`;
-  const geminiSnippet = JSON.stringify({ mcpServers: { "nova-event": { httpUrl: url } } }, null, 2);
+  const command = `claude mcp add --transport http beforehand ${url}`;
+  const geminiSnippet = JSON.stringify({ mcpServers: { beforehand: { httpUrl: url } } }, null, 2);
 
   return (
     <div className="max-w-2xl space-y-10">
@@ -353,13 +354,27 @@ function Connected({ created, onRemoved }: { created: AgentProfile; onRemoved: (
         <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${client}`} tabIndex={0} className="space-y-3 text-[15px] leading-relaxed">
           {client === "claude" && (
             <>
+              <a
+                href={claudeAddConnectorUrl(url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setCopied(true)}
+                className={buttonClass("primary", "w-full sm:w-auto")}
+              >
+                Add to Claude <span aria-hidden="true">↗</span>
+                <span className="sr-only"> (opens claude.ai in a new tab)</span>
+              </a>
+              <p className="text-neutral-600">Opens claude.ai with the name and your URL filled in. Check both, then add it.</p>
+              <p className="text-neutral-600">
+                Or by hand: in claude.ai (web or desktop), open Settings, then Connectors, then Add custom connector, name it
+                &ldquo;Beforehand&rdquo; and paste your URL. No sign-in is needed.
+              </p>
+              <p className="font-medium">Then:</p>
               <ol className="list-decimal space-y-1 pl-5">
-                <li>In claude.ai (web or desktop), open Settings, then Connectors, then Add custom connector.</li>
-                <li>Give it a name, for example &ldquo;Nova event&rdquo;, and paste your URL. No sign-in is needed.</li>
                 <li>In a chat, open the tools menu and enable the connector.</li>
-                <li>Say: &ldquo;Join the Nova networking event for me.&rdquo;</li>
+                <li>Say: &ldquo;Join the Beforehand fair for me.&rdquo;</li>
               </ol>
-              <CopyButton text="Join the Nova networking event for me." label="Copy that sentence" />
+              <CopyButton text="Join the Beforehand fair for me." label="Copy that sentence" />
             </>
           )}
           {client === "code" && (
