@@ -12,6 +12,7 @@ import {
   recruiterSignOut,
   useRecruiterSession,
   type RecruiterInbox,
+  type FreedSlot,
   type RecruiterRequest,
   type RecruiterSession,
 } from "@/lib/recruiter";
@@ -114,6 +115,7 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
   const shortlist = list.filter((r) => r.status !== "declined").sort((a, b) => b.score - a.score);
   const scheduled = [...toConfirm, ...accepted].filter((r) => r.meeting && r.meeting.status !== "cancelled").sort((a, b) => Date.parse(a.meeting!.at) - Date.parse(b.meeting!.at));
   const nextId = scheduled.find((r) => r.meeting!.status === "confirmed" && Date.parse(r.meeting!.at) >= now)?.id;
+  const freed = (data.freed_slots ?? []).filter((f) => !shown || f.stand_id === shown).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const open = brief.openId ? list.find((r) => r.id === brief.openId) : undefined;
 
   const openBrief: typeof brief.open = (...args) => {
@@ -225,6 +227,21 @@ function Inbox({ session, onLeave }: { session: RecruiterSession; onLeave: (ende
             <section aria-label="Waitlist" className="space-y-3">
               <p className="text-[15px] text-neutral-600">Candidates still waiting for your answer, best fit first.</p>
               {waiting.length === 0 ? <Empty>Nobody is waiting for an answer.</Empty> : <ul className="space-y-2">{waiting.map((r) => row(r))}</ul>}
+              {freed.length > 0 && (
+                <div className="space-y-2 pt-4">
+                  <h3 className="font-semibold">Freed slots</h3>
+                  <p className="text-[15px] text-neutral-600">When a candidate cancels, the slot is offered to the next one who fits.</p>
+                  <ul className="divide-y divide-line">
+                    {freed.map((f) => (
+                      <li key={`${f.stand_id}-${f.at}-${f.place}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-[15px]">
+                        <span className="font-semibold tabular-nums">{timeLabel(f.at)}</span>
+                        <span className="min-w-0 flex-1 break-words text-neutral-600">{f.place}</span>
+                        <Chip tone={f.status === "taken" ? "good" : "muted"}>{FREED[f.status] ?? f.status}</Chip>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </section>
           )}
           {tab === "schedule" && (
@@ -299,6 +316,19 @@ function Why({ r }: { r: RecruiterRequest }) {
   );
 }
 
+/** The question the agents suggested to open the meeting, and who would ask it. */
+function FirstQuestion({ r }: { r: RecruiterRequest }) {
+  if (!r.first_question) return null;
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-medium text-neutral-500">{r.first_question_by === "you" ? "A first question to ask" : "They may ask you"}</p>
+      <p className="break-words text-[15px] font-medium leading-snug">{r.first_question}</p>
+    </div>
+  );
+}
+
+const FREED: Record<FreedSlot["status"], string> = { waiting: "Offered", taken: "Taken", expired: "Nobody took it" };
+
 function WaitingCard({ r, token, stand, onDone, onAnswered }: { r: RecruiterRequest; token: string; stand: string; onDone: () => void; onAnswered?: (k: "accept" | "decline") => void }) {
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -320,6 +350,7 @@ function WaitingCard({ r, token, stand, onDone, onAnswered }: { r: RecruiterRequ
     <li className="space-y-4 rounded-xl border border-ink/20 p-5">
       <Head r={r} stand={stand} />
       <Why r={r} />
+      <FirstQuestion r={r} />
       {error && <ErrorBox message={error} />}
       <div className="flex gap-3">
         <Button onClick={() => answer("accept")} disabled={busy !== null} className="flex-1 sm:flex-none">
@@ -360,6 +391,7 @@ function AcceptedCard({ r, token, stand, onDone }: { r: RecruiterRequest; token:
       <Head r={r} stand={stand} lit />
       {r.answered_by && <p className="text-sm text-neutral-600">Accepted by {r.answered_by}</p>}
       {unconfirmed(r) && <Why r={r} />}
+      {r.meeting?.status !== "cancelled" && <FirstQuestion r={r} />}
       {(r.shared?.length ?? 0) > 0 && (
         <div className="space-y-1">
           <p className="text-sm font-medium text-neutral-500">They shared with you</p>
