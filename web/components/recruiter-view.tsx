@@ -9,6 +9,7 @@ import {
   getRecruiterInbox,
   isSignedOut,
   proposeRecruiterMeeting,
+  recruiterSignIn,
   recruiterSignOut,
   useRecruiterSession,
   type RecruiterInbox,
@@ -24,14 +25,44 @@ import { Announce, BriefShell, CandidateRow, StatRow, TabBar, useBrief, type Tab
 import { Chip, Empty, ErrorBox, Loading } from "@/components/states";
 import { Avatar, Button, PageTitle } from "@/components/ui";
 import { GOOD_FIT } from "@/lib/recruiter-demo";
-import { useDemo } from "@/lib/recruiter-demo-store";
+import { setDemo, useDemo } from "@/lib/recruiter-demo-store";
+import { parseRecruiterLink } from "@/lib/recruiter-link";
 
 const POLL_MS = 5000;
+
+/** Opened from a sign-in link (lib/recruiter-link.ts): signs in with its code, in place of any earlier sign-in here. */
+function useSignInLink() {
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    const open = async () => {
+      const link = parseRecruiterLink(window.location.hash);
+      if (!link) return;
+      history.replaceState(null, "", window.location.pathname + window.location.search); // the code must not stay in the address bar
+      setOpening(true);
+      setFailed(null);
+      try {
+        await recruiterSignIn(link.code, link.name);
+        setDemo(null); // a demo stand left open in this tab must not cover the real one
+      } catch (e) {
+        setFailed(e instanceof Error ? e.message : "Could not sign in with this link.");
+      } finally {
+        setOpening(false);
+      }
+    };
+    open();
+    window.addEventListener("hashchange", open); // the link pasted in a tab that is already here
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
+  return { opening, failed };
+}
 
 export function RecruiterView() {
   const session = useRecruiterSession();
   const demo = useDemo(); // a typed-name demo stand: local only, never the real session
   const [ended, setEnded] = useState(false);
+  const link = useSignInLink();
+  if (link.opening) return <Loading label="Opening your stand…" shape="cards" />;
   if (demo) return <DemoStand state={demo} />;
   if (session === undefined || demo === undefined) return <Loading label="Loading your stand…" shape="cards" />;
   if (!session)
@@ -40,6 +71,7 @@ export function RecruiterView() {
         <PageTitle title="Your stand">
           <p>See the candidates who asked to meet your company, and answer them.</p>
         </PageTitle>
+        {link.failed && <ErrorBox message={`This link did not work: ${link.failed}`} />}
         <RecruiterLogin message={ended ? "Your sign-in ended. The code may have changed: ask the organiser for the current one." : undefined} />
       </div>
     );

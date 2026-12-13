@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { createRecruiterCode, getRecruiterCompanies, stopRecruiterCode, type RecruiterCompany } from "@/lib/admin-api";
+import { recruiterLink } from "@/lib/recruiter-link";
 import { useLoad } from "@/lib/use-load";
 import { ErrorBox } from "@/components/states";
 import { Button, SectionTitle } from "@/components/ui";
@@ -13,7 +14,7 @@ export function RecruiterCodes({ token, slug }: { token: string; slug: string })
   const [made, setMade] = useState<{ company: string; code: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
@@ -32,7 +33,7 @@ export function RecruiterCodes({ token, slug }: { token: string; slug: string })
     if (c.has_code && !window.confirm(`Make a new code for ${c.company}? The old one stops and its team is signed out.`)) return;
     run(async () => {
       setMade(await createRecruiterCode(token, slug, c.company));
-      setCopied(false);
+      setCopied(null);
     });
   };
   const stop = (c: RecruiterCompany) => {
@@ -41,6 +42,15 @@ export function RecruiterCodes({ token, slug }: { token: string; slug: string })
       await stopRecruiterCode(token, slug, c.company);
       setMade((m) => (m?.company === c.company ? null : m));
     });
+  };
+
+  const copy = async (what: "code" | "link", text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+    } catch {
+      // clipboard blocked: the code is on screen to copy by hand
+    }
   };
 
   return (
@@ -59,17 +69,9 @@ export function RecruiterCodes({ token, slug }: { token: string; slug: string })
           </p>
           <p className="select-all break-all font-mono text-2xl font-semibold">{made.code}</p>
           <div className="flex flex-wrap gap-3">
-            <Button
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(made.code);
-                  setCopied(true);
-                } catch {
-                  // clipboard blocked: the code is on screen to copy by hand
-                }
-              }}
-            >
-              {copied ? "Copied" : "Copy code"}
+            <Button onClick={() => copy("code", made.code)}>{copied === "code" ? "Copied" : "Copy code"}</Button>
+            <Button variant="secondary" onClick={() => copy("link", recruiterLink(window.location.origin, made.code))}>
+              {copied === "link" ? "Copied" : "Copy sign-in link"}
             </Button>
             <Button variant="secondary" onClick={() => setMade(null)}>
               Hide
