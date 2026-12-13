@@ -122,7 +122,13 @@ export function RecruiterLogin({ message }: { message?: string }) {
       <Button type="submit" disabled={busy} className="w-full sm:w-auto">
         {busy ? "Opening…" : "Open my stand"}
       </Button>
-      <p className="text-sm text-neutral-600">No code? Ask the organiser of the event.</p>
+      <p className="text-sm text-neutral-600">
+        No code? Ask the organiser of the event, or{" "}
+        <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => setMode("demo")}>
+          try a demo stand
+        </button>
+        .
+      </p>
     </form>
     );
   }
