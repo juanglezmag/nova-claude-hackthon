@@ -27,11 +27,14 @@ import { ConversationSheet } from "@/components/conversation-sheet";
 import { RunCarousel, type CarouselThread } from "@/components/run-carousel";
 import { RunSteps, WhatsHappening } from "@/components/run-steps";
 import { isLive, narratorVisible, runSummary, stageOf } from "@/lib/run-carousel";
+import { SAMPLE_RUN, type Timed } from "@/lib/sample-run";
 import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/components/ui";
 
 /** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
 const BUSY_RETRY_MS = 6000;
-const BUSY_AUTO_TRIES = 20;
+const BUSY_AUTO_TRIES = 100; // about ten minutes: a fair queue, while the sample run plays (#wait)
+/** The sample run plays a little faster than it ran. */
+const REPLAY_SPEED = 1.3;
 
 interface Thread {
   candidate: Candidate;
@@ -143,7 +146,7 @@ async function pickRun(pid: string, fresh: boolean): Promise<string> {
  * (an assistant sent the profile) is shown from its first event. `fresh` (or "Start again") starts a new one.
  * `embedded` renders it inside another page (a section heading instead of the page title).
  */
-export function RunView({ pid, fresh = false, embedded = false }: { pid: string; fresh?: boolean; embedded?: boolean }) {
+export function RunView({ pid, fresh = false, embedded = false, replay }: { pid: string; fresh?: boolean; embedded?: boolean; replay?: Timed[] }) {
   const [state, dispatch] = useReducer(reducer, initial);
   const [attempt, setAttempt] = useState(0);
   // F2 (#284): when the server is full (busy, 429), try again by itself every few seconds, as at a fair many phones
@@ -153,13 +156,16 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
   const busyTries = busy.pid === pid ? busy.tries : 0;
   const busyGaveUp = busyTries >= BUSY_AUTO_TRIES;
   useEffect(() => {
-    if (!(state.phase === "lost" && state.busy) || busyGaveUp) return;
+    if (replay || !(state.phase === "lost" && state.busy) || busyGaveUp) return;
     const t = setTimeout(() => {
       setBusy({ pid, tries: busyTries + 1 });
       setAttempt((n) => n + 1);
     }, BUSY_RETRY_MS);
     return () => clearTimeout(t);
-  }, [state.phase, state.busy, busyGaveUp, busyTries, pid]);
+  }, [state.phase, state.busy, busyGaveUp, busyTries, pid, replay]);
+  // Waiting for a free agent: busy now, or trying again after being busy. Kept true across the retries so the sample
+  // run below plays on instead of starting over every few seconds; a real run's first event ends it.
+  const waitingForSlot = (state.phase === "lost" && state.busy) || (state.phase === "connecting" && busyTries > 0);
   const { byId, refresh } = useAttendees();
   // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
   const run = useRef<{ pid: string; id: string; received: number; autoRetries: number } | null>(null);
@@ -167,6 +173,12 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
   const wantNew = useRef(fresh);
 
   useEffect(() => {
+    // While the server is full: play a recorded run instead of starting one. No API call, no agent slot.
+    if (replay) {
+      dispatch({ type: "reset" });
+      const timers = replay.map((t) => setTimeout(() => dispatch(t.ev), t.at / REPLAY_SPEED));
+      return () => timers.forEach(clearTimeout);
+    }
     let live = true;
     let close = () => {};
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -266,7 +278,7 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
       clearTimeout(timer);
       close();
     };
-  }, [pid, attempt, refresh]);
+  }, [pid, attempt, refresh, replay]);
 
   const startAgain = () => {
     run.current = null;
@@ -286,8 +298,11 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
     state.summary?.matches ?? stages.filter((st) => st === "match").length;
   const total = state.order.length;
 
-  const title =
-    state.phase === "done"
+  const title = replay
+    ? state.phase === "done"
+      ? `${matches} worth meeting, for Lucía`
+      : "Lucía's agent at work"
+    : state.phase === "done"
       ? matches > 0
         ? `${matches} worth meeting`
         : "No one worth meeting this time"
@@ -310,7 +325,7 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
           </p>
           <WhatsHappening />
         </Heading>
-        {state.phase === "done" && (
+        {state.phase === "done" && !replay && (
           <div className="flex w-full flex-wrap gap-3 sm:w-auto">
             <ButtonLink href={`/results/${pid}`} className="w-full sm:w-auto">
               See who to meet
@@ -345,6 +360,15 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
           }}
         />
       )}
+      {waitingForSlot && !replay && (
+        <section aria-label="While you wait" className="space-y-4 rounded-2xl border border-line bg-wash/60 p-4 sm:p-6">
+          <p className="text-[15px] text-neutral-700">
+            <span className="font-medium text-ink">While you wait:</span> this is a run from earlier today, for an
+            invented candidate, Lucía. Yours looks like this and starts by itself as soon as an agent is free.
+          </p>
+          <RunView pid={pid} replay={SAMPLE_RUN} embedded />
+        </section>
+      )}
       {state.runErrors.map((m, i) => (
         <ErrorBox key={i} message={`Part of the run failed: ${m}.`} />
       ))}
@@ -374,7 +398,12 @@ export function RunView({ pid, fresh = false, embedded = false }: { pid: string;
         />
       )}
 
-      {state.phase === "done" && total > 0 && (
+      {state.phase === "done" && total > 0 && replay && (
+        <p className="border-t border-line pt-6 text-[15px] text-neutral-700">
+          Lucía&apos;s agents booked a meeting with each match. Your own run starts as soon as an agent is free.
+        </p>
+      )}
+      {state.phase === "done" && total > 0 && !replay && (
         <div className="space-y-4 border-t border-line pt-6">
           <BookedByAgents pid={pid} ids={state.order} byId={byId} />
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
