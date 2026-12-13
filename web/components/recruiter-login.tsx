@@ -14,7 +14,7 @@ import { Button, ButtonLink, Field } from "@/components/ui";
 export function RecruiterLogin({ message }: { message?: string }) {
   const router = useRouter();
   const session = useRecruiterSession();
-  const [mode, setMode] = useState<"demo" | "code">(message ? "code" : "demo");
+  const [mode, setMode] = useState<"demo" | "code">("code"); // a real stand first: the live demo uses its company code
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,8 +66,8 @@ export function RecruiterLogin({ message }: { message?: string }) {
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1">
           {(
             [
-              ["demo", "Try a demo stand"],
               ["code", "I have a company code"],
+              ["demo", "Try a demo stand"],
             ] as const
           ).map(([id, label]) => (
             <label
