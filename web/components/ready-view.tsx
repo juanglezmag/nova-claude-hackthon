@@ -35,7 +35,7 @@ export function ReadyView({ pid, name }: { pid: string; name: string }) {
               {busy ? (
                 <span className="text-[15px] text-white/70">Finish your intro first</span>
               ) : (
-                <ButtonLink href={`/run/${pid}`} variant="secondary" className="w-full sm:w-auto">Skip, send my agent now</ButtonLink>
+                <ButtonLink href={`/run/${pid}`} variant="onDark" className="w-full sm:w-auto">Skip, send my agent now</ButtonLink>
               )}
             </div>
           </div>

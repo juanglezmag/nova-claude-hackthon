@@ -314,13 +314,13 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
           />
           <span className="text-[15px] leading-snug">
             <span className="font-medium">My agent may talk to other attendees&apos; agents for me.</span>{" "}
-            <span className="text-neutral-600">I can delete it all from my profile.</span>
+            <span className="text-neutral-600">The organisers can read those conversations. I can delete it all from my profile.</span>
           </span>
         </label>
         <details className="mt-1 pl-[34px] text-[15px] leading-snug text-neutral-600">
           <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-ink underline decoration-ink/30 underline-offset-4">What this means</summary>
           <span className="mt-1 block">
-            It uses my CV and what I write here. The organisers can read those conversations. To suggest people outside the event, what I am looking for is also sent to Nova&apos;s network search. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
+            It uses my CV and what I write here. To suggest people outside the event, what I am looking for is also sent to Nova&apos;s network search. I can delete my profile, my conversations, my results and my introductions whenever I want, with the Delete button on my profile page.
           </span>
         </details>
 
