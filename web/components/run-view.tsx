@@ -42,6 +42,10 @@ const REPLAY_SPEED = 1.3;
 /** The 1-minute demo video (web/public/demo), offered while every agent is busy. Loads only when opened. */
 function DemoVideo() {
   const [open, setOpen] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (open) video.current?.focus();
+  }, [open]);
   if (!open) {
     return (
       <Button type="button" onClick={() => setOpen(true)} className="w-full sm:w-auto" data-testid="demo-video-open">
@@ -51,6 +55,9 @@ function DemoVideo() {
   }
   return (
     <video
+      ref={video}
+      tabIndex={-1}
+      aria-label="Beforehand, 1-minute demo"
       src="/demo/beforehand-1min.mp4"
       poster="/demo/beforehand-1min.jpg"
       controls
@@ -58,7 +65,7 @@ function DemoVideo() {
       playsInline
       preload="auto"
       data-testid="demo-video"
-      className="w-full basis-full rounded-xl border border-ink/10 bg-ink"
+      className="aspect-video w-full basis-full rounded-xl border border-ink/10 bg-ink"
     />
   );
 }
