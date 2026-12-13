@@ -5,7 +5,7 @@ import { Meeting } from "@/components/event-view";
 import { FairIntro } from "@/components/fair-intro";
 import { JoinBoxes } from "@/components/join-boxes";
 import { JoinRole } from "@/components/join-role";
-import { JoinForm } from "@/components/join-form";
+import { DemoButton, JoinForm } from "@/components/join-form";
 import { JoinFormForEvent } from "@/components/join-form-for-event";
 import { hasInstinctIcon } from "@/lib/instinct-icon";
 
@@ -32,6 +32,7 @@ async function JoinPage({ searchParams }: { searchParams: Params }) {
     <div className="space-y-8">
       {slug && <FairIntro slug={slug} part="top" />}
       <JoinRole initial={as === "recruiter" ? "recruiter" : "job"}>
+      <DemoButton />
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
       <JoinBoxes
         boxes={[

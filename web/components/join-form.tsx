@@ -30,6 +30,48 @@ const NO_CONTENT = "Add a CV, or at least what you are looking for and what you 
 const NO_CONSENT = "Tick the box so your agent can talk to other attendees' agents for you.";
 
 /**
+ * Demo profile for the fair: one tap fills the "My agent" path with this
+ * answer, as if an assistant had written it, and the normal "Create my agent" flow runs from there.
+ */
+const DEMO_NAME = "Álvaro Torró";
+const DEMO_EMAIL = "demo@example.com";
+const DEMO_PROFILE = {
+  display_name: DEMO_NAME,
+  headline: "Product Engineer construyendo agentes de IA, busco rol de AI Product Manager / AI Engineer en Madrid",
+  summary:
+    "Soy Ingeniero Informático. Llevo 6 años construyendo producto de principio a fin: he llevado tres productos SaaS de la idea a producción con equipos de 4 a 8 ingenieros. Ahora construyo agentes con LLM (este proyecto: agentes que hacen networking por ti, con Claude y MCP). Me mueve el ownership y quiero aprender en una startup antes de montar la mía.",
+  wants: [
+    "Rol de AI Product Manager o AI Engineer en Madrid o Barcelona",
+    "Startups de IA aplicada con agentes en producción (voz, sanidad, operaciones)",
+    "Equipos con mentalidad de fundador",
+  ],
+  offers: [
+    "Construir agentes LLM de principio a fin (MCP, orquestación, evaluación)",
+    "Producto: pasar de una idea a una demo en producción en 48 h",
+    "6 años de producto y operaciones en marketplaces B2B",
+  ],
+  ask: ["disponibilidad y si me vale el modelo híbrido en Barcelona"],
+};
+const DEMO_EVENT = "join-demo-profile"; // DemoButton -> the "Tell us about you" form
+
+/** At the top of /join: opens the "Tell us about you" box and fills its form with the demo profile. */
+export function DemoButton() {
+  return (
+    <button
+      type="button"
+      className={buttonClass("secondary", "w-full sm:w-auto")}
+      onClick={() => {
+        if (window.location.hash === "#about") window.dispatchEvent(new HashChangeEvent("hashchange"));
+        else window.location.hash = "about";
+        window.dispatchEvent(new Event(DEMO_EVENT));
+      }}
+    >
+      Load demo profile
+    </button>
+  );
+}
+
+/**
  * The sign-up form, inside a box on /join (the box gives the heading). `pasteOnly` keeps only the "Bring your agent"
  * path (J1: paste the answer of an assistant without MCP), without the CV choice or the side notes.
  */
@@ -57,6 +99,19 @@ export function JoinForm({ event, pasteOnly = false }: { event?: string; pasteOn
   const [linkedInFailed] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("li_error") === "1");
   const [linkedIn, setLinkedIn] = useState<LinkedInPrefill | null>(null);
   const [linkedInOn, setLinkedInOn] = useState(false);
+  useEffect(() => {
+    if (pasteOnly) return;
+    const fill = () => {
+      setError(null);
+      setName(DEMO_NAME);
+      setEmail(DEMO_EMAIL);
+      setCvMode("agent");
+      setAnswer(JSON.stringify(DEMO_PROFILE, null, 2));
+      setConsent(true);
+    };
+    window.addEventListener(DEMO_EVENT, fill);
+    return () => window.removeEventListener(DEMO_EVENT, fill);
+  }, [pasteOnly]);
 
   // Join with LinkedIn: the button only when the API has the app keys; back from LinkedIn, prefill name and photo.
   useEffect(() => {
