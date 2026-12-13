@@ -71,8 +71,8 @@ def test_double_yes_and_cancel():
     i = post("/conversations/one/cheers").json()
     assert i["kind"] == "beer" and i["status"] == "requested"
     assert cards("A")[0]["cheers"] == "sent"
-    blind = cards("B")[0]                       # BEER5 (#352): B cannot tell that A said Cheers
-    assert blind["cheers"] == "none" and blind["meeting"] is None and blind["intro_id"] is None
+    got = cards("B")[0]                         # BEER6: B sees A's card at once, with the id to answer it
+    assert got["cheers"] == "received" and got["meeting"] is None and got["intro_id"] == i["id"]
     path = "/intros/" + i["id"]
     assert post(path + "/accept").status_code == 403
     assert post("/conversations/one/cheers", "B").json()["meeting"]["place"] == intros.BAR   # B's own Cheers: double yes
@@ -142,11 +142,13 @@ def test_card_shows_public_interests_only():
     assert not {"Cambiar de trabajo", "Salario", "Cripto"} & set(str(card).split("'"))
 
 
-def test_pending_cheers_is_blind_in_requests():
-    post("/conversations/one/cheers")
+def test_a_card_sent_to_you_shows_in_requests_and_sending_yours_back_swaps_them():
+    i = post("/conversations/one/cheers").json()
     seen = client.get("/profiles/B/intros", headers=headers("B")).json()
-    assert [r for r in seen if r.get("kind") == "beer"] == []
+    assert [(r["kind"], r["direction"], r["status"]) for r in seen] == [("beer", "received", "requested")]
     assert [r["kind"] for r in client.get("/profiles/A/intros", headers=headers("A")).json()] == ["beer"]
+    assert post(f"/intros/{i['id']}/accept", "B").json()["meeting"]["place"] == intros.BAR      # "Send yours back"
+    assert cards("A")[0]["cheers"] == cards("B")[0]["cheers"] == "accepted"
 
 
 def test_dull_conversations_are_hidden_unless_there_is_a_cheers():

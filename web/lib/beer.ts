@@ -93,7 +93,8 @@ function seed(pid: string): BeerCard[] {
         { kind: "curious", text: "He keeps a spreadsheet of every croqueta he has tried in Madrid." },
         { kind: "common", text: "Same favourite podcast about startups that failed." },
       ],
-      cheers: "none",
+      cheers: "received", // BEER6: Marco already sent you his card
+      intro_id: "mock-i2",
       meeting: null,
       interests: ["Ha probado más de 40 croquetas distintas en Madrid", "Corre los domingos en Casa de Campo"],
     },
