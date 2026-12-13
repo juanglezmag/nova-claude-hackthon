@@ -9,7 +9,7 @@ const WOMEN_NOT_A = new Set([
   "rosario", "leire", "abril", "sol", "marisol", "aiko", "yuki", "naomi", "ingrid", "chloé", "chloe", "zoe", "zoé",
   "nieves", "begoña", "begona", "elisabeth", "rachel", "sarah", "hannah", "ana", "noemí", "noemi", "amparo", "mar",
 ]);
-const MEN_A = new Set(["luca", "borja", "joshua", "nikita", "jonatan", "kenta", "akira", "ezra", "elia", "andrea_m"]);
+const MEN_A = new Set(["luca", "borja", "joshua", "nikita", "kenta", "akira", "ezra"]);
 
 export function isWoman(name: string): boolean {
   const first = name.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
@@ -26,7 +26,10 @@ function hash(s: string): number {
 
 export const PHOTOS_PER_SET = 30;
 
-export function photoFor(name: string): string {
+/** null when the name is not a person's: empty, a company agent ("Karumi · Hiring") or a bare id ("H001"). */
+export function photoFor(name: string): string | null {
+  const t = name.trim();
+  if (!t || t.includes("·") || /^[A-Z]+[0-9a-f]{3,}$/.test(t)) return null;
   const n = (hash(name.trim().toLowerCase()) % PHOTOS_PER_SET) + 1;
   return `/people/${isWoman(name) ? "w" : "m"}${String(n).padStart(2, "0")}.jpg`;
 }

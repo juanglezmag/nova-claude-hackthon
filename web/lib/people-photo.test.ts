@@ -9,3 +9,10 @@ test("the first name picks the set, the whole name picks the photo, always the s
   assert.match(photoFor("Marta Salvador"), /^\/people\/w(0[1-9]|[12]\d|30)\.jpg$/);
   assert.match(photoFor("Andrés Cifuentes"), /^\/people\/m\d\d\.jpg$/);
 });
+
+test("no face for what is not a person's name", () => {
+  assert.equal(photoFor(""), null);
+  assert.equal(photoFor("Karumi · Hiring"), null);
+  assert.equal(photoFor("H001"), null);
+  assert.equal(photoFor("Lf6214295"), null);
+});

@@ -475,7 +475,7 @@ function OutsideRoom({ items }: { items: OutsideItem[] }) {
       <ul className="divide-y divide-line">
         {items.map((o) => (
           <li key={o.person_id} className="flex min-w-0 items-start gap-3 py-3.5">
-            <Avatar name={o.display_name} />
+            <Avatar name={o.display_name} plain />
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium leading-tight">{o.display_name}</p>
               {o.headline && <p className="truncate text-sm text-neutral-500">{o.headline}</p>}

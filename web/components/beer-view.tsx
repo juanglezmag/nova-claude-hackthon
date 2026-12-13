@@ -201,7 +201,7 @@ const SPOTS = [
   { top: "54%", left: "80%", size: "text-3xl", delay: "-0.6s" },
 ];
 
-/** A collectible business card: the person's colour as the frame, a drawn portrait in the art window, hobbies as
+/** A collectible business card: the person's colour as the frame, a photo in the art window, hobbies as
  * chips and the best bits of your agents' conversation. The action goes in `children`. */
 function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: string; children: React.ReactNode }) {
   const [g0, g1] = gradientFor(card.person_id);
