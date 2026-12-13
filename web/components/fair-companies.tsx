@@ -2,7 +2,6 @@
 
 import { useCallback, useState } from "react";
 import {
-  bookStandMeeting,
   getAttendees,
   getEvent,
   getEventAttendees,
@@ -14,8 +13,7 @@ import {
 import { useLoad } from "@/lib/use-load";
 import { useMyProfileId } from "@/lib/my-profile";
 import { useIntros } from "@/lib/use-intros";
-import { Avatar, Button, initials } from "@/components/ui";
-import { ErrorBox } from "@/components/states";
+import { Avatar, initials } from "@/components/ui";
 import { MeetingBooked, bookedMeeting } from "@/components/meeting-booked";
 import { partnerFor } from "@/lib/partners";
 import { FloorPlanSheet } from "@/components/floor-plan";
@@ -67,51 +65,24 @@ function WhoIsHere({ candidates }: { candidates: Attendee[] }) {
 interface Booking {
   pid: string;
   intros: Intro[];
-  refresh: () => void;
 }
 
-/** C10, fair demo: an attendee books a meeting with a stand, matched or not. The company's yes is given. It books the
- * company's first listed stand; a meeting with any of its stands (#214: the team its hiring agent routed you to) counts. */
-function BookStand({ standId, others, company, booking }: { standId: string; others: string[]; company: string; booking: Booking }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [made, setMade] = useState<Intro | null>(null);
-  const mine = (i: Intro) => (i.other_id === standId || others.includes(i.other_id)) && i.status === "accepted" && !!i.meeting;
-  const existing = booking.intros.find(mine) ?? (made && mine(made) ? made : undefined);
-  if (existing && bookedMeeting(existing)) return <MeetingBooked intro={existing} pid={booking.pid} name={company} />;
-  // Cancelling is final (#309): a cancelled meeting stays cancelled, it is not booked again.
-  if (existing) return <p className="text-[15px] text-neutral-600">Meeting cancelled.</p>;
-
-  async function book() {
-    setBusy(true);
-    setError(null);
-    try {
-      setMade(await bookStandMeeting(standId, booking.pid));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not book the meeting.");
-    } finally {
-      setBusy(false);
-      booking.refresh();
-    }
-  }
-
-  return (
-    <div className="space-y-3">
-      <Button onClick={book} disabled={busy} className="w-full sm:w-auto">
-        {busy ? "Booking…" : "Book a meeting"}
-      </Button>
-      {error && <ErrorBox message={error} />}
-    </div>
-  );
+/** The attendee's meeting with this company, if the agents booked one with any of its stands (#214: the team its hiring agent
+ * routed you to counts). There is no button to book: a meeting comes from a double yes. */
+function StandMeeting({ ids, company, booking }: { ids: string[]; company: string; booking: Booking }) {
+  const mine = booking.intros.find((i) => ids.includes(i.other_id) && i.status === "accepted" && !!i.meeting);
+  if (!mine) return null;
+  if (bookedMeeting(mine)) return <MeetingBooked intro={mine} pid={booking.pid} name={company} />;
+  return <p className="text-[15px] text-neutral-600">Meeting cancelled.</p>;
 }
 
 function WithBooking({ pid, children }: { pid: string; children: (b: Booking) => React.ReactNode }) {
-  const { intros, refresh } = useIntros(pid);
-  return <>{children({ pid, intros: intros ?? [], refresh })}</>;
+  const { intros } = useIntros(pid);
+  return <>{children({ pid, intros: intros ?? [] })}</>;
 }
 
 /** The companies with a stand at this event: logo, the people at the stand, and the Nova fast track when it applies.
- *  An attendee on this device (not a stand) can book a meeting with each company. */
+ *  An attendee on this device (not a stand) sees the meeting their agent booked with a company. */
 export function FairCompanies(props: { stands: Attendee[]; people: number; candidates?: Attendee[] }) {
   const myId = useMyProfileId();
   if (!myId || props.stands.some((s) => s.id === myId)) return <Companies {...props} booking={null} />;
@@ -284,7 +255,7 @@ function Companies({
                       {team.length === 1 ? "1 agent ready to talk to yours" : `${team.length} agents ready to talk to yours`}
                     </p>
                   )}
-                  {booking && <BookStand standId={team[0].id} others={team.map((s) => s.id)} company={company} booking={booking} />}
+                  {booking && <StandMeeting ids={team.map((s) => s.id)} company={company} booking={booking} />}
                 </li>
               );
             })}
