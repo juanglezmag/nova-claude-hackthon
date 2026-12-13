@@ -312,7 +312,7 @@ dd {
   top: var(--gap);
   margin: var(--gap) var(--gap) 0;
 }
-main .hero {
+main .hero:not(aside) {
   margin-top: -1.5rem;
   margin-inline: -0.5rem;
   border-radius: 1.75rem;
@@ -326,7 +326,7 @@ main :is(.rounded-xl, .rounded-2xl).border:not(.ring-1) {
   display: none;
 }
 @media (min-width: 640px) {
-  main .hero {
+  main .hero:not(aside) {
     margin-inline: -1rem;
   }
 }
@@ -341,12 +341,15 @@ main :is(.rounded-xl, .rounded-2xl).border:not(.ring-1) {
   html:has(main > .mx-auto.max-w-2xl) .pane {
     max-width: 50rem;
   }
+  html:has(main > .mx-auto.max-w-2xl) footer {
+    max-width: 45rem;
+  }
   .topbar {
     --gap: 0.75rem;
     margin-inline: auto;
     width: 72rem;
   }
-  main .hero,
+  main .hero:not(aside),
   main section[aria-labelledby="companies-title"] {
     margin-inline: -1.5rem;
   }
