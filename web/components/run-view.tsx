@@ -32,7 +32,7 @@ import { Avatar, Button, ButtonLink, PageTitle, SectionTitle } from "@/component
 
 /** F2 (#284): a busy server (429) is tried again by itself this often, this many times (about two minutes). */
 const BUSY_RETRY_MS = 6000; // the first wait; later ones grow to 15 s, with a little jitter so phones spread out
-const BUSY_AUTO_TRIES = 100; // about ten minutes: a fair queue, while the sample run plays (#wait)
+const BUSY_AUTO_TRIES = 40; // about ten minutes with the growing wait: a fair queue, while the sample run plays
 /** The sample run plays a little faster than it ran. */
 const REPLAY_SPEED = 1.3;
 
@@ -168,7 +168,7 @@ export function RunView({ pid, fresh = false, embedded = false, replay }: { pid:
   // sawBusy survives Retry and Start again (they reset the counter), and ends with the real run's first event.
   const [sawBusy, setSawBusy] = useState(false);
   if (state.phase === "lost" && state.busy && !sawBusy) setSawBusy(true);
-  if (sawBusy && (state.phase === "running" || state.phase === "done")) setSawBusy(false);
+  if (sawBusy && (state.phase === "running" || state.phase === "done" || (state.phase === "lost" && !state.busy) || state.phase === "missing")) setSawBusy(false);
   const waitingForSlot = sawBusy && ((state.phase === "lost" && state.busy) || state.phase === "connecting");
   const { byId, refresh } = useAttendees();
   // The run being followed and how many events we have: a reconnect resumes it, it never starts another.
