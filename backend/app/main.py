@@ -880,9 +880,12 @@ def _row(i: intros.Intro, pid: str) -> dict:
     other = i.to_id if i.from_id == pid else i.from_id
     p = store.people.get(other)
     sent = i.from_id == pid
+    status, decided = i.status, i.decided_at
+    if i.kind == "beer" and sent and status == "declined":   # BEER6: "Not now" is not told: your card still reads as sent
+        status, decided = "requested", None
     row = {"id": i.id, "other_id": other, "other_name": (mcp_server.public_line(p.display_name, mcp_server.MAX_NAME) or "Attendee") if p else other,
-           "direction": "sent" if sent else "received", "status": i.status,
-           "created_at": i.created_at, "decided_at": i.decided_at}
+           "direction": "sent" if sent else "received", "status": status,
+           "created_at": i.created_at, "decided_at": decided}
     if i.kind == "beer":
         row["kind"] = i.kind
     if i.status == "accepted":
@@ -953,6 +956,8 @@ def beer(pid: str, x_edit_token: str | None = Header(None)):
         state = i.status if i else "none"
         if state == "requested":                # BEER6: business cards, not blind. A card sent to you shows at once
             state = "sent" if i.from_id == pid else "received"   # "Send yours back" (accept or your own card) swaps them
+        elif state == "declined" and i.from_id == pid:
+            state = "sent"                      # "Not now" is not told to the sender
         cards.append(BeerCard(
             conversation_id=cid, person_id=other, matched=results[cid].is_match,
             display_name=mcp_server.public_line(person.display_name, mcp_server.MAX_NAME) or "Attendee",

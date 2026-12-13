@@ -150,7 +150,7 @@ export const mockBeer = {
   },
   async cheers(pid: string, cid: string): Promise<{ status: string; meeting: Meeting | null }> {
     await wait(300);
-    // Seeded people answer at once in the demo (#337), so a right swipe is an instant "It's a Cheers!".
+    // Seeded people answer at once in the demo (#337), so sending your card is an instant swap.
     const meeting = nextSlot(pid);
     update(pid, cid, { cheers: "accepted", meeting });
     return { status: "accepted", meeting };

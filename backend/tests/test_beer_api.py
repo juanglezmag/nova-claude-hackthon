@@ -87,6 +87,24 @@ def test_decline():
     i = intros.cheers("one", "A")
     assert post(f"/intros/{i.id}/decline", "B").status_code == 200
     assert intros.cheers("one", "A").status == "declined"
+    assert cards("A")[0]["cheers"] == "sent"                       # BEER6: "Not now" is not told to the sender
+    mine = client.get("/profiles/A/intros", headers=headers("A")).json()[0]
+    assert (mine["status"], mine["decided_at"]) == ("requested", None)
+    assert cards("B")[0]["cheers"] == "declined"                   # the receiver keeps their own answer
+
+
+def test_the_receiver_sending_their_own_card_swaps_them():
+    post("/conversations/one/cheers")
+    assert cards("B")[0]["cheers"] == "received"
+    assert post("/conversations/one/cheers", "B").json()["status"] == "accepted"
+    assert cards("A")[0]["cheers"] == cards("B")[0]["cheers"] == "accepted"
+
+
+def test_mcp_marks_a_beer_card():
+    from app.platform import mcp_server
+    post("/conversations/one/cheers")
+    row = next(r for r in client.get("/profiles/B/intros", headers=headers("B")).json())
+    assert mcp_server._intro_item(row)["kind"] == "beer"
 
 
 def test_seeded():

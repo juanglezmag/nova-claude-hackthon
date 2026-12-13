@@ -64,6 +64,11 @@ export function BeerView({ pid }: { pid: string }) {
   const [moment, setMoment] = useState<Moment | null>(null);
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState<string | null>(null);
+  // After the swap moment the button that opened it is gone (the card moved to "Cards swapped"): focus goes there.
+  const closeMoment = useCallback(() => {
+    setMoment(null);
+    window.setTimeout(() => document.getElementById("swapped")?.focus(), 0);
+  }, []);
 
   const all = cards ?? [];
   const forYou = all.filter((c) => c.cheers === "received" && !dismissed.includes(c.conversation_id));
@@ -99,7 +104,7 @@ export function BeerView({ pid }: { pid: string }) {
     try {
       await answerCheers(card, pid, yes);
       if (yes) {
-        const fresh = (await getBeer(pid)).find((c) => c.conversation_id === card.conversation_id);
+        const fresh = await getBeer(pid).then((l) => l.find((c) => c.conversation_id === card.conversation_id), () => undefined);
         swap(card, fresh?.meeting ?? null);
       } else {
         setDismissed((l) => [...l, card.conversation_id]);
@@ -139,10 +144,10 @@ export function BeerView({ pid }: { pid: string }) {
               <li key={c.conversation_id}>
                 <PersonCard card={c} ribbon={`${firstName(c.display_name)} sent you their card`}>
                   <div className="grid grid-cols-[1fr_auto] gap-2">
-                    <button type="button" disabled={!!busy} onClick={() => answer(c, true)} className={buttonClass("primary", "w-full")}>
+                    <button type="button" aria-label={`Send your card back to ${c.display_name}`} disabled={!!busy} onClick={() => answer(c, true)} className={buttonClass("primary", "w-full")}>
                       {busy === c.conversation_id ? "Sending…" : "Send yours back"}
                     </button>
-                    <button type="button" disabled={!!busy} onClick={() => answer(c, false)} className={buttonClass("secondary")}>
+                    <button type="button" aria-label={`Not now for ${c.display_name}`} disabled={!!busy} onClick={() => answer(c, false)} className={buttonClass("secondary")}>
                       Not now
                     </button>
                   </div>
@@ -165,11 +170,11 @@ export function BeerView({ pid }: { pid: string }) {
                 <li key={c.conversation_id}>
                   <PersonCard card={c}>
                     {done ? (
-                      <p className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-wash text-[15px] font-medium text-ink">
+                      <p className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-wash px-3 py-2 text-center text-[15px] font-medium text-ink">
                         <span aria-hidden>✓</span> Card sent · if {firstName(c.display_name)} sends theirs, you meet at the bar
                       </p>
                     ) : (
-                      <button type="button" disabled={!!busy} onClick={() => send(c)} className={buttonClass("primary", "w-full")}>
+                      <button type="button" aria-label={`Send my card to ${c.display_name}`} disabled={!!busy} onClick={() => send(c)} className={buttonClass("primary", "w-full")}>
                         {busy === c.conversation_id ? "Sending…" : "Send my card"}
                       </button>
                     )}
@@ -181,7 +186,7 @@ export function BeerView({ pid }: { pid: string }) {
         </section>
       )}
 
-      {moment && <CheersMoment moment={moment} pid={pid} onClose={() => setMoment(null)} />}
+      {moment && <CheersMoment moment={moment} pid={pid} onClose={closeMoment} />}
     </div>
   );
 }
@@ -269,7 +274,7 @@ function PersonCard({ card, ribbon, children }: { card: BeerCard; ribbon?: strin
 function Swapped({ cards, pid }: { cards: BeerCard[]; pid: string }) {
   return (
     <section aria-labelledby="swapped" className="space-y-3">
-      <h2 id="swapped" className="font-display text-xl font-semibold tracking-tight">Cards swapped</h2>
+      <h2 id="swapped" tabIndex={-1} className="font-display text-xl font-semibold tracking-tight focus:outline-none">Cards swapped</h2>
       <ul className="divide-y divide-line rounded-2xl border border-line">
         {cards.map((c) => {
           const [g0, g1] = gradientFor(c.person_id);
