@@ -33,6 +33,17 @@ export interface RecruiterRequest {
   answered_by: string; // "" when no recruiter answered it
   meeting?: Meeting | null; // accepted only
   shared?: SharedItem[]; // accepted only: what the candidate chose to show this stand
+  first_question?: string; // "" when none (#355); older servers do not send it
+  first_question_by?: "candidate" | "you" | ""; // who would ask it
+}
+
+/** A meeting place a candidate freed, and what happened to the offer. Never says who it was offered to. */
+export interface FreedSlot {
+  stand_id: string;
+  stand_name: string;
+  at: string;
+  place: string;
+  status: "waiting" | "taken" | "expired";
 }
 
 export interface RecruiterInbox {
@@ -43,6 +54,7 @@ export interface RecruiterInbox {
   stands: { id: string; name: string }[];
   candidates_talked: number;
   requests: RecruiterRequest[];
+  freed_slots?: FreedSlot[]; // #355; older servers do not send it
 }
 
 function write(value: string | null) {
